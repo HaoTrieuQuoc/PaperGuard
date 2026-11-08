@@ -37,6 +37,8 @@ Module 2 (Consistency) và Module 4 (Memory) đã có chỗ trên giao diện, s
 
 ## Chạy nền tảng
 
+Thành viên mới clone repo: làm theo **[SETUP.md](SETUP.md)** (cài đặt từng bước, file cần xin, lỗi thường gặp).
+
 Cần Python 3.11, Node 20+ và checkpoint PGLayoutNet tại
 `research/layoutnet/outputs/kaggle_runs/v1_pg-p2-pglayoutnet/p2_pglayoutnet/final`.
 
