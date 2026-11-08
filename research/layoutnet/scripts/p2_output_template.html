@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Output LayoutNet v2</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d2129; --muted:#5d6472; --line:#e3e1da;
+  --code:#f1efe9; --accent:#0f766e; --bad:#c0392b; --bad-soft:#fbe4e1; --ok:#2e8b57; --ok-soft:#e1f3e8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171c; --panel:#1e2128; --ink:#e7e9ee; --muted:#9aa2b1; --line:#2f333d;
+    --code:#262a33; --accent:#39b5a9; --bad:#ef7a6c; --bad-soft:#3d2321; --ok:#5cc28a; --ok-soft:#1d3428;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171c; --panel:#1e2128; --ink:#e7e9ee; --muted:#9aa2b1; --line:#2f333d;
+  --code:#262a33; --accent:#39b5a9; --bad:#ef7a6c; --bad-soft:#3d2321; --ok:#5cc28a; --ok-soft:#1d3428;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:32px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:40px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:8px 0}
+.lead{color:var(--muted);max-width:860px}
+code,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:.92em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:12.5px/1.5 Consolas,monospace;max-height:520px;margin:10px 0}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code);font-weight:600}
+td.k{font-family:Consolas,monospace;white-space:nowrap;font-size:13px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.flow .st{flex:1 1 150px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:10px 12px;font-size:14px}
+.flow .st b{display:block;font-size:14.5px}
+.flow .st span{color:var(--muted);font-size:13px}
+.flow .ar{align-self:center;color:var(--muted);font-weight:700}
+.viewer{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:18px;align-items:start}
+.pagebox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.pagebox svg{width:100%;height:auto;display:block;border-radius:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button{font:inherit;font-size:14px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;user-select:none}
+.legend span.off{opacity:.35}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.side{position:sticky;top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:var(--code);border-radius:8px;padding:6px 10px}
+.stats b{display:block;font-size:20px}
+.stats span{font-size:12px;color:var(--muted)}
+.bad{color:var(--bad);font-weight:600}
+.okc{color:var(--ok);font-weight:600}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff}
+.hint{font-size:13px;color:var(--muted)}
+.blist tr{cursor:pointer}
+.blist tr:hover td{background:var(--code)}
+.blist tr.err td{background:var(--bad-soft)}
+.blist tr.sel td{outline:2px solid var(--accent);outline-offset:-2px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--code);margin-top:3px}
+.note{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+@media (max-width:900px){.viewer{grid-template-columns:1fr}.side{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>LayoutNet v2 cho ra gì?</h1>
+<p class="lead">Trang này là kết quả <b>chạy thật</b> model chính (PGLayoutNet v2, checkpoint huấn luyện trên Kaggle) trên 6 trang của tập test, bằng CPU. Mỗi trang cho ra một JSON: danh sách <b>block</b> (đoạn chữ PDF) kèm nhãn, độ tin cậy, khung bbox và nội dung, cùng danh sách <b>từ</b> có nhãn riêng. Phần cuối vẽ các bbox đó lên ảnh trang.</p>
+</header>
+
+<h2>1. Từ đầu vào tới JSON</h2>
+<div class="flow">
+  <div class="st"><b>Trang PDF</b><span>PyMuPDF đọc lớp chữ: từ, bbox, font, cỡ chữ, đậm/nghiêng, block, vùng hình vẽ</span></div><div class="ar">→</div>
+  <div class="st"><b>Đặc trưng</b><span>bbox về thang 0–1000 · style_ids 7 cột · docpos · ảnh 224×224</span></div><div class="ar">→</div>
+  <div class="st"><b>Cắt đoạn</b><span>≤ 510 sub-token / đoạn, không cắt đôi block ngắn</span></div><div class="ar">→</div>
+  <div class="st"><b>Model</b><span>logits token <code>[đoạn, 512, 12]</code> + logits block <code>[đoạn, 256, 12]</code></span></div><div class="ar">→</div>
+  <div class="st"><b>Hậu xử lý</b><span>softmax → nhãn của từ = sub-token đầu · block vote: cả block lấy nhãn đa số</span></div><div class="ar">→</div>
+  <div class="st"><b>JSON</b><span>blocks[] + words[]</span></div>
+</div>
+<p>Model <b>không tự sinh bbox</b>. Nó là model gán nhãn (token classification): bbox đến từ PDF parser, model chỉ trả lời "chữ này / block này thuộc loại nào trong 12 loại". Vì vậy khung vẽ dưới đây khớp chính xác với chữ, không lệch như model phát hiện vật thể.</p>
+<div class="legend" id="legendTop"></div>
+
+<h2>2. Cấu trúc JSON output</h2>
+<h3>2.1 Cấp trang</h3>
+<div class="tw"><table>
+<tr><th>Trường</th><th>Kiểu</th><th>Ý nghĩa</th></tr>
+<tr><td class="k">id, paper, page</td><td>str, str, int</td><td>Mã trang, mã bài báo, số trang trong bài</td></tr>
+<tr><td class="k">n_pages_in_paper, docpos</td><td>int, str</td><td>Bài dài bao nhiêu trang; vị trí trang: first / early / middle / late / last (đầu vào của Block Head)</td></tr>
+<tr><td class="k">page_size_pt</td><td>[w, h]</td><td>Kích thước trang theo point PDF (1 pt = 1/72 inch). Mọi bbox trong JSON dùng hệ toạ độ này</td></tr>
+<tr><td class="k">image_size_px</td><td>[w, h]</td><td>Kích thước ảnh trang. Đổi bbox sang pixel: <code>x_px = x_pt × w_px / w_pt</code></td></tr>
+<tr><td class="k">n_words, n_chunks</td><td>int</td><td>Số từ trên trang; số đoạn 512 token mà trang bị cắt ra</td></tr>
+<tr><td class="k">seconds_cpu</td><td>float</td><td>Thời gian chạy model cho trang này trên CPU (không tính đọc PDF)</td></tr>
+<tr><td class="k">blocks[]</td><td>list</td><td>Kết quả chính, mỗi phần tử là một block PDF (bảng 2.2)</td></tr>
+<tr><td class="k">words[]</td><td>list</td><td>Kết quả chi tiết từng từ (bảng 2.3)</td></tr>
+</table></div>
+<h3>2.2 Mỗi block</h3>
+<div class="tw"><table>
+<tr><th>Trường</th><th>Ví dụ</th><th>Ý nghĩa</th></tr>
+<tr><td class="k">block_id</td><td class="mono">3</td><td>Thứ tự block do PyMuPDF trả về</td></tr>
+<tr><td class="k">label</td><td class="mono">"caption"</td><td><b>Nhãn cuối cùng</b> (sau block vote), 1 trong 12 nhãn</td></tr>
+<tr><td class="k">confidence</td><td class="mono">0.9871</td><td>Trung bình xác suất softmax của nhãn đó trên các từ trong block</td></tr>
+<tr><td class="k">bbox_pt</td><td class="mono">[x0, y0, x1, y1]</td><td>Khung bao block, góc trên trái → góc dưới phải, đơn vị point</td></tr>
+<tr><td class="k">n_words, text</td><td class="mono">12, "Fig. 3. …"</td><td>Số từ và toàn bộ chữ của block, đúng thứ tự đọc</td></tr>
+<tr><td class="k">word_votes</td><td class="mono">{"caption": 11, "body_text": 1}</td><td>Trước khi vote, từng từ được gán nhãn gì. Nhãn đa số thắng</td></tr>
+<tr><td class="k">block_head_top3</td><td class="mono">{"caption": 0.93, …}</td><td>3 nhãn có xác suất cao nhất theo riêng Block Context Head (để xem nhánh block "nghĩ" gì)</td></tr>
+<tr><td class="k">gt_label</td><td class="mono">"caption"</td><td>Nhãn đúng từ bộ dữ liệu (chỉ có vì đây là trang test, dùng để tô lỗi). Khi chạy trên PDF mới sẽ không có trường này</td></tr>
+</table></div>
+<h3>2.3 Mỗi từ</h3>
+<div class="tw"><table>
+<tr><th>Trường</th><th>Ý nghĩa</th></tr>
+<tr><td class="k">text, bbox_pt, block_id</td><td>Chữ, khung của từ, block chứa nó</td></tr>
+<tr><td class="k">label_raw</td><td>Nhãn của riêng từ đó (argmax logits token + logits block), trước block vote</td></tr>
+<tr><td class="k">label</td><td>Nhãn sau block vote (giống nhãn block chứa nó)</td></tr>
+<tr><td class="k">confidence</td><td>Xác suất của <code>label_raw</code></td></tr>
+</table></div>
+<h3>2.4 JSON thật của trang đầu tiên (rút gọn)</h3>
+<pre><!--EXAMPLE--></pre>
+<p class="hint">File đầy đủ của cả 6 trang: <code>LayoutNet/outputs/demo_p2/predictions.json</code>.</p>
+
+<h2>3. Xem bbox trên ảnh trang</h2>
+<div class="ctrl" id="pageBtns"></div>
+<div class="ctrl" id="modeBtns">
+  <button data-m="blocks" class="on">Block (nhãn cuối)</button>
+  <button data-m="words">Từng từ (trước vote)</button>
+  <button data-m="errors">Chỉ block sai so với nhãn đúng</button>
+</div>
+<div class="legend" id="legend"></div>
+<p class="hint">Bấm nhãn trong chú giải để ẩn/hiện. Bấm một khung trên ảnh hoặc một dòng trong bảng để xem JSON của block đó.</p>
+<div class="viewer">
+  <div class="pagebox"><svg id="page" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="side">
+    <div class="card"><div id="pageInfo"></div></div>
+    <div class="card"><b>Block đang chọn</b><div id="blockInfo" class="hint">Chưa chọn block nào.</div></div>
+  </div>
+</div>
+<h3>Tất cả block của trang</h3>
+<div class="tw"><table class="blist"><thead><tr><th>#</th><th>Nhãn dự đoán</th><th>Nhãn đúng</th><th>Tin cậy</th><th>Từ</th><th>Nội dung</th></tr></thead><tbody id="blist"></tbody></table></div>
+
+<h2>4. Ghi chú</h2>
+<div class="note">
+<p><b>Kiểm chứng:</b> nhãn của từng từ chạy lại trên máy này khớp 100% với file dự đoán test xuất ra từ lần chạy Kaggle (cùng checkpoint), nên đây đúng là output của model đã báo cáo.</p>
+<p><b>Đầu vào:</b> 6 trang lấy từ <code>data_v2/test</code>, là output PDF parser đã lưu sẵn. Các trang được chọn tự động: <span id="selection"></span>. Không chọn tay để tránh lỗi.</p>
+<p><b>Nhãn <code>ignore</code>:</b> header chạy đầu trang, số trang và chữ không thuộc 11 loại nội dung.</p>
+<p><b>Nhãn <code>figure</code> / <code>table</code>:</b> chỉ phủ phần <i>chữ nằm trong</i> hình hoặc bảng (nhãn trục, chữ trong ô). Hình không có chữ thì không có block nào, vì model chỉ gán nhãn chữ.</p>
+</div>
+</div>
+
+<script>
+const DATA = /*DATA*/null;
+const L = DATA.labels || DATA.meta.labels;
+const COLORS = {abstract_block:'#7c3aed', author_block:'#db2777', body_text:'#64748b', caption:'#059669', equation:'#d97706',
+  figure:'#2563eb', ignore:'#a3a3a3', keywords_block:'#0891b2', references_block:'#9333ea', section_heading:'#dc2626',
+  table:'#ea580c', title:'#be123c'};
+const VI = {abstract_block:'tóm tắt', author_block:'tác giả', body_text:'thân bài', caption:'chú thích hình/bảng', equation:'công thức',
+  figure:'chữ trong hình', ignore:'bỏ qua (header, số trang)', keywords_block:'từ khóa', references_block:'tài liệu tham khảo',
+  section_heading:'tiêu đề mục', table:'chữ trong bảng', title:'tên bài'};
+document.getElementById('selection').textContent = DATA.meta.selection || '';
+let cur = 0, mode = 'blocks', sel = null;
+const hidden = new Set();
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const pill = l => `<span class="pill" style="background:${COLORS[l]}">${l}</span>`;
+
+function legendHTML(interactive){
+  return L.map(l => `<span data-l="${l}" class="${interactive && hidden.has(l) ? 'off' : ''}"><i style="background:${COLORS[l]}"></i>${l} <small style="color:var(--muted)">${VI[l]}</small></span>`).join('');
+}
+document.getElementById('legendTop').innerHTML = legendHTML(false);
+
+const pb = document.getElementById('pageBtns');
+pb.innerHTML = DATA.pages.map((p, i) => {
+  const err = p.blocks.filter(b => b.gt_label && b.label !== b.gt_label).length;
+  return `<button data-i="${i}">Trang ${i + 1} · p${p.page} · ${p.blocks.length} block${err ? ` · <span style="color:inherit">${err} sai</span>` : ''}</button>`;
+}).join('');
+pb.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cur = +b.dataset.i; sel = null; render(); } });
+document.getElementById('modeBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; render(); } });
+document.getElementById('legend').addEventListener('click', e => {
+  const s = e.target.closest('span[data-l]'); if (!s) return;
+  const l = s.dataset.l; hidden.has(l) ? hidden.delete(l) : hidden.add(l); render();
+});
+
+function render(){
+  const p = DATA.pages[cur];
+  [...pb.children].forEach((b, i) => b.classList.toggle('on', i === cur));
+  [...document.getElementById('modeBtns').children].forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  document.getElementById('legend').innerHTML = legendHTML(true);
+  const [W, H] = p.page_size_pt;
+  const svg = document.getElementById('page');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let h = `<image href="data:image/jpeg;base64,${p.img_b64}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
+  const box = (bb, c, extra='') => `x="${bb[0]}" y="${bb[1]}" width="${Math.max(bb[2]-bb[0], .5)}" height="${Math.max(bb[3]-bb[1], .5)}" ${extra}`;
+  if (mode === 'words') {
+    for (const w of p.words) {
+      if (hidden.has(w.label_raw)) continue;
+      h += `<rect ${box(w.bbox_pt)} fill="${COLORS[w.label_raw]}" fill-opacity=".28" stroke="${COLORS[w.label_raw]}" stroke-width=".4"><title>${esc(w.text)} → ${w.label_raw} (${w.confidence})</title></rect>`;
+    }
+  } else {
+    p.blocks.forEach(b => {
+      const wrong = b.gt_label && b.label !== b.gt_label;
+      if (mode === 'errors' && !wrong) return;
+      if (hidden.has(b.label)) return;
+      const c = COLORS[b.label], pad = 1.5, bb = [b.bbox_pt[0]-pad, b.bbox_pt[1]-pad, b.bbox_pt[2]+pad, b.bbox_pt[3]+pad];
+      const isSel = sel === b.block_id;
+      h += `<g class="blk" data-b="${b.block_id}" style="cursor:pointer"><rect ${box(bb)} fill="${c}" fill-opacity="${isSel ? .22 : .1}" stroke="${wrong ? '#c0392b' : c}" stroke-width="${isSel ? 2.4 : 1.2}" ${wrong ? 'stroke-dasharray="4 2"' : ''}/>`;
+      const tag = `${b.label}${wrong ? ' ✗' : ''}`, tw = tag.length * 4.5 + 6;
+      h += `<rect x="${bb[0]}" y="${Math.max(bb[1]-10, 0)}" width="${tw}" height="10" fill="${wrong ? '#c0392b' : c}"/><text x="${bb[0]+3}" y="${Math.max(bb[1]-10, 0)+7.6}" font-size="7.5" fill="#fff" font-family="Segoe UI,sans-serif" font-weight="700">${tag}</text>`;
+      h += `<title>${b.label} (${b.confidence})${wrong ? ' · đúng: ' + b.gt_label : ''}\n${esc(b.text.slice(0, 120))}</title></g>`;
+    });
+  }
+  svg.innerHTML = h;
+  svg.querySelectorAll('.blk').forEach(g => g.addEventListener('click', () => { sel = +g.dataset.b; render(); }));
+
+  const nErr = p.blocks.filter(b => b.gt_label && b.label !== b.gt_label).length;
+  const nLab = p.blocks.filter(b => b.gt_label).length;
+  const counts = {}; p.blocks.forEach(b => counts[b.label] = (counts[b.label] || 0) + 1);
+  document.getElementById('pageInfo').innerHTML = `
+    <div class="mono" style="font-size:12px;color:var(--muted);word-break:break-all">${esc(p.id)}</div>
+    <p style="margin:4px 0 8px">Bài <code>${esc(p.paper)}</code> · trang ${p.page}/${p.n_pages_in_paper} · docpos <b>${p.docpos}</b></p>
+    <div class="stats">
+      <div><b>${p.n_words}</b><span>từ</span></div>
+      <div><b>${p.blocks.length}</b><span>block</span></div>
+      <div><b class="${nErr ? 'bad' : 'okc'}">${nLab - nErr}/${nLab}</b><span>block đúng</span></div>
+      <div><b>${p.n_chunks}</b><span>đoạn 512 token</span></div>
+      <div><b>${p.seconds_cpu}s</b><span>CPU</span></div>
+      <div><b>${p.page_size_pt.map(v => Math.round(v)).join('×')}</b><span>pt</span></div>
+    </div>
+    <p style="margin:8px 0 0">${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([l, n]) => `${pill(l)} ×${n}`).join(' ')}</p>`;
+
+  const tb = document.getElementById('blist');
+  tb.innerHTML = p.blocks.map(b => {
+    const wrong = b.gt_label && b.label !== b.gt_label;
+    return `<tr data-b="${b.block_id}" class="${wrong ? 'err' : ''} ${sel === b.block_id ? 'sel' : ''}"><td>${b.block_id}</td><td>${pill(b.label)}</td><td>${b.gt_label ? (wrong ? `<span class="bad">${b.gt_label}</span>` : '<span class="okc">✓</span>') : '–'}</td><td class="mono">${b.confidence.toFixed(3)}</td><td>${b.n_words}</td><td>${esc(b.text.length > 110 ? b.text.slice(0, 110) + '…' : b.text)}</td></tr>`;
+  }).join('');
+  tb.querySelectorAll('tr').forEach(r => r.addEventListener('click', () => { sel = +r.dataset.b; render(); document.getElementById('page').scrollIntoView({behavior:'smooth', block:'nearest'}); }));
+
+  const bi = document.getElementById('blockInfo');
+  const b = p.blocks.find(x => x.block_id === sel);
+  if (!b) { bi.innerHTML = 'Chưa chọn block nào.'; bi.className = 'hint'; return; }
+  bi.className = '';
+  const wrong = b.gt_label && b.label !== b.gt_label;
+  const tot = Object.values(b.word_votes).reduce((a, c) => a + c, 0);
+  bi.innerHTML = `
+    <p style="margin:6px 0">${pill(b.label)} tin cậy <b>${b.confidence.toFixed(3)}</b> ${wrong ? `· <span class="bad">sai, đúng là ${b.gt_label}</span>` : (b.gt_label ? '· <span class="okc">đúng</span>' : '')}</p>
+    <p class="hint" style="margin:6px 0 2px">Phiếu của từng từ (trước block vote)</p>
+    <div class="bar">${Object.entries(b.word_votes).map(([l, n]) => `<div title="${l}: ${n}" style="width:${n / tot * 100}%;background:${COLORS[l]}"></div>`).join('')}</div>
+    <p class="hint" style="margin:2px 0 6px">${Object.entries(b.word_votes).map(([l, n]) => `${l}: ${n}`).join(' · ')}</p>
+    <p class="hint" style="margin:6px 0 2px">Block Context Head, top 3</p>
+    <p style="margin:0 0 6px;font-size:13.5px">${Object.entries(b.block_head_top3).map(([l, v]) => `${pill(l)} ${v.toFixed(3)}`).join(' ')}</p>
+    <pre style="max-height:260px">${esc(JSON.stringify(b, null, 2))}</pre>`;
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<section id="v1-arch" style="background:#F4F6F9;color:#3D4B5F;font-family:'Be Vietnam Pro', Arial, sans-serif;padding:120px 128px 150px;display:flex;flex-direction:column;gap:40px">
+<div style="position:absolute;left:128px;top:84px;width:72px;height:6px;background:#E2512B;border-radius:3px"></div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-size:24px;font-weight:700;color:#E2512B;letter-spacing:3px">2 · ALGORITHM · LAYOUTNET V1</p>
+<h2 style="font-size:60px;font-weight:700;color:#0F1B2D;line-height:1.1;letter-spacing:-1px">Five additions around an unchanged encoder</h2>
+</div>
+<div style="display:flex;gap:8px;align-items:center">
+<div style="width:250px;display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;line-height:1.3;background:#E3ECFA;border:2px solid #2F6FD0;border-radius:14px;padding:16px">Words + boxes</p>
+<p style="font-size:24px;line-height:1.3;background:#FBF0DA;border:3px solid #E0A030;border-radius:14px;padding:16px"><b>PDF fonts, drawings, page no.</b></p>
+<p style="font-size:24px;line-height:1.3;background:#EFE7F8;border:2px solid #8E5CC9;border-radius:14px;padding:16px">Page image</p>
+</div>
+<x-connector style="width:36px;color:#0F1B2D;border-width:3px"></x-connector>
+<div style="width:320px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:0px;border-radius:14px;overflow:hidden;border:2px solid #2F6FD0">
+<p style="font-size:24px;line-height:1.3;background:#FDFDFE;padding:14px 16px">Text embedding</p>
+<p style="font-size:24px;line-height:1.3;background:#FBF0DA;padding:14px 16px;border-top:2px solid #E0A030"><b>+ ① style ② graphic ③ page</b></p>
+</div>
+<p style="font-size:24px;line-height:1.3;background:#FDFDFE;border:2px solid #8E5CC9;border-radius:14px;padding:16px">Image embedding</p>
+</div>
+<x-connector style="width:36px;color:#0F1B2D;border-width:3px"></x-connector>
+<div style="width:290px;height:330px;background:#0F1B2D;border-radius:20px;padding:28px;display:flex;flex-direction:column;justify-content:center;gap:12px">
+<p style="font-size:28px;font-weight:800;color:#FFFFFF">LayoutLMv3 encoder</p>
+<p style="font-size:24px;line-height:1.4;color:#C9D3E0">12 layers, pre-trained weights, unchanged</p>
+</div>
+<x-connector style="width:36px;color:#0F1B2D;border-width:3px"></x-connector>
+<div style="width:300px;display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;line-height:1.3;background:#FDFDFE;border:2px solid #0F1B2D;border-radius:14px;padding:16px">Token head</p>
+<p style="font-size:24px;line-height:1.3;background:#FBF0DA;border:3px solid #E0A030;border-radius:14px;padding:16px"><b>④ Block Context Head</b><br>reasons over whole blocks</p>
+</div>
+<x-connector style="width:36px;color:#0F1B2D;border-width:3px"></x-connector>
+<div style="width:250px;display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;line-height:1.3;background:#FDFDFE;border:2px solid #0F1B2D;border-radius:14px;padding:16px">token score <b>+</b> block score</p>
+<p style="font-size:24px;line-height:1.3;background:#FBF0DA;border:3px solid #E0A030;border-radius:14px;padding:16px"><b>⑤ Focal loss</b> (γ = 2)</p>
+</div>
+</div>
+<div style="display:flex;gap:20px">
+<p style="flex:1;font-size:24px;line-height:1.4;background:#FDFDFE;border:1px solid #DCE2EA;border-radius:14px;padding:18px 22px"><b style="color:#B07A16">How</b>: a subclass of LayoutLMv3ForTokenClassification with a new forward(); the library is not modified</p>
+<p style="flex:1;font-size:24px;line-height:1.4;background:#FDFDFE;border:1px solid #DCE2EA;border-radius:14px;padding:18px 22px"><b style="color:#B07A16">Safe start</b>: every new part is initialised to zero, so at step 0 v1 behaves exactly like LayoutLMv3</p>
+</div>
+<p style="position:absolute;left:128px;bottom:56px;width:1664px;font-size:24px;color:#6B7A8F">Amber = added in LayoutNet v1 · +7.9M parameters &#160;·&#160; 11</p>
+<aside>LayoutNet v1 keeps LayoutLMv3's encoder and its weights untouched, and changes what goes in and what comes out. In: three new embeddings for font style, drawings and page position are added to the word embedding before the encoder. Out: a Block Context Head pools tokens into PDF blocks, lets blocks look at each other, and adds a block score to every token's score. Training uses focal loss for the class imbalance. Everything new starts at zero, so at the first step v1 equals LayoutLMv3 and only learns what helps.</aside>
+</section>

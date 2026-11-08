@@ -1,0 +1,741 @@
+<div class="layout">
+<nav class="toc">
+  <h2>Mục lục</h2>
+  <a href="#s0">0. Tóm tắt 1 phút</a>
+  <a href="#sA">A. P2 thay đổi bao nhiêu thứ?</a>
+  <a href="#sB">B. Định vị trên LayoutLMv3</a>
+  <a href="#sC">C. Trước / sau từng vị trí</a>
+  <a href="#sD">D. Tham số thay đổi</a>
+  <a href="#sE">E. Diff &amp; lý do từng thay đổi</a>
+  <a href="#s1">1. P1 sai ở đâu?</a>
+  <a href="#s2">2. Bản đồ thay đổi P1 → P2</a>
+  <a href="#s3">3. ① Graphic v2</a>
+  <a href="#s4">4. ② Bias quan hệ có hướng</a>
+  <a href="#s5">5. ③ DocPos mức block</a>
+  <a href="#s6">6. ④ Cắt đoạn theo block</a>
+  <a href="#s7">7. ⑤ LR riêng cho module mới</a>
+  <a href="#s8">8. ⑥ Sửa chấm val</a>
+  <a href="#s9">9. Toàn cảnh: B2 → P1 → P2</a>
+  <a href="#s10">10. Tham số &amp; chi phí</a>
+  <a href="#s11">11. Kết quả</a>
+  <a href="#s12">12. Hạn chế &amp; hướng tiếp</a>
+  <a href="#s13">13. Câu hỏi bảo vệ</a>
+  <a href="#sR">R. Tài liệu tham khảo</a>
+</nav>
+<main>
+<header class="hero">
+  <h1>LayoutNet v2 (P2): thay đổi gì so với P1 và LayoutLMv3</h1>
+  <p>P2 không đập đi làm lại. Nó giữ toàn bộ khung của P1 (LayoutLMv3 + embedding mới + Block Context Head + focal loss + khởi tạo 0), rồi thực hiện <b>6 thay đổi</b>, mỗi thay đổi xuất phát từ một lỗi cụ thể quan sát được ở P1.</p>
+  <p class="muted">Code trích từ <code>research/layoutnet/kaggle/p2_pglayoutnet/p2_pglayoutnet.py</code> (ghi <code>p2:số dòng</code>) và <code>research/layoutnet/pglayoutnet/pdf_parser.py</code>. Nên đọc trang P1 trước.</p>
+  <div class="navpages"><a href="layoutlmv3_explained.html">LayoutLMv3</a><a href="p1_explained.html">← P1</a><a href="pglayoutnet_guide.html">Guide 4 model</a></div>
+</header>
+
+<section id="s0">
+<h2>0. Tóm tắt 1 phút</h2>
+<p>Màu: <span class="pill" style="background:var(--code);color:var(--muted)">xám = LayoutLMv3 gốc</span> <span class="pill n">xanh lá = có từ P1, giữ nguyên</span> <span class="pill c">vàng = P2 thêm hoặc sửa</span></p>
+<div class="svg-wrap">
+<svg viewBox="0 0 960 620" role="img" aria-label="Kiến trúc P2">
+  <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+  <g font-size="13" text-anchor="middle" fill="var(--ink)">
+    <rect x="60" y="530" width="220" height="50" rx="10" fill="var(--text-soft)" stroke="var(--text)"/><text x="170" y="551">Chữ + bbox</text><text x="170" y="568" font-size="11" fill="var(--chg)">④ cắt đoạn theo block</text>
+    <rect x="300" y="530" width="260" height="50" rx="10" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="430" y="551">Font + đồ họa v2 (PDF)</text><text x="430" y="568" font-size="11" fill="var(--muted)">style_ids [B,512,7] (P1: 6)</text>
+    <rect x="680" y="530" width="240" height="50" rx="10" fill="var(--img-soft)" stroke="var(--img)"/><text x="800" y="560">Ảnh trang 224×224</text>
+    <rect x="60" y="440" width="220" height="46" rx="10" fill="var(--code)" stroke="var(--line)"/><text x="170" y="468">Word embedding</text>
+    <rect x="300" y="430" width="260" height="62" rx="10" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3"/>
+    <text x="430" y="450">Style (P1)  +  Graphic (P1)</text><text x="430" y="468" fill="var(--chg)" font-weight="600">+ ① region_kind + density</text><text x="430" y="484" font-size="11" fill="var(--bad)">DocPos đã chuyển lên block head</text>
+    <rect x="680" y="440" width="240" height="46" rx="10" fill="var(--code)" stroke="var(--line)"/><text x="800" y="468">Patch embedding</text>
+    <g stroke="var(--muted)" fill="none"><path d="M170,530 V486" marker-end="url(#b1)"/><path d="M430,530 V492" marker-end="url(#b1)"/><path d="M800,530 V486" marker-end="url(#b1)"/>
+      <path d="M170,440 V390 H282" marker-end="url(#b1)"/><path d="M430,430 V390 H318" marker-end="url(#b1)"/></g>
+    <circle cx="300" cy="390" r="16" fill="var(--new-soft)" stroke="var(--new)"/><text x="300" y="396" font-size="18">+</text>
+    <rect x="150" y="305" width="300" height="46" rx="10" fill="var(--code)" stroke="var(--line)"/><text x="300" y="325">+ 1D + 2D, LayerNorm</text><text x="300" y="341" font-size="11" fill="var(--muted)">(LayoutLMv3 gốc)</text>
+    <g stroke="var(--muted)" fill="none"><path d="M300,374 V351" marker-end="url(#b1)"/><path d="M300,305 V252" marker-end="url(#b1)"/><path d="M800,440 V252" marker-end="url(#b1)"/></g>
+    <rect x="60" y="200" width="860" height="52" rx="14" fill="var(--code)" stroke="var(--line)"/>
+    <text x="490" y="223" font-size="16" font-weight="600">LayoutLMv3 encoder: 12 lớp (giữ nguyên)</text><text x="490" y="241" font-size="12" fill="var(--chg)">⑤ LR 3e-5 cho backbone · 1e-4 cho mọi module mới</text>
+    <rect x="60" y="112" width="220" height="50" rx="10" fill="var(--code)" stroke="var(--line)"/><text x="170" y="134">Token head gốc</text><text x="170" y="150" font-size="11" fill="var(--muted)">Dense → tanh → Linear(12)</text>
+    <rect x="320" y="84" width="330" height="92" rx="10" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3"/>
+    <text x="485" y="104">Block Context Head (P1)</text>
+    <text x="485" y="123" fill="var(--chg)" font-weight="600">② bias = MLP(8 đặc trưng hình học có hướng)</text>
+    <text x="485" y="141" fill="var(--chg)" font-weight="600">③ + DocPos ở mức block</text>
+    <text x="485" y="159" fill="var(--chg)" font-size="12">④ tối đa 256 block / đoạn (P1: 128)</text>
+    <rect x="680" y="98" width="240" height="64" rx="10" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3"/><text x="800" y="124">Focal loss (P1)</text><text x="800" y="142" font-size="11" fill="var(--chg)">⑥ chấm val đúng (label_names)</text>
+    <g stroke="var(--muted)" fill="none"><path d="M170,200 V162" marker-end="url(#b1)"/><path d="M485,200 V176" marker-end="url(#b1)"/>
+      <path d="M170,112 V54 H282" marker-end="url(#b1)"/><path d="M485,84 V54 H318" marker-end="url(#b1)"/><path d="M300,38 V14" marker-end="url(#b1)"/></g>
+    <circle cx="300" cy="54" r="16" fill="var(--new-soft)" stroke="var(--new)"/><text x="300" y="60" font-size="18">+</text>
+    <text x="330" y="16" font-size="12" text-anchor="start">logits cuối = token + block</text>
+    <text x="490" y="610" font-size="12" fill="var(--muted)">Mọi phần mới của P2 vẫn khởi tạo 0 → bước 0 của P2 vẫn bằng B2</text>
+  </g>
+</svg>
+</div>
+<div class="key"><b>Một câu để nhớ:</b> P2 = P1 + (①) <b>biết vùng đồ họa được vẽ bằng gì</b> + (②) <b>biết block này nằm trên hay dưới block kia</b> + (③④) <b>đặt thông tin đúng chỗ, không xé block</b> + (⑤⑥) <b>huấn luyện và chọn model đúng cách</b>.</div>
+</section>
+
+<section id="sA">
+<h2>A. P2 thay đổi bao nhiêu thứ?</h2>
+<p>P2 có hai cách đếm: so với <b>P1</b> (bản ngay trước) và so với <b>LayoutLMv3 gốc</b> (tổng cộng mọi thứ nhóm đã thêm).</p>
+<h3>So với P1: 6 thay đổi</h3>
+<div class="count-grid">
+  <div class="count chg"><b>2</b><span>bảng embedding mới<br>region_kind 5×768, density 6×768</span></div>
+  <div class="count chg"><b>1</b><span>MLP mới thay 1 tham số<br>rel_mlp (1.096) thay dist_scale (8)</span></div>
+  <div class="count chg"><b>1</b><span>embedding được chuyển chỗ<br>docpos: tầng 2 → tầng 4</span></div>
+  <div class="count chg"><b>3</b><span>thay đổi dữ liệu<br>4 bộ đếm parser, cắt đoạn theo block, 256 block</span></div>
+  <div class="count chg"><b>1</b><span>thay đổi huấn luyện<br>LR 1e-4 cho module mới</span></div>
+  <div class="count bad"><b>1</b><span>sửa lỗi<br>label_names khi chấm val</span></div>
+  <div class="count chg"><b>+9.536</b><span>tham số so với P1<br>7.920.916 → 7.930.452</span></div>
+  <div class="count keep"><b>0</b><span>thay đổi ở encoder<br>vẫn 12 lớp pre-train</span></div>
+</div>
+<div class="svg-wrap"><svg viewBox="0 0 1000 120" aria-label="Phân loại 6 thay đổi">
+  <g font-size="13" fill="var(--ink)">
+  <rect x="0" y="20" width="333" height="44" fill="var(--chg)" opacity=".85"/><text x="166" y="47" text-anchor="middle" fill="#fff" font-weight="700">THÊM: ① Graphic v2</text>
+  <rect x="333" y="20" width="167" height="44" fill="var(--wpa)" opacity=".85"/><text x="416" y="47" text-anchor="middle" fill="#fff" font-weight="700">THAY: ② bias</text>
+  <rect x="500" y="20" width="167" height="44" fill="var(--text)" opacity=".85"/><text x="583" y="47" text-anchor="middle" fill="#fff" font-weight="700">CHUYỂN: ③ docpos</text>
+  <rect x="667" y="20" width="166" height="44" fill="var(--img)" opacity=".9"/><text x="750" y="47" text-anchor="middle" fill="#fff" font-weight="700">DỮ LIỆU/TRAIN: ④ ⑤</text>
+  <rect x="833" y="20" width="167" height="44" fill="var(--bad)" opacity=".85"/><text x="916" y="47" text-anchor="middle" fill="#fff" font-weight="700">SỬA LỖI: ⑥</text>
+  <text x="0" y="92" font-size="12" fill="var(--muted)">①②③ đổi kiến trúc · ④ đổi cách tạo mẫu · ⑤ đổi cách tối ưu · ⑥ đổi cách chọn checkpoint</text>
+  </g>
+</svg></div>
+
+<h3>So với LayoutLMv3 gốc: tổng cộng P2 có gì</h3>
+<div class="tw"><table>
+<tr><th>Tầng</th><th>Thành phần</th><th>Có từ P1?</th><th>P2 làm gì</th><th>Tham số</th></tr>
+<tr><td rowspan="3">1 · Đầu vào</td><td>style_ids</td><td>có (6 cột)</td><td><span class="pill c">mở rộng</span> 7 cột: bỏ docpos, thêm kind, density</td><td class="mono">–</td></tr>
+<tr><td>block_index, block_boxes, block_labels</td><td>có (128 block)</td><td><span class="pill c">mở rộng</span> 256 block; đoạn cắt theo ranh giới block</td><td class="mono">–</td></tr>
+<tr><td>docpos (1 số / đoạn)</td><td>không</td><td><span class="pill c">thêm</span> tensor riêng cho Block Head</td><td class="mono">–</td></tr>
+<tr><td rowspan="2">2 · Embedding</td><td>size, bold, italic, font, region</td><td>có</td><td>giữ nguyên</td><td class="mono">21.504</td></tr>
+<tr><td>region_kind, region_dens</td><td>không</td><td><span class="pill c">thêm</span> ① Graphic v2</td><td class="mono">8.448</td></tr>
+<tr><td>3 · Encoder</td><td>12 lớp LayoutLMv3</td><td>giữ</td><td>giữ nguyên; LR 3e-5</td><td class="mono">0</td></tr>
+<tr><td rowspan="5">4 · Head</td><td>mean-pool, box_proj, Transformer 2 lớp, LN + Linear</td><td>có</td><td>giữ; LR 1e-4</td><td class="mono">7.894.796</td></tr>
+<tr><td>dist_scale (bias −k·khoảng cách)</td><td>có</td><td><span class="pill x">bỏ</span></td><td class="mono">−8</td></tr>
+<tr><td>rel_mlp (bias từ 8 đặc trưng)</td><td>không</td><td><span class="pill c">thêm</span> ② thay dist_scale</td><td class="mono">1.096</td></tr>
+<tr><td>docpos_emb</td><td>ở tầng 2</td><td><span class="pill c">chuyển</span> ③ vào Block Head</td><td class="mono">4.608</td></tr>
+<tr><td>token head + cộng residual</td><td>có</td><td>giữ nguyên</td><td class="mono">(gốc)</td></tr>
+<tr><td rowspan="3">5 · Huấn luyện</td><td>focal loss token + block</td><td>có</td><td>giữ nguyên</td><td class="mono">0</td></tr>
+<tr><td>2 nhóm learning rate</td><td>không</td><td><span class="pill c">thêm</span> ⑤</td><td class="mono">0</td></tr>
+<tr><td>label_names = ["labels"]</td><td>thiếu</td><td><span class="pill x">sửa</span> ⑥</td><td class="mono">0</td></tr>
+<tr><th colspan="4">Tổng phần mới so với LayoutLMv3</th><th class="mono">7.930.452</th></tr>
+</table></div>
+</section>
+
+<section id="sB">
+<h2>B. Định vị trên kiến trúc LayoutLMv3</h2>
+<p>Ba lớp màu: <span class="pill" style="background:var(--code);color:var(--muted)">xám = LayoutLMv3 gốc</span> <span class="pill n">xanh nét đứt = có từ P1, P2 giữ</span> <span class="pill c">vàng = P2 thêm / thay / chuyển</span> <span class="pill x">đỏ gạch = P2 bỏ</span>. Bấm nút để làm nổi bật.</p>
+<div class="hl-btns" id="p2Btns">
+  <button data-k="all" class="on">Tất cả</button><button data-k="base">Chỉ LayoutLMv3 gốc</button><button data-k="p1">Phần từ P1</button><button data-k="1">① Graphic v2</button><button data-k="2">② Bias có hướng</button><button data-k="3">③ DocPos</button><button data-k="4">④ Cắt đoạn</button><button data-k="5">⑤ LR riêng</button><button data-k="6">⑥ Chấm val</button>
+</div>
+<div class="svg-wrap hlwrap" id="p2Arch">
+<svg viewBox="0 0 1000 830" role="img" aria-label="Kiến trúc LayoutLMv3 với các thay đổi của P2">
+  <defs><marker id="qa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker>
+  <marker id="qc" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--chg)"/></marker>
+  <marker id="qg" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--new)"/></marker></defs>
+  <g font-size="12" fill="var(--muted)" font-weight="700">
+    <rect x="4" y="8" width="992" height="122" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="26">TẦNG 1 · ĐẦU VÀO</text>
+    <rect x="4" y="138" width="992" height="200" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="156">TẦNG 2 · EMBEDDING</text>
+    <rect x="4" y="346" width="992" height="118" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="364">TẦNG 3 · ENCODER</text>
+    <rect x="4" y="472" width="992" height="210" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="490">TẦNG 4 · ĐẦU RA (HEAD)</text>
+    <rect x="4" y="690" width="992" height="132" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="708">TẦNG 5 · HUẤN LUYỆN</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="var(--ink)">
+    <!-- tier 1 -->
+    <rect x="30" y="40" width="185" height="62" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="122" y="64" font-weight="600">Chữ + bbox</text><text x="122" y="82" font-size="11" fill="var(--muted)">input_ids · bbox</text>
+    <g class="hl" data-k="4"><rect x="40" y="104" width="165" height="22" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="122" y="119" font-size="10.5" font-weight="700">④ cắt đoạn theo block</text></g>
+    <g class="hl" data-k="p1 1"><rect x="230" y="40" width="300" height="62" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="380" y="62" font-weight="600">style_ids [512, 7]</text><text x="380" y="80" font-size="11" fill="var(--muted)">size · bold · italic · font · region</text></g>
+    <g class="hl" data-k="1"><rect x="250" y="88" width="260" height="38" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="380" y="104" font-size="10.5" font-weight="700">① + region_kind + density</text><text x="380" y="119" font-size="10" fill="var(--muted)">parser đếm n_img · n_path · n_thin · n_fill</text></g>
+    <g class="hl" data-k="p1 3 4"><rect x="545" y="40" width="200" height="62" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="645" y="62" font-weight="600">block_index, block_boxes</text><text x="645" y="80" font-size="11" fill="var(--muted)">block_labels</text></g>
+    <g class="hl" data-k="4"><rect x="555" y="88" width="88" height="38" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="599" y="104" font-size="10.5" font-weight="700">④ 256 block</text><text x="599" y="119" font-size="10" fill="var(--muted)">(P1: 128)</text></g>
+    <g class="hl" data-k="3"><rect x="650" y="88" width="88" height="38" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="694" y="104" font-size="10.5" font-weight="700">③ docpos</text><text x="694" y="119" font-size="10" fill="var(--muted)">1 số / đoạn</text></g>
+    <rect x="760" y="40" width="210" height="62" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="865" y="64" font-weight="600">Ảnh trang</text><text x="865" y="82" font-size="11" fill="var(--muted)">[3, 224, 224]</text>
+    <!-- tier 2 -->
+    <rect x="30" y="166" width="725" height="164" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/>
+    <rect x="42" y="192" width="100" height="58" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="92" y="216" font-weight="600">word_emb</text><text x="92" y="234" font-size="10.5" fill="var(--muted)">50.265×768</text>
+    <g class="hl" data-k="p1"><rect x="150" y="192" width="120" height="58" rx="8" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="210" y="212" font-weight="600">size, bold,</text><text x="210" y="226" font-weight="600">italic, font</text><text x="210" y="242" font-size="10.5" fill="var(--muted)">từ P1</text></g>
+    <g class="hl" data-k="p1"><rect x="278" y="192" width="82" height="58" rx="8" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="319" y="216" font-weight="600">region</text><text x="319" y="234" font-size="10.5" fill="var(--muted)">từ P1</text></g>
+    <g class="hl" data-k="1"><rect x="368" y="192" width="92" height="58" rx="8" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="414" y="212" font-weight="700">① region</text><text x="414" y="226" font-weight="700">_kind</text><text x="414" y="242" font-size="10.5" fill="var(--muted)">5×768</text></g>
+    <g class="hl" data-k="1"><rect x="468" y="192" width="92" height="58" rx="8" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="514" y="212" font-weight="700">① region</text><text x="514" y="226" font-weight="700">_dens</text><text x="514" y="242" font-size="10.5" fill="var(--muted)">6×768</text></g>
+    <g class="hl" data-k="3"><rect x="568" y="192" width="64" height="58" rx="8" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2" stroke-dasharray="3 3"/><text x="600" y="216" font-weight="700" text-decoration="line-through" fill="var(--bad)">docpos</text><text x="600" y="234" font-size="10" fill="var(--bad)">③ bỏ ở đây</text></g>
+    <rect x="640" y="192" width="106" height="58" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="693" y="212" font-weight="600">+ 1D + 2D</text><text x="693" y="228" font-size="10.5" fill="var(--muted)">→ LayerNorm</text>
+    <text x="392" y="288" font-size="12">e = LN( word + <tspan fill="var(--new)" font-weight="700">size + bold + italic + font + region</tspan> + <tspan fill="var(--chg)" font-weight="700">kind + density</tspan> + 1D + 2D )</text>
+    <text x="392" y="312" font-size="11" fill="var(--muted)">P1 có docpos trong tổng này; P2 bỏ nó khỏi tầng 2</text>
+    <rect x="770" y="166" width="200" height="164" rx="10" fill="var(--panel)" stroke="var(--muted)"/><text x="870" y="200" font-weight="600">Image embedding</text><text x="870" y="226" font-size="11" fill="var(--muted)">Conv 16×16 → 196 patch</text><text x="870" y="246" font-size="11" fill="var(--muted)">+ CLS + pos → LN</text><text x="870" y="290" font-size="11" fill="var(--muted)">không đổi</text>
+    <!-- tier 3 -->
+    <rect x="30" y="372" width="940" height="84" rx="12" fill="var(--panel)" stroke="var(--muted)"/>
+    <text x="500" y="398" font-weight="700" font-size="14">Encoder LayoutLMv3: 12 lớp · 709 token</text>
+    <text x="500" y="420" font-size="11" fill="var(--muted)">Self-attention (+ bias 1D/2D) → Add &amp; LN → FFN → Add &amp; LN · kiến trúc và trọng số giữ nguyên</text>
+    <g class="hl" data-k="5"><rect x="380" y="430" width="240" height="20" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="500" y="444" font-size="10.5" font-weight="700">⑤ backbone học với LR 3e-5</text></g>
+    <!-- tier 4 -->
+    <rect x="30" y="504" width="200" height="110" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="130" y="536" font-weight="600">Token head (gốc)</text><text x="130" y="558" font-size="11" fill="var(--muted)">Dense → tanh → Linear(12)</text>
+    <g class="hl" data-k="p1 2 3 4"><rect x="248" y="498" width="610" height="150" rx="10" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="553" y="516" font-weight="700">Block Context Head (khung từ P1)</text></g>
+    <g font-size="10.5">
+    <g class="hl" data-k="p1"><rect x="258" y="528" width="80" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="298" y="552">mean-pool</text><text x="298" y="568">+ box_proj</text></g>
+    <g class="hl" data-k="3"><rect x="346" y="528" width="86" height="62" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="389" y="550" font-weight="700">③ + docpos</text><text x="389" y="566" font-weight="700">_emb</text><text x="389" y="582" fill="var(--muted)">6×768</text></g>
+    <g class="hl" data-k="p1 2"><rect x="440" y="528" width="190" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="535" y="546">Transformer 2 lớp, 8 head</text><text x="535" y="562" fill="var(--bad)" text-decoration="line-through">bias = −softplus(k)·khoảng cách</text></g>
+    <g class="hl" data-k="2"><rect x="452" y="568" width="166" height="18" rx="5" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="535" y="581" font-weight="700">② bias = MLP(8 đặc trưng)</text></g>
+    <g class="hl" data-k="p1"><rect x="638" y="528" width="96" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="686" y="552">LN + Linear(12)</text><text x="686" y="568">logits block</text></g>
+    <g class="hl" data-k="p1"><rect x="742" y="528" width="104" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="794" y="552">rải về token</text><text x="794" y="568">+ residual</text></g>
+    <g class="hl" data-k="4"><rect x="258" y="604" width="150" height="22" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="333" y="619" font-weight="700">④ tối đa 256 block</text></g>
+    <g class="hl" data-k="5"><rect x="420" y="604" width="250" height="22" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="545" y="619" font-weight="700">⑤ mọi phần mới học với LR 1e-4</text></g>
+    </g>
+    <g class="hl" data-k="p1"><circle cx="910" cy="560" r="20" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="910" y="566" font-size="20">+</text><path d="M858,560 H888" stroke="var(--new)" stroke-width="2" marker-end="url(#qg)"/><path d="M130,614 V662 H910 V582" stroke="var(--new)" stroke-width="2" fill="none" marker-end="url(#qg)"/><text x="910" y="528" font-size="11" fill="var(--new)" font-weight="700">logits cuối</text></g>
+    <g class="hl" data-k="3"><path d="M694,126 V140 H752 V500 H400 V526" stroke="var(--chg)" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#qc)"/><text x="760" y="490" font-size="10.5" fill="var(--chg)" text-anchor="start" font-weight="700">③ docpos đi thẳng xuống Block Head</text></g>
+    <!-- tier 5 -->
+    <g class="hl" data-k="p1"><rect x="30" y="722" width="300" height="84" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="180" y="752" font-weight="700">Focal loss γ = 2 (từ P1)</text><text x="180" y="774" font-size="11">token + 1,0 · block · khởi tạo 0</text></g>
+    <g class="hl" data-k="5"><rect x="345" y="722" width="300" height="84" rx="9" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="495" y="750" font-weight="700">⑤ 2 nhóm learning rate</text><text x="495" y="772" font-size="11">backbone 3e-5 · module mới 1e-4</text><text x="495" y="790" font-size="10" fill="var(--muted)">torch.optim.AdamW(groups)</text></g>
+    <g class="hl" data-k="6"><rect x="660" y="722" width="310" height="84" rx="9" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2"/><text x="815" y="750" font-weight="700">⑥ label_names = ["labels"]</text><text x="815" y="772" font-size="11">chấm val đúng → chọn checkpoint đúng</text><text x="815" y="790" font-size="10" fill="var(--muted)">P1 thiếu dòng này</text></g>
+  </g>
+  <g stroke="var(--muted)" fill="none" stroke-width="1.5">
+    <path d="M92,102 V190" marker-end="url(#qa)"/><path d="M865,102 V164" marker-end="url(#qa)"/>
+    <path d="M392,330 V370" marker-end="url(#qa)"/><path d="M870,330 V370" marker-end="url(#qa)"/>
+    <path d="M130,456 V502" marker-end="url(#qa)"/><path d="M553,456 V496" marker-end="url(#qa)"/>
+  </g>
+</svg>
+</div>
+<div class="note" id="p2Desc"></div>
+</section>
+
+<section id="sC">
+<h2>C. Trước và sau, ở từng vị trí</h2>
+
+<h3>C1. ① Graphic v2: từ lệnh vẽ trong PDF đến 2 embedding mới</h3>
+<div class="svg-wrap"><svg viewBox="0 0 1000 230" aria-label="Luồng Graphic v2">
+  <defs><marker id="qa2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+  <g font-size="12" text-anchor="middle" fill="var(--ink)">
+  <rect x="10" y="40" width="150" height="110" rx="10" fill="var(--panel)" stroke="var(--muted)"/><text x="85" y="66" font-weight="700">1. Lệnh vẽ PDF</text><text x="85" y="88" font-size="11" fill="var(--muted)">page.get_bboxlog()</text><text x="85" y="106" font-size="11" fill="var(--muted)">fill-path, stroke-path,</text><text x="85" y="122" font-size="11" fill="var(--muted)">fill-image …</text>
+  <rect x="190" y="40" width="150" height="110" rx="10" fill="var(--panel)" stroke="var(--muted)"/><text x="265" y="66" font-weight="700">2. Gom vùng</text><text x="265" y="88" font-size="11" fill="var(--muted)">lưới chiếm chỗ</text><text x="265" y="106" font-size="11" fill="var(--muted)">→ thành phần liên thông</text><text x="265" y="124" font-size="11" fill="var(--muted)">(như P1)</text>
+  <rect x="370" y="30" width="190" height="130" rx="10" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="465" y="54" font-weight="700">3. Đếm (MỚI)</text><text x="465" y="78" font-size="11">n_img: ảnh raster</text><text x="465" y="96" font-size="11">n_path: nét vector</text><text x="465" y="114" font-size="11">n_thin: nét &lt; 1,5 pt</text><text x="465" y="132" font-size="11">n_fill: ô tô ≥ 4 pt</text><text x="465" y="150" font-size="10" fill="var(--muted)">pdf_parser.py:105–119</text>
+  <rect x="590" y="30" width="190" height="130" rx="10" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="685" y="54" font-weight="700">4. Luật (MỚI)</text><text x="685" y="78" font-size="11">n_img &gt; 0 → raster (4)</text><text x="685" y="96" font-size="11">n_thin/n_path ≥ 0,8 → rules (2)</text><text x="685" y="114" font-size="11">còn lại → vector (3)</text><text x="685" y="136" font-size="11">số chữ / diện tích → 4 mức</text><text x="685" y="152" font-size="10" fill="var(--muted)">p2:148–152</text>
+  <rect x="810" y="40" width="180" height="110" rx="10" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="900" y="66" font-weight="700">5. Embedding (MỚI)</text><text x="900" y="90" font-size="11">region_kind_emb[kind]</text><text x="900" y="108" font-size="11">+ region_dens_emb[dens]</text><text x="900" y="130" font-size="11">cộng vào word emb</text>
+  <text x="500" y="200" font-size="12" fill="var(--muted)">P1 dừng ở bước 2 (chỉ biết diện tích vùng). P2 thêm bước 3–5 để biết vùng được vẽ bằng gì.</text>
+  </g>
+  <g stroke="var(--muted)" fill="none" stroke-width="1.5"><path d="M160,95 H188" marker-end="url(#qa2)"/><path d="M340,95 H368" marker-end="url(#qa2)"/><path d="M560,95 H588" marker-end="url(#qa2)"/><path d="M780,95 H808" marker-end="url(#qa2)"/></g>
+</svg></div>
+
+<h3>C2. ② Bias attention giữa các block: đối xứng → có hướng</h3>
+<p>Một trang nhỏ có 5 block. Ma trận cho biết block hàng <b>i</b> (query) được cộng bao nhiêu điểm khi chú ý tới block cột <b>j</b> (key). Màu càng đậm thì chú ý càng mạnh.</p>
+<div class="grid2">
+  <div class="card"><b>Trang minh họa</b><svg id="biasPage" viewBox="0 0 300 300" style="width:100%;max-width:300px;display:block;margin:8px auto 0"></svg></div>
+  <div class="card"><b>P1: bias = −0,69 × khoảng cách</b><div id="biasP1"></div><p class="cap">Đối xứng qua đường chéo: caption của hình "thấy" bảng ở dưới và hình ở trên gần như ngang nhau.</p></div>
+  <div class="card"><b>P2: bias = MLP(8 đặc trưng) · minh họa</b><div id="biasP2"></div><p class="cap">Không còn đối xứng: caption hình ưu tiên khối <b>phía trên</b>, caption bảng ưu tiên khối <b>phía dưới</b>. Số minh họa cho quy luật MLP có thể học, không phải trọng số thật.</p></div>
+</div>
+
+<h3>C3. ③ DocPos: từ "mọi token" xuống "mọi block"</h3>
+<div class="grid2">
+<div class="svg-wrap"><svg viewBox="0 0 420 260" aria-label="DocPos ở P1">
+  <defs><marker id="qa3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+  <g font-size="12" text-anchor="middle" fill="var(--ink)">
+  <text x="210" y="20" font-weight="700">P1: cộng trước encoder</text>
+  <rect x="20" y="40" width="380" height="40" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="210" y="65">512 token: word + … + <tspan fill="var(--bad)" font-weight="700">docpos</tspan></text>
+  <rect x="20" y="110" width="380" height="40" rx="8" fill="var(--code)" stroke="var(--muted)"/><text x="210" y="135">12 lớp encoder (bị dịch theo docpos)</text>
+  <rect x="20" y="180" width="380" height="40" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="210" y="205">Block Head</text>
+  <text x="210" y="248" font-size="11" fill="var(--bad)">cả trang cuối bị kéo về references</text>
+  </g><g stroke="var(--muted)" fill="none"><path d="M210,80 V108" marker-end="url(#qa3)"/><path d="M210,150 V178" marker-end="url(#qa3)"/></g>
+</svg></div>
+<div class="svg-wrap"><svg viewBox="0 0 420 260" aria-label="DocPos ở P2">
+  <defs><marker id="qa4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+  <g font-size="12" text-anchor="middle" fill="var(--ink)">
+  <text x="210" y="20" font-weight="700">P2: cộng trong Block Head</text>
+  <rect x="20" y="40" width="380" height="40" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="210" y="65">512 token: word + … (không có docpos)</text>
+  <rect x="20" y="110" width="380" height="40" rx="8" fill="var(--code)" stroke="var(--muted)"/><text x="210" y="135">12 lớp encoder (sạch)</text>
+  <rect x="20" y="180" width="380" height="40" rx="8" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="210" y="205">Block Head: vector block + <tspan font-weight="700">docpos</tspan></text>
+  <text x="210" y="248" font-size="11" fill="var(--ok)">body → references: 8 → 0 lỗi</text>
+  </g><g stroke="var(--muted)" fill="none"><path d="M210,80 V108" marker-end="url(#qa4)"/><path d="M210,150 V178" marker-end="url(#qa4)"/></g>
+</svg></div>
+</div>
+
+<h3>C4. ⑤ Learning rate theo thời gian: một đường → hai đường</h3>
+<p>Cả hai nhóm dùng cùng lịch cosine với warm-up 6% của protocol chung. Chỉ đỉnh khác nhau: backbone 3e-5 (như B1, B2, P1), module mới 1e-4.</p>
+<div class="svg-wrap"><svg id="lrPlot" viewBox="0 0 760 300" aria-label="Lịch learning rate hai nhóm"></svg></div>
+</section>
+
+<section id="sD">
+<h2>D. Số tham số thay đổi thế nào từ P1 sang P2?</h2>
+<p>Encoder và Transformer của Block Head không đổi. Toàn bộ chênh lệch nằm ở vài bảng nhỏ:</p>
+<div class="card" id="deltaChart"></div>
+<div class="card">
+  <p style="margin:0 0 6px"><b>Phần mới của P2 so với LayoutLMv3 · 7,93M</b></p>
+  <div class="stack" id="stackP2new"></div>
+  <div class="legend" id="stackP2newLegend"></div>
+</div>
+</section>
+
+<!--DOSSIER-->
+
+<section id="sE">
+<h2>E. Hồ sơ từng thay đổi: diff code, nó là gì, vì sao chọn nó</h2>
+<p>Mỗi thay đổi của P2 được trình bày theo cùng một khuôn: <b>(1) nó là gì</b>, <b>(2) diff</b> so với P1 (dòng nào bỏ, dòng nào thêm), <b>(3) bằng chứng</b> cho thấy P1 sai ở đó, <b>(4) vì sao chọn cách này</b> thay vì các phương án khác, <b>(5) hơn cách cũ ở điểm nào</b>, và <b>(6) bài báo liên quan và kết quả thật</b>.</p>
+<div class="note"><b>Cách đọc diff.</b> Mỗi khung so sánh <code>p1_pglayoutnet.py → p2_pglayoutnet.py</code>. Dòng <span style="background:var(--bad-soft);padding:0 4px">đỏ −</span> mang số dòng <code>p1:…</code> là dòng P1 bị bỏ; dòng <span style="background:var(--new-soft);padding:0 4px">xanh +</span> mang số <code>p2:…</code> là dòng P2 thêm. Dòng xám là ngữ cảnh không đổi. Code được lấy tự động từ file nên khớp từng ký tự. Muốn xem phần P1 thêm vào LayoutLMv3 (B2), xem <a href="p1_explained.html#sF">trang P1, mục F</a>.</div>
+<div class="tw"><table>
+<tr><th>#</th><th>Thay đổi</th><th>Bằng chứng lỗi ở P1</th><th>Ý tưởng mượn từ</th></tr>
+<tr><td>①</td><td><a href="#eGraphic">Graphic v2</a></td><td>49 lỗi <code>table → figure</code></td><td>Nhận diện bảng bằng đường kẻ trong PDF <a class="ref" href="#ref-hassan" title="T. Hassan, R. Baumgartner (2007). &lt;i&gt;Table Recognition and Understanding from PDF Files&lt;/i&gt;. ICDAR 2007">[1]</a></td></tr>
+<tr><td>②</td><td><a href="#eRel">Bias quan hệ có hướng</a></td><td>Caption ở trên 85% bảng, ở dưới 96% hình; bias của P1 đối xứng</td><td>Relation Networks <a class="ref" href="#ref-relnet" title="H. Hu, J. Gu, Z. Zhang, J. Dai, Y. Wei (2018). &lt;i&gt;Relation Networks for Object Detection&lt;/i&gt;. CVPR 2018">[2]</a>, bias liên tục của Swin V2 <a class="ref" href="#ref-swinv2" title="Z. Liu et al. (2022). &lt;i&gt;Swin Transformer V2: Scaling Up Capacity and Resolution&lt;/i&gt;. CVPR 2022">[3]</a></td></tr>
+<tr><td>③</td><td><a href="#eDocpos">DocPos xuống mức block</a></td><td>val: <code>body_text → references</code> 0 → 5</td><td>Điều kiện hoá đúng chỗ (conditioning)</td></tr>
+<tr><td>④</td><td><a href="#eChunk">Cắt đoạn theo block</a></td><td>Đoạn dày nhất có 220 block, P1 chỉ nhận 128</td><td>Giữ đơn vị ngữ nghĩa nguyên vẹn khi chia văn bản dài</td></tr>
+<tr><td>⑤</td><td><a href="#eLr">LR riêng cho module mới</a></td><td>Module khởi tạo 0 học chậm ở LR 3e-5</td><td>Discriminative fine-tuning của ULMFiT <a class="ref" href="#ref-ulmfit" title="J. Howard, S. Ruder (2018). &lt;i&gt;Universal Language Model Fine-tuning for Text Classification&lt;/i&gt; (ULMFiT). ACL 2018">[4]</a></td></tr>
+<tr><td>⑥</td><td><a href="#eLabels">Sửa <code>label_names</code></a></td><td>val accuracy hiển thị 0,45 trong khi thật là 0,989</td><td>Sửa lỗi cấu hình</td></tr>
+</table></div>
+
+<!-- ============ E1 ============ -->
+<article class="dossier" id="eGraphic">
+<header><span class="dn">①</span><h3>Graphic v2: vùng đồ họa được vẽ bằng gì, chứa bao nhiêu chữ</h3><span class="tag new">thêm</span><span class="where">Parser + tầng embedding · +2 bảng (5 + 6) × 768 = +8.448 tham số</span></header>
+<h4>1. Nó là gì?</h4>
+<p>P1 chỉ cho model biết "từ này nằm trên một vùng đồ họa to cỡ X". P2 mô tả thêm <b>thành phần</b> của vùng: được vẽ bằng gì và chứa dày hay thưa chữ. Parser đếm 4 loại lệnh vẽ trong mỗi vùng, rồi một luật đơn giản chia vùng thành 3 loại:</p>
+<div class="svg-wrap">
+<svg viewBox="0 0 900 250" role="img" aria-label="Cây quyết định loại vùng đồ họa">
+  <defs><marker id="eA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+  <g font-size="13" fill="var(--ink)" text-anchor="middle">
+    <rect x="330" y="10" width="240" height="44" rx="10" fill="var(--panel)" stroke="var(--ink)"/><text x="450" y="30">Vùng có ảnh raster?</text><text x="450" y="46" font-size="11.5" fill="var(--muted)">n_img &gt; 0</text>
+    <rect x="60" y="100" width="210" height="50" rx="10" fill="var(--img-soft)" stroke="var(--img)"/><text x="165" y="122" font-weight="700">raster (mã 4)</text><text x="165" y="140" font-size="11.5">ảnh chụp, ảnh chèn</text>
+    <rect x="520" y="100" width="300" height="44" rx="10" fill="var(--panel)" stroke="var(--ink)"/><text x="670" y="120">≥ 80% nét vẽ là nét mảnh?</text><text x="670" y="136" font-size="11.5" fill="var(--muted)">n_thin / n_path ≥ 0,8 (nét mảnh: &lt; 1,5 pt)</text>
+    <rect x="430" y="190" width="220" height="50" rx="10" fill="var(--text-soft)" stroke="var(--text)"/><text x="540" y="212" font-weight="700">rules (mã 2)</text><text x="540" y="230" font-size="11.5">giống bảng: đường kẻ mảnh</text>
+    <rect x="680" y="190" width="200" height="50" rx="10" fill="var(--wpa-soft)" stroke="var(--wpa)"/><text x="780" y="212" font-weight="700">vector (mã 3)</text><text x="780" y="230" font-size="11.5">giống hình: nét dày, ô tô màu</text>
+    <g stroke="var(--muted)" fill="none"><path d="M380,54 L200,98" marker-end="url(#eA)"/><path d="M520,54 L640,98" marker-end="url(#eA)"/><path d="M620,144 L560,188" marker-end="url(#eA)"/><path d="M720,144 L770,188" marker-end="url(#eA)"/></g>
+    <text x="270" y="72" font-size="12" fill="var(--ok)">có</text><text x="600" y="72" font-size="12" fill="var(--bad)">không</text>
+    <text x="570" y="170" font-size="12" fill="var(--ok)">có</text><text x="768" y="170" font-size="12" fill="var(--bad)">không</text>
+    <text x="165" y="190" font-size="12" fill="var(--muted)">+ mật độ chữ: số từ / 1.000 pt²</text>
+    <text x="165" y="208" font-size="12" fill="var(--muted)">ngăn [0,5; 1,5; 3,0] → mã 2…5</text>
+  </g>
+</svg>
+</div>
+<h4>2. Diff</h4>
+<div class="diff"><div class="dh">p1_pglayoutnet.py  →  p2_pglayoutnet.py</div><div class="dw"><table><tr class="h"><td colspan="3">@@ pdf_parser.py: đếm thành phần của từng vùng (P2 gọi với with_stats=True) @@</td></tr><tr class="a"><td class="ln">pdf_parser:105</td><td class="sg">+</td><td class="cd">    comp = np.zeros((n + 1, 4), dtype=np.int64)  <span class="cmt"># n_img, n_path, n_thin, n_fillbox per component</span></td></tr><tr class="a"><td class="ln">pdf_parser:106</td><td class="sg">+</td><td class="cd">    if with_stats:</td></tr><tr class="a"><td class="ln">pdf_parser:107</td><td class="sg">+</td><td class="cd">        for op, r in ops:</td></tr><tr class="a"><td class="ln">pdf_parser:108</td><td class="sg">+</td><td class="cd">            cy, cx = int((r.y0 + r.y1) / 2 / cell), int((r.x0 + r.x1) / 2 / cell)</td></tr><tr class="a"><td class="ln">pdf_parser:109</td><td class="sg">+</td><td class="cd">            if not (0 &lt;= cy &lt; gh and 0 &lt;= cx &lt; gw) or labeled[cy, cx] == 0:</td></tr><tr class="a"><td class="ln">pdf_parser:110</td><td class="sg">+</td><td class="cd">                continue</td></tr><tr class="a"><td class="ln">pdf_parser:111</td><td class="sg">+</td><td class="cd">            k = labeled[cy, cx]</td></tr><tr class="a"><td class="ln">pdf_parser:112</td><td class="sg">+</td><td class="cd">            if op in (&quot;fill-image&quot;, &quot;fill-imgmask&quot;, &quot;fill-shade&quot;):</td></tr><tr class="a"><td class="ln">pdf_parser:113</td><td class="sg">+</td><td class="cd">                comp[k, 0] += 1</td></tr><tr class="a"><td class="ln">pdf_parser:114</td><td class="sg">+</td><td class="cd">            else:</td></tr><tr class="a"><td class="ln">pdf_parser:115</td><td class="sg">+</td><td class="cd">                comp[k, 1] += 1</td></tr><tr class="a"><td class="ln">pdf_parser:116</td><td class="sg">+</td><td class="cd">                if min(r.width, r.height) &lt; 1.5:</td></tr><tr class="a"><td class="ln">pdf_parser:117</td><td class="sg">+</td><td class="cd">                    comp[k, 2] += 1</td></tr><tr class="a"><td class="ln">pdf_parser:118</td><td class="sg">+</td><td class="cd">                elif op == &quot;fill-path&quot; and min(r.width, r.height) &gt;= 4:</td></tr><tr class="a"><td class="ln">pdf_parser:119</td><td class="sg">+</td><td class="cd">                    comp[k, 3] += 1</td></tr><tr class="a"><td class="ln">pdf_parser:120</td><td class="sg">+</td><td class="cd">    regions = []</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="a"><td class="ln">pdf_parser:146</td><td class="sg">+</td><td class="cd">        &quot;regions&quot;: extract_visual_regions(page, with_stats=True),</td></tr><tr class="h"><td colspan="3">@@ hằng số mới @@</td></tr><tr class="a"><td class="ln">p2:85</td><td class="sg">+</td><td class="cd">REGION_KINDS = [&quot;none&quot;, &quot;rules&quot;, &quot;vector&quot;, &quot;raster&quot;]         <span class="cmt"># ids 1..4: what the painted region is made of</span></td></tr><tr class="a"><td class="ln">p2:86</td><td class="sg">+</td><td class="cd">N_RKIND = len(REGION_KINDS) + 1</td></tr><tr class="a"><td class="ln">p2:87</td><td class="sg">+</td><td class="cd">DENSITY_EDGES = [0.5, 1.5, 3.0]                               <span class="cmt"># words / 1000 pt² inside the region -&gt; ids 2..5</span></td></tr><tr class="a"><td class="ln">p2:88</td><td class="sg">+</td><td class="cd">N_DENSITY = len(DENSITY_EDGES) + 3</td></tr><tr class="a"><td class="ln">p2:90</td><td class="sg">+</td><td class="cd">THIN_RULES_FRAC = 0.8                                         <span class="cmt"># region drawn (almost) only with thin rules -&gt; table-like</span></td></tr><tr class="h"><td colspan="3">@@ word_features(): từ 1 mã (diện tích) thành 3 mã (diện tích, loại vùng, mật độ chữ) @@</td></tr><tr class="d"><td class="ln">p1:128</td><td class="sg">−</td><td class="cd">    <span class="cmt"># graphic context: smallest painted region containing the word centre</span></td></tr><tr class="d"><td class="ln">p1:129</td><td class="sg">−</td><td class="cd">    region = np.ones(len(sizes), dtype=np.int8)</td></tr><tr class="d"><td class="ln">p1:130</td><td class="sg">−</td><td class="cd">    if r[&quot;regions&quot;]:</td></tr><tr class="d"><td class="ln">p1:131</td><td class="sg">−</td><td class="cd">        rb = np.asarray([g[&quot;bbox&quot;] for g in r[&quot;regions&quot;]], dtype=np.float32)</td></tr><tr class="d"><td class="ln">p1:132</td><td class="sg">−</td><td class="cd">        area = (rb[:, 2] - rb[:, 0]) * (rb[:, 3] - rb[:, 1]) / (w * h)</td></tr><tr class="d"><td class="ln">p1:133</td><td class="sg">−</td><td class="cd">        wb = np.asarray(r[&quot;bboxes&quot;], dtype=np.float32)</td></tr><tr class="d"><td class="ln">p1:134</td><td class="sg">−</td><td class="cd">        cx, cy = (wb[:, 0] + wb[:, 2]) / 2, (wb[:, 1] + wb[:, 3]) / 2</td></tr><tr class="d"><td class="ln">p1:135</td><td class="sg">−</td><td class="cd">        inside = (cx[:, None] &gt;= rb[None, :, 0]) &amp; (cx[:, None] &lt;= rb[None, :, 2]) &amp; \</td></tr><tr class="d"><td class="ln">p1:136</td><td class="sg">−</td><td class="cd">                 (cy[:, None] &gt;= rb[None, :, 1]) &amp; (cy[:, None] &lt;= rb[None, :, 3])</td></tr><tr class="d"><td class="ln">p1:137</td><td class="sg">−</td><td class="cd">        has = inside.any(1)</td></tr><tr class="d"><td class="ln">p1:138</td><td class="sg">−</td><td class="cd">        smallest = np.where(inside, area[None, :], np.inf).argmin(1)</td></tr><tr class="d"><td class="ln">p1:139</td><td class="sg">−</td><td class="cd">        region[has] = (np.digitize(area[smallest[has]], REGION_EDGES) + 2).astype(np.int8)</td></tr><tr class="d"><td class="ln">p1:140</td><td class="sg">−</td><td class="cd">    return np.stack([size_id, bold, italic, grp, region], axis=1)  <span class="cmt"># (n_words, 5)</span></td></tr><tr class="a"><td class="ln">p2:134</td><td class="sg">+</td><td class="cd">    <span class="cmt"># graphic context v2: smallest painted region containing the word centre — its size, what it is drawn</span></td></tr><tr class="a"><td class="ln">p2:135</td><td class="sg">+</td><td class="cd">    <span class="cmt"># with (thin rules = table-like, thick vector paths, raster image) and how much text it holds</span></td></tr><tr class="a"><td class="ln">p2:136</td><td class="sg">+</td><td class="cd">    n = len(sizes)</td></tr><tr class="a"><td class="ln">p2:137</td><td class="sg">+</td><td class="cd">    region, kind, density = (np.ones(n, dtype=np.int8) for _ in range(3))</td></tr><tr class="a"><td class="ln">p2:138</td><td class="sg">+</td><td class="cd">    regs = r[&quot;regions&quot;]</td></tr><tr class="a"><td class="ln">p2:139</td><td class="sg">+</td><td class="cd">    if regs:</td></tr><tr class="a"><td class="ln">p2:140</td><td class="sg">+</td><td class="cd">        rb = np.asarray([g[&quot;bbox&quot;] for g in regs], dtype=np.float32)</td></tr><tr class="a"><td class="ln">p2:141</td><td class="sg">+</td><td class="cd">        area_pt = np.maximum((rb[:, 2] - rb[:, 0]) * (rb[:, 3] - rb[:, 1]), 1.0)</td></tr><tr class="a"><td class="ln">p2:142</td><td class="sg">+</td><td class="cd">        wb = np.asarray(r[&quot;bboxes&quot;], dtype=np.float32)</td></tr><tr class="a"><td class="ln">p2:143</td><td class="sg">+</td><td class="cd">        cx, cy = (wb[:, 0] + wb[:, 2]) / 2, (wb[:, 1] + wb[:, 3]) / 2</td></tr><tr class="a"><td class="ln">p2:144</td><td class="sg">+</td><td class="cd">        inside = (cx[:, None] &gt;= rb[None, :, 0]) &amp; (cx[:, None] &lt;= rb[None, :, 2]) &amp; \</td></tr><tr class="a"><td class="ln">p2:145</td><td class="sg">+</td><td class="cd">                 (cy[:, None] &gt;= rb[None, :, 1]) &amp; (cy[:, None] &lt;= rb[None, :, 3])</td></tr><tr class="a"><td class="ln">p2:146</td><td class="sg">+</td><td class="cd">        has = inside.any(1)</td></tr><tr class="a"><td class="ln">p2:147</td><td class="sg">+</td><td class="cd">        smallest = np.where(inside, area_pt[None, :], np.inf).argmin(1)</td></tr><tr class="a"><td class="ln">p2:148</td><td class="sg">+</td><td class="cd">        reg_kind = np.array([4 if g[&quot;n_img&quot;] &gt; 0 else</td></tr><tr class="a"><td class="ln">p2:149</td><td class="sg">+</td><td class="cd">                             (2 if g[&quot;n_path&quot;] &gt; 0 and g[&quot;n_thin&quot;] / g[&quot;n_path&quot;] &gt;= THIN_RULES_FRAC else 3)</td></tr><tr class="a"><td class="ln">p2:150</td><td class="sg">+</td><td class="cd">                             for g in regs], dtype=np.int8)</td></tr><tr class="a"><td class="ln">p2:151</td><td class="sg">+</td><td class="cd">        reg_density = inside.sum(0) / area_pt * 1000.0</td></tr><tr class="a"><td class="ln">p2:152</td><td class="sg">+</td><td class="cd">        reg_dens_id = (np.digitize(reg_density, DENSITY_EDGES) + 2).astype(np.int8)</td></tr><tr class="a"><td class="ln">p2:153</td><td class="sg">+</td><td class="cd">        k = smallest[has]</td></tr><tr class="a"><td class="ln">p2:154</td><td class="sg">+</td><td class="cd">        region[has] = (np.digitize(area_pt[k] / (w * h), REGION_EDGES) + 2).astype(np.int8)</td></tr><tr class="a"><td class="ln">p2:155</td><td class="sg">+</td><td class="cd">        kind[has] = reg_kind[k]</td></tr><tr class="a"><td class="ln">p2:156</td><td class="sg">+</td><td class="cd">        density[has] = reg_dens_id[k]</td></tr><tr class="a"><td class="ln">p2:157</td><td class="sg">+</td><td class="cd">    return np.stack([size_id, bold, italic, grp, region, kind, density], axis=1)  <span class="cmt"># (n_words, 7)</span></td></tr><tr class="h"><td colspan="3">@@ __getitem__(): style_ids rộng 7 cột @@</td></tr><tr class="d"><td class="ln">p1:225</td><td class="sg">−</td><td class="cd">        feats = np.zeros((MAX_LEN, 6), dtype=np.int64)  <span class="cmt"># 0 = special / padding</span></td></tr><tr class="a"><td class="ln">p2:254</td><td class="sg">+</td><td class="cd">        feats = np.zeros((MAX_LEN, 7), dtype=np.int64)  <span class="cmt"># 0 = special / padding</span></td></tr><tr class="h"><td colspan="3">@@ __init__(): 2 bảng embedding mới @@</td></tr><tr class="a"><td class="ln">p2:391</td><td class="sg">+</td><td class="cd">        self.region_kind_emb = nn.Embedding(N_RKIND, h)</td></tr><tr class="a"><td class="ln">p2:392</td><td class="sg">+</td><td class="cd">        self.region_dens_emb = nn.Embedding(N_DENSITY, h)</td></tr><tr class="h"><td colspan="3">@@ forward(): cộng vào đầu vào, cùng chỗ với region_emb của P1 @@</td></tr><tr class="d"><td class="ln">p1:347</td><td class="sg">−</td><td class="cd">            if cfg.pg_use_graphic:</td></tr><tr class="d"><td class="ln">p1:348</td><td class="sg">−</td><td class="cd">                inputs_embeds = inputs_embeds + self.region_emb(style_ids[..., 4])</td></tr><tr class="a"><td class="ln">p2:414</td><td class="sg">+</td><td class="cd">            if cfg.pg_use_graphic:</td></tr><tr class="a"><td class="ln">p2:415</td><td class="sg">+</td><td class="cd">                inputs_embeds = inputs_embeds + self.region_emb(style_ids[..., 4]) \</td></tr><tr class="a"><td class="ln">p2:416</td><td class="sg">+</td><td class="cd">                    + self.region_kind_emb(style_ids[..., 5]) + self.region_dens_emb(style_ids[..., 6])</td></tr></table></div></div>
+<h4>3. Bằng chứng</h4>
+<ul>
+  <li>Trên val/train, một cây quyết định sâu 4 chỉ dùng <b>thành phần vùng</b> tách bảng khỏi hình với độ chính xác kiểm định chéo <b>94,7%</b>.</li>
+  <li>Tỉ lệ nét mảnh (trung vị): <b>bảng 1,00</b>, <b>hình 0,05</b>. Bảng LNCS kiểu booktabs gần như chỉ có 3–4 đường kẻ ngang mảnh.</li>
+  <li>Ngưỡng 0,8 và các ngăn mật độ lấy từ phân tích này; tập test không được dùng để chọn.</li>
+</ul>
+<h4>4. Vì sao chọn cách này?</h4>
+<div class="tw"><table class="alt">
+<tr><th>Phương án</th><th>Nhược / lý do loại</th></tr>
+<tr><td>Thêm ngăn diện tích cho mã P1</td><td>Không giải quyết gốc rễ: bảng và hình cùng diện tích vẫn cùng mã.</td></tr>
+<tr><td>Mô hình phát hiện bảng riêng (ví dụ Table Transformer huấn luyện trên PubTables-1M <a class="ref" href="#ref-pubtables" title="B. Smock, R. Pesala, R. Abraham (2022). &lt;i&gt;PubTables-1M: Towards Comprehensive Table Extraction from Unstructured Documents&lt;/i&gt;. CVPR 2022">[5]</a>)</td><td>Mạnh, nhưng là một mô hình nữa phải chạy trên ảnh mỗi trang; tăng chi phí suy luận và phụ thuộc thêm.</td></tr>
+<tr><td>Đưa 4 số đếm thô qua lớp Linear</td><td>Số đếm trải rộng (vài nét đến hàng nghìn nét), cần chuẩn hoá; luật "tỉ lệ nét mảnh" đã tách gần hết, rời rạc hoá cho tín hiệu rõ và dễ giải thích.</td></tr>
+<tr class="pick"><td>✔ Luật trên thành phần vùng + mật độ chữ, rồi tra embedding</td><td>Gần như miễn phí (parser đã duyệt lệnh vẽ), giải thích được. Dùng đường kẻ (ruling lines) để nhận diện bảng là cách tiếp cận kinh điển cho PDF <a class="ref" href="#ref-hassan" title="T. Hassan, R. Baumgartner (2007). &lt;i&gt;Table Recognition and Understanding from PDF Files&lt;/i&gt;. ICDAR 2007">[1]</a>.</td></tr>
+</table></div>
+<h4>5. Hơn cái cũ ở điểm nào?</h4>
+<div class="vs"><div><b>P1</b>: chữ trong bảng booktabs nhận "vùng đồ họa chiếm 5–15% trang", giống chữ trong biểu đồ cùng cỡ.</div><div class="win"><b>P2</b>: thêm "vùng vẽ bằng nét mảnh" và "chứa rất nhiều chữ". Biểu đồ thì "vector" và "thưa chữ". Hai tổ hợp này gần như không trùng nhau.</div></div>
+<h4>6. Kết quả thật (P1 → P2, test)</h4>
+<p><code>table → figure</code> <b>49 → 2</b>; <code>figure → equation</code> <b>29 → 6</b>. Ngược lại <code>figure → table</code> tăng nhẹ 3 → 11 (hình có lưới ô, ví dụ ma trận nhầm lẫn vẽ bằng nét mảnh).</p>
+</article>
+
+<!-- ============ E2 ============ -->
+<article class="dossier" id="eRel">
+<header><span class="dn">②</span><h3>Bias quan hệ có hướng trong Block Context Head</h3><span class="tag chg">thay</span><span class="where">Bên trong Block Head · −8 + 1.096 = +1.088 tham số</span></header>
+<h4>1. Nó là gì?</h4>
+<p>Trong attention, điểm giữa block i (đang hỏi) và block j (được nhìn) là <code>q<sub>i</sub>·k<sub>j</sub>/√d</code>. Một <b>bias vị trí</b> là một số cộng thêm vào điểm này, chỉ phụ thuộc vào vị trí tương đối của hai block. P1 dùng bias chỉ theo khoảng cách. P2 thay bằng một MLP nhỏ nhận <b>8 đặc trưng hình học</b> của cặp (i, j) và trả ra 1 bias cho mỗi head:</p>
+<div class="formula">P1: b<sub>h</sub>(i,j) = −softplus(k<sub>h</sub>)·‖c<sub>j</sub> − c<sub>i</sub>‖ &nbsp;&nbsp;⟶&nbsp;&nbsp; P2: b(i,j) = W<sub>2</sub> · GELU(W<sub>1</sub> · g(i,j)) ∈ ℝ<sup>8 head</sup></div>
+<div class="svg-wrap">
+<svg viewBox="0 0 900 300" role="img" aria-label="8 đặc trưng hình học giữa hai block">
+  <defs><marker id="gA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker><marker id="gB" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 z" fill="var(--accent)"/></marker></defs>
+  <g font-size="12.5" fill="var(--ink)">
+    <rect x="60" y="30" width="300" height="110" rx="6" fill="var(--wpa-soft)" stroke="var(--wpa)"/><text x="74" y="52" font-weight="700">block j: hình</text>
+    <rect x="110" y="180" width="200" height="34" rx="6" fill="var(--ok-soft)" stroke="var(--ok)"/><text x="118" y="202" font-weight="700" font-size="12">i: caption</text>
+    <circle cx="210" cy="85" r="4" fill="var(--ink)"/><circle cx="210" cy="197" r="4" fill="var(--ink)"/>
+    <line x1="210" y1="190" x2="210" y2="92" stroke="var(--accent)" stroke-width="2" marker-end="url(#gA)"/><text x="218" y="160" fill="var(--accent)">dy &lt; 0 (j ở trên)</text>
+    <line x1="380" y1="140" x2="380" y2="180" stroke="var(--accent)" stroke-width="2" marker-start="url(#gB)" marker-end="url(#gA)"/><text x="388" y="164" fill="var(--accent)">gap_above &gt; 0</text>
+    <line x1="360" y1="140" x2="395" y2="140" stroke="var(--muted)" stroke-dasharray="3 3"/><line x1="310" y1="180" x2="395" y2="180" stroke="var(--muted)" stroke-dasharray="3 3"/>
+    <rect x="110" y="236" width="200" height="8" fill="var(--accent)" opacity=".5"/><text x="110" y="262" fill="var(--accent)">hov = phần chồng ngang / bề rộng nhỏ hơn = 1,0</text>
+    <g transform="translate(480,24)">
+      <text x="0" y="0" font-weight="700">g(i, j): 8 số cho mỗi cặp block</text>
+      <text x="0" y="26"><tspan font-weight="700">dx, dy</tspan>  lệch tâm CÓ DẤU (phải/trái, dưới/trên)</text>
+      <text x="0" y="50"><tspan font-weight="700">gap_below</tspan>  j bắt đầu dưới mép dưới của i bao xa</text>
+      <text x="0" y="74"><tspan font-weight="700">gap_above</tspan>  j kết thúc trên mép trên của i bao xa</text>
+      <text x="0" y="98"><tspan font-weight="700">hov</tspan>  độ chồng theo chiều ngang (cùng cột?)</text>
+      <text x="0" y="122"><tspan font-weight="700">lh, lw</tspan>  log tỉ lệ cao, rộng (j so với i)</text>
+      <text x="0" y="146"><tspan font-weight="700">dist</tspan>  khoảng cách tâm (cái duy nhất P1 dùng)</text>
+      <text x="0" y="184" fill="var(--muted)">Đổi vai i ↔ j thì dx, dy, lh, lw đổi dấu, gap_below ↔ gap_above</text>
+      <text x="0" y="204" fill="var(--muted)">→ b(i,j) ≠ b(j,i): bias KHÔNG đối xứng, có hướng.</text>
+      <text x="0" y="234" fill="var(--muted)">P1 chỉ thấy dist, giống nhau cho "caption dưới hình"</text>
+      <text x="0" y="254" fill="var(--muted)">và "caption trên bảng" nếu khoảng cách bằng nhau.</text>
+    </g>
+  </g>
+</svg>
+</div>
+<h4>2. Diff</h4>
+<div class="diff"><div class="dh">p1_pglayoutnet.py  →  p2_pglayoutnet.py</div><div class="dw"><table><tr class="h"><td colspan="3">@@ hàm mới: 8 đặc trưng hình học cho mọi cặp block @@</td></tr><tr class="a"><td class="ln">p2:311</td><td class="sg">+</td><td class="cd">def pairwise_geometry(boxes):</td></tr><tr class="a"><td class="ln">p2:312</td><td class="sg">+</td><td class="cd">    &quot;&quot;&quot;Directional relation features between every pair of blocks (boxes normalised to [0, 1]).</td></tr><tr class="a"><td class="ln">p2:313</td><td class="sg">+</td><td class="cd"></td></tr><tr class="a"><td class="ln">p2:314</td><td class="sg">+</td><td class="cd">    For query block i and key block j: signed centre offsets, the vertical gap when j is below i and when j is</td></tr><tr class="a"><td class="ln">p2:315</td><td class="sg">+</td><td class="cd">    above i, horizontal overlap ratio, log height / width ratios and centre distance -&gt; (B, N, N, 8).</td></tr><tr class="a"><td class="ln">p2:316</td><td class="sg">+</td><td class="cd">    &quot;&quot;&quot;</td></tr><tr class="a"><td class="ln">p2:317</td><td class="sg">+</td><td class="cd">    x0, y0, x1, y1 = boxes.unbind(-1)</td></tr><tr class="a"><td class="ln">p2:318</td><td class="sg">+</td><td class="cd">    w = (x1 - x0).clamp(min=1e-3)</td></tr><tr class="a"><td class="ln">p2:319</td><td class="sg">+</td><td class="cd">    h = (y1 - y0).clamp(min=1e-3)</td></tr><tr class="a"><td class="ln">p2:320</td><td class="sg">+</td><td class="cd">    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2</td></tr><tr class="a"><td class="ln">p2:321</td><td class="sg">+</td><td class="cd">    dx = cx[:, None, :] - cx[:, :, None]</td></tr><tr class="a"><td class="ln">p2:322</td><td class="sg">+</td><td class="cd">    dy = cy[:, None, :] - cy[:, :, None]</td></tr><tr class="a"><td class="ln">p2:323</td><td class="sg">+</td><td class="cd">    gap_below = y0[:, None, :] - y1[:, :, None]          <span class="cmt"># &gt; 0: key starts below the query</span></td></tr><tr class="a"><td class="ln">p2:324</td><td class="sg">+</td><td class="cd">    gap_above = y0[:, :, None] - y1[:, None, :]          <span class="cmt"># &gt; 0: key ends above the query</span></td></tr><tr class="a"><td class="ln">p2:325</td><td class="sg">+</td><td class="cd">    ov = (torch.minimum(x1[:, :, None], x1[:, None, :]) - torch.maximum(x0[:, :, None], x0[:, None, :])).clamp(min=0)</td></tr><tr class="a"><td class="ln">p2:326</td><td class="sg">+</td><td class="cd">    hov = ov / torch.minimum(w[:, :, None], w[:, None, :])</td></tr><tr class="a"><td class="ln">p2:327</td><td class="sg">+</td><td class="cd">    lh = torch.log(h[:, None, :] / h[:, :, None])</td></tr><tr class="a"><td class="ln">p2:328</td><td class="sg">+</td><td class="cd">    lw = torch.log(w[:, None, :] / w[:, :, None])</td></tr><tr class="a"><td class="ln">p2:329</td><td class="sg">+</td><td class="cd">    dist = torch.sqrt(dx ** 2 + dy ** 2 + 1e-6)</td></tr><tr class="a"><td class="ln">p2:330</td><td class="sg">+</td><td class="cd">    return torch.stack([dx, dy, gap_below, gap_above, hov, lh, lw, dist], dim=-1)</td></tr><tr class="h"><td colspan="3">@@ BlockContextHead.__init__(): bỏ 8 hệ số khoảng cách, thêm MLP 8 → 64 → 8 @@</td></tr><tr class="d"><td class="ln">p1:289</td><td class="sg">−</td><td class="cd">    def __init__(self, hidden, num_labels, n_layers=2, n_heads=8, ff=1024, dropout=0.1):</td></tr><tr class="a"><td class="ln">p2:341</td><td class="sg">+</td><td class="cd">    def __init__(self, hidden, num_labels, n_layers=2, n_heads=8, ff=1024, dropout=0.1, rel_hidden=64):</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="d"><td class="ln">p1:295</td><td class="sg">−</td><td class="cd">        self.dist_scale = nn.Parameter(torch.zeros(n_heads))  <span class="cmt"># per-head weight of -distance in attention</span></td></tr><tr class="a"><td class="ln">p2:346</td><td class="sg">+</td><td class="cd">        self.rel_mlp = nn.Sequential(nn.Linear(8, rel_hidden), nn.GELU(), nn.Linear(rel_hidden, n_heads))</td></tr><tr class="h"><td colspan="3">@@ zero_init(): lớp cuối của MLP bắt đầu bằng 0 → bias = 0 cho mọi cặp @@</td></tr><tr class="a"><td class="ln">p2:352</td><td class="sg">+</td><td class="cd">    def zero_init(self):</td></tr><tr class="a"><td class="ln">p2:353</td><td class="sg">+</td><td class="cd">        nn.init.zeros_(self.docpos_emb.weight)</td></tr><tr class="a"><td class="ln">p2:354</td><td class="sg">+</td><td class="cd">        nn.init.zeros_(self.rel_mlp[-1].weight)</td></tr><tr class="a"><td class="ln">p2:355</td><td class="sg">+</td><td class="cd">        nn.init.zeros_(self.rel_mlp[-1].bias)</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="h"><td colspan="3">@@ BlockContextHead.forward(): công thức bias @@</td></tr><tr class="d"><td class="ln">p1:307</td><td class="sg">−</td><td class="cd">        cx = (block_boxes[..., 0] + block_boxes[..., 2]) / 2</td></tr><tr class="d"><td class="ln">p1:308</td><td class="sg">−</td><td class="cd">        cy = (block_boxes[..., 1] + block_boxes[..., 3]) / 2</td></tr><tr class="d"><td class="ln">p1:309</td><td class="sg">−</td><td class="cd">        dist = torch.sqrt((cx[:, :, None] - cx[:, None, :]) ** 2 + (cy[:, :, None] - cy[:, None, :]) ** 2 + 1e-6)</td></tr><tr class="d"><td class="ln">p1:310</td><td class="sg">−</td><td class="cd">        bias = -F.softplus(self.dist_scale)[None, :, None, None] * dist[:, None]   <span class="cmt"># (B, heads, NB, NB)</span></td></tr><tr class="d"><td class="ln">p1:311</td><td class="sg">−</td><td class="cd">        bias = bias.masked_fill(~valid[:, None, None, :], -1e4)                    <span class="cmt"># never attend to empty slots</span></td></tr><tr class="a"><td class="ln">p2:369</td><td class="sg">+</td><td class="cd">        if use_rel_bias:</td></tr><tr class="a"><td class="ln">p2:370</td><td class="sg">+</td><td class="cd">            bias = self.rel_mlp(pairwise_geometry(block_boxes.float())).permute(0, 3, 1, 2)  <span class="cmt"># (B, heads, NB, NB)</span></td></tr><tr class="a"><td class="ln">p2:371</td><td class="sg">+</td><td class="cd">        else:</td></tr><tr class="a"><td class="ln">p2:372</td><td class="sg">+</td><td class="cd">            bias = torch.zeros(B, self.n_heads, NB, NB, device=seq.device)</td></tr><tr class="a"><td class="ln">p2:373</td><td class="sg">+</td><td class="cd">        bias = bias.masked_fill(~valid[:, None, None, :], -1e4)               <span class="cmt"># never attend to empty slots</span></td></tr></table></div></div>
+<h4>3. Bằng chứng</h4>
+<ul>
+  <li>Trong dữ liệu: caption nằm <b>phía trên 85% bảng</b> nhưng <b>phía dưới 96% hình</b>. Quy luật mang tính <b>hướng</b>; khoảng cách đối xứng không biểu diễn được.</li>
+  <li>Lỗi lớn nhất của P1 sau ①: <code>equation → body_text</code> 57 block. Công thức là block <b>hẹp</b>, <b>căn giữa</b>, <b>kẹp giữa</b> hai block rộng. Cần tỉ lệ bề rộng (lw), độ chồng (hov) và khe trên/dưới, không chỉ khoảng cách.</li>
+</ul>
+<h4>4. Vì sao chọn MLP, không chọn cách khác?</h4>
+<div class="tw"><table class="alt">
+<tr><th>Cách mã hoá vị trí tương đối</th><th>Dùng ở</th><th>Đối xứng?</th><th>Biết khe, chồng, kích thước?</th><th>Nhận xét</th></tr>
+<tr><td>−k·khoảng cách</td><td>P1 (giống ALiBi <a class="ref" href="#ref-alibi" title="O. Press, N. A. Smith, M. Lewis (2022). &lt;i&gt;Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation&lt;/i&gt;. ICLR 2022">[6]</a>)</td><td>Có</td><td>Không</td><td>Chỉ biểu diễn "gần thì chú ý hơn".</td></tr>
+<tr><td>Bảng bucket Δx, Δy</td><td>LayoutLMv2/v3 <a class="ref" href="#ref-lmv2" title="Y. Xu et al. (2021). &lt;i&gt;LayoutLMv2: Multi-modal Pre-training for Visually-rich Document Understanding&lt;/i&gt;. ACL 2021">[7]</a><a class="ref" href="#ref-lmv3" title="Y. Huang, T. Lv, L. Cui, Y. Lu, F. Wei (2022). &lt;i&gt;LayoutLMv3: Pre-training for Document AI with Unified Text and Image Masking&lt;/i&gt;. ACM Multimedia 2022">[8]</a></td><td>Không</td><td>Không</td><td>Mỗi trục xét riêng, theo toạ độ một điểm; không tổ hợp được "ở trên VÀ chồng ngang VÀ rộng hơn".</td></tr>
+<tr><td>Chỉ cộng embedding bbox vào vector block</td><td>Đã có (<code>box_proj</code>)</td><td>Không</td><td>Gián tiếp</td><td>Attention phải tự suy ra quan hệ qua tích vô hướng của hai vị trí tuyệt đối, kém trực tiếp.</td></tr>
+<tr><td>GNN với đặc trưng cạnh</td><td>Họ mô hình đồ thị <a class="ref" href="#ref-gcn" title="T. N. Kipf, M. Welling (2017). &lt;i&gt;Semi-Supervised Classification with Graph Convolutional Networks&lt;/i&gt;. ICLR 2017">[9]</a></td><td>Tuỳ</td><td>Có</td><td>Phải xây đồ thị và thêm thư viện; nặng hơn nhiều so với 1.096 tham số.</td></tr>
+<tr class="pick"><td>✔ MLP trên đặc trưng hình học → bias mỗi head</td><td>P2; cùng ý với Relation Networks <a class="ref" href="#ref-relnet" title="H. Hu, J. Gu, Z. Zhang, J. Dai, Y. Wei (2018). &lt;i&gt;Relation Networks for Object Detection&lt;/i&gt;. CVPR 2018">[2]</a> và bias vị trí liên tục của Swin V2 <a class="ref" href="#ref-swinv2" title="Z. Liu et al. (2022). &lt;i&gt;Swin Transformer V2: Scaling Up Capacity and Resolution&lt;/i&gt;. CVPR 2022">[3]</a></td><td>Không</td><td>Có</td><td>Liên tục, có hướng, học tổ hợp đặc trưng; khởi tạo 0 nên bắt đầu không thiên vị.</td></tr>
+</table></div>
+<div class="paper"><span class="pt">Liên hệ với bài báo.</span> Relation Networks <a class="ref" href="#ref-relnet" title="H. Hu, J. Gu, Z. Zhang, J. Dai, Y. Wei (2018). &lt;i&gt;Relation Networks for Object Detection&lt;/i&gt;. CVPR 2018">[2]</a> tính một "trọng số hình học" giữa hai vật thể từ log của độ lệch tâm và tỉ lệ kích thước (chuẩn hoá theo kích thước hộp), đưa qua một lớp học được, rồi kết hợp vào trọng số attention của từng head. Swin Transformer V2 <a class="ref" href="#ref-swinv2" title="Z. Liu et al. (2022). &lt;i&gt;Swin Transformer V2: Scaling Up Capacity and Resolution&lt;/i&gt;. CVPR 2022">[3]</a> thay bảng bias tương đối bằng một mạng MLP 2 lớp nhỏ nhận toạ độ tương đối (thang log) và sinh bias cho từng head, để bias liên tục và dùng được với kích thước cửa sổ khác. P2 kết hợp hai ý: đặc trưng hình học hộp-với-hộp như Relation Networks, sinh bias bằng MLP như Swin V2, áp lên các block của trang tài liệu.</div>
+<h4>5. Hơn cái cũ ở điểm nào?</h4>
+<div class="vs"><div><b>P1</b>: một số k cho mỗi head; mọi head chỉ có thể "nhìn gần" hoặc "nhìn rộng". Bias khởi đầu ≈ −0,69 × khoảng cách.</div><div class="win"><b>P2</b>: mỗi head có thể học một quan hệ riêng ("tìm block rộng ngay trên tôi", "tìm block cùng cột ngay dưới tôi"). Bias khởi đầu bằng 0 cho mọi cặp, rồi học từ dữ liệu.</div></div>
+<h4>6. Kết quả thật (P1 → P2, test)</h4>
+<p><code>equation → body_text</code> <b>57 → 40</b>; <code>figure → equation</code> 29 → 6 (cùng với ①). Nhưng <code>body_text → equation</code> <b>tăng 5 → 53</b>. Giả thuyết: MLP học quy luật "block hẹp kẹp giữa hai block rộng là công thức" quá mạnh, nên các dòng văn ngắn đứng riêng bị gọi là công thức. Giả thuyết này <b>chưa được kiểm chứng</b>; bước tiếp theo là ablation <code>use_rel_bias=False</code>.</p>
+</article>
+
+<!-- ============ E3 ============ -->
+<article class="dossier" id="eDocpos">
+<header><span class="dn">③</span><h3>DocPos chuyển từ mức token xuống mức block</h3><span class="tag chg">di chuyển</span><span class="where">Tầng embedding → Block Head · ±0 tham số (vẫn 6 × 768)</span></header>
+<h4>1. Nó là gì?</h4>
+<p>Cùng một bảng <code>docpos_emb</code>, cùng 6 mã, nhưng <b>cộng ở chỗ khác</b>: P1 cộng vào embedding của <b>mọi token</b> trước 12 lớp encoder; P2 cộng vào <b>vector của mỗi block</b> trong Block Head, sau encoder. Đây là câu hỏi "đưa thông tin điều kiện vào tầng nào" (conditioning), giống tinh thần của FiLM <a class="ref" href="#ref-film" title="E. Perez, F. Strub, H. de Vries, V. Dumoulin, A. Courville (2018). &lt;i&gt;FiLM: Visual Reasoning with a General Conditioning Layer&lt;/i&gt;. AAAI 2018">[10]</a>: tín hiệu toàn cục nên tác động ở nơi ra quyết định, thay vì làm méo biểu diễn từ gốc.</p>
+<h4>2. Diff</h4>
+<div class="diff"><div class="dh">p1_pglayoutnet.py  →  p2_pglayoutnet.py</div><div class="dw"><table><tr class="h"><td colspan="3">@@ dataset: docpos không còn là cột thứ 6 của style_ids, mà là 1 số cho cả đoạn @@</td></tr><tr class="d"><td class="ln">p1:233</td><td class="sg">−</td><td class="cd">            feats[t, :5] = p[&quot;feats&quot;][s + w]</td></tr><tr class="d"><td class="ln">p1:234</td><td class="sg">−</td><td class="cd">            feats[t, 5] = p[&quot;docpos&quot;]</td></tr><tr class="a"><td class="ln">p2:262</td><td class="sg">+</td><td class="cd">            feats[t] = p[&quot;feats&quot;][s + w]</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="a"><td class="ln">p2:284</td><td class="sg">+</td><td class="cd">        item[&quot;docpos&quot;] = torch.tensor(p[&quot;docpos&quot;], dtype=torch.long)</td></tr><tr class="h"><td colspan="3">@@ bảng docpos_emb chuyển từ PGLayoutNet sang BlockContextHead @@</td></tr><tr class="d"><td class="ln">p1:329</td><td class="sg">−</td><td class="cd">        self.docpos_emb = nn.Embedding(N_DOCPOS, h)</td></tr><tr class="a"><td class="ln">p2:345</td><td class="sg">+</td><td class="cd">        self.docpos_emb = nn.Embedding(N_DOCPOS, hidden)</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="a"><td class="ln">p2:353</td><td class="sg">+</td><td class="cd">        nn.init.zeros_(self.docpos_emb.weight)</td></tr><tr class="h"><td colspan="3">@@ PGLayoutNet.forward(): bỏ khỏi đầu vào encoder, truyền xuống Block Head @@</td></tr><tr class="d"><td class="ln">p1:339</td><td class="sg">−</td><td class="cd">                block_index=None, block_boxes=None, block_labels=None, labels=None, **kw):</td></tr><tr class="a"><td class="ln">p2:406</td><td class="sg">+</td><td class="cd">                block_index=None, block_boxes=None, block_labels=None, docpos=None, labels=None, **kw):</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="d"><td class="ln">p1:349</td><td class="sg">−</td><td class="cd">            if cfg.pg_use_docpos:</td></tr><tr class="d"><td class="ln">p1:350</td><td class="sg">−</td><td class="cd">                inputs_embeds = inputs_embeds + self.docpos_emb(style_ids[..., 5])</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="d"><td class="ln">p1:358</td><td class="sg">−</td><td class="cd">            block_logits, token_from_block = self.block_head(seq, block_index, block_boxes)</td></tr><tr class="a"><td class="ln">p2:424</td><td class="sg">+</td><td class="cd">            block_logits, token_from_block = self.block_head(seq, block_index, block_boxes, docpos,</td></tr><tr class="a"><td class="ln">p2:425</td><td class="sg">+</td><td class="cd">                                                             cfg.pg_use_docpos, cfg.pg_use_rel_bias)</td></tr><tr class="h"><td colspan="3">@@ BlockContextHead.forward(): cộng vào vector block, SAU encoder @@</td></tr><tr class="d"><td class="ln">p1:299</td><td class="sg">−</td><td class="cd">    def forward(self, seq, block_index, block_boxes):</td></tr><tr class="a"><td class="ln">p2:359</td><td class="sg">+</td><td class="cd">    def forward(self, seq, block_index, block_boxes, docpos=None, use_docpos=True, use_rel_bias=True):</td></tr><tr class="e"><td colspan="3">⋯</td></tr><tr class="a"><td class="ln">p2:367</td><td class="sg">+</td><td class="cd">        if use_docpos and docpos is not None:</td></tr><tr class="a"><td class="ln">p2:368</td><td class="sg">+</td><td class="cd">            x = x + self.docpos_emb(docpos)[:, None, :]                       <span class="cmt"># same page position for every block</span></td></tr></table></div></div>
+<h4>3. Bằng chứng</h4>
+<p>Trên val, P1 làm xuất hiện lỗi <code>body_text → references</code> (0 ở B2 → 5 ở P1); trên test P1 có 8 lỗi loại này. Khi cộng cùng một vector "trang cuối" vào mọi token, cả trang (kể cả kết luận, bảng) bị đẩy về <code>references_block</code> qua toàn bộ 12 lớp.</p>
+<h4>4. Vì sao chọn cách này?</h4>
+<div class="tw"><table class="alt">
+<tr><th>Phương án</th><th>Nhược / lý do loại</th></tr>
+<tr><td>Bỏ hẳn DocPos</td><td>Mất tín hiệu có ích cho title/author/abstract (chỉ ở trang 1) và references (cuối bài).</td></tr>
+<tr><td>Giữ ở mức token nhưng giảm ảnh hưởng (LR nhỏ, hệ số nhỏ)</td><td>Thêm siêu tham số; vẫn làm lệch mọi token qua 12 lớp.</td></tr>
+<tr class="pick"><td>✔ Cộng ở mức block, sau encoder</td><td>Encoder giữ nguyên biểu diễn nội dung; thông tin "trang thứ mấy" chỉ dùng ở bước suy luận giữa các block. Không thêm tham số.</td></tr>
+</table></div>
+<h4>6. Kết quả thật</h4>
+<p><code>body_text → references</code> trên test: P1 8 → P2 <b>0</b>.</p>
+</article>
+
+<!-- ============ E4 ============ -->
+<article class="dossier" id="eChunk">
+<header><span class="dn">④</span><h3>Cắt đoạn theo ranh giới block, MAX_BLOCKS 128 → 256</h3><span class="tag chg">sửa dữ liệu</span><span class="where">Tiền xử lý · 0 tham số</span></header>
+<h4>1. Nó là gì?</h4>
+<p>LayoutLMv3 nhận tối đa 512 token, nên trang dài phải chia thành nhiều đoạn. B2 và P1 cắt <b>đúng chỗ đủ 510 token</b>. P2 vẫn giữ giới hạn đó, nhưng nếu chỗ cắt rơi vào giữa một block <b>ngắn</b> (phần đã nằm trong đoạn hiện tại ≤ 128 token), P2 lùi chỗ cắt về đầu block để đẩy nguyên block sang đoạn sau.</p>
+<h4>2. Diff</h4>
+<div class="diff"><div class="dh">p1_pglayoutnet.py  →  p2_pglayoutnet.py</div><div class="dw"><table><tr class="h"><td colspan="3">@@ hằng số @@</td></tr><tr class="d"><td class="ln">p1:84</td><td class="sg">−</td><td class="cd">MAX_BLOCKS = 128                                              <span class="cmt"># PDF blocks per 512-token chunk (extra -&gt; token head only)</span></td></tr><tr class="a"><td class="ln">p2:84</td><td class="sg">+</td><td class="cd">MAX_BLOCKS = 256                                              <span class="cmt"># PDF blocks per 512-token chunk (max seen: 220)</span></td></tr><tr class="a"><td class="ln">p2:89</td><td class="sg">+</td><td class="cd">MAX_BLOCK_CARRY = 128                                         <span class="cmt"># see chunk_page</span></td></tr><tr class="h"><td colspan="3">@@ chunk_page(): cắt theo token → cắt theo token nhưng tránh xé block ngắn @@</td></tr><tr class="c"><td class="ln">p2:194</td><td class="sg"> </td><td class="cd">def chunk_page(p, max_tokens=MAX_LEN - 2):</td></tr><tr class="a"><td class="ln">p2:195</td><td class="sg">+</td><td class="cd">    &quot;&quot;&quot;≤510 sub-tokens per chunk. If the cut would split a *short* PDF block (≤ MAX_BLOCK_CARRY sub-tokens</td></tr><tr class="a"><td class="ln">p2:196</td><td class="sg">+</td><td class="cd">    already in this chunk), cut before that block instead so the block head sees it whole; long paragraphs are</td></tr><tr class="a"><td class="ln">p2:197</td><td class="sg">+</td><td class="cd">    split as before (they cannot fit anyway).&quot;&quot;&quot;</td></tr><tr class="c"><td class="ln">p2:198</td><td class="sg"> </td><td class="cd">    enc = tok(p[&quot;words&quot;], boxes=p[&quot;boxes&quot;].tolist(), add_special_tokens=False, truncation=False)</td></tr><tr class="c"><td class="ln">p2:199</td><td class="sg"> </td><td class="cd">    counts = np.bincount([i for i in enc.word_ids() if i is not None], minlength=len(p[&quot;words&quot;]))</td></tr><tr class="d"><td class="ln">p1:180</td><td class="sg">−</td><td class="cd">    chunks, start, acc = [], 0, 0</td></tr><tr class="d"><td class="ln">p1:181</td><td class="sg">−</td><td class="cd">    for i, c in enumerate(counts):</td></tr><tr class="d"><td class="ln">p1:182</td><td class="sg">−</td><td class="cd">        if acc + c &gt; max_tokens and i &gt; start:</td></tr><tr class="d"><td class="ln">p1:183</td><td class="sg">−</td><td class="cd">            chunks.append((start, i))</td></tr><tr class="d"><td class="ln">p1:184</td><td class="sg">−</td><td class="cd">            start, acc = i, 0</td></tr><tr class="d"><td class="ln">p1:185</td><td class="sg">−</td><td class="cd">        acc += c</td></tr><tr class="d"><td class="ln">p1:186</td><td class="sg">−</td><td class="cd">    chunks.append((start, len(p[&quot;words&quot;])))</td></tr><tr class="a"><td class="ln">p2:200</td><td class="sg">+</td><td class="cd">    cum = np.concatenate([[0], np.cumsum(counts)])</td></tr><tr class="a"><td class="ln">p2:201</td><td class="sg">+</td><td class="cd">    blocks = p[&quot;block_ids&quot;]</td></tr><tr class="a"><td class="ln">p2:202</td><td class="sg">+</td><td class="cd">    chunks, start = [], 0</td></tr><tr class="a"><td class="ln">p2:203</td><td class="sg">+</td><td class="cd">    while start &lt; len(counts):</td></tr><tr class="a"><td class="ln">p2:204</td><td class="sg">+</td><td class="cd">        end = start</td></tr><tr class="a"><td class="ln">p2:205</td><td class="sg">+</td><td class="cd">        while end &lt; len(counts) and cum[end + 1] - cum[start] &lt;= max_tokens:</td></tr><tr class="a"><td class="ln">p2:206</td><td class="sg">+</td><td class="cd">            end += 1</td></tr><tr class="a"><td class="ln">p2:207</td><td class="sg">+</td><td class="cd">        end = max(end, start + 1)</td></tr><tr class="a"><td class="ln">p2:208</td><td class="sg">+</td><td class="cd">        if end &lt; len(counts):</td></tr><tr class="a"><td class="ln">p2:209</td><td class="sg">+</td><td class="cd">            b_start = end</td></tr><tr class="a"><td class="ln">p2:210</td><td class="sg">+</td><td class="cd">            while b_start &gt; start and blocks[b_start - 1] == blocks[end]:</td></tr><tr class="a"><td class="ln">p2:211</td><td class="sg">+</td><td class="cd">                b_start -= 1</td></tr><tr class="a"><td class="ln">p2:212</td><td class="sg">+</td><td class="cd">            if b_start &gt; start and cum[end] - cum[b_start] &lt;= MAX_BLOCK_CARRY:</td></tr><tr class="a"><td class="ln">p2:213</td><td class="sg">+</td><td class="cd">                end = b_start  <span class="cmt"># move a short partial block (caption, heading, cell…) whole into the next chunk</span></td></tr><tr class="a"><td class="ln">p2:214</td><td class="sg">+</td><td class="cd">        chunks.append((start, end))</td></tr><tr class="a"><td class="ln">p2:215</td><td class="sg">+</td><td class="cd">        start = end</td></tr><tr class="c"><td class="ln">p2:216</td><td class="sg"> </td><td class="cd">    return chunks</td></tr></table></div></div>
+<h4>3. Bằng chứng</h4>
+<ul>
+  <li>Đoạn dày nhất có <b>220 block</b>; với <code>MAX_BLOCKS = 128</code>, P1 bỏ ngoài Block Head các block thừa ở những trang này.</li>
+  <li>Caption, tiêu đề, ô bảng bị xé đôi thì Block Head ở mỗi đoạn chỉ thấy một mảnh, và hai mảnh có thể nhận hai nhãn khác nhau.</li>
+</ul>
+<h4>4. Vì sao chọn cách này?</h4>
+<div class="tw"><table class="alt">
+<tr><th>Phương án</th><th>Nhược / lý do loại</th></tr>
+<tr><td>Cửa sổ trượt có chồng lấn (stride)</td><td>Mỗi token chạy qua model 2 lần ở vùng chồng; phải gộp dự đoán; tăng thời gian train trong giới hạn 10 giờ.</td></tr>
+<tr><td>Mô hình chuỗi dài (ví dụ Longformer <a class="ref" href="#ref-longformer" title="I. Beltagy, M. E. Peters, A. Cohan (2020). &lt;i&gt;Longformer: The Long-Document Transformer&lt;/i&gt;">[11]</a>)</td><td>Không có bản LayoutLMv3 chuỗi dài đã pre-train; phải bỏ trọng số pre-train hiện có.</td></tr>
+<tr><td>Luôn đẩy cả block bị xé sang đoạn sau</td><td>Đoạn văn dài vẫn không vừa; thử nghiệm cho thấy số đoạn tăng <b>12,5%</b>.</td></tr>
+<tr class="pick"><td>✔ Chỉ đẩy block ngắn (≤ 128 token)</td><td>Bảo toàn caption, tiêu đề, ô bảng; số đoạn chỉ tăng <b>0,5%</b>.</td></tr>
+</table></div>
+</article>
+
+<!-- ============ E5 ============ -->
+<article class="dossier" id="eLr">
+<header><span class="dn">⑤</span><h3>Learning rate riêng cho module mới</h3><span class="tag new">thêm</span><span class="where">Huấn luyện · 0 tham số · 3e-5 (backbone) và 1e-4 (module mới)</span></header>
+<h4>1. Nó là gì?</h4>
+<p>Chia tham số thành 2 nhóm với LR khác nhau. Ý tưởng "mỗi phần của mạng một LR" được ULMFiT gọi là <b>discriminative fine-tuning</b> <a class="ref" href="#ref-ulmfit" title="J. Howard, S. Ruder (2018). &lt;i&gt;Universal Language Model Fine-tuning for Text Classification&lt;/i&gt; (ULMFiT). ACL 2018">[4]</a>: các lớp đã pre-train cần LR nhỏ để không quên kiến thức, phần mới cần LR lớn hơn để học kịp. Optimizer là AdamW, trong đó weight decay tách khỏi gradient <a class="ref" href="#ref-adamw" title="I. Loshchilov, F. Hutter (2019). &lt;i&gt;Decoupled Weight Decay Regularization&lt;/i&gt; (AdamW). ICLR 2019">[12]</a>; bias, LayerNorm và bảng embedding mới không bị decay.</p>
+<h4>2. Diff</h4>
+<div class="diff"><div class="dh">p1_pglayoutnet.py  →  p2_pglayoutnet.py</div><div class="dw"><table><tr class="h"><td colspan="3">@@ VARIANT: thêm công tắc use_rel_bias và new_module_lr @@</td></tr><tr class="d"><td class="ln">p1:44</td><td class="sg">−</td><td class="cd">VARIANT = {&quot;name&quot;: &quot;p1_pglayoutnet&quot;, &quot;use_style&quot;: True, &quot;use_graphic&quot;: True, &quot;use_docpos&quot;: True,</td></tr><tr class="d"><td class="ln">p1:45</td><td class="sg">−</td><td class="cd">           &quot;use_block_head&quot;: True, &quot;block_loss_weight&quot;: 1.0, &quot;focal_gamma&quot;: 2.0, &quot;block_vote&quot;: True}</td></tr><tr class="a"><td class="ln">p2:43</td><td class="sg">+</td><td class="cd">VARIANT = {&quot;name&quot;: &quot;p2_pglayoutnet&quot;, &quot;use_style&quot;: True, &quot;use_graphic&quot;: True, &quot;use_docpos&quot;: True,</td></tr><tr class="a"><td class="ln">p2:44</td><td class="sg">+</td><td class="cd">           &quot;use_block_head&quot;: True, &quot;use_rel_bias&quot;: True, &quot;block_loss_weight&quot;: 1.0, &quot;focal_gamma&quot;: 2.0,</td></tr><tr class="a"><td class="ln">p2:45</td><td class="sg">+</td><td class="cd">           &quot;block_vote&quot;: True, &quot;new_module_lr&quot;: 1e-4}</td></tr><tr class="h"><td colspan="3">@@ optimizer: 4 nhóm tham số (cũ/mới × có/không weight decay) @@</td></tr><tr class="a"><td class="ln">p2:534</td><td class="sg">+</td><td class="cd">new_ids = {id(p) for m in model.new_modules() for p in m.parameters()}</td></tr><tr class="a"><td class="ln">p2:535</td><td class="sg">+</td><td class="cd">no_decay = (&quot;bias&quot;, &quot;LayerNorm.weight&quot;, &quot;norm&quot;, &quot;_emb.weight&quot;)</td></tr><tr class="a"><td class="ln">p2:536</td><td class="sg">+</td><td class="cd">groups = []</td></tr><tr class="a"><td class="ln">p2:537</td><td class="sg">+</td><td class="cd">for is_new in (False, True):</td></tr><tr class="a"><td class="ln">p2:538</td><td class="sg">+</td><td class="cd">    for decay in (True, False):</td></tr><tr class="a"><td class="ln">p2:539</td><td class="sg">+</td><td class="cd">        params = [p for n, p in model.named_parameters() if p.requires_grad and (id(p) in new_ids) == is_new</td></tr><tr class="a"><td class="ln">p2:540</td><td class="sg">+</td><td class="cd">                  and (not any(k in n for k in no_decay)) == decay]</td></tr><tr class="a"><td class="ln">p2:541</td><td class="sg">+</td><td class="cd">        if params:</td></tr><tr class="a"><td class="ln">p2:542</td><td class="sg">+</td><td class="cd">            groups.append({&quot;params&quot;: params, &quot;weight_decay&quot;: PROTOCOL[&quot;weight_decay&quot;] if decay else 0.0,</td></tr><tr class="a"><td class="ln">p2:543</td><td class="sg">+</td><td class="cd">                           &quot;lr&quot;: VARIANT[&quot;new_module_lr&quot;] if is_new else PROTOCOL[&quot;learning_rate&quot;]})</td></tr><tr class="a"><td class="ln">p2:544</td><td class="sg">+</td><td class="cd">optimizer = torch.optim.AdamW(groups)</td></tr><tr class="d"><td class="ln">p1:467</td><td class="sg">−</td><td class="cd">trainer = Trainer(</td></tr><tr class="d"><td class="ln">p1:468</td><td class="sg">−</td><td class="cd">    model=model, args=args, train_dataset=ds[&quot;train&quot;], eval_dataset=ds[&quot;val&quot;],</td></tr><tr class="a"><td class="ln">p2:545</td><td class="sg">+</td><td class="cd">trainer = Trainer(</td></tr><tr class="a"><td class="ln">p2:546</td><td class="sg">+</td><td class="cd">    model=model, args=args, train_dataset=ds[&quot;train&quot;], eval_dataset=ds[&quot;val&quot;], optimizers=(optimizer, None),</td></tr></table></div></div>
+<h4>3. Vì sao cần?</h4>
+<p>Mọi module mới bắt đầu từ 0 (hoặc ngẫu nhiên nhỏ bên trong Block Head). Ở LR 3e-5, chúng cần rất nhiều bước mới đạt độ lớn có ý nghĩa, trong khi tổng thời gian bị giới hạn 10 giờ.</p>
+<h4>4. Vì sao chọn cách này?</h4>
+<div class="tw"><table class="alt">
+<tr><th>Phương án</th><th>Nhược / lý do loại</th></tr>
+<tr><td>Tăng LR cho toàn model</td><td>Backbone pre-train dễ bị "quên" (catastrophic forgetting); phá protocol chung với B1/B2/P1.</td></tr>
+<tr><td>Giảm dần LR theo lớp (layer-wise decay)</td><td>Thêm một siêu tham số cho 12 lớp; phải dò lại.</td></tr>
+<tr><td>Đóng băng backbone rồi mở dần (gradual unfreezing <a class="ref" href="#ref-ulmfit" title="J. Howard, S. Ruder (2018). &lt;i&gt;Universal Language Model Fine-tuning for Text Classification&lt;/i&gt; (ULMFiT). ACL 2018">[4]</a>)</td><td>Nhiều giai đoạn, khó gói trong 10 giờ.</td></tr>
+<tr class="pick"><td>✔ 2 nhóm: 3e-5 và 1e-4</td><td>Backbone giữ đúng protocol (công bằng với B2); chỉ tham số không tồn tại trong B2 mới có LR khác.</td></tr>
+</table></div>
+<div class="note"><b>Trung thực:</b> 1e-4 (≈ 3,3 lần LR backbone) là giá trị thường dùng cho phần mới khi fine-tune, chưa được dò trên dữ liệu này.</div>
+</article>
+
+<!-- ============ E6 ============ -->
+<article class="dossier" id="eLabels">
+<header><span class="dn">⑥</span><h3>Sửa <code>label_names</code>: chấm điểm val đúng</h3><span class="tag chg">sửa lỗi</span><span class="where">Huấn luyện · 1 dòng</span></header>
+<h4>1. Nó là gì? 3. Vì sao cần?</h4>
+<p>Khi không khai báo <code>label_names</code>, <code>Trainer</code> của HuggingFace tự đoán tên nhãn bằng cách tìm các tham số có chữ "label" trong <code>forward</code>. P1 có cả <code>labels</code> lẫn <code>block_labels</code>, nên <code>Trainer</code> coi cả hai là nhãn và hàm tính điểm nhận sai mảng nhãn. Hệ quả: val accuracy hiển thị <b>0,45</b> trong khi accuracy thật của từ là <b>0,989</b>, early stopping và chọn checkpoint dựa trên con số sai.</p>
+<h4>2. Diff</h4>
+<div class="diff"><div class="dh">p1_pglayoutnet.py (bản đã chạy trên Kaggle)  →  p2_pglayoutnet.py</div><div class="dw"><table><tr class="h"><td colspan="3">@@ TrainingArguments @@</td></tr><tr class="c"><td class="ln">p2:530</td><td class="sg"> </td><td class="cd">    remove_unused_columns=False, disable_tqdm=True,</td></tr><tr class="a"><td class="ln">p2:531</td><td class="sg">+</td><td class="cd">    label_names=[&quot;labels&quot;],  <span class="cmt"># forward() also takes block_labels; without this Trainer treats both as targets</span></td></tr><tr class="c"><td class="ln">p2:532</td><td class="sg"> </td><td class="cd">    max_steps=2 if SMOKE else -1,</td></tr><tr class="c"><td class="ln">p2:533</td><td class="sg"> </td><td class="cd">)</td></tr><tr class="n"><td colspan="3">Bản P1 chạy trên Kaggle thiếu dòng này. File <code>p1_pglayoutnet.py</code> trong repo đã được vá sau (p1:464), nhưng kết quả P1 trong báo cáo là của lần chạy chưa vá.</td></tr></table></div></div>
+<h4>5. Hơn cái cũ ở điểm nào?</h4>
+<p>Điểm val macro-F1 phản ánh đúng chất lượng, nên <code>load_best_model_at_end</code> chọn đúng epoch tốt nhất (epoch 8 ở P2) và early stopping hoạt động đúng.</p>
+</article>
+
+<div class="key"><b>Tổng kết P1 → P2 trên test:</b> số block sai 252 → <b>220</b> (McNemar p = 0,038). Trên val thì ngược lại: 256 → 279 (p = 0,139, không có ý nghĩa). Nghĩa là các thay đổi sửa đúng những lỗi được nhắm tới, nhưng mức cải thiện tổng thể vẫn nằm trong vùng dao động của tập 80 bài và cần thêm seed hoặc ablation để khẳng định.</div>
+</section>
+
+<!--/DOSSIER-->
+<section id="s1">
+<h2>1. P1 sai ở đâu? (điểm xuất phát của P2)</h2>
+<p>Sau khi P1 chạy xong, nhóm phân tích ma trận nhầm lẫn và từng trang sai. Các lỗi lớn nhất:</p>
+<div class="tw"><table>
+<tr><th>Lỗi ở P1 (test)</th><th>Số block</th><th>Ví dụ</th><th>Gốc rễ</th></tr>
+<tr><td><code>table → figure</code></td><td><b>49</b></td><td>Bảng kẻ kiểu booktabs (chỉ 3 đường ngang mảnh) bị gọi là hình</td><td>Graphic P1 chỉ có <b>diện tích vùng</b>, không biết vùng vẽ bằng gì</td></tr>
+<tr><td><code>equation → body_text</code></td><td><b>57</b></td><td>Công thức xuống dòng, đứng riêng giữa hai đoạn văn</td><td>Block head không phân biệt "block hẹp ở giữa, kẹp giữa hai block rộng"</td></tr>
+<tr><td><code>figure → equation</code></td><td><b>29</b></td><td>Chữ trong sơ đồ khối có ký hiệu toán</td><td>Không biết vùng là ảnh raster hay hình vector</td></tr>
+</table></div>
+<p>Ngoài ra còn các vấn đề về <b>thiết kế và huấn luyện</b>: DocPos cộng vào mọi token, block ngắn bị cắt đôi khi chia đoạn, thiếu <code>label_names</code> nên chọn checkpoint sai, và module mới học chậm (xem trang P1, mục 12).</p>
+</section>
+
+<section id="s2">
+<h2>2. Bản đồ thay đổi P1 → P2</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>Thay đổi</th><th>Loại</th><th>Ở đâu trong kiến trúc</th><th>Code</th><th>Nhắm vào lỗi</th></tr>
+<tr><td>①</td><td><b>Graphic v2</b>: thêm loại vùng + mật độ chữ</td><td><span class="pill c">thêm</span></td><td>Parser + embedding đầu vào</td><td>pdf_parser:105–119, p2:148–157, 391–392, 415–416</td><td>table→figure, figure→equation</td></tr>
+<tr><td>②</td><td><b>Bias quan hệ có hướng</b> thay bias khoảng cách</td><td><span class="pill c">thay</span></td><td>Block Context Head</td><td>p2:311–330, 346, 369–370</td><td>equation→body, quan hệ caption</td></tr>
+<tr><td>③</td><td><b>DocPos</b> chuyển từ token xuống block</td><td><span class="pill c">di chuyển</span></td><td>Embedding → Block Head</td><td>p2:284, 345, 367–368</td><td>trang cuối bị kéo về references</td></tr>
+<tr><td>④</td><td><b>Cắt đoạn theo block</b>, MAX_BLOCKS 128 → 256</td><td><span class="pill c">sửa</span></td><td>Dữ liệu</td><td>p2:84, 89, 194–215</td><td>block bị xé</td></tr>
+<tr><td>⑤</td><td><b>LR riêng</b> 1e-4 cho module mới</td><td><span class="pill c">thêm</span></td><td>Huấn luyện</td><td>p2:533–546</td><td>module mới học chậm</td></tr>
+<tr><td>⑥</td><td><code>label_names=["labels"]</code></td><td><span class="pill x">sửa lỗi</span></td><td>Huấn luyện</td><td>p2:531</td><td>chọn checkpoint sai</td></tr>
+</table></div>
+<pre><code><span class="cm"># p2:43–45 — VARIANT có thêm 2 công tắc so với P1</span>
+VARIANT = {"name": "p2_pglayoutnet", "use_style": True, "use_graphic": True, "use_docpos": True,
+           "use_block_head": True, <span class="add">"use_rel_bias": True,</span> "block_loss_weight": 1.0, "focal_gamma": 2.0,
+           "block_vote": True, <span class="add">"new_module_lr": 1e-4</span>}</code></pre>
+</section>
+
+<section id="s3">
+<h2>3. ① Graphic v2: vùng đồ họa được vẽ bằng gì?</h2>
+<p>Quan sát then chốt: trong PDF, <b>bảng</b> và <b>hình</b> được vẽ bằng những thao tác khác nhau.</p>
+<div class="grid2">
+  <div class="card"><b>Bảng (LNCS)</b><br>Hầu như chỉ gồm <b>các đường kẻ mảnh</b> (nét &lt; 1,5 pt), thường là 3–4 đường ngang (booktabs). Bên trong <b>dày đặc chữ</b>.</div>
+  <div class="card"><b>Biểu đồ / sơ đồ vector</b><br>Nhiều <b>nét dày, hình tô màu</b> (cột, đường cong, khối). Chữ <b>thưa</b> (nhãn trục, chú giải).</div>
+  <div class="card"><b>Ảnh chụp / ảnh chèn</b><br>Có thao tác <b>đặt ảnh raster</b> (<code>fill-image</code>). Chữ trong ảnh không có trong lớp chữ PDF.</div>
+</div>
+
+<h3>Bước 1: Parser đếm thành phần của mỗi vùng</h3>
+<p>Hàm <code>extract_visual_regions(..., with_stats=True)</code> vẫn tìm vùng như P1 (lưới chiếm chỗ + thành phần liên thông), nhưng giờ còn <b>đếm từng loại thao tác vẽ</b> rơi vào mỗi vùng:</p>
+<pre><code><span class="cm"># pdf_parser.py:105–119</span>
+comp = np.zeros((n + 1, 4))           <span class="cm"># n_img, n_path, n_thin, n_fillbox cho mỗi vùng</span>
+for op, r in ops:                     <span class="cm"># mọi thao tác vẽ từ page.get_bboxlog()</span>
+    k = labeled[cy, cx]               <span class="cm"># vùng chứa tâm thao tác</span>
+<span class="add">    if op in ("fill-image", "fill-imgmask", "fill-shade"):
+        comp[k, 0] += 1               # ảnh raster
+    else:
+        comp[k, 1] += 1               # nét vẽ vector
+        if min(r.width, r.height) &lt; 1.5:
+            comp[k, 2] += 1           # nét MẢNH (đường kẻ bảng)
+        elif op == "fill-path" and min(r.width, r.height) &gt;= 4:
+            comp[k, 3] += 1           # ô tô màu</span></code></pre>
+
+<h3>Bước 2: Phân loại vùng và tính mật độ chữ</h3>
+<pre><code><span class="cm"># p2:148–152</span>
+<span class="add">reg_kind = 4 if g["n_img"] &gt; 0 else (2 if g["n_thin"] / g["n_path"] &gt;= THIN_RULES_FRAC else 3)
+<span class="cm">#          raster                   rules (≥ 80% nét mảnh → giống bảng)      vector (giống hình)</span>
+reg_density = (số từ có tâm trong vùng) / diện_tích_vùng(pt²) * 1000
+reg_dens_id = np.digitize(reg_density, [0.5, 1.5, 3.0]) + 2              <span class="cm"># 2..5; 1 = không trên đồ họa</span></span></code></pre>
+<div class="card">
+  <h4 style="margin-top:0">Thử tay: phân loại một vùng</h4>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <select id="gvPreset"><option value="t">Bảng booktabs</option><option value="c">Biểu đồ cột</option><option value="p">Ảnh chụp</option><option value="g">Bảng có lưới ô</option></select>
+    <label>n_img <input type="number" id="gvImg" min="0"></label>
+    <label>n_path <input type="number" id="gvPath" min="0"></label>
+    <label>n_thin <input type="number" id="gvThin" min="0"></label>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px">
+    <label>Số từ trong vùng <input type="number" id="gvWords" min="0"></label>
+    <label>Rộng (pt) <input type="number" id="gvW" min="1"></label>
+    <label>Cao (pt) <input type="number" id="gvH" min="1"></label>
+  </div>
+  <div id="gvOut" class="mono" style="margin-top:10px;font-size:14px"></div>
+</div>
+
+<h3>Bước 3: Hai embedding mới cộng vào đầu vào</h3>
+<pre><code><span class="cm"># p2:391–392 (khai báo) và p2:414–416 (forward)</span>
+<span class="add">self.region_kind_emb = nn.Embedding(N_RKIND, h)     # 5 × 768: pad, none, rules, vector, raster
+self.region_dens_emb = nn.Embedding(N_DENSITY, h)   # 6 × 768</span>
+...
+inputs_embeds = inputs_embeds + self.region_emb(style_ids[..., 4]) \
+<span class="add">    + self.region_kind_emb(style_ids[..., 5]) + self.region_dens_emb(style_ids[..., 6])</span></code></pre>
+<p>Với một chữ trong bảng booktabs: P1 chỉ biết "chữ nằm trong vùng chiếm 5–15% trang", còn P2 biết thêm "vùng vẽ bằng nét mảnh, và chứa rất nhiều chữ". Hai dấu hiệu này gần như đặc trưng riêng của bảng.</p>
+<div class="key"><b>Kết quả:</b> lỗi <code>table → figure</code> giảm từ <b>49 xuống 2</b>; <code>figure → equation</code> giảm từ 29 xuống 6.</div>
+</section>
+
+<section id="s4">
+<h2>4. ② Bias quan hệ có hướng trong Block Context Head</h2>
+<h3>Vấn đề của bias trong P1</h3>
+<p>P1 dùng <code>bias = −k · khoảng_cách</code>. Khoảng cách là <b>đối xứng</b> và <b>không có hướng</b>: block A cách B 0,1 thì B cũng cách A 0,1; "ở trên 0,1" và "ở dưới 0,1" như nhau. Nhưng bố cục LNCS lại đầy quy luật <b>có hướng</b>:</p>
+<ul>
+  <li>Caption của <b>bảng</b> nằm <b>phía trên</b> bảng; caption của <b>hình</b> nằm <b>phía dưới</b> hình.</li>
+  <li>Công thức là block <b>hẹp</b>, <b>căn giữa</b>, <b>kẹp giữa</b> hai block thân bài rộng.</li>
+  <li>Author nằm ngay dưới title, và có chiều cao chữ nhỏ hơn.</li>
+</ul>
+
+<h3>Giải pháp: 8 đặc trưng hình học cho mỗi cặp block + một MLP nhỏ</h3>
+<pre><code><span class="cm"># p2:311–330 — boxes chuẩn hóa [0, 1]; i = block query, j = block key</span>
+<span class="add">def pairwise_geometry(boxes):
+    dx = cx[j] - cx[i];  dy = cy[j] - cy[i]                  # lệch tâm CÓ DẤU (phải/trái, dưới/trên)
+    gap_below = y0[j] - y1[i]                                # &gt; 0: j bắt đầu bên dưới i
+    gap_above = y0[i] - y1[j]                                # &gt; 0: j kết thúc bên trên i
+    hov = overlap_x(i, j) / min(w[i], w[j])                  # chồng ngang (cùng cột?)
+    lh  = log(h[j] / h[i]);  lw = log(w[j] / w[i])           # tỉ lệ cao, rộng
+    dist = sqrt(dx² + dy² + 1e-6)                            # khoảng cách (cái duy nhất P1 có)
+    return stack([dx, dy, gap_below, gap_above, hov, lh, lw, dist])   # (B, N, N, 8)</span></code></pre>
+<pre><code><span class="cm"># p2:346 và p2:369–370</span>
+<span class="add">self.rel_mlp = nn.Sequential(nn.Linear(8, 64), nn.GELU(), nn.Linear(64, n_heads))   # 8 đặc trưng → 1 bias / head</span>
+...
+<span class="del">bias = -F.softplus(self.dist_scale)[None, :, None, None] * dist[:, None]          # P1</span>
+<span class="add">bias = self.rel_mlp(pairwise_geometry(block_boxes.float())).permute(0, 3, 1, 2)    # P2: (B, 8 head, N, N)</span></code></pre>
+
+<div class="card" id="geoDemo">
+  <h4 style="margin-top:0">Thử tay: cùng khoảng cách, khác quan hệ</h4>
+  <select id="geoSel">
+    <option value="fig">Caption DƯỚI hình (query = caption, key = hình)</option>
+    <option value="tab">Caption TRÊN bảng (query = caption, key = bảng)</option>
+    <option value="eq">Công thức kẹp giữa (query = công thức, key = đoạn văn trên)</option>
+    <option value="col">Hai cột cùng hàng (query = cột trái, key = cột phải)</option>
+  </select>
+  <div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;margin-top:12px;align-items:start" class="patch-grid-wrap">
+    <svg id="geoSvg" viewBox="0 0 200 260" style="border:1px solid var(--line);border-radius:6px;background:var(--bg)"></svg>
+    <div class="tw"><table id="geoTable"></table></div>
+  </div>
+  <div id="geoNote" class="cap"></div>
+</div>
+<p>MLP học từ dữ liệu cách biến 8 con số này thành bias cho từng head. Ví dụ, một head có thể học: "nếu tôi là caption và block kia rộng, chồng ngang với tôi, nằm <b>ngay trên</b> tôi thì chú ý mạnh" (tìm hình phía trên). Một head khác học chiều ngược lại để tìm bảng phía dưới.</p>
+<div class="note"><b>Vẫn khởi tạo 0:</b> lớp cuối của <code>rel_mlp</code> được đặt về 0 (p2:354–355), nên ở bước đầu bias bằng 0 cho mọi cặp, tức attention giữa các block chưa thiên vị hướng nào. Khác P1, nơi bias khởi đầu là −0,69 × khoảng cách.</div>
+<details><summary>Đào sâu: vì sao dùng MLP mà không dùng bảng bucket như LayoutLMv3?</summary>
+<p>Bias tương đối của LayoutLMv3 chia Δx, Δy vào bucket rồi tra bảng: mỗi trục xét riêng, và chỉ dựa trên tâm. Quan hệ giữa hai block cần <b>tổ hợp</b> nhiều yếu tố (khe hở theo mép chứ không theo tâm, độ chồng ngang, tỉ lệ kích thước). MLP nhận cả 8 đặc trưng cùng lúc nên học được các tổ hợp kiểu "ở trên VÀ chồng ngang VÀ rộng hơn". Chi phí rất nhỏ: chỉ 1.096 tham số.</p>
+</details>
+</section>
+
+<section id="s5">
+<h2>5. ③ DocPos chuyển từ mức token xuống mức block</h2>
+<div class="grid2">
+  <div class="card"><b>P1</b>: <code>docpos_emb</code> cộng vào <b>embedding của mọi token</b>, trước encoder. Mọi token của trang cuối bị dịch cùng một hướng, kể cả trong 12 lớp encoder.</div>
+  <div class="card"><b>P2</b>: <code>docpos_emb</code> nằm trong Block Head, cộng vào <b>vector của mỗi block</b>, sau encoder. Encoder không còn bị ảnh hưởng; thông tin "trang thứ mấy" chỉ được dùng khi suy luận quan hệ giữa các block.</div>
+</div>
+<pre><code><span class="cm"># P1, p1:349–350 (đã bỏ)</span>
+<span class="del">inputs_embeds = inputs_embeds + self.docpos_emb(style_ids[..., 5])</span>
+
+<span class="cm"># P2, dataset p2:284: docpos là 1 số / đoạn, không còn là cột thứ 6 của style_ids</span>
+<span class="add">item["docpos"] = torch.tensor(p["docpos"], dtype=torch.long)</span>
+<span class="cm"># P2, BlockContextHead p2:345 và p2:367–368</span>
+<span class="add">self.docpos_emb = nn.Embedding(N_DOCPOS, hidden)
+x = x + self.docpos_emb(docpos)[:, None, :]          # cùng một vector cho mọi block của trang</span></code></pre>
+<div class="analogy"><b>Ví von.</b> P1 giống như nhuộm màu cả trang giấy cuối để nhắc "đây là trang cuối", làm mờ cả chữ. P2 chỉ dán một tờ ghi chú lên bàn của người phân loại: thông tin vẫn có nhưng không làm méo dữ liệu gốc.</div>
+</section>
+
+<section id="s6">
+<h2>6. ④ Cắt đoạn theo ranh giới block, và nhìn nhiều block hơn</h2>
+<p>Trang dài hơn 510 token phải chia thành nhiều đoạn. B2 và P1 cắt <b>ngay khi đủ 510 token</b>, bất kể đang ở giữa block nào. Một caption hay tiêu đề ngắn bị xé đôi thì Block Head ở mỗi đoạn chỉ thấy một mảnh của nó.</p>
+<p>P2 sửa: nếu chỗ cắt rơi vào giữa một block mà phần nằm trong đoạn hiện tại <b>ngắn (≤ 128 token)</b>, thì đẩy <b>cả block</b> sang đoạn sau. Đoạn văn dài vẫn phải cắt như cũ vì không cách nào vừa.</p>
+<pre><code><span class="cm"># p2:194–215 (rút gọn)</span>
+while start &lt; n_words:
+    end = từ cuối cùng sao cho số token ≤ 510
+<span class="add">    if end &lt; n_words:
+        b_start = end
+        while b_start &gt; start and blocks[b_start - 1] == blocks[end]:
+            b_start -= 1                                   # lùi về đầu block đang bị cắt
+        if b_start &gt; start and cum[end] - cum[b_start] &lt;= MAX_BLOCK_CARRY:   # phần dở ≤ 128 token
+            end = b_start                                  # đẩy nguyên block sang đoạn sau</span>
+    chunks.append((start, end)); start = end</code></pre>
+<div class="card">
+  <h4 style="margin-top:0">Mô phỏng (thu nhỏ: 60 token / đoạn, ngưỡng 15)</h4>
+  <p class="muted" style="margin-top:0">Mỗi màu là một block. Ô có viền đỏ là block bị xé đôi.</p>
+  <div id="chunkDemo"></div>
+</div>
+<ul>
+  <li>Cắt kiểu "thông minh" ngây thơ (đẩy mọi block bị xé) làm <b>tăng 12,5%</b> số đoạn, tức train chậm hơn. Ngưỡng <code>MAX_BLOCK_CARRY = 128</code> chỉ làm tăng <b>0,5%</b>.</li>
+  <li><code>MAX_BLOCKS</code> tăng từ 128 lên <b>256</b> (p2:84). Trang dày nhất có 220 block trong một đoạn, nên P1 bỏ sót block ở những trang này (block thừa chỉ có token head).</li>
+</ul>
+</section>
+
+<section id="s7">
+<h2>7. ⑤ Learning rate riêng cho module mới</h2>
+<p>Vấn đề: backbone đã được pre-train nên cần LR nhỏ (3e-5) để không phá kiến thức cũ. Nhưng module mới <b>bắt đầu từ 0</b>, với LR nhỏ như vậy chúng học rất chậm; trong 10 giờ có thể chưa kịp phát huy.</p>
+<pre><code><span class="cm"># p2:533–546</span>
+<span class="add">new_ids = {id(p) for m in model.new_modules() for p in m.parameters()}   # 7 embedding + block head
+no_decay = ("bias", "LayerNorm.weight", "norm", "_emb.weight")
+groups = []
+for is_new in (False, True):
+    for decay in (True, False):
+        params = [p for n, p in model.named_parameters() if (id(p) in new_ids) == is_new
+                  and (not any(k in n for k in no_decay)) == decay]
+        groups.append({"params": params,
+                       "weight_decay": 0.01 if decay else 0.0,
+                       "lr": 1e-4 if is_new else 3e-5})
+optimizer = torch.optim.AdamW(groups)
+trainer = Trainer(..., optimizers=(optimizer, None))     # None → Trainer vẫn tạo cosine + warmup như protocol</span></code></pre>
+<div class="tw"><table>
+<tr><th>Nhóm</th><th>LR</th><th>Weight decay</th></tr>
+<tr><td>Backbone LayoutLMv3 + token head, trọng số thường</td><td>3e-5</td><td>0,01</td></tr>
+<tr><td>Backbone: bias, LayerNorm</td><td>3e-5</td><td>0</td></tr>
+<tr><td>Module mới, trọng số thường</td><td><b>1e-4</b></td><td>0,01</td></tr>
+<tr><td>Module mới: bias, norm, bảng embedding</td><td><b>1e-4</b></td><td>0</td></tr>
+</table></div>
+<div class="note"><b>Có phá protocol chung không?</b> Không. Backbone vẫn đúng LR 3e-5, cosine, warmup 6%, batch 16, 20 epoch, patience 5 như B1/B2/P1. Chỉ các tham số <b>không tồn tại</b> trong B2 mới có LR riêng. Bảng embedding mới không bị weight decay, vì decay sẽ kéo chúng về 0, đúng điểm khởi đầu.</div>
+</section>
+
+<section id="s8">
+<h2>8. ⑥ Sửa lỗi chấm điểm val</h2>
+<pre><code><span class="cm"># p2:531</span>
+<span class="add">label_names=["labels"],  # forward() also takes block_labels; without this Trainer treats both as targets</span></code></pre>
+<p>Nhờ dòng này, <code>compute_metrics</code> nhận đúng nhãn token, điểm val macro-F1 đúng. Từ đó <b>early stopping</b> và <b>chọn checkpoint tốt nhất</b> hoạt động đúng. P2 chọn được epoch 8.</p>
+</section>
+
+<section id="s9">
+<h2>9. Toàn cảnh: LayoutLMv3 (B2) → P1 → P2</h2>
+<div class="tw"><table>
+<tr><th>Thành phần</th><th>B2</th><th>P1</th><th>P2</th></tr>
+<tr><td>Embedding chữ</td><td>word + 1D + 2D</td><td>+ size, bold, italic, font, region, docpos</td><td>+ size, bold, italic, font, region, <b>region_kind, density</b> (bỏ docpos)</td></tr>
+<tr><td><code>style_ids</code></td><td>–</td><td>[B, 512, 6]</td><td>[B, 512, 7] + <code>docpos</code> [B]</td></tr>
+<tr><td>Nhánh ảnh, encoder 12 lớp</td><td colspan="3" style="text-align:center">giữ nguyên LayoutLMv3 pre-train</td></tr>
+<tr><td>Head</td><td>token head</td><td>+ Block Head: pooling, 2 lớp, bias −k·dist</td><td>+ Block Head: pooling, <b>docpos</b>, 2 lớp, <b>bias MLP(8 đặc trưng)</b></td></tr>
+<tr><td>Số block / đoạn</td><td>–</td><td>128</td><td><b>256</b></td></tr>
+<tr><td>Cắt đoạn</td><td>theo token</td><td>theo token</td><td><b>theo block (≤128 token)</b></td></tr>
+<tr><td>Loss</td><td>CE</td><td>focal token + focal block</td><td>như P1</td></tr>
+<tr><td>Khởi tạo phần mới</td><td>–</td><td>0</td><td>0 (cả <code>rel_mlp</code> lớp cuối)</td></tr>
+<tr><td>LR</td><td>3e-5</td><td>3e-5</td><td>3e-5 backbone, <b>1e-4</b> mới</td></tr>
+<tr><td>Chấm val</td><td>đúng</td><td>sai (thiếu label_names)</td><td><b>đúng</b></td></tr>
+</table></div>
+</section>
+
+<section id="s10">
+<h2>10. Tham số và chi phí</h2>
+<div class="tw"><table id="p2Params"><tr><th>Phần mới so với B2</th><th>Cách tính</th><th>Số tham số</th></tr></table></div>
+<p>Con số khớp với log Kaggle: <code>parameters: 133.9 M (new: 7930.5 K)</code>. So với P1, P2 chỉ thêm khoảng <b>9,5 nghìn</b> tham số. Mọi cải thiện đến từ <b>thông tin đúng hơn và cấu trúc đúng hơn</b>, không phải từ model to hơn.</p>
+<div class="tw"><table>
+<tr><th></th><th>B2</th><th>P1</th><th>P2</th></tr>
+<tr><td>Tham số</td><td>125,9M</td><td>133,85M</td><td>133,86M</td></tr>
+<tr><td>Thời gian train</td><td>6,7 giờ</td><td>10,1 giờ</td><td>10,1 giờ</td></tr>
+<tr><td>Suy luận</td><td>91 ms/trang</td><td>101 ms/trang</td><td>98 ms/trang</td></tr>
+</table></div>
+</section>
+
+<section id="s11">
+<h2>11. Kết quả</h2>
+<div class="tw"><table>
+<tr><th>Test (13.747 block)</th><th>B1 LiLT</th><th>B2 LayoutLMv3</th><th>P1</th><th>P2</th></tr>
+<tr><td>Số block sai</td><td>320</td><td>244</td><td>252</td><td><b>220</b></td></tr>
+<tr><td>MCC</td><td>0,971</td><td>0,978</td><td>0,977</td><td><b>0,980</b></td></tr>
+<tr><td>Tỉ lệ trang LNCS đúng hoàn toàn</td><td>0,891</td><td>0,913</td><td>0,902</td><td><b>0,918</b></td></tr>
+<tr><td>Số block sai trên val</td><td>285</td><td>324</td><td>256</td><td>279</td></tr>
+</table></div>
+<h3>Lỗi nhắm tới đã giảm đúng như thiết kế</h3>
+<div class="tw"><table>
+<tr><th>Cặp nhầm (thật → đoán)</th><th>P1</th><th>P2</th><th>Nhờ thay đổi</th></tr>
+<tr><td><code>table → figure</code></td><td>49</td><td><b>2</b></td><td>① Graphic v2</td></tr>
+<tr><td><code>figure → equation</code></td><td>29</td><td><b>6</b></td><td>① (raster/vector) + ②</td></tr>
+<tr><td><code>equation → body_text</code></td><td>57</td><td><b>40</b></td><td>② bias có hướng</td></tr>
+<tr><td><code>body_text → equation</code></td><td>5</td><td><b style="color:var(--bad)">53</b></td><td>điểm yếu mới</td></tr>
+</table></div>
+<h3>Có ý nghĩa thống kê không? (trả lời trung thực)</h3>
+<ul>
+  <li><b>P2 so với B2</b>: McNemar trên test p = 0,12 (chưa đạt mức 0,05), trên val p = 0,006. Bootstrap theo bài: khoảng tin cậy chứa 0 ở cả hai tập. Kết luận: P2 <b>tốt hơn nhất quán</b> (ít lỗi hơn ở cả các chỉ số chính) và sửa đúng lỗi nhắm tới, nhưng với 80 bài test thì mức chênh tổng thể <b>chưa đủ để khẳng định chắc chắn</b>.</li>
+  <li><b>P2 so với P1</b>: McNemar trên test p = 0,038 (có ý nghĩa ở mức 0,05).</li>
+  <li><b>P2 so với B1</b>: có ý nghĩa trên test (p &lt; 0,001; CI giảm lỗi 1,5–13,5 trên 1.000 block).</li>
+</ul>
+</section>
+
+<section id="s12">
+<h2>12. Hạn chế và hướng tiếp</h2>
+<ul>
+  <li><b><code>body_text → equation</code> tăng từ 5 lên 53.</b> Một giả thuyết (chưa kiểm chứng bằng ablation): bias có hướng học quy luật "block hẹp, kẹp giữa hai block rộng là công thức" quá mạnh, nên các dòng văn ngắn đứng riêng (dòng cuối đoạn, câu dẫn trước công thức) bị kéo về <code>equation</code>. Hướng kiểm tra: chạy ablation <code>use_rel_bias=False</code> (công tắc đã có sẵn trong <code>VARIANT</code>) và xem riêng các block này.</li>
+  <li><b>Chưa có ablation từng thành phần</b> do giới hạn GPU Kaggle. Các công tắc <code>use_style</code>, <code>use_graphic</code>, <code>use_docpos</code>, <code>use_block_head</code>, <code>use_rel_bias</code> đã sẵn sàng.</li>
+  <li><b>Chỉ một seed (42)</b>; độ dao động giữa các lần chạy chưa được đo.</li>
+  <li><b>Chạm giới hạn 10 giờ</b>; model có thể chưa hội tụ hết.</li>
+</ul>
+</section>
+
+<section id="s13">
+<h2>13. Câu hỏi bảo vệ (bấm để xem gợi ý trả lời)</h2>
+<details><summary>P2 khác P1 ở điểm nào về kiến trúc?</summary><p>(1) Thêm 2 embedding đầu vào: loại vùng đồ họa (nét mảnh / vector / raster) và mật độ chữ trong vùng. (2) Thay bias khoảng cách đối xứng trong Block Head bằng bias quan hệ có hướng: một MLP 8→64→8 trên 8 đặc trưng hình học của từng cặp block. (3) Chuyển DocPos từ embedding token sang vector block. Cộng thêm hai thay đổi phía dữ liệu và huấn luyện: cắt đoạn theo block (256 block/đoạn), LR 1e-4 cho module mới, và sửa <code>label_names</code>.</p></details>
+<details><summary>Làm sao biết bảng và hình khác nhau mà không cần nhìn ảnh?</summary><p>Đếm thao tác vẽ trong PDF qua <code>get_bboxlog</code>. Bảng LNCS gần như chỉ có đường kẻ mảnh dưới 1,5 pt và chứa dày đặc chữ; biểu đồ có nét dày và ô tô màu; ảnh chụp có thao tác đặt ảnh raster. Ngưỡng ≥ 80% nét mảnh thì coi là "rules".</p></details>
+<details><summary>Vì sao bias có hướng giúp ích?</summary><p>Khoảng cách không phân biệt được trên hay dưới. LNCS có quy luật caption bảng ở trên, caption hình ở dưới, công thức hẹp và kẹp giữa các đoạn. Các đặc trưng dy có dấu, gap_below/gap_above, độ chồng ngang và tỉ lệ kích thước cho phép attention giữa các block học các quy luật này.</p></details>
+<details><summary>Tăng LR cho module mới có làm so sánh với B2 không công bằng không?</summary><p>Không. Backbone vẫn LR 3e-5 và cùng protocol (batch, epoch, scheduler, seed). LR riêng chỉ áp cho tham số không tồn tại trong B2. Đây là kỹ thuật chuẩn khi gắn module khởi tạo mới lên backbone pre-train.</p></details>
+<details><summary>P2 có thật sự tốt hơn B2 không?</summary><p>P2 ít lỗi nhất trên test (220 so với 244), MCC và tỉ lệ trang đúng hoàn toàn cao nhất, và giảm mạnh đúng các lỗi nhắm tới (table→figure 49→2). McNemar trên val có ý nghĩa (p = 0,006), trên test chưa (p = 0,12); bootstrap theo bài chứa 0. Nên trình bày là "cải thiện nhất quán, có cơ chế giải thích rõ, nhưng cần thêm dữ liệu hoặc nhiều seed để khẳng định mức chênh tổng thể".</p></details>
+<details><summary>Điểm yếu lớn nhất của P2 là gì và sẽ xử lý thế nào?</summary><p><code>body_text → equation</code> tăng lên 53. Bước tiếp theo là ablation <code>use_rel_bias=False</code> để xác định nguyên nhân, rồi bổ sung đặc trưng phân biệt dòng văn ngắn với công thức (ví dụ tỉ lệ ký tự font toán trong block).</p></details>
+</section>
+<!--REFS-->
+<section id="sR">
+<h2>R. Tài liệu tham khảo</h2>
+<p class="muted">Số trong ngoặc vuông trên trang trỏ tới danh sách này. Các trích dẫn được diễn giải lại bằng tiếng Việt, không phải nguyên văn.</p>
+<ol class="refs"><li id="ref-hassan">T. Hassan, R. Baumgartner (2007). <i>Table Recognition and Understanding from PDF Files</i>. ICDAR 2007.</li><li id="ref-relnet">H. Hu, J. Gu, Z. Zhang, J. Dai, Y. Wei (2018). <i>Relation Networks for Object Detection</i>. CVPR 2018. <a href="https://arxiv.org/abs/1711.11575" target="_blank" rel="noopener">arxiv.org/abs/1711.11575</a></li><li id="ref-swinv2">Z. Liu et al. (2022). <i>Swin Transformer V2: Scaling Up Capacity and Resolution</i>. CVPR 2022. <a href="https://arxiv.org/abs/2111.09883" target="_blank" rel="noopener">arxiv.org/abs/2111.09883</a></li><li id="ref-ulmfit">J. Howard, S. Ruder (2018). <i>Universal Language Model Fine-tuning for Text Classification</i> (ULMFiT). ACL 2018. <a href="https://arxiv.org/abs/1801.06146" target="_blank" rel="noopener">arxiv.org/abs/1801.06146</a></li><li id="ref-pubtables">B. Smock, R. Pesala, R. Abraham (2022). <i>PubTables-1M: Towards Comprehensive Table Extraction from Unstructured Documents</i>. CVPR 2022. <a href="https://arxiv.org/abs/2110.00061" target="_blank" rel="noopener">arxiv.org/abs/2110.00061</a></li><li id="ref-alibi">O. Press, N. A. Smith, M. Lewis (2022). <i>Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation</i>. ICLR 2022. <a href="https://arxiv.org/abs/2108.12409" target="_blank" rel="noopener">arxiv.org/abs/2108.12409</a></li><li id="ref-lmv2">Y. Xu et al. (2021). <i>LayoutLMv2: Multi-modal Pre-training for Visually-rich Document Understanding</i>. ACL 2021. <a href="https://arxiv.org/abs/2012.14740" target="_blank" rel="noopener">arxiv.org/abs/2012.14740</a></li><li id="ref-lmv3">Y. Huang, T. Lv, L. Cui, Y. Lu, F. Wei (2022). <i>LayoutLMv3: Pre-training for Document AI with Unified Text and Image Masking</i>. ACM Multimedia 2022. <a href="https://arxiv.org/abs/2204.08387" target="_blank" rel="noopener">arxiv.org/abs/2204.08387</a></li><li id="ref-gcn">T. N. Kipf, M. Welling (2017). <i>Semi-Supervised Classification with Graph Convolutional Networks</i>. ICLR 2017. <a href="https://arxiv.org/abs/1609.02907" target="_blank" rel="noopener">arxiv.org/abs/1609.02907</a></li><li id="ref-film">E. Perez, F. Strub, H. de Vries, V. Dumoulin, A. Courville (2018). <i>FiLM: Visual Reasoning with a General Conditioning Layer</i>. AAAI 2018. <a href="https://arxiv.org/abs/1709.07871" target="_blank" rel="noopener">arxiv.org/abs/1709.07871</a></li><li id="ref-longformer">I. Beltagy, M. E. Peters, A. Cohan (2020). <i>Longformer: The Long-Document Transformer</i>. <a href="https://arxiv.org/abs/2004.05150" target="_blank" rel="noopener">arxiv.org/abs/2004.05150</a></li><li id="ref-adamw">I. Loshchilov, F. Hutter (2019). <i>Decoupled Weight Decay Regularization</i> (AdamW). ICLR 2019. <a href="https://arxiv.org/abs/1711.05101" target="_blank" rel="noopener">arxiv.org/abs/1711.05101</a></li></ol>
+</section>
+
+<!--/REFS-->
+</main>
+</div>

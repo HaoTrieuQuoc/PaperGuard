@@ -1,0 +1,231 @@
+<main>
+<h1>PGLayoutNet — hướng dẫn hiểu 4 model</h1>
+<p class="lead">Model 1 của PaperGuard (nhận diện bố cục trang LNCS). Tài liệu đi từ dữ liệu → kiến trúc từng model → siêu tham số thực tế → cách huấn luyện → các metric đánh giá (có giải thích) → kết quả. Thuật ngữ khó xem ở mục <a href="#gloss">Thuật ngữ</a>.</p>
+<nav>
+  <a href="#task">0. Bài toán</a><a href="#data">1. Dữ liệu</a><a href="#overview">2. Tổng quan</a>
+  <a href="#b1">3. B1</a><a href="#b2">4. B2</a><a href="#p1">5. P1</a><a href="#p2">6. P2</a>
+  <a href="#hp">7. Siêu tham số</a><a href="#train">8. Huấn luyện</a><a href="#metrics">9. Metric</a>
+  <a href="#results">10. Kết quả</a><a href="#gloss">11. Thuật ngữ</a>
+</nav>
+
+<!-- ================================================================ 0 -->
+<h2 id="task">0. Bài toán</h2>
+<div class="card">
+<p><b>Đầu vào:</b> một trang PDF của bài báo khoa học. <b>Đầu ra:</b> nhãn cho từng chữ / từng khối chữ (block), thuộc 12 lớp: <code>title</code>, <code>author_block</code>, <code>abstract_block</code>, <code>keywords_block</code>, <code>section_heading</code>, <code>body_text</code>, <code>caption</code>, <code>figure</code>, <code>table</code>, <code>equation</code>, <code>references_block</code>, <code>ignore</code> (header/footer/số trang).</p>
+<p>Chữ và toạ độ của chữ được <b>đọc thẳng từ PDF</b> bằng PyMuPDF (không OCR). Model chỉ phải <b>đoán nhãn</b>. Đầu ra dạng block được Format Engine dùng để kiểm tra thứ tự mục, caption, tài liệu tham khảo… và là đầu vào cho Model 2 (trích bảng → JSON).</p>
+<figure><img src="{{IMG:LayoutNet/outputs/data_v1/alignment_check/_fig_table_example.png}}" alt="Trang mẫu"><figcaption>Dữ liệu thật: khung màu = nhãn nhóm gán trên Roboflow; ô tô màu = từng chữ lấy từ PDF đã nhận nhãn tương ứng.</figcaption></figure>
+</div>
+
+<!-- ================================================================ 1 -->
+<h2 id="data">1. Dữ liệu và cách biểu diễn</h2>
+<div class="card">
+<div class="tbl"><table>
+<tr><th>Bước</th><th>Làm gì</th><th>Con số</th></tr>
+<tr><td>Thu thập</td><td>Crawl bài LNCS từ ECCV, ECML-PKDD, SpringerLink; lọc theo năm, lĩnh vực, số trang, nguồn</td><td>1.544 → <b>800 bài</b></td></tr>
+<tr><td>Gán nhãn</td><td>Render từng trang thành ảnh (≈250 DPI), nhóm vẽ khung + nhãn trên Roboflow</td><td><b>14.303 trang</b>, 83.944 khung, 12 lớp</td></tr>
+<tr><td>Chia tập</td><td>Theo <b>bài báo</b> (không để trang của cùng một bài nằm ở 2 tập)</td><td>640 / 80 / 80 bài (train / val / test)</td></tr>
+<tr><td>Ghép với PDF</td><td>PyMuPDF đọc chữ, toạ độ, font; khung Roboflow đổi sang toạ độ PDF; mỗi chữ nhận nhãn của khung phủ ≥ 50% diện tích chữ</td><td>99,95% chữ có nhãn; 99,6% block PDF "thuần" một nhãn</td></tr>
+<tr><td>Vùng đồ hoạ (P2)</td><td>Gom nét vẽ / ảnh trên trang thành vùng, đếm thành phần: ảnh raster, nét vector, nét kẻ mảnh (&lt;1,5 pt), ô tô màu</td><td>Phân biệt bảng / hình 94,7% chỉ bằng thành phần nét vẽ</td></tr>
+</table></div>
+<p><b>Biểu diễn một trang cho model:</b> dãy chữ (token) + toạ độ 0–1000 của từng chữ + ảnh trang 224×224 (B2, P1, P2) + đặc trưng font, vùng đồ hoạ, vị trí trang (P1, P2) + chỉ số block PDF của từng chữ (P1, P2). Trang dài hơn 512 token được cắt thành đoạn (trung bình 2 đoạn/trang).</p>
+</div>
+
+<!-- ================================================================ 2 -->
+<h2 id="overview">2. Tổng quan 4 model</h2>
+<div class="grid4">
+  <div class="card model b1"><span class="tag">B1 · baseline</span><h3>LiLT</h3><p>Language-independent Layout Transformer. Chữ + vị trí, <b>không ảnh</b>.</p><p class="stat">320</p><p class="small">block sai (test)</p></div>
+  <div class="card model b2"><span class="tag">B2 · baseline</span><h3>LayoutLMv3</h3><p>Chữ + vị trí + <b>ảnh</b> trong một Transformer.</p><p class="stat">244</p><p class="small">block sai (test)</p></div>
+  <div class="card model p1"><span class="tag">P1 · bản 1</span><h3>PGLayoutNet</h3><p>B2 + font + vùng đồ hoạ + vị trí trang + Block Head + focal.</p><p class="stat">252</p><p class="small">block sai (test)</p></div>
+  <div class="card model p2"><span class="tag">P2 · bản chốt</span><h3>PGLayoutNet v2</h3><p>P1 + đồ hoạ theo thành phần nét vẽ + quan hệ có hướng giữa block.</p><p class="stat">220</p><p class="small">block sai (test)</p></div>
+</div>
+<div class="card tbl"><table>
+<tr><th></th><th>B1</th><th>B2</th><th>P1</th><th>P2</th></tr>
+<tr><td>Chữ + vị trí</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+<tr><td>Ảnh trang</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+<tr><td>Font (cỡ, đậm, nghiêng, nhóm font)</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+<tr><td>Vùng đồ hoạ</td><td class="no">✗</td><td class="no">✗</td><td>có / không + diện tích</td><td class="new">+ loại nét vẽ + mật độ chữ</td></tr>
+<tr><td>Vị trí trang trong bài</td><td class="no">✗</td><td class="no">✗</td><td>mọi token</td><td class="new">mức block</td></tr>
+<tr><td>Đầu ra</td><td>token</td><td>token</td><td>token + Block Head (khoảng cách)</td><td class="new">token + Block Head (quan hệ có hướng)</td></tr>
+<tr><td>Loss</td><td>Cross-entropy</td><td>Cross-entropy</td><td>Focal (token + block)</td><td>Focal (token + block)</td></tr>
+<tr><td>Tham số</td><td>≈130 M</td><td>≈126 M</td><td>≈134 M</td><td>≈134 M</td></tr>
+</table></div>
+
+<!-- ================================================================ 3 -->
+<h2 id="b1">3. B1 — LiLT</h2>
+<div class="card">
+<p>Hai "luồng" Transformer chạy song song: <b>luồng chữ</b> (12 lớp, khởi tạo từ RoBERTa, 768 chiều) hiểu nghĩa; <b>luồng vị trí</b> (12 lớp nhỏ) hiểu bố cục. Ở mỗi lớp, hai luồng <b>chia sẻ điểm attention</b> (cơ chế BiACM) để trao đổi thông tin. Không dùng ảnh trang.</p>
+{{SVG:0}}
+<p>👍 Nhẹ, nhanh nhất (43 ms/trang); tốt ở lớp nhận bằng nội dung chữ (<code>abstract</code>, <code>references</code>). 👎 Không nhìn hình dạng → kém ở <code>table</code>, <code>equation</code>, chữ trong hình (nhầm figure → table 52 block).</p>
+</div>
+
+<!-- ================================================================ 4 -->
+<h2 id="b2">4. B2 — LayoutLMv3</h2>
+<div class="card">
+<p>Một Transformer 12 lớp (768 chiều, 12 head) nhận <b>chung một dãy</b>: ≤512 token chữ (mỗi token = nghĩa từ + thứ tự + toạ độ) và 196 mảnh ảnh 16×16 của trang 224×224. Attention có bias theo khoảng cách 1D/2D. Đầu ra: Dense → tanh → Dropout → Linear → 12 nhãn cho mỗi token. Đã pre-train sẵn (MLM, MIM, WPA); nhóm fine-tune cho 12 nhãn.</p>
+{{SVG:1}}
+<p>👍 Baseline mạnh nhất; ảnh giúp ở <code>table</code>, <code>equation</code>, <code>figure</code>, <code>caption</code>. 👎 Ảnh 224×224 quá mờ để thấy chữ đậm / font toán; mỗi token phân loại độc lập; không biết trang ở đâu trong bài → nhầm <code>abstract</code> (precision 0,911) và <code>references</code>.</p>
+</div>
+
+<!-- ================================================================ 5 -->
+<h2 id="p1">5. P1 — PGLayoutNet (bản 1)</h2>
+<div class="card">
+<p>Giữ "bộ não" của B2, thêm thông tin ở <b>đầu vào</b>, thêm <b>đầu ra mức block</b>, đổi <b>loss</b>:</p>
+{{SVG:2}}
+<div class="tbl"><table>
+<tr><th>Thành phần</th><th>Thông tin bổ sung</th><th>Lỗi của B2 muốn giảm</th></tr>
+<tr><td>① Style Embedding</td><td>cỡ chữ so với chữ thân bài (9 mức), đậm, nghiêng, nhóm font (thường / toán / mono / sans / không rõ)</td><td><code>equation → body</code>, <code>heading → body</code></td></tr>
+<tr><td>② Graphic Embedding</td><td>chữ có nằm trên vùng hình vẽ không, vùng lớn cỡ nào</td><td>chữ trong hình bị nhầm</td></tr>
+<tr><td>③ Doc-Position</td><td>trang 1 / đầu / giữa / cuối / trang cuối</td><td><code>abstract</code>, <code>references</code></td></tr>
+<tr><td>④ Block Context Head</td><td>gộp token theo block → Transformer 2 lớp giữa các block (bias theo khoảng cách) → điểm block cộng vào token</td><td>nhãn lẫn trong block, <code>caption ↔ table</code></td></tr>
+<tr><td>⑤ Focal loss γ=2</td><td>giảm trọng số mẫu dễ</td><td>lớp hiếm</td></tr>
+</table></div>
+<p><b>Kết quả P1:</b> sửa đúng nhiều lỗi (<code>heading → body</code> 19 → 6, <code>abstract</code> F1 0,948 → 1,000) nhưng phát sinh <b><code>table → figure</code> 8 → 49</b> (test) và checkpoint bị chọn sai do lỗi tính điểm val → không vượt B2.</p>
+{{SVG:3}}
+</div>
+
+<!-- ================================================================ 6 -->
+<h2 id="p2">6. P2 — PGLayoutNet v2 (bản chốt)</h2>
+<div class="card">
+<p>P2 sửa <b>nguyên nhân gốc</b> của P1 (phân tích trên tập val), không vá từng lỗi:</p>
+<svg viewBox="0 0 760 520" role="img" aria-label="Sơ đồ P2">
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+  <rect class="box" x="20" y="10" width="230" height="40" rx="8"/><text x="135" y="35" text-anchor="middle">Chữ + vị trí + ảnh</text>
+  <rect class="box" x="265" y="10" width="230" height="40" rx="8"/><text x="380" y="35" text-anchor="middle">Font (như P1)</text>
+  <rect class="newf" x="510" y="10" width="230" height="40" rx="8"/><text x="625" y="35" text-anchor="middle" fill="var(--new)" font-weight="600">Thành phần vùng đồ hoạ</text>
+  <path class="arrow2" d="M135 50 V75"/><path class="arrow2" d="M380 50 V75"/><path class="arrow2" d="M625 50 V75"/>
+  <rect class="p2f" x="20" y="78" width="720" height="80" rx="8"/>
+  <text x="380" y="100" text-anchor="middle" font-weight="600">Embedding = Word + 1D + 2D + Style</text>
+  <text x="380" y="124" text-anchor="middle" fill="var(--new)" font-weight="600">+ Graphic v2: kích thước vùng · LOẠI vùng (nét kẻ mảnh / vector dày / ảnh raster) · mật độ chữ trong vùng</text>
+  <text x="380" y="146" text-anchor="middle" class="small">(vị trí trang KHÔNG còn cộng vào token — chuyển xuống Block Head)</text>
+  <path class="arrow2" d="M380 158 V180"/>
+  <rect class="b2f" x="20" y="183" width="720" height="44" rx="8"/><text x="380" y="210" text-anchor="middle">LayoutLMv3 encoder 12 lớp (chữ + 196 mảnh ảnh) — cắt đoạn 512 token không xé đôi block ngắn</text>
+  <path class="arrow2" d="M200 227 V250"/><path class="arrow2" d="M560 227 V250"/>
+  <rect class="b2f" x="20" y="253" width="330" height="50" rx="8"/><text x="185" y="283" text-anchor="middle">Token Head → điểm 12 nhãn / token</text>
+  <rect class="newf" x="370" y="253" width="370" height="170" rx="8"/>
+  <text x="555" y="275" text-anchor="middle" font-weight="600" fill="var(--new)">Block Context Head v2</text>
+  <text x="555" y="298" text-anchor="middle" class="small">gộp token theo block (≤256 block) + vị trí block + vị trí trang</text>
+  <text x="555" y="320" text-anchor="middle" class="small">MLP hình học từng cặp block (8 đặc trưng: lệch x/y có dấu,</text>
+  <text x="555" y="338" text-anchor="middle" class="small">khoảng hở trên/dưới, chồng ngang, tỉ lệ cao/rộng, khoảng cách)</text>
+  <text x="555" y="356" text-anchor="middle" class="small">→ bias attention CÓ HƯỚNG cho từng head</text>
+  <text x="555" y="378" text-anchor="middle" class="small">2 lớp Transformer giữa các block → điểm 12 nhãn / block</text>
+  <text x="555" y="400" text-anchor="middle" class="small">điểm block cộng vào mọi token của block (residual)</text>
+  <path class="arrow2" d="M185 303 V450 H360"/><path class="arrow2" d="M555 423 V450 H400"/>
+  <circle cx="380" cy="450" r="16" class="box"/><text x="380" y="456" text-anchor="middle" font-size="18" font-weight="700">+</text>
+  <path class="arrow2" d="M380 466 V480"/>
+  <rect class="p2f" x="190" y="482" width="380" height="32" rx="8"/><text x="380" y="503" text-anchor="middle">Focal(token) + Focal(block) · module mới LR 1e-4</text>
+</svg>
+<div class="tbl"><table>
+<tr><th>Nguyên nhân gốc trong P1</th><th>Bằng chứng</th><th>Thay đổi trong P2</th></tr>
+<tr><td>Đồ hoạ chỉ có "nằm trên hình vẽ" → bảng có tô màu bị coi là hình; Block Head lan quyết định sai ra cả bảng</td><td>Thành phần nét vẽ tách bảng/hình 94,7%; tỉ lệ nét kẻ mảnh: bảng 1,00, hình 0,05</td><td><b>Graphic v2</b>: loại vùng + mật độ chữ</td></tr>
+<tr><td>Block Head chỉ biết khoảng cách, không biết trên/dưới</td><td>Caption nằm <b>trên</b> 85% bảng, <b>dưới</b> 96% hình</td><td><b>Bias quan hệ có hướng</b> (MLP hình học cặp block)</td></tr>
+<tr><td>Vị trí trang cộng vào mọi token, kéo cả trang cuối về <code>references</code></td><td>P1 val: <code>body → references</code> 0 → 5</td><td>Vị trí trang ở <b>mức block</b></td></tr>
+<tr><td>Block Head thấy ≤128 block; đoạn 512 token xé đôi block</td><td>Tối đa 220 block / đoạn; 11.303 block bị xé</td><td><code>MAX_BLOCKS=256</code>; block ngắn (≤128 token) không bị xé → giảm 45% số block bị xé</td></tr>
+<tr><td>Trainer tính điểm val sai → chọn checkpoint sai</td><td>Val accuracy kẹt 0,45 (thực tế 0,989)</td><td><code>label_names=["labels"]</code></td></tr>
+<tr><td>Module mới học cùng LR nhỏ của backbone</td><td>—</td><td>LR module mới 1e-4 (backbone giữ 3e-5)</td></tr>
+</table></div>
+<p><b>Kết quả P2 (test):</b> 220 block sai (B2: 244, P1: 252); <code>table → figure</code> 49 → 2; <code>figure → equation</code> 29 → 6; <code>equation → body</code> 62 → 40. Điểm yếu mới: <code>body_text → equation</code> 5 → 53 (đoạn văn nhiều ký hiệu toán).</p>
+</div>
+
+<!-- ================================================================ 7 -->
+<h2 id="hp">7. Siêu tham số thực tế của từng model</h2>
+<div class="card tbl"><table>
+<tr><th>Nhóm</th><th>Tham số</th><th>B1</th><th>B2</th><th>P1</th><th>P2</th><th>Ý nghĩa</th></tr>
+<tr><td rowspan="5">Kiến trúc</td><td>Checkpoint</td><td><code>lilt-roberta-en-base</code></td><td colspan="3"><code>microsoft/layoutlmv3-base</code></td><td>trọng số pre-train ban đầu</td></tr>
+<tr><td>Hidden / lớp / head</td><td>768 (+192 luồng vị trí) / 12 / 12</td><td colspan="3">768 / 12 / 12</td><td>độ rộng vector / số tầng / số góc nhìn attention</td></tr>
+<tr><td>Độ dài dãy</td><td>512 token</td><td colspan="3">512 token + 196 mảnh ảnh (224×224, mảnh 16×16)</td><td>trang dài hơn → cắt đoạn</td></tr>
+<tr><td>Head đầu ra</td><td>Linear</td><td>Dense–tanh–Dropout–Linear</td><td colspan="2">như B2 + Block Head (2 lớp, 8 head, FF 1024, dropout 0,1)</td><td>phần biến vector thành nhãn</td></tr>
+<tr><td>Max block / đoạn</td><td>—</td><td>—</td><td>128</td><td>256</td><td>số block Block Head nhìn được</td></tr>
+<tr><td rowspan="5">Đặc trưng mới</td><td>Cỡ chữ (tỉ lệ so với thân bài)</td><td colspan="2">—</td><td colspan="2">9 mức, ngưỡng 0,7 / 0,85 / 0,95 / 1,05 / 1,2 / 1,5 / 2,0</td><td>tiêu đề to, chú thích nhỏ</td></tr>
+<tr><td>Nhóm font</td><td colspan="2">—</td><td colspan="2">thường / toán / mono / sans / không rõ</td><td>font toán ⇒ công thức</td></tr>
+<tr><td>Vùng đồ hoạ</td><td colspan="2">—</td><td>diện tích (ngưỡng 1/5/15/40% trang)</td><td>+ loại (nét kẻ mảnh ≥80% / vector / raster) + mật độ chữ (0,5 / 1,5 / 3 chữ/1000 pt²)</td><td>bảng vs hình</td></tr>
+<tr><td>Vị trí trang</td><td colspan="2">—</td><td>5 mức, cộng vào token</td><td>5 mức, cộng vào block</td><td>abstract đầu bài, references cuối bài</td></tr>
+<tr><td>Quan hệ giữa block</td><td colspan="2">—</td><td>bias = −k·khoảng cách</td><td>MLP 8 → 64 → 8 head</td><td>caption trên bảng / dưới hình</td></tr>
+<tr><td rowspan="9">Huấn luyện (protocol chung)</td><td>Optimizer</td><td colspan="4">AdamW, weight decay 0,01</td><td>cách cập nhật trọng số</td></tr>
+<tr><td>Learning rate</td><td colspan="3">3e-5</td><td>3e-5 backbone · <b>1e-4 module mới</b></td><td>bước cập nhật</td></tr>
+<tr><td>Lịch LR</td><td colspan="4">cosine, warmup 6% số bước (≈1.720 bước)</td><td>tăng dần rồi giảm dần</td></tr>
+<tr><td>Batch</td><td colspan="4">16 (8 × 2 GPU T4)</td><td>số đoạn mỗi bước</td></tr>
+<tr><td>Epoch tối đa / early stopping</td><td colspan="4">20 / dừng nếu 5 epoch không cải thiện val macro-F1</td><td>chống học vẹt</td></tr>
+<tr><td>Giới hạn thời gian</td><td colspan="4">10 giờ (Kaggle tối đa 12 giờ)</td><td></td></tr>
+<tr><td>Độ chính xác số</td><td colspan="4">fp16 (mixed precision)</td><td>nhanh, tiết kiệm bộ nhớ</td></tr>
+<tr><td>Loss</td><td colspan="2">Cross-entropy</td><td colspan="2">Focal γ=2, token + block (trọng số 1)</td><td></td></tr>
+<tr><td>Augmentation / seed</td><td colspan="4">không / 42</td><td>tái lập được</td></tr>
+</table></div>
+
+<!-- ================================================================ 8 -->
+<h2 id="train">8. Huấn luyện thực tế</h2>
+<div class="card tbl"><table>
+<tr><th></th><th>B1</th><th>B2</th><th>P1</th><th>P2</th></tr>
+<tr><td>Bước / epoch</td><td>1.433</td><td>1.433</td><td>1.433</td><td>1.441</td></tr>
+<tr><td>Epoch đã chạy</td><td>13 (dừng sớm)</td><td>9 (dừng sớm)</td><td>12,9 (hết giờ)</td><td>12,5 (hết giờ)</td></tr>
+<tr><td>Epoch được chọn (tốt nhất trên val)</td><td>8</td><td>4</td><td>8 (chọn sai — lỗi val)</td><td>8</td></tr>
+<tr><td>Thời gian train (2×T4)</td><td>6,8 giờ</td><td>6,7 giờ</td><td>10,1 giờ</td><td>10,1 giờ</td></tr>
+<tr><td>Suy luận</td><td>43 ms/trang</td><td>91 ms/trang</td><td>101 ms/trang</td><td>98 ms/trang</td></tr>
+</table></div>
+<figure class="card"><img src="{{IMG:LayoutNet/docs/_parts/nb0.png}}" alt="Đường học"><figcaption>Val macro-F1 theo epoch (P1 không hiển thị vì điểm val của P1 bị tính sai).</figcaption></figure>
+
+<!-- ================================================================ 9 -->
+<h2 id="metrics">9. Các metric đánh giá và ý nghĩa</h2>
+<div class="card">
+<p>Đơn vị chấm: <b>block chữ</b> của PDF (13.747 block ở tập test), 11 lớp (bỏ <code>ignore</code>). Ký hiệu: TP = đoán đúng là lớp c, FP = đoán là c nhưng sai, FN = là c nhưng đoán lớp khác.</p>
+<div class="tbl"><table>
+<tr><th>Metric</th><th>Công thức / cách tính</th><th>Trả lời câu hỏi</th><th>Lưu ý</th></tr>
+<tr><td>Số block sai</td><td>đếm block có nhãn đoán ≠ nhãn đúng</td><td>Phải sửa tay bao nhiêu chỗ?</td><td>Dễ hiểu nhất, dùng để so sánh chính</td></tr>
+<tr><td>Accuracy</td><td>số block đúng / tổng block</td><td>Đúng bao nhiêu phần trăm?</td><td>Bị lớp đông (<code>body_text</code>) chi phối</td></tr>
+<tr><td>Precision (lớp c)</td><td>TP / (TP + FP)</td><td>Khi model nói "c", đúng bao nhiêu?</td><td>Thấp ⇒ hay báo nhầm sang c</td></tr>
+<tr><td>Recall (lớp c)</td><td>TP / (TP + FN)</td><td>Trong các block thật sự là c, bắt được bao nhiêu?</td><td>Thấp ⇒ hay bỏ sót c</td></tr>
+<tr><td>F1 (lớp c)</td><td>2·P·R / (P + R)</td><td>Cân bằng giữa báo nhầm và bỏ sót</td><td></td></tr>
+<tr><td>Macro-F1</td><td>trung bình F1 của 11 lớp, mỗi lớp nặng như nhau</td><td>Có bỏ rơi lớp hiếm không?</td><td>Lớp hiếm (68–83 block) làm chỉ số dao động</td></tr>
+<tr><td>Weighted-F1</td><td>trung bình F1 theo số block mỗi lớp</td><td>Chất lượng chung có tính số lượng</td><td></td></tr>
+<tr><td>Balanced accuracy</td><td>trung bình recall của 11 lớp</td><td>Như accuracy nhưng mọi lớp ngang nhau</td><td></td></tr>
+<tr><td>Cohen κ</td><td>(độ đồng thuận − đồng thuận do may mắn) / (1 − đồng thuận do may mắn)</td><td>Model khớp đáp án hơn đoán bừa bao nhiêu?</td><td>1 = hoàn hảo</td></tr>
+<tr><td>MCC</td><td>tương quan giữa dự đoán và đáp án (bản nhiều lớp)</td><td>Một con số tổng hợp ổn định khi lớp lệch</td><td>1 = hoàn hảo, 0 = ngẫu nhiên</td></tr>
+<tr><td>Trang / bài đúng hoàn toàn</td><td>tỉ lệ trang (bài) không có block nào sai</td><td>Format Engine có chạy đúng cả trang/bài không?</td><td>Rất khắt khe: 1 block sai = cả trang sai</td></tr>
+<tr><td>Lỗi / 1.000 block theo định dạng</td><td>tách trang Letter (bản tác giả) và LNCS (bản Springer)</td><td>Có tốt trên định dạng mục tiêu LNCS không?</td><td></td></tr>
+<tr><td>Confusion matrix</td><td>bảng đếm (nhãn đúng × nhãn đoán)</td><td>Nhầm lớp nào sang lớp nào?</td><td>Cơ sở để phân tích nguyên nhân lỗi</td></tr>
+<tr><td>McNemar</td><td>chỉ xét block hai model bất đồng: b = chỉ model A đúng, c = chỉ model B đúng; kiểm định b ≈ c</td><td>Chênh lệch giữa 2 model có do may mắn không?</td><td>p &lt; 0,05 ⇒ có ý nghĩa</td></tr>
+<tr><td>Bootstrap CI theo bài</td><td>lấy mẫu lại 80 bài 1.000 lần, tính chênh lệch lỗi; lấy khoảng 2,5%–97,5%</td><td>Kết quả có vững khi đổi bộ bài test?</td><td>Khoảng chứa 0 ⇒ chưa chắc chắn</td></tr>
+<tr><td>ECE</td><td>trung bình |độ tin cậy − độ đúng| theo từng nhóm độ tin cậy</td><td>Model "tự tin" có đúng mức không?</td><td>Nhỏ ⇒ dùng được làm ngưỡng cho Evidence Gate</td></tr>
+<tr><td>ms / trang</td><td>thời gian suy luận trên GPU T4, fp16</td><td>Chạy có nhanh không?</td><td></td></tr>
+</table></div>
+</div>
+
+<!-- ================================================================ 10 -->
+<h2 id="results">10. Kết quả</h2>
+<div class="card tbl"><table>
+<tr><th>Test (13.747 block)</th><th>B1</th><th>B2</th><th>P1</th><th>P2</th></tr>
+<tr><td>Số block sai</td><td>320</td><td>244</td><td>252</td><td><b>220</b></td></tr>
+<tr><td>Accuracy</td><td>0,977</td><td>0,982</td><td>0,982</td><td><b>0,984</b></td></tr>
+<tr><td>Macro-F1</td><td>0,985</td><td>0,983</td><td><b>0,986</b></td><td>0,984</td></tr>
+<tr><td>Balanced acc.</td><td>0,986</td><td>0,983</td><td>0,986</td><td><b>0,988</b></td></tr>
+<tr><td>MCC / κ</td><td>0,971</td><td>0,978</td><td>0,977</td><td><b>0,980</b></td></tr>
+<tr><td>Trang đúng hoàn toàn</td><td>0,928</td><td>0,934</td><td>0,935</td><td><b>0,940</b></td></tr>
+<tr><td>Trang LNCS đúng hoàn toàn</td><td>0,891</td><td>0,913</td><td>0,902</td><td><b>0,918</b></td></tr>
+<tr><td>Lỗi / 1.000 block LNCS</td><td>31,1</td><td>24,8</td><td>25,1</td><td><b>21,7</b></td></tr>
+<tr><td>Bài đúng hoàn toàn</td><td><b>0,475</b></td><td>0,400</td><td>0,463</td><td>0,413</td></tr>
+<tr><td><i>Val — số block sai</i></td><td>285</td><td>324</td><td><b>256</b></td><td>279</td></tr>
+</table>
+<p class="small">P2 vs B2: McNemar test p = 0,12, val p = 0,006; bootstrap theo bài chứa 0 ở cả hai tập ⇒ P2 giảm lỗi nhất quán (−10% test, −14% val) nhưng chưa khẳng định tuyệt đối với 80 bài test. P2 vs B1: có ý nghĩa trên test.</p></div>
+<figure class="card"><img src="{{IMG:LayoutNet/docs/_parts/nb1.png}}" alt="F1 theo lớp"><figcaption>F1 theo lớp trên tập test.</figcaption></figure>
+<figure class="card"><img src="{{IMG:LayoutNet/docs/_parts/nb2.png}}" alt="Confusion P2"><figcaption>Confusion matrix của P2 (test): lỗi còn lại tập trung ở ranh giới <code>body_text ↔ equation</code>.</figcaption></figure>
+
+<!-- ================================================================ 11 -->
+<h2 id="gloss">11. Thuật ngữ</h2>
+<div class="card"><dl class="gloss">
+<dt>Token</dt><dd>Mảnh chữ nhỏ nhất model xử lý (một từ có thể thành nhiều token).</dd>
+<dt>Embedding</dt><dd>Bảng tra biến một thứ rời rạc (token, "chữ đậm", "vùng nét kẻ") thành vector số; được học khi train.</dd>
+<dt>Transformer / lớp / head</dt><dd>Kiến trúc gồm nhiều lớp self-attention; mỗi lớp có nhiều head (góc nhìn) song song.</dd>
+<dt>Self-attention</dt><dd>Mỗi phần tử nhìn mọi phần tử khác và quyết định chú ý vào đâu.</dd>
+<dt>Attention bias</dt><dd>Điểm cộng thêm vào attention theo hình học (khoảng cách, trên/dưới) để hướng sự chú ý.</dd>
+<dt>Block</dt><dd>Nhóm dòng chữ liền nhau mà PDF đã gom (đoạn văn, tiêu đề, chú thích, ô bảng).</dd>
+<dt>Mean pooling</dt><dd>Lấy trung bình vector các token trong một block → vector đại diện block.</dd>
+<dt>Residual</dt><dd>Cộng phần mới vào kết quả cũ; phần mới vô dụng thì kết quả cũ vẫn giữ.</dd>
+<dt>Zero-initialization</dt><dd>Phần mới bắt đầu bằng 0 → lúc đầu model mới tương đương B2.</dd>
+<dt>Pre-train / fine-tune</dt><dd>Model đã học sẵn trên rất nhiều tài liệu; nhóm huấn luyện tiếp cho 12 nhãn.</dd>
+<dt>Learning rate / warmup / cosine</dt><dd>Độ lớn bước cập nhật; tăng dần ở đầu (warmup) rồi giảm theo đường cosine.</dd>
+<dt>Epoch / early stopping</dt><dd>Một lượt xem hết dữ liệu train; dừng khi điểm val không tăng sau 5 epoch.</dd>
+<dt>Overfit</dt><dd>Model thuộc dữ liệu train nhưng kém trên dữ liệu mới (train loss ↓, val loss ↑).</dd>
+<dt>Focal loss</dt><dd>Biến thể cross-entropy giảm trọng số mẫu dễ, tập trung mẫu khó.</dd>
+<dt>fp16</dt><dd>Tính toán bằng số 16-bit để nhanh hơn và tốn ít bộ nhớ GPU.</dd>
+<dt>Checkpoint</dt><dd>Bản lưu trọng số model tại một epoch; giữ bản tốt nhất trên val.</dd>
+</dl></div>
+</main>

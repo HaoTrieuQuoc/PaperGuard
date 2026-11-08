@@ -1,0 +1,33 @@
+# PaperGuard platform settings (paths are relative to the platform/backend/ folder).
+data_dir: data                       # uploaded PDFs, results and rendered pages
+templates_dir: configs/templates
+default_template: springer_lncs
+
+layout:
+  backend: local                     # local | remote
+  checkpoint: ../../research/layoutnet/outputs/kaggle_runs/v1_pg-p2-pglayoutnet/p2_pglayoutnet/final
+  device: auto                       # auto | cuda | cpu
+  fp16: true                         # only used on GPU
+  batch_size: 8
+  fast_attention: true               # SDPA attention patch (same output, ~1.7x faster)
+  remote_url: null                   # e.g. https://my-gpu-box:8000 when backend = remote
+
+parsing:
+  workers: 4                         # processes that parse PDF pages in parallel
+  min_pages_parallel: 6
+
+server:
+  host: 127.0.0.1
+  port: 8000
+  max_upload_mb: 60
+
+references:
+  online: true                       # verify entries against OpenAlex + Crossref after each upload
+  contact_email: null                # your e-mail -> Crossref "polite pool" (faster); sent only to Crossref/OpenAlex
+  openalex_api_key: null             # free key from openalex.org (without it the daily budget is tiny, shared per IP);
+                                     # put it in configs/secrets.yaml (git-ignored) or PAPERGUARD_OPENALEX_KEY
+  semantic_scholar: false            # extra fallback for ML venues without DOIs (NeurIPS/ICML/ICLR); slow without a key
+  semantic_scholar_api_key: null
+  workers: 6                         # entries verified in parallel
+  timeout_s: 12
+  cache_dir: data/refcache           # responses cached for 30 days

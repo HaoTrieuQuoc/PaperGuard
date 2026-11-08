@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubric Format PaperGuard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root {
+  --bg:#f6f7f9; --panel:#fff; --ink:#0f172a; --ink2:#334155; --muted:#64748b; --line:#e5e7eb; --soft:#f1f5f9;
+  --accent:#4f46e5; --core:#4f46e5; --core-soft:#eef2ff; --reject:#b91c1c; --reject-soft:#fee2e2;
+  --tip:#0369a1; --tip-soft:#e0f2fe; --else:#7c3aed; --else-soft:#f3e8ff; --off:#64748b; --off-soft:#f1f5f9;
+  --warn:#b45309; --warn-soft:#fef3c7;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#0b0f17; --panel:#131a24; --ink:#e5e9f0; --ink2:#c4cbd6; --muted:#8b95a5; --line:#243041; --soft:#1a2230;
+  --accent:#8b8cff; --core:#8b8cff; --core-soft:#1e2140; --reject:#f87171; --reject-soft:#2a1618;
+  --tip:#38bdf8; --tip-soft:#0c2533; --else:#c4b5fd; --else-soft:#231a3a; --off:#8b95a5; --off-soft:#1a2230;
+  --warn:#fbbf24; --warn-soft:#2b2010; } }
+:root[data-theme="dark"] {
+  --bg:#0b0f17; --panel:#131a24; --ink:#e5e9f0; --ink2:#c4cbd6; --muted:#8b95a5; --line:#243041; --soft:#1a2230;
+  --accent:#8b8cff; --core:#8b8cff; --core-soft:#1e2140; --reject:#f87171; --reject-soft:#2a1618;
+  --tip:#38bdf8; --tip-soft:#0c2533; --else:#c4b5fd; --else-soft:#231a3a; --off:#8b95a5; --off-soft:#1a2230;
+  --warn:#fbbf24; --warn-soft:#2b2010; }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Inter, system-ui, sans-serif }
+.wrap { max-width:1080px; margin:0 auto; padding:32px 16px 80px }
+h1 { font-size:28px; margin:0 0 4px; letter-spacing:-.01em }
+.sub { color:var(--muted); margin:0 0 24px }
+.mono { font-family:"JetBrains Mono", ui-monospace, monospace; font-size:13px }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:20px }
+.panel h2 { font-size:18px; margin:0 0 12px }
+.tiers { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px }
+.tcard { border-radius:12px; padding:14px; border:1px solid var(--line); background:var(--soft) }
+.tcard .n { font-size:28px; font-weight:700 }
+.tcard .l { font-weight:600 }
+.tcard p { margin:6px 0 0; font-size:13px; color:var(--ink2) }
+.tcard.t-core .n { color:var(--core) } .tcard.t-reject .n { color:var(--reject) } .tcard.t-tip .n { color:var(--tip) }
+.tcard.t-elsewhere .n { color:var(--else) } .tcard.t-off .n { color:var(--off) }
+ol.flow { margin:0; padding-left:20px } ol.flow li { margin:6px 0 }
+.tag { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap }
+.t-core.tag { background:var(--core-soft); color:var(--core) } .t-reject.tag { background:var(--reject-soft); color:var(--reject) }
+.t-tip.tag { background:var(--tip-soft); color:var(--tip) } .t-elsewhere.tag { background:var(--else-soft); color:var(--else) }
+.t-off.tag { background:var(--off-soft); color:var(--off) }
+.sev { font-size:12px; color:var(--muted); white-space:nowrap }
+.sev.s-error { color:var(--reject) } .sev.s-warning { color:var(--warn) }
+table { border-collapse:collapse; width:100% }
+.summary { overflow-x:auto }
+.summary td, .summary th { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top }
+.summary tr.cat-row th { background:var(--soft); font-size:13px; color:var(--ink2) }
+.summary a { color:var(--accent); text-decoration:none }
+.tools { position:sticky; top:0; z-index:5; background:var(--bg); padding:12px 0; display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+.tools input { flex:1 1 240px; min-width:0; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); font:inherit }
+.chip { border:1px solid var(--line); background:var(--panel); color:var(--ink2); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer }
+.chip.on { background:var(--ink); color:var(--bg); border-color:var(--ink) }
+.cat-head { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:28px 0 10px }
+.rule { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:12px; scroll-margin-top:70px }
+.rule[data-tier="reject"] { border-color:var(--reject) }
+.rule header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px }
+.rule h2 { font-size:16px; margin:0; flex:1 1 260px }
+.rid { color:var(--muted) }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:4px 20px }
+@media (max-width:700px) { .grid { grid-template-columns:1fr } }
+.blk h4 { margin:12px 0 2px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted) }
+.blk p { margin:0; color:var(--ink2) }
+.blk ol { margin:4px 0 0; padding-left:20px; color:var(--ink2) }
+.params { font-size:13px; max-width:560px }
+.params th, .params td { text-align:left; padding:4px 10px 4px 0; border-bottom:1px dashed var(--line); font-weight:400 }
+.params th { color:var(--muted); width:45% }
+pre { background:var(--soft); border-radius:8px; padding:10px; overflow-x:auto; font-size:12.5px; margin:4px 0 0 }
+details { margin-top:12px }
+summary { cursor:pointer; color:var(--accent); font-weight:500; font-size:14px }
+.note { margin:10px 0 0; padding:8px 12px; border-radius:8px; background:var(--soft); font-size:13.5px; color:var(--ink2) }
+.note.bad { background:var(--reject-soft); color:var(--reject) }
+.muted { color:var(--muted) }
+.empty { display:none; color:var(--muted); padding:20px; text-align:center }
+footer { color:var(--muted); font-size:13px; margin-top:32px }
+@media print { .tools { display:none } details { display:block } details > * { display:block } .rule { break-inside:avoid } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rubric kiểm tra định dạng</h1>
+  <p class="sub">PaperGuard · mẫu Springer LNCS (template <span class="mono">springer_lncs</span>, phiên bản 1.0) · 73 rule · tạo ngày 01/11/2026.
+    PaperGuard không chấm điểm: rubric này cho biết bài sai ở đâu và cần sửa gì.</p>
+
+  <section class="panel">
+    <h2>Các mức của rule</h2>
+    <div class="tiers"><div class="tcard t-core"><div class="n">23</div><div class="l">Bắt buộc</div><p>Lỗi phải sửa, hiện ở mục “Cần sửa”. Gồm cả F-PAGE-03.</p></div><div class="tcard t-reject"><div class="n">1</div><div class="l">Từ chối cả bài</div><p>Sai rule này thì cả bài bị tính là sai mẫu, không kiểm tra tiếp phần nào.</p></div><div class="tcard t-tip"><div class="n">29</div><div class="l">Gợi ý</div><p>Không tính là lỗi bắt buộc, hiện ở mục “Gợi ý thêm”.</p></div><div class="tcard t-elsewhere"><div class="n">4</div><div class="l">Module References</div><p>Đã kiểm tra ở tab References, Format không báo lại để một lỗi không bị đếm hai lần. Gồm F-REF-06, F-REF-08 và các kiểm tra riêng của References: N-REF-09 tài liệu không được trích dẫn; N-REF-10 trích dẫn không có trong danh mục.</p></div><div class="tcard t-off"><div class="n">19</div><div class="l">Tắt</div><p>Không chạy ở chế độ tiêu chuẩn (chế độ nghiêm ngặt vẫn chạy).</p></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Luật áp dụng khi kiểm tra một bài</h2>
+    <ol class="flow">
+      <li><b>Loại bài trước.</b> Rule “Từ chối cả bài” (F-PAGE-03, bố cục một cột) chạy đầu tiên. Bài dàn hai cột trên ít nhất 2 trang
+        (kiểu IEEE/ACM) bị tính là sai mẫu cả bài: các rule khác ghi “Không kiểm tra”, References không được tra cứu.</li>
+      <li><b>Bắt buộc.</b> Lỗi của các rule bắt buộc hiện ở mục “Cần sửa”, kèm vùng khoanh trên trang PDF và hướng dẫn sửa.</li>
+      <li><b>Gợi ý.</b> Rule gợi ý vẫn chạy, kết quả hiện ở “Gợi ý thêm” và không tính là lỗi bắt buộc.
+        Một rule bắt buộc chỉ có phát hiện mức “Thông tin” cũng được chuyển xuống thành gợi ý.</li>
+      <li><b>Không báo trùng.</b> Rule thuộc module References (trùng tài liệu, DOI, tài liệu không được trích dẫn,
+        trích dẫn không có trong danh mục) chỉ hiện ở tab References.</li>
+      <li><b>Tuỳ chọn khi tải bài.</b> Nhập giới hạn số trang thì F-PAGE-07 thành rule bắt buộc. Tải ở chế độ ẩn danh thì F-FRONT-04
+        (khối tác giả) được tắt. Chế độ nghiêm ngặt chạy cả các rule đang tắt.</li>
+      <li><b>Đánh số liên tục.</b> Đề mục, hình, bảng, công thức và tài liệu phải đánh số từ 1 tăng dần từ trên xuống. Mỗi số được so với số
+        đứng ngay trước nó, nên một số sai chỉ báo một lỗi (ví dụ “Sau 2 là 4: thiếu 3”), không kéo theo các số sau.</li>
+      <li><b>Mức báo.</b> Mỗi phát hiện có mức Lỗi, Cảnh báo hoặc Thông tin. Bảng dưới ghi mức mặc định của từng rule.</li>
+    </ol>
+  </section>
+
+  <section class="panel summary">
+    <h2>Bảng tổng hợp 73 rule</h2>
+    <table><thead><tr><th>Mã</th><th>Rule</th><th>Mức</th><th>Mức báo</th></tr></thead>
+    <tbody><tr class="cat-row"><th colspan="4">Trang &amp; bố cục · 13 rule</th></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-PAGE-01">F-PAGE-01</a></td><td>Khổ trang hợp lệ</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-PAGE-02">F-PAGE-02</a></td><td>Khổ trang thống nhất</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="reject"><td class="mono"><a href="#F-PAGE-03">F-PAGE-03</a></td><td>Bố cục một cột</td><td><span class="tag t-reject">Từ chối cả bài</span></td><td>Lỗi</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-PAGE-04">F-PAGE-04</a></td><td>Chiều rộng vùng chữ 12,2 cm</td><td><span class="tag t-off">Tắt</span></td><td>Lỗi</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-PAGE-05">F-PAGE-05</a></td><td>Chiều cao vùng chữ 19,3 cm</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-PAGE-06">F-PAGE-06</a></td><td>Không tràn lề ngang</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-PAGE-07">F-PAGE-07</a></td><td>Số trang trong giới hạn</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-PAGE-08">F-PAGE-08</a></td><td>Mọi trang có lớp chữ</td><td><span class="tag t-tip">Gợi ý</span></td><td>Lỗi</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-PAGE-09">N-PAGE-09</a></td><td>Có dòng đầu trang (running head)</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-PAGE-10">N-PAGE-10</a></td><td>Không có trang trống</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#N-PAGE-11">N-PAGE-11</a></td><td>Không còn dấu nháp, watermark</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-PAGE-14">N-PAGE-14</a></td><td>Hình/bảng không vượt lề</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#N-PAGE-15">N-PAGE-15</a></td><td>PDF không bị khoá</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr class="cat-row"><th colspan="4">Phần đầu bài · 14 rule</th></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-FRONT-01">F-FRONT-01</a></td><td>Có tên bài ở trang 1</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-FRONT-02">F-FRONT-02</a></td><td>Tên bài cỡ 14 pt, in đậm</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-FRONT-03">F-FRONT-03</a></td><td>Tên bài viết hoa kiểu Title Case</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-FRONT-04">F-FRONT-04</a></td><td>Có khối tác giả và đơn vị</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-FRONT-05">F-FRONT-05</a></td><td>Có Abstract, mở đầu bằng “Abstract.”</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-FRONT-06">F-FRONT-06</a></td><td>Abstract dài 150–250 từ</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-FRONT-07">F-FRONT-07</a></td><td>Abstract cỡ chữ 9 pt</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-FRONT-08">F-FRONT-08</a></td><td>Có Keywords, mở đầu bằng “Keywords:”</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-FRONT-09">F-FRONT-09</a></td><td>Số từ khoá và dấu phân cách</td><td><span class="tag t-off">Tắt</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-FRONT-10">F-FRONT-10</a></td><td>Thứ tự phần đầu bài</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-FRONT-11">N-FRONT-11</a></td><td>Tên bài không quá dài</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#N-FRONT-13">N-FRONT-13</a></td><td>Có ORCID tác giả</td><td><span class="tag t-off">Tắt</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-FRONT-15">N-FRONT-15</a></td><td>Abstract không có công thức, hình</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-FRONT-16">N-FRONT-16</a></td><td>Có tên bài rút gọn khi tên dài</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr class="cat-row"><th colspan="4">Đề mục · 16 rule</th></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-SEC-01">F-SEC-01</a></td><td>Có đủ các mục bắt buộc</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-SEC-02">F-SEC-02</a></td><td>Thứ tự các mục chuẩn</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-SEC-03">F-SEC-03</a></td><td>Đề mục cấp 1 đánh số liên tục</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-SEC-04">F-SEC-04</a></td><td>Đề mục cấp 2 đánh số liên tục trong mục cha</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-SEC-05">F-SEC-05</a></td><td>Định dạng số đề mục</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-SEC-06">F-SEC-06</a></td><td>Chỉ References, Acknowledgments, Appendix được không đánh số</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-SEC-07">F-SEC-07</a></td><td>Kiểu chữ đề mục</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-SEC-08">F-SEC-08</a></td><td>Đề mục viết hoa kiểu Title Case</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-SEC-09">F-SEC-09</a></td><td>Tối đa 2 cấp đánh số</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-SEC-10">F-SEC-10</a></td><td>Không có đề mục mồ côi cuối trang</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-SEC-11">N-SEC-11</a></td><td>Có mục Related Work</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#N-SEC-12">N-SEC-12</a></td><td>Có mục Conclusion</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-SEC-13">N-SEC-13</a></td><td>Acknowledgments đặt trước References</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-SEC-14">N-SEC-14</a></td><td>Có Disclosure of Interests</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-SEC-16">N-SEC-16</a></td><td>Không có đề mục rỗng</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-SEC-17">N-SEC-17</a></td><td>Đề mục không kết thúc bằng dấu chấm</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr class="cat-row"><th colspan="4">Hình &amp; bảng · 13 rule</th></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-CAP-01">F-CAP-01</a></td><td>Nhãn caption đúng kiểu LNCS</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-CAP-02">F-CAP-02</a></td><td>Dấu sau số caption</td><td><span class="tag t-off">Tắt</span></td><td>Thông tin</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-CAP-03">F-CAP-03</a></td><td>Hình đánh số liên tục</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-CAP-04">F-CAP-04</a></td><td>Bảng đánh số liên tục</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-CAP-05">F-CAP-05</a></td><td>Caption bảng nằm trên bảng</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-CAP-06">F-CAP-06</a></td><td>Caption hình nằm dưới hình</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-CAP-07">F-CAP-07</a></td><td>Caption cỡ chữ 9 pt</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-CAP-08">F-CAP-08</a></td><td>Nhãn caption in đậm</td><td><span class="tag t-off">Tắt</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-CAP-09">F-CAP-09</a></td><td>Mọi hình/bảng được nhắc tới trong bài</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-CAP-10">F-CAP-10</a></td><td>Không nhắc tới hình/bảng không tồn tại</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-CAP-11">F-CAP-11</a></td><td>Hình/bảng đặt sau lần nhắc đầu tiên</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-CAP-12">F-CAP-12</a></td><td>Hình/bảng phải có caption</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-CAP-13">N-CAP-13</a></td><td>Chú thích không quá dài</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr>
+<tr class="cat-row"><th colspan="4">Công thức · 2 rule</th></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-EQ-01">F-EQ-01</a></td><td>Công thức đánh số liên tục</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-EQ-02">F-EQ-02</a></td><td>Không nhắc tới công thức không tồn tại</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr class="cat-row"><th colspan="4">Kiểu chữ &amp; font · 6 rule</th></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-TYPO-01">F-TYPO-01</a></td><td>Thân bài cỡ chữ 10 pt</td><td><span class="tag t-off">Tắt</span></td><td>Lỗi</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-TYPO-02">F-TYPO-02</a></td><td>Không thu nhỏ chữ thân bài cục bộ</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-TYPO-03">F-TYPO-03</a></td><td>Font thân bài thống nhất, có chân</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-TYPO-04">F-TYPO-04</a></td><td>Mọi font được nhúng</td><td><span class="tag t-tip">Gợi ý</span></td><td>Lỗi</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-TYPO-05">F-TYPO-05</a></td><td>Không dùng font Type 3</td><td><span class="tag t-off">Tắt</span></td><td>Thông tin</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-TYPO-06">F-TYPO-06</a></td><td>Chữ trong hình/bảng không quá nhỏ</td><td><span class="tag t-off">Tắt</span></td><td>Thông tin</td></tr>
+<tr class="cat-row"><th colspan="4">Tài liệu tham khảo · 9 rule</th></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-REF-01">F-REF-01</a></td><td>Có mục “References” không đánh số</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-REF-02">F-REF-02</a></td><td>Tài liệu đánh số liên tục từ 1</td><td><span class="tag t-core">Bắt buộc</span></td><td>Lỗi</td></tr>
+<tr data-tier="core"><td class="mono"><a href="#F-REF-03">F-REF-03</a></td><td>Kiểu đánh số thống nhất</td><td><span class="tag t-core">Bắt buộc</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#F-REF-04">F-REF-04</a></td><td>Mỗi tài liệu có năm xuất bản</td><td><span class="tag t-tip">Gợi ý</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-REF-05">F-REF-05</a></td><td>Tác giả theo kiểu LNCS “Họ, T.”</td><td><span class="tag t-off">Tắt</span></td><td>Thông tin</td></tr>
+<tr data-tier="elsewhere"><td class="mono"><a href="#F-REF-06">F-REF-06</a></td><td>Không trùng lặp tài liệu</td><td><span class="tag t-elsewhere">Module References</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="off"><td class="mono"><a href="#F-REF-07">F-REF-07</a></td><td>Danh mục cỡ chữ 9 pt</td><td><span class="tag t-off">Tắt</span></td><td>Cảnh báo</td></tr>
+<tr data-tier="elsewhere"><td class="mono"><a href="#F-REF-08">F-REF-08</a></td><td>DOI đúng định dạng</td><td><span class="tag t-elsewhere">Module References</span></td><td>Thông tin</td></tr>
+<tr data-tier="tip"><td class="mono"><a href="#N-REF-11">N-REF-11</a></td><td>Trích dẫn dạng số</td><td><span class="tag t-tip">Gợi ý</span></td><td>Thông tin</td></tr></tbody></table>
+  </section>
+
+  <h2 style="font-size:20px;margin:32px 0 0">Chi tiết từng rule</h2>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Tìm theo mã, tên rule, nội dung…" aria-label="Tìm rule">
+    <button class="chip on" data-f="all">Tất cả <b>73</b></button><button class="chip" data-f="core">Bắt buộc <b>22</b></button><button class="chip" data-f="reject">Từ chối cả bài <b>1</b></button><button class="chip" data-f="tip">Gợi ý <b>29</b></button><button class="chip" data-f="elsewhere">Module References <b>2</b></button><button class="chip" data-f="off">Tắt <b>19</b></button>
+  </div>
+  <div id="rules"><h3 class="cat-head" data-cat="page">Trang &amp; bố cục</h3>
+<article class="rule" id="F-PAGE-01" data-tier="core" data-cat="page" data-q="f-page-01 khổ trang hợp lệ trang phải là a4, letter (bản nộp từ llncs.cls) hoặc khổ in springer 155 × 235 mm (bản đã xuất bản). khổ giấy không đúng chuẩn trang &amp; bố cục bắt buộc">
+  <header><span class="mono rid">F-PAGE-01</span><h2>Khổ trang hợp lệ</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Trang phải là A4, Letter (bản nộp từ llncs.cls) hoặc khổ in Springer 155 × 235 mm (bản đã xuất bản).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines · llncs.cls</p><h4>Tên lỗi hiển thị</h4><p>“Khổ giấy không đúng chuẩn”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>dung sai (pt)</th><td>3</td></tr><tr><th>khổ giấy hợp lệ (pt)</th><td>A4: 595.28 × 841.89; Letter: 612 × 792; Springer 155x235: 439.37 × 666.14</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Springer chỉ nhận khổ A4 hoặc Letter; khổ khác sẽ bị lệch khi in.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xuất lại PDF ở khổ A4 (hoặc Letter).</li><li>Đừng tự đặt khổ giấy, để mẫu LNCS quyết định.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\documentclass[runningheads]{llncs}
+% bỏ \usepackage{geometry} hoặc tuỳ chọn khổ giấy riêng</pre></div><div class="blk"><h4>Word</h4><p>Layout → Size → A4 trước khi xuất PDF.</p></div></details>
+</article>
+<article class="rule" id="F-PAGE-02" data-tier="core" data-cat="page" data-q="f-page-02 khổ trang thống nhất mọi trang trong bài phải cùng một khổ giấy. các trang không cùng khổ giấy trang &amp; bố cục bắt buộc">
+  <header><span class="mono rid">F-PAGE-02</span><h2>Khổ trang thống nhất</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mọi trang trong bài phải cùng một khổ giấy.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Các trang không cùng khổ giấy”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Mọi trang trong bài phải cùng một khổ giấy; trang lệch khổ thường do ghép PDF từ nhiều nguồn.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xuất lại cả bài thành một PDF từ cùng một file nguồn.</li><li>Nếu phải ghép phụ lục, đưa phụ lục về cùng khổ A4/Letter trước khi ghép.</li></ol></div></details>
+</article>
+<article class="rule" id="F-PAGE-03" data-tier="reject" data-cat="page" data-q="f-page-03 bố cục một cột lncs dàn trang một cột; hai khối thân bài nằm cạnh nhau theo chiều ngang là dấu hiệu bố cục hai cột. bài đang chia hai cột trang &amp; bố cục từ chối cả bài">
+  <header><span class="mono rid">F-PAGE-03</span><h2>Bố cục một cột</h2>
+    <span class="tag t-reject">Từ chối cả bài</span><span class="sev s-error">Lỗi</span></header>
+  <p class="note bad">Rule loại bài: chạy đầu tiên. Nếu sai, mọi rule khác ghi “Không kiểm tra: bài không đúng mẫu LNCS” và References không được tra cứu.</p>
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS dàn trang một cột; hai khối thân bài nằm cạnh nhau theo chiều ngang là dấu hiệu bố cục hai cột.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls (onecolumn)</p><h4>Tên lỗi hiển thị</h4><p>“Bài đang chia hai cột”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>áp dụng từ (trang)</th><td>2</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bài LNCS chỉ có một cột chữ. Hai cột nghĩa là bài đang dùng mẫu của nơi khác (IEEE, ACM…).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Chuyển nội dung sang mẫu Springer LNCS chính thức.</li><li>Bỏ mọi thiết lập chia hai cột.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\documentclass[runningheads]{llncs}   % không dùng twocolumn hay multicol</pre></div><div class="blk"><h4>Word</h4><p>Tải mẫu Word LNCS của Springer và dán nội dung vào đó.</p></div></details>
+</article>
+<article class="rule" id="F-PAGE-04" data-tier="off" data-cat="page" data-q="f-page-04 chiều rộng vùng chữ 12,2 cm dòng thân bài đầy đủ phải rộng 122 mm (≈ 345,8 pt); lệch nhiều là dấu hiệu sửa lề hoặc không dùng llncs.cls. vùng chữ rộng hoặc hẹp hơn chuẩn trang &amp; bố cục tắt">
+  <header><span class="mono rid">F-PAGE-04</span><h2>Chiều rộng vùng chữ 12,2 cm</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Dòng thân bài đầy đủ phải rộng 122 mm (≈ 345,8 pt); lệch nhiều là dấu hiệu sửa lề hoặc không dùng llncs.cls.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS: text area 12.2 × 19.3 cm</p><h4>Tên lỗi hiển thị</h4><p>“Vùng chữ rộng hoặc hẹp hơn chuẩn”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>chiều rộng (mm)</th><td>122</td></tr><tr><th>dung sai (tỉ lệ)</th><td>0.02</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Lề trang của mẫu LNCS là cố định. Thu hẹp lề để nhét thêm chữ là lỗi biên tập viên hay trả bài.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Trả lề trang về mặc định của mẫu.</li><li>Nếu bài bị dài, rút gọn nội dung thay vì sửa lề.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>% xoá các dòng kiểu:
+\usepackage{geometry}   \usepackage{fullpage}
+\setlength{\textwidth}{...}</pre></div><div class="blk"><h4>Word</h4><p>Không chỉnh Layout → Margins trong mẫu LNCS.</p></div></details>
+</article>
+<article class="rule" id="F-PAGE-05" data-tier="off" data-cat="page" data-q="f-page-05 chiều cao vùng chữ 19,3 cm nội dung mỗi trang (không tính header chạy và số trang) không được cao quá 193 mm (≈ 547 pt). vùng chữ cao hơn chuẩn trang &amp; bố cục tắt">
+  <header><span class="mono rid">F-PAGE-05</span><h2>Chiều cao vùng chữ 19,3 cm</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Nội dung mỗi trang (không tính header chạy và số trang) không được cao quá 193 mm (≈ 547 pt).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS: text area 12.2 × 19.3 cm</p><h4>Tên lỗi hiển thị</h4><p>“Vùng chữ cao hơn chuẩn”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>chiều cao (mm)</th><td>193</td></tr><tr><th>dung sai (pt)</th><td>12</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Trang chứa nhiều dòng hơn chuẩn, thường do bị ép để nhét thêm nội dung.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ các chỉnh sửa ép trang ở trang được khoanh.</li><li>Rút gọn nội dung nếu cần thêm chỗ.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>% xoá ở trang này: \enlargethispage{...}  \vspace{-...}</pre></div></details>
+</article>
+<article class="rule" id="F-PAGE-06" data-tier="tip" data-cat="page" data-q="f-page-06 không tràn lề ngang dòng chữ, công thức, caption không được vượt ra ngoài vùng chữ (overfull hbox). chữ hoặc hình tràn ra lề trang &amp; bố cục gợi ý">
+  <header><span class="mono rid">F-PAGE-06</span><h2>Không tràn lề ngang</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Dòng chữ, công thức, caption không được vượt ra ngoài vùng chữ (overfull hbox).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS: text area 12.2 cm</p><h4>Tên lỗi hiển thị</h4><p>“Chữ hoặc hình tràn ra lề”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>dung sai (pt)</th><td>4</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Dòng chữ vượt ra ngoài lề phải là dấu hiệu dòng quá dài (từ dài, URL, công thức) chưa được ngắt.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Ngắt lại dòng bị tràn: viết lại câu, ngắt URL hoặc công thức thành nhiều dòng.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\usepackage{url}    % URL tự ngắt dòng
+% công thức dài: dùng align / multline</pre></div></details>
+</article>
+<article class="rule" id="F-PAGE-07" data-tier="off" data-cat="page" data-q="f-page-07 số trang trong giới hạn số trang (không tính tài liệu tham khảo nếu cấu hình) không vượt giới hạn của hội nghị. bài dài quá số trang cho phép trang &amp; bố cục tắt">
+  <header><span class="mono rid">F-PAGE-07</span><h2>Số trang trong giới hạn</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  <p class="note">Tự bật thành rule bắt buộc khi giảng viên nhập giới hạn số trang lúc tải bài.</p>
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Số trang (không tính tài liệu tham khảo nếu cấu hình) không vượt giới hạn của hội nghị.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Call for papers của từng hội nghị LNCS</p><h4>Tên lỗi hiển thị</h4><p>“Bài dài quá số trang cho phép”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>số trang tối đa</th><td>không đặt (không kiểm tra)</td></tr><tr><th>không tính trang References</th><td>có</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Hội nghị đặt giới hạn số trang; bài dài hơn có thể bị loại mà không được chấm.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Rút gọn phần mô tả chi tiết, chuyển bớt sang phụ lục hoặc tài liệu bổ sung.</li><li>Gộp bảng, thu nhỏ hình, nhưng không giảm cỡ chữ hay lề.</li></ol></div></details>
+</article>
+<article class="rule" id="F-PAGE-08" data-tier="tip" data-cat="page" data-q="f-page-08 mọi trang có lớp chữ trang không có lớp chữ (ảnh scan) không thể kiểm tra và không đạt yêu cầu pdf của springer. có trang chỉ là ảnh, không có chữ trang &amp; bố cục gợi ý">
+  <header><span class="mono rid">F-PAGE-08</span><h2>Mọi trang có lớp chữ</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Trang không có lớp chữ (ảnh scan) không thể kiểm tra và không đạt yêu cầu PDF của Springer.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer: PDF must contain text, fonts embedded</p><h4>Tên lỗi hiển thị</h4><p>“Có trang chỉ là ảnh, không có chữ”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Trang chỉ là ảnh chụp thì không tìm kiếm hay sao chép chữ được.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xuất PDF trực tiếp từ Word/LaTeX, không in ra rồi scan lại.</li></ol></div></details>
+</article>
+<article class="rule" id="N-PAGE-09" data-tier="tip" data-cat="page" data-q="n-page-09 có dòng đầu trang (running head) từ trang 2, mỗi trang có dòng đầu trang của llncs.cls: số trang kèm tên tác giả (trang chẵn) hoặc tên bài (trang lẻ). thiếu dòng đầu trang trang &amp; bố cục gợi ý">
+  <header><span class="mono rid">N-PAGE-09</span><h2>Có dòng đầu trang (running head)</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Từ trang 2, mỗi trang có dòng đầu trang của llncs.cls: số trang kèm tên tác giả (trang chẵn) hoặc tên bài (trang lẻ).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls pagestyle headings · \authorrunning, \titlerunning</p><h4>Tên lỗi hiển thị</h4><p>“Thiếu dòng đầu trang”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Từ trang 2, mẫu LNCS in dòng đầu trang có số trang và tên tác giả / tên bài. Thiếu dòng này thường là do mẫu đã bị đổi kiểu trang.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Dùng mẫu LNCS gốc với tuỳ chọn runningheads.</li><li>Không đặt kiểu trang “empty” hay “plain”.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\documentclass[runningheads]{llncs}
+\authorrunning{F. Author et al.}
+\titlerunning{Short Title}</pre></div></details>
+</article>
+<article class="rule" id="N-PAGE-10" data-tier="tip" data-cat="page" data-q="n-page-10 không có trang trống không có trang trắng (không chữ, không hình) giữa hoặc cuối bài. có trang trống trang &amp; bố cục gợi ý">
+  <header><span class="mono rid">N-PAGE-10</span><h2>Không có trang trống</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Không có trang trắng (không chữ, không hình) giữa hoặc cuối bài.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Có trang trống”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Trang trắng giữa hoặc cuối bài làm bài dài thêm vô ích và trông như lỗi xuất file.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xoá trang trống.</li><li>Kiểm tra lệnh ngắt trang thừa trước hoặc sau hình, bảng lớn.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>% tìm \newpage / \clearpage thừa</pre></div></details>
+</article>
+<article class="rule" id="N-PAGE-11" data-tier="core" data-cat="page" data-q="n-page-11 không còn dấu nháp, watermark bản nộp không được còn chữ đóng dấu như draft, confidential, under review, preprint hay dấu arxiv ở lề trang. còn chữ đóng dấu bản nháp hoặc watermark trang &amp; bố cục bắt buộc">
+  <header><span class="mono rid">N-PAGE-11</span><h2>Không còn dấu nháp, watermark</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Bản nộp không được còn chữ đóng dấu như DRAFT, Confidential, Under review, Preprint hay dấu arXiv ở lề trang.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (final, clean PDF)</p><h4>Tên lỗi hiển thị</h4><p>“Còn chữ đóng dấu bản nháp hoặc watermark”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bản nộp phải là bản sạch. Chữ DRAFT, Confidential hay dấu arXiv ở lề cho thấy đây là bản nháp hoặc bản tải từ arXiv, không phải bản nộp.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ watermark, chữ đóng dấu bản nháp.</li><li>Xuất PDF từ file nguồn, không nộp bản tải về từ arXiv.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>% xoá: \usepackage{draftwatermark}  \SetWatermarkText{...}
+% bỏ tuỳ chọn [draft]</pre></div></details>
+</article>
+<article class="rule" id="N-PAGE-14" data-tier="tip" data-cat="page" data-q="n-page-14 hình/bảng không vượt lề hình và bảng phải nằm gọn trong vùng chữ 12,2 cm (thu nhỏ hoặc xoay ngang nếu quá rộng). hình/bảng rộng quá lề trang &amp; bố cục gợi ý">
+  <header><span class="mono rid">N-PAGE-14</span><h2>Hình/bảng không vượt lề</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Hình và bảng phải nằm gọn trong vùng chữ 12,2 cm (thu nhỏ hoặc xoay ngang nếu quá rộng).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS: text area 12.2 cm</p><h4>Tên lỗi hiển thị</h4><p>“Hình/bảng rộng quá lề”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>dung sai (pt)</th><td>8</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Hình hoặc bảng rộng hơn vùng chữ sẽ bị cắt hoặc lấn ra lề khi in.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thu nhỏ hình/bảng cho vừa bề rộng vùng chữ.</li><li>Bảng quá rộng có thể xoay ngang hoặc tách đôi.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\includegraphics[width=\textwidth]{...}
+\resizebox{\textwidth}{!}{\begin{tabular}...\end{tabular}}</pre></div></details>
+</article>
+<article class="rule" id="N-PAGE-15" data-tier="core" data-cat="page" data-q="n-page-15 pdf không bị khoá file pdf không có mật khẩu và không chặn in, sao chép chữ: springer cần mở và xử lý được file. file pdf bị khoá trang &amp; bố cục bắt buộc">
+  <header><span class="mono rid">N-PAGE-15</span><h2>PDF không bị khoá</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>File PDF không có mật khẩu và không chặn in, sao chép chữ: Springer cần mở và xử lý được file.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer: PDF without security settings</p><h4>Tên lỗi hiển thị</h4><p>“File PDF bị khoá”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>PDF có mật khẩu hoặc chặn in, sao chép thì Springer không xử lý được và sẽ trả lại.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xuất lại PDF và không đặt mật khẩu hay giới hạn quyền.</li></ol></div><div class="blk"><h4>Word</h4><p>File → Save As → PDF, không bật “Encrypt the document with a password”.</p></div></details>
+</article>
+<h3 class="cat-head" data-cat="front">Phần đầu bài</h3>
+<article class="rule" id="F-FRONT-01" data-tier="core" data-cat="front" data-q="f-front-01 có tên bài ở trang 1 trang đầu phải có tên bài (\title). không tìm thấy tên bài phần đầu bài bắt buộc">
+  <header><span class="mono rid">F-FRONT-01</span><h2>Có tên bài ở trang 1</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Trang đầu phải có tên bài (\title).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \title</p><h4>Tên lỗi hiển thị</h4><p>“Không tìm thấy tên bài”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Trang đầu phải có tên bài.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm tên bài ở đầu trang 1.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\title{Your Paper Title}
+...
+\maketitle</pre></div></details>
+</article>
+<article class="rule" id="F-FRONT-02" data-tier="tip" data-cat="front" data-q="f-front-02 tên bài cỡ 14 pt, in đậm tên bài lncs là 14 pt đậm (\large\bfseries của llncs.cls). tên bài sai cỡ chữ hoặc không in đậm phần đầu bài gợi ý">
+  <header><span class="mono rid">F-FRONT-02</span><h2>Tên bài cỡ 14 pt, in đậm</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Tên bài LNCS là 14 pt đậm (\LARGE\bfseries của llncs.cls).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls: title 14 pt bold</p><h4>Tên lỗi hiển thị</h4><p>“Tên bài sai cỡ chữ hoặc không in đậm”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cỡ chữ (pt)</th><td>14</td></tr><tr><th>dung sai (pt)</th><td>0.6</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Mẫu LNCS in tên bài cỡ 14 pt, đậm. Cỡ khác cho thấy đã định dạng tay.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ định dạng tay ở tên bài, để mẫu tự định dạng.</li></ol></div></details>
+</article>
+<article class="rule" id="F-FRONT-03" data-tier="core" data-cat="front" data-q="f-front-03 tên bài viết hoa kiểu title case lncs: viết hoa chữ cái đầu mọi từ trong tên bài, trừ mạo từ, giới từ, liên từ ngắn. tên bài chưa viết hoa đúng kiểu phần đầu bài bắt buộc">
+  <header><span class="mono rid">F-FRONT-03</span><h2>Tên bài viết hoa kiểu Title Case</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS: viết hoa chữ cái đầu mọi từ trong tên bài, trừ mạo từ, giới từ, liên từ ngắn.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (capitalization)</p><h4>Tên lỗi hiển thị</h4><p>“Tên bài chưa viết hoa đúng kiểu”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>mức báo</th><td>Cảnh báo</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>LNCS viết hoa chữ cái đầu mọi từ chính trong tên bài, trừ mạo từ, giới từ, liên từ ngắn.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Viết hoa chữ cái đầu các từ được liệt kê.</li><li>Giữ nguyên tên riêng viết kiểu đặc biệt (k-means, iPhone).</li></ol></div></details>
+</article>
+<article class="rule" id="F-FRONT-04" data-tier="core" data-cat="front" data-q="f-front-04 có khối tác giả và đơn vị ngay dưới tên bài phải có tên tác giả và đơn vị (\author, \institute). thiếu tên tác giả hoặc đơn vị phần đầu bài bắt buộc">
+  <header><span class="mono rid">F-FRONT-04</span><h2>Có khối tác giả và đơn vị</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  <p class="note">Tự tắt khi tải bài ở chế độ ẩn danh (bản nộp double-blind).</p>
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Ngay dưới tên bài phải có tên tác giả và đơn vị (\author, \institute).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \author \institute</p><h4>Tên lỗi hiển thị</h4><p>“Thiếu tên tác giả hoặc đơn vị”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>bật</th><td>có</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bản nộp chính thức phải có tên tác giả và nơi công tác.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm tên tác giả và đơn vị dưới tên bài.</li><li>Nếu hội nghị yêu cầu nộp ẩn danh, chọn “Bản nộp ẩn danh” khi tải bài lên.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\author{First Author\inst{1} \and Second Author\inst{2}}
+\institute{University A \and University B}</pre></div></details>
+</article>
+<article class="rule" id="F-FRONT-05" data-tier="core" data-cat="front" data-q="f-front-05 có abstract, mở đầu bằng “abstract.” tóm tắt bắt buộc, mở đầu bằng chữ “abstract.” in đậm (môi trường abstract của llncs.cls). phần abstract thiếu hoặc chưa đúng mẫu phần đầu bài bắt buộc">
+  <header><span class="mono rid">F-FRONT-05</span><h2>Có Abstract, mở đầu bằng “Abstract.”</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Tóm tắt bắt buộc, mở đầu bằng chữ “Abstract.” in đậm (môi trường abstract của llncs.cls).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls abstract environment</p><h4>Tên lỗi hiển thị</h4><p>“Phần Abstract thiếu hoặc chưa đúng mẫu”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Mọi bài LNCS phải có đoạn tóm tắt mở đầu bằng chữ “Abstract.”.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm đoạn tóm tắt ngay dưới phần tác giả.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\begin{abstract}
+Your abstract ...
+\end{abstract}</pre></div></details>
+</article>
+<article class="rule" id="F-FRONT-06" data-tier="off" data-cat="front" data-q="f-front-06 abstract dài 150–250 từ lncs: tóm tắt nên dài 150–250 từ. abstract quá ngắn hoặc quá dài phần đầu bài tắt">
+  <header><span class="mono rid">F-FRONT-06</span><h2>Abstract dài 150–250 từ</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS: tóm tắt nên dài 150–250 từ.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (abstract 150–250 words)</p><h4>Tên lỗi hiển thị</h4><p>“Abstract quá ngắn hoặc quá dài”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>tối thiểu (từ)</th><td>150</td></tr><tr><th>tối đa (từ)</th><td>250</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Hướng dẫn LNCS: tóm tắt 150–250 từ.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Nếu ngắn: thêm một câu về phương pháp và một câu về kết quả chính (có số liệu).</li><li>Nếu dài: bỏ phần bối cảnh chung, chi tiết thí nghiệm.</li></ol></div></details>
+</article>
+<article class="rule" id="F-FRONT-07" data-tier="off" data-cat="front" data-q="f-front-07 abstract cỡ chữ 9 pt tóm tắt lncs in cỡ \small = 9 pt. abstract sai cỡ chữ phần đầu bài tắt">
+  <header><span class="mono rid">F-FRONT-07</span><h2>Abstract cỡ chữ 9 pt</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Tóm tắt LNCS in cỡ \small = 9 pt.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls abstract \small</p><h4>Tên lỗi hiển thị</h4><p>“Abstract sai cỡ chữ”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cỡ chữ (pt)</th><td>9</td></tr><tr><th>dung sai (pt)</th><td>0.5</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Đoạn tóm tắt LNCS in nhỏ hơn thân bài (9 pt).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ định dạng tay ở đoạn tóm tắt.</li></ol></div></details>
+</article>
+<article class="rule" id="F-FRONT-08" data-tier="tip" data-cat="front" data-q="f-front-08 có keywords, mở đầu bằng “keywords:” sau abstract là danh sách từ khoá (\keywords) mở đầu bằng “keywords:”. phần keywords thiếu hoặc chưa đúng mẫu phần đầu bài gợi ý">
+  <header><span class="mono rid">F-FRONT-08</span><h2>Có Keywords, mở đầu bằng “Keywords:”</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Sau Abstract là danh sách từ khoá (\keywords) mở đầu bằng “Keywords:”.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \keywords</p><h4>Tên lỗi hiển thị</h4><p>“Phần Keywords thiếu hoặc chưa đúng mẫu”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Từ khoá giúp bài dễ được tìm thấy trên SpringerLink.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm dòng “Keywords:” ngay dưới đoạn tóm tắt, khoảng 3–5 từ khoá.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\keywords{First keyword \and Second keyword \and Third keyword}</pre></div></details>
+</article>
+<article class="rule" id="F-FRONT-09" data-tier="off" data-cat="front" data-q="f-front-09 số từ khoá và dấu phân cách lncs: 3–5 từ khoá (khuyến nghị), phân cách bằng dấu “·” (\and trong \keywords). số từ khoá hoặc dấu ngăn cách chưa đúng phần đầu bài tắt">
+  <header><span class="mono rid">F-FRONT-09</span><h2>Số từ khoá và dấu phân cách</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS: 3–5 từ khoá (khuyến nghị), phân cách bằng dấu “·” (\and trong \keywords).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \keywords · Springer guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Số từ khoá hoặc dấu ngăn cách chưa đúng”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>từ khoá tối thiểu</th><td>3</td></tr><tr><th>từ khoá tối đa</th><td>6</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>LNCS khuyến nghị vài từ khoá, phân cách bằng “·” (lệnh \and trong \keywords).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Dùng \and giữa các từ khoá thay cho dấu phẩy hay chấm phẩy.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\keywords{Layout analysis \and Document AI \and LNCS}</pre></div></details>
+</article>
+<article class="rule" id="F-FRONT-10" data-tier="tip" data-cat="front" data-q="f-front-10 thứ tự phần đầu bài thứ tự đúng: tên bài → tác giả → abstract → keywords → mục 1. phần đầu bài sai thứ tự phần đầu bài gợi ý">
+  <header><span class="mono rid">F-FRONT-10</span><h2>Thứ tự phần đầu bài</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Thứ tự đúng: Tên bài → Tác giả → Abstract → Keywords → mục 1.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls front matter</p><h4>Tên lỗi hiển thị</h4><p>“Phần đầu bài sai thứ tự”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Thứ tự quen thuộc: tên bài → tác giả → tóm tắt → từ khoá → nội dung.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Sắp lại phần đầu bài theo thứ tự trên.</li></ol></div></details>
+</article>
+<article class="rule" id="N-FRONT-11" data-tier="tip" data-cat="front" data-q="n-front-11 tên bài không quá dài tên bài nên ngắn gọn, không quá ~20 từ, để dễ đọc, dễ trích dẫn và vừa dòng đầu trang. tên bài quá dài phần đầu bài gợi ý">
+  <header><span class="mono rid">N-FRONT-11</span><h2>Tên bài không quá dài</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Tên bài nên ngắn gọn, không quá ~20 từ, để dễ đọc, dễ trích dẫn và vừa dòng đầu trang.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (concise title)</p><h4>Tên lỗi hiển thị</h4><p>“Tên bài quá dài”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>tối đa (từ)</th><td>20</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Tên bài quá dài khó đọc, khó trích dẫn và không vừa dòng đầu trang.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Rút gọn tên bài, giữ lại đóng góp chính.</li><li>Chuyển chi tiết phụ sang Abstract.</li></ol></div></details>
+</article>
+<article class="rule" id="N-FRONT-13" data-tier="off" data-cat="front" data-q="n-front-13 có orcid tác giả springer khuyến khích ghi orcid của tác giả (\orcidid{…}), hiện thành biểu tượng hoặc mã 0000-0000-0000-0000. chưa có orcid tác giả phần đầu bài tắt">
+  <header><span class="mono rid">N-FRONT-13</span><h2>Có ORCID tác giả</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Springer khuyến khích ghi ORCID của tác giả (\orcidID{…}), hiện thành biểu tượng hoặc mã 0000-0000-0000-0000.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (ORCID)</p><h4>Tên lỗi hiển thị</h4><p>“Chưa có ORCID tác giả”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Springer khuyến khích ghi mã ORCID để bài được gắn đúng với tác giả.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm mã ORCID sau tên từng tác giả.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\author{First Author\orcidID{0000-0000-0000-0000}}</pre></div></details>
+</article>
+<article class="rule" id="N-FRONT-15" data-tier="tip" data-cat="front" data-q="n-front-15 abstract không có công thức, hình abstract là đoạn văn thuần: không có công thức hiển thị, hình hay bảng, hạn chế ký hiệu toán. abstract có công thức hoặc hình phần đầu bài gợi ý">
+  <header><span class="mono rid">N-FRONT-15</span><h2>Abstract không có công thức, hình</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Abstract là đoạn văn thuần: không có công thức hiển thị, hình hay bảng, hạn chế ký hiệu toán.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (abstract)</p><h4>Tên lỗi hiển thị</h4><p>“Abstract có công thức hoặc hình”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Abstract được hiển thị ở nhiều nơi (thư viện số, trang tìm kiếm) chỉ dưới dạng chữ, công thức và hình sẽ hỏng.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Viết lại phần đó bằng lời.</li><li>Đưa công thức, hình vào thân bài.</li></ol></div></details>
+</article>
+<article class="rule" id="N-FRONT-16" data-tier="tip" data-cat="front" data-q="n-front-16 có tên bài rút gọn khi tên dài tên bài dài phải có bản rút gọn (	itlerunning) cho dòng đầu trang lẻ, nếu không dòng đầu trang sẽ tràn. tên bài dài nhưng chưa có tên rút gọn phần đầu bài gợi ý">
+  <header><span class="mono rid">N-FRONT-16</span><h2>Có tên bài rút gọn khi tên dài</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Tên bài dài phải có bản rút gọn (	itlerunning) cho dòng đầu trang lẻ, nếu không dòng đầu trang sẽ tràn.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls 	itlerunning</p><h4>Tên lỗi hiển thị</h4><p>“Tên bài dài nhưng chưa có tên rút gọn”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>tối đa (ký tự)</th><td>75</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Tên bài dài không vừa dòng đầu trang lẻ; cần một tên rút gọn cho dòng này.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Khai báo tên rút gọn cho dòng đầu trang.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\titlerunning{Short Title}</pre></div></details>
+</article>
+<h3 class="cat-head" data-cat="sections">Đề mục</h3>
+<article class="rule" id="F-SEC-01" data-tier="core" data-cat="sections" data-q="f-sec-01 có đủ các mục bắt buộc bài phải có các mục bắt buộc của template (mặc định: introduction, conclusion, references). thiếu mục bắt buộc đề mục bắt buộc">
+  <header><span class="mono rid">F-SEC-01</span><h2>Có đủ các mục bắt buộc</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Bài phải có các mục bắt buộc của template (mặc định: Introduction, Conclusion, References).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>PaperGuard LNCS template · Springer LNCS guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Thiếu mục bắt buộc”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>mục bắt buộc</th><td>introduction (Lỗi); references (Lỗi)</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bài nghiên cứu cần có phần mở đầu (Introduction) và danh mục tài liệu tham khảo (References).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm mục còn thiếu.</li><li>Nếu đã có nhưng đặt tên khác, đổi về tên quen thuộc như “Introduction”.</li></ol></div></details>
+</article>
+<article class="rule" id="F-SEC-02" data-tier="core" data-cat="sections" data-q="f-sec-02 thứ tự các mục chuẩn introduction là mục đánh số đầu tiên; conclusion là mục nội dung cuối; references sau mọi mục nội dung. các mục sắp xếp chưa đúng thứ tự đề mục bắt buộc">
+  <header><span class="mono rid">F-SEC-02</span><h2>Thứ tự các mục chuẩn</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Introduction là mục đánh số đầu tiên; Conclusion là mục nội dung cuối; References sau mọi mục nội dung.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS guidelines · cấu trúc bài báo chuẩn</p><h4>Tên lỗi hiển thị</h4><p>“Các mục sắp xếp chưa đúng thứ tự”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Thứ tự mục quen thuộc giúp người chấm theo dõi bài dễ hơn.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Introduction ở đầu, Conclusion ở cuối phần nội dung, References ở cuối bài.</li></ol></div></details>
+</article>
+<article class="rule" id="F-SEC-03" data-tier="core" data-cat="sections" data-q="f-sec-03 đề mục cấp 1 đánh số liên tục các mục cấp 1 đánh số 1, 2, 3, … theo thứ tự từ trên xuống: sau mục 2 là mục 3, không nhảy số, không trùng. đánh số mục chính bị nhảy hoặc trùng đề mục bắt buộc">
+  <header><span class="mono rid">F-SEC-03</span><h2>Đề mục cấp 1 đánh số liên tục</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Các mục cấp 1 đánh số 1, 2, 3, … theo thứ tự từ trên xuống: sau mục 2 là mục 3, không nhảy số, không trùng.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \section</p><h4>Tên lỗi hiển thị</h4><p>“Đánh số mục chính bị nhảy hoặc trùng”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Số mục bị nhảy hoặc trùng (1, 2, 4…) làm người đọc tưởng bài thiếu nội dung.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đánh số lại các mục chính cho liên tục.</li><li>Để phần mềm tự đánh số thay vì gõ số bằng tay.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\section{Method}   % không gõ số, không trộn \section* với \section</pre></div></details>
+</article>
+<article class="rule" id="F-SEC-04" data-tier="core" data-cat="sections" data-q="f-sec-04 đề mục cấp 2 đánh số liên tục trong mục cha trong mỗi mục, các mục con đánh số x.1, x.2, x.3, … theo thứ tự từ trên xuống và mang đúng số của mục cha. đánh số mục con bị nhảy hoặc trùng đề mục bắt buộc">
+  <header><span class="mono rid">F-SEC-04</span><h2>Đề mục cấp 2 đánh số liên tục trong mục cha</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Trong mỗi mục, các mục con đánh số x.1, x.2, x.3, … theo thứ tự từ trên xuống và mang đúng số của mục cha.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \subsection</p><h4>Tên lỗi hiển thị</h4><p>“Đánh số mục con bị nhảy hoặc trùng”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Số mục con phải khớp mục cha và liên tục (2.1, 2.2…).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đánh số lại các mục con.</li><li>Để phần mềm tự đánh số.</li></ol></div></details>
+</article>
+<article class="rule" id="F-SEC-05" data-tier="off" data-cat="sections" data-q="f-sec-05 định dạng số đề mục lncs in số đề mục không có dấu chấm cuối: “1 introduction”, “2.1 data” (không phải “1. introduction”). số đề mục viết sai kiểu đề mục tắt">
+  <header><span class="mono rid">F-SEC-05</span><h2>Định dạng số đề mục</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS in số đề mục không có dấu chấm cuối: “1 Introduction”, “2.1 Data” (không phải “1. Introduction”).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \thesection</p><h4>Tên lỗi hiển thị</h4><p>“Số đề mục viết sai kiểu”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>llncs.cls in số mục không có dấu chấm: “1 Introduction”.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ số gõ tay trong tên mục và để LaTeX tự đánh số.</li><li>Không định nghĩa lại \thesection.</li></ol></div></details>
+</article>
+<article class="rule" id="F-SEC-06" data-tier="core" data-cat="sections" data-q="f-sec-06 chỉ references, acknowledgments, appendix được không đánh số mọi mục nội dung khác phải đánh số; mục không số chỉ dành cho references, acknowledgments, disclosure of interests và appendix. có mục không được đánh số đề mục bắt buộc">
+  <header><span class="mono rid">F-SEC-06</span><h2>Chỉ References, Acknowledgments, Appendix được không đánh số</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mọi mục nội dung khác phải đánh số; mục không số chỉ dành cho References, Acknowledgments, Disclosure of Interests và Appendix.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \section* usage</p><h4>Tên lỗi hiển thị</h4><p>“Có mục không được đánh số”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Thường chỉ References, Acknowledgments và Appendix là không đánh số.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đánh số cho mục nội dung đang không có số.</li></ol></div></details>
+</article>
+<article class="rule" id="F-SEC-07" data-tier="off" data-cat="sections" data-q="f-sec-07 kiểu chữ đề mục đề mục cấp 1: 12 pt đậm; cấp 2: 10 pt đậm. đề mục sai cỡ chữ đề mục tắt">
+  <header><span class="mono rid">F-SEC-07</span><h2>Kiểu chữ đề mục</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Đề mục cấp 1: 12 pt đậm; cấp 2: 10 pt đậm.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \section (\large\bfseries), \subsection (\bfseries)</p><h4>Tên lỗi hiển thị</h4><p>“Đề mục sai cỡ chữ”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cấp 1 (pt)</th><td>12</td></tr><tr><th>cấp 2 (pt)</th><td>10</td></tr><tr><th>dung sai (pt)</th><td>0.6</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Đề mục chính in 12 pt đậm, mục con 10 pt đậm theo mẫu LNCS.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ định dạng tay ở đề mục, để mẫu tự định dạng.</li></ol></div></details>
+</article>
+<article class="rule" id="F-SEC-08" data-tier="tip" data-cat="sections" data-q="f-sec-08 đề mục viết hoa kiểu title case đề mục cấp 1 và 2 viết hoa chữ cái đầu mọi từ chính (trừ mạo từ, giới từ, liên từ ngắn). đề mục chưa viết hoa đúng kiểu đề mục gợi ý">
+  <header><span class="mono rid">F-SEC-08</span><h2>Đề mục viết hoa kiểu Title Case</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Đề mục cấp 1 và 2 viết hoa chữ cái đầu mọi từ chính (trừ mạo từ, giới từ, liên từ ngắn).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (capitalization of headings)</p><h4>Tên lỗi hiển thị</h4><p>“Đề mục chưa viết hoa đúng kiểu”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>LNCS viết hoa chữ cái đầu mọi từ chính trong đề mục.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Viết hoa chữ cái đầu các từ được liệt kê.</li></ol></div></details>
+</article>
+<article class="rule" id="F-SEC-09" data-tier="off" data-cat="sections" data-q="f-sec-09 tối đa 2 cấp đánh số llncs.cls chỉ đánh số đến cấp 2 (secnumdepth = 2); cấp 3, 4 là đề mục chạy (run-in) không số. đề mục chia quá nhiều cấp đề mục tắt">
+  <header><span class="mono rid">F-SEC-09</span><h2>Tối đa 2 cấp đánh số</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>llncs.cls chỉ đánh số đến cấp 2 (secnumdepth = 2); cấp 3, 4 là đề mục chạy (run-in) không số.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \subsubsection, \paragraph</p><h4>Tên lỗi hiển thị</h4><p>“Đề mục chia quá nhiều cấp”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>llncs.cls chỉ đánh số 2 cấp; cấp 3 là đề mục chạy (run-in) không số.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Dùng \subsubsection hoặc \paragraph (không số) cho cấp 3.</li><li>Không tăng secnumdepth.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\subsubsection{Run-in Heading.} Text continues on the same line...</pre></div></details>
+</article>
+<article class="rule" id="F-SEC-10" data-tier="tip" data-cat="sections" data-q="f-sec-10 không có đề mục mồ côi cuối trang đề mục không được nằm cuối trang mà nội dung của nó bắt đầu ở trang sau. đề mục nằm lẻ cuối trang đề mục gợi ý">
+  <header><span class="mono rid">F-SEC-10</span><h2>Không có đề mục mồ côi cuối trang</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Đề mục không được nằm cuối trang mà nội dung của nó bắt đầu ở trang sau.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Quy tắc dàn trang (orphan heading)</p><h4>Tên lỗi hiển thị</h4><p>“Đề mục nằm lẻ cuối trang”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Đề mục nằm ở dòng cuối trang còn nội dung sang trang sau làm người đọc khó theo dõi.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đẩy đề mục sang đầu trang sau.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\needspace{3\baselineskip}   % trước \section (gói needspace)</pre></div></details>
+</article>
+<article class="rule" id="N-SEC-11" data-tier="tip" data-cat="sections" data-q="n-sec-11 có mục related work bài nên có phần tổng quan công trình liên quan (related work, background, preliminaries…) để đặt đóng góp vào bối cảnh. chưa có mục related work đề mục gợi ý">
+  <header><span class="mono rid">N-SEC-11</span><h2>Có mục Related Work</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Bài nên có phần tổng quan công trình liên quan (Related Work, Background, Preliminaries…) để đặt đóng góp vào bối cảnh.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Cấu trúc bài báo khoa học chuẩn</p><h4>Tên lỗi hiển thị</h4><p>“Chưa có mục Related Work”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Phần công trình liên quan cho người đọc thấy bài khác gì với các nghiên cứu trước.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm mục Related Work (hoặc Background) sau Introduction.</li></ol></div></details>
+</article>
+<article class="rule" id="N-SEC-12" data-tier="core" data-cat="sections" data-q="n-sec-12 có mục conclusion bài phải kết thúc phần nội dung bằng mục kết luận (conclusion, summary, concluding remarks, hoặc mục discussion đứng cuối). thiếu mục conclusion đề mục bắt buộc">
+  <header><span class="mono rid">N-SEC-12</span><h2>Có mục Conclusion</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Bài phải kết thúc phần nội dung bằng mục kết luận (Conclusion, Summary, Concluding Remarks, hoặc mục Discussion đứng cuối).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS guidelines · cấu trúc bài báo chuẩn</p><h4>Tên lỗi hiển thị</h4><p>“Thiếu mục Conclusion”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bài nghiên cứu cần mục kết luận tóm lại kết quả và hướng phát triển.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm mục Conclusion ở cuối phần nội dung, trước References.</li></ol></div></details>
+</article>
+<article class="rule" id="N-SEC-13" data-tier="tip" data-cat="sections" data-q="n-sec-13 acknowledgments đặt trước references lời cảm ơn (acknowledgments) là mục không số, đặt sau conclusion và trước references. acknowledgments đặt sai chỗ đề mục gợi ý">
+  <header><span class="mono rid">N-SEC-13</span><h2>Acknowledgments đặt trước References</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Lời cảm ơn (Acknowledgments) là mục không số, đặt sau Conclusion và trước References.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls · Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Acknowledgments đặt sai chỗ”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Lời cảm ơn đặt sau phần nội dung và trước danh mục tài liệu.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Dời mục Acknowledgments lên trước References.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\begin{credits}
+\subsubsection{\ackname} ...
+\end{credits}
+\bibliographystyle{splncs04}</pre></div></details>
+</article>
+<article class="rule" id="N-SEC-14" data-tier="tip" data-cat="sections" data-q="n-sec-14 có disclosure of interests từ 2023 springer yêu cầu bài lncs có đoạn “disclosure of interests” (khai báo xung đột lợi ích) trước references. chưa có disclosure of interests đề mục gợi ý">
+  <header><span class="mono rid">N-SEC-14</span><h2>Có Disclosure of Interests</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Từ 2023 Springer yêu cầu bài LNCS có đoạn “Disclosure of Interests” (khai báo xung đột lợi ích) trước References.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (Disclosure of Interests)</p><h4>Tên lỗi hiển thị</h4><p>“Chưa có Disclosure of Interests”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Từ 2023 Springer yêu cầu khai báo xung đột lợi ích, kể cả khi không có.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm đoạn “Disclosure of Interests” trước References, ví dụ: “The authors have no competing interests to declare that are relevant to the content of this article.”</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\begin{credits}
+\subsubsection{\discintname}
+The authors have no competing interests ...
+\end{credits}</pre></div></details>
+</article>
+<article class="rule" id="N-SEC-16" data-tier="tip" data-cat="sections" data-q="n-sec-16 không có đề mục rỗng mỗi đề mục phải có nội dung bên dưới trước đề mục cùng cấp hoặc cấp cao hơn tiếp theo. có đề mục không có nội dung đề mục gợi ý">
+  <header><span class="mono rid">N-SEC-16</span><h2>Không có đề mục rỗng</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mỗi đề mục phải có nội dung bên dưới trước đề mục cùng cấp hoặc cấp cao hơn tiếp theo.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Cấu trúc bài báo chuẩn</p><h4>Tên lỗi hiển thị</h4><p>“Có đề mục không có nội dung”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Đề mục không có nội dung bên dưới làm bài trông dang dở.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Viết nội dung cho mục đó, hoặc xoá đề mục.</li></ol></div></details>
+</article>
+<article class="rule" id="N-SEC-17" data-tier="tip" data-cat="sections" data-q="n-sec-17 đề mục không kết thúc bằng dấu chấm đề mục cấp 1 và 2 của lncs không có dấu chấm cuối (chỉ đề mục chạy cấp 3, 4 mới kết thúc bằng dấu chấm). đề mục có dấu chấm cuối đề mục gợi ý">
+  <header><span class="mono rid">N-SEC-17</span><h2>Đề mục không kết thúc bằng dấu chấm</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Đề mục cấp 1 và 2 của LNCS không có dấu chấm cuối (chỉ đề mục chạy cấp 3, 4 mới kết thúc bằng dấu chấm).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \section, \subsection</p><h4>Tên lỗi hiển thị</h4><p>“Đề mục có dấu chấm cuối”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Đề mục cấp 1 và 2 của LNCS không có dấu chấm cuối.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xoá dấu chấm ở cuối đề mục.</li></ol></div></details>
+</article>
+<h3 class="cat-head" data-cat="captions">Hình &amp; bảng</h3>
+<article class="rule" id="F-CAP-01" data-tier="tip" data-cat="captions" data-q="f-cap-01 nhãn caption đúng kiểu lncs caption hình bắt đầu bằng “fig. n”, caption bảng bằng “table n” (không dùng “figure”, “tab.”, chữ in hoa). chú thích hình/bảng ghi sai nhãn hình &amp; bảng gợi ý">
+  <header><span class="mono rid">F-CAP-01</span><h2>Nhãn caption đúng kiểu LNCS</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Caption hình bắt đầu bằng “Fig. N”, caption bảng bằng “Table N” (không dùng “Figure”, “Tab.”, chữ in hoa).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls \figurename = Fig., \tablename = Table</p><h4>Tên lỗi hiển thị</h4><p>“Chú thích hình/bảng ghi sai nhãn”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Mẫu LNCS ghi chú thích là “Fig. 1.” và “Table 1.”.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đổi “Figure 1:” thành “Fig. 1.” cho thống nhất với mẫu.</li></ol></div></details>
+</article>
+<article class="rule" id="F-CAP-02" data-tier="off" data-cat="captions" data-q="f-cap-02 dấu sau số caption llncs.cls in “fig. 1.” và “table 1.” (dấu chấm sau số); dấu hai chấm là kiểu của template khác. sai dấu sau số hình/bảng hình &amp; bảng tắt">
+  <header><span class="mono rid">F-CAP-02</span><h2>Dấu sau số caption</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>llncs.cls in “Fig. 1.” và “Table 1.” (dấu chấm sau số); dấu hai chấm là kiểu của template khác.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls caption format</p><h4>Tên lỗi hiển thị</h4><p>“Sai dấu sau số hình/bảng”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cho phép</th><td>.</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>llncs.cls in “Fig. 1.” (dấu chấm). Dấu hai chấm thường do gói caption.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ \usepackage{caption} hoặc tuỳ chọn labelsep=colon.</li></ol></div></details>
+</article>
+<article class="rule" id="F-CAP-03" data-tier="core" data-cat="captions" data-q="f-cap-03 hình đánh số liên tục hình đánh số 1, 2, 3, … theo thứ tự từ trên xuống: sau hình 2 là hình 3, không nhảy số, không trùng. số thứ tự hình bị nhảy hoặc trùng hình &amp; bảng bắt buộc">
+  <header><span class="mono rid">F-CAP-03</span><h2>Hình đánh số liên tục</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Hình đánh số 1, 2, 3, … theo thứ tự từ trên xuống: sau Hình 2 là Hình 3, không nhảy số, không trùng.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls figure counter</p><h4>Tên lỗi hiển thị</h4><p>“Số thứ tự hình bị nhảy hoặc trùng”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Hình phải được đánh số 1, 2, 3… theo thứ tự xuất hiện.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đánh số lại các hình.</li><li>Để phần mềm tự đánh số chú thích thay vì gõ tay.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\begin{figure}
+  \includegraphics{...}
+  \caption{...}\label{fig:x}
+\end{figure}</pre></div><div class="blk"><h4>Word</h4><p>References → Insert Caption để Word tự đánh số.</p></div></details>
+</article>
+<article class="rule" id="F-CAP-04" data-tier="core" data-cat="captions" data-q="f-cap-04 bảng đánh số liên tục bảng đánh số 1, 2, 3, … theo thứ tự từ trên xuống: sau bảng 2 là bảng 3, không nhảy số, không trùng. số thứ tự bảng bị nhảy hoặc trùng hình &amp; bảng bắt buộc">
+  <header><span class="mono rid">F-CAP-04</span><h2>Bảng đánh số liên tục</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Bảng đánh số 1, 2, 3, … theo thứ tự từ trên xuống: sau Bảng 2 là Bảng 3, không nhảy số, không trùng.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls table counter</p><h4>Tên lỗi hiển thị</h4><p>“Số thứ tự bảng bị nhảy hoặc trùng”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bảng phải được đánh số 1, 2, 3… theo thứ tự xuất hiện.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đánh số lại các bảng.</li><li>Để phần mềm tự đánh số chú thích thay vì gõ tay.</li></ol></div><div class="blk"><h4>Word</h4><p>References → Insert Caption để Word tự đánh số.</p></div></details>
+</article>
+<article class="rule" id="F-CAP-05" data-tier="tip" data-cat="captions" data-q="f-cap-05 caption bảng nằm trên bảng lncs: caption của bảng đặt phía trên bảng. chú thích bảng đặt dưới bảng hình &amp; bảng gợi ý">
+  <header><span class="mono rid">F-CAP-05</span><h2>Caption bảng nằm trên bảng</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS: caption của bảng đặt phía trên bảng.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (table captions above tables)</p><h4>Tên lỗi hiển thị</h4><p>“Chú thích bảng đặt dưới bảng”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>ngưỡng mơ hồ</th><td>1.5</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Theo LNCS, chú thích của bảng đặt phía trên bảng.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đưa dòng chú thích lên trên bảng.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\begin{table}
+  \caption{...}   % trước tabular
+  \begin{tabular}{...} ... \end{tabular}
+\end{table}</pre></div></details>
+</article>
+<article class="rule" id="F-CAP-06" data-tier="tip" data-cat="captions" data-q="f-cap-06 caption hình nằm dưới hình lncs: caption của hình đặt phía dưới hình. chú thích hình đặt trên hình hình &amp; bảng gợi ý">
+  <header><span class="mono rid">F-CAP-06</span><h2>Caption hình nằm dưới hình</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS: caption của hình đặt phía dưới hình.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines (figure captions below figures)</p><h4>Tên lỗi hiển thị</h4><p>“Chú thích hình đặt trên hình”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>ngưỡng mơ hồ</th><td>1.5</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Theo LNCS, chú thích của hình đặt phía dưới hình.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đưa dòng chú thích xuống dưới hình.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\begin{figure}
+  \includegraphics{...}
+  \caption{...}   % sau hình
+\end{figure}</pre></div></details>
+</article>
+<article class="rule" id="F-CAP-07" data-tier="off" data-cat="captions" data-q="f-cap-07 caption cỡ chữ 9 pt caption lncs in cỡ \small = 9 pt. chú thích hình/bảng sai cỡ chữ hình &amp; bảng tắt">
+  <header><span class="mono rid">F-CAP-07</span><h2>Caption cỡ chữ 9 pt</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Caption LNCS in cỡ \small = 9 pt.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls caption \small</p><h4>Tên lỗi hiển thị</h4><p>“Chú thích hình/bảng sai cỡ chữ”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cỡ chữ (pt)</th><td>9</td></tr><tr><th>dung sai (pt)</th><td>0.5</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Caption LNCS cỡ 9 pt (\small). Cỡ 10 pt thường do gói caption hoặc định dạng tay.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ \usepackage{caption} hoặc tuỳ chọn font=normalsize.</li><li>Không bọc caption trong \normalsize.</li></ol></div></details>
+</article>
+<article class="rule" id="F-CAP-08" data-tier="off" data-cat="captions" data-q="f-cap-08 nhãn caption in đậm llncs.cls in đậm phần “fig. 1.” / “table 1.” của caption. nhãn “fig.”/“table” chưa in đậm hình &amp; bảng tắt">
+  <header><span class="mono rid">F-CAP-08</span><h2>Nhãn caption in đậm</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>llncs.cls in đậm phần “Fig. 1.” / “Table 1.” của caption.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls caption label \bfseries</p><h4>Tên lỗi hiển thị</h4><p>“Nhãn “Fig.”/“Table” chưa in đậm”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>llncs.cls in đậm phần “Fig. 1.” của caption.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ tuỳ chỉnh labelfont của gói caption.</li></ol></div></details>
+</article>
+<article class="rule" id="F-CAP-09" data-tier="tip" data-cat="captions" data-q="f-cap-09 mọi hình/bảng được nhắc tới trong bài mỗi hình và bảng phải được tham chiếu trong thân bài (fig. n / table n). có hình/bảng không được nhắc tới hình &amp; bảng gợi ý">
+  <header><span class="mono rid">F-CAP-09</span><h2>Mọi hình/bảng được nhắc tới trong bài</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mỗi hình và bảng phải được tham chiếu trong thân bài (Fig. N / Table N).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Có hình/bảng không được nhắc tới”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Hình/bảng nào cũng nên được nhắc tới trong bài để người đọc biết khi nào cần xem.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm một câu nhắc tới hình/bảng, ví dụ “as shown in Fig. 2”.</li><li>Nếu hình không cần thiết, cân nhắc bỏ.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>As shown in Fig.~\ref{fig:x}, ...</pre></div></details>
+</article>
+<article class="rule" id="F-CAP-10" data-tier="core" data-cat="captions" data-q="f-cap-10 không nhắc tới hình/bảng không tồn tại mọi tham chiếu “fig. n” / “table n” phải trỏ tới một hình/bảng có thật (trừ khi trỏ sang bài khác hoặc phụ lục). nhắc tới hình/bảng không có trong bài hình &amp; bảng bắt buộc">
+  <header><span class="mono rid">F-CAP-10</span><h2>Không nhắc tới hình/bảng không tồn tại</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mọi tham chiếu “Fig. N” / “Table N” phải trỏ tới một hình/bảng có thật (trừ khi trỏ sang bài khác hoặc phụ lục).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Tính nhất quán tham chiếu chéo</p><h4>Tên lỗi hiển thị</h4><p>“Nhắc tới hình/bảng không có trong bài”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>báo cả khi không có hình/bảng</th><td>có</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bài nhắc tới hình/bảng không có, thường do số gõ tay còn sót sau khi xoá hình.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Sửa số hình/bảng trong câu cho đúng.</li><li>Dùng tham chiếu tự động để số luôn khớp.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>Fig.~\ref{fig:x}   % thay cho số gõ tay</pre></div></details>
+</article>
+<article class="rule" id="F-CAP-11" data-tier="core" data-cat="captions" data-q="f-cap-11 hình/bảng đặt sau lần nhắc đầu tiên hình/bảng nên xuất hiện cùng trang hoặc sau trang nhắc tới nó lần đầu. hình/bảng xuất hiện trước khi được nhắc hình &amp; bảng bắt buộc">
+  <header><span class="mono rid">F-CAP-11</span><h2>Hình/bảng đặt sau lần nhắc đầu tiên</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Hình/bảng nên xuất hiện cùng trang hoặc sau trang nhắc tới nó lần đầu.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Quy tắc dàn trang LaTeX float</p><h4>Tên lỗi hiển thị</h4><p>“Hình/bảng xuất hiện trước khi được nhắc”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>mức báo</th><td>Cảnh báo</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Người đọc dễ theo dõi hơn khi hình/bảng xuất hiện sau câu nhắc tới nó.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Dời hình/bảng xuống sau đoạn văn nhắc tới nó.</li></ol></div></details>
+</article>
+<article class="rule" id="F-CAP-12" data-tier="core" data-cat="captions" data-q="f-cap-12 hình/bảng phải có caption mỗi hình hoặc bảng phải có caption đánh số. hình/bảng thiếu chú thích hình &amp; bảng bắt buộc">
+  <header><span class="mono rid">F-CAP-12</span><h2>Hình/bảng phải có caption</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mỗi hình hoặc bảng phải có caption đánh số.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Hình/bảng thiếu chú thích”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>diện tích vùng tối thiểu (tỉ lệ trang)</th><td>0.06</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Mỗi hình và bảng cần chú thích có số để thân bài nhắc tới được.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Thêm chú thích có số cho hình/bảng được khoanh.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\begin{figure}
+  \includegraphics{...}
+  \caption{...}
+\end{figure}</pre></div><div class="blk"><h4>Word</h4><p>References → Insert Caption.</p></div></details>
+</article>
+<article class="rule" id="N-CAP-13" data-tier="tip" data-cat="captions" data-q="n-cap-13 chú thích không quá dài caption nên ngắn gọn (dưới ~80 từ); phần giải thích dài nên đưa vào thân bài. chú thích hình/bảng quá dài hình &amp; bảng gợi ý">
+  <header><span class="mono rid">N-CAP-13</span><h2>Chú thích không quá dài</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Caption nên ngắn gọn (dưới ~80 từ); phần giải thích dài nên đưa vào thân bài.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Chú thích hình/bảng quá dài”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>tối đa (từ)</th><td>80</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Chú thích dài làm trang nặng nề; giải thích chi tiết nên ở thân bài.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Rút gọn chú thích còn một hai câu.</li><li>Chuyển phần giải thích sang đoạn văn nhắc tới hình/bảng.</li></ol></div></details>
+</article>
+<h3 class="cat-head" data-cat="equations">Công thức</h3>
+<article class="rule" id="F-EQ-01" data-tier="tip" data-cat="equations" data-q="f-eq-01 công thức đánh số liên tục công thức đánh số (1), (2), (3), … theo thứ tự xuất hiện, không trùng, không nhảy số. số công thức bị nhảy hoặc trùng công thức gợi ý">
+  <header><span class="mono rid">F-EQ-01</span><h2>Công thức đánh số liên tục</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Công thức đánh số (1), (2), (3), … theo thứ tự xuất hiện, không trùng, không nhảy số.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls equation counter</p><h4>Tên lỗi hiển thị</h4><p>“Số công thức bị nhảy hoặc trùng”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Công thức đánh số liên tục giúp tham chiếu chính xác.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đánh số lại công thức.</li><li>Để phần mềm tự đánh số.</li></ol></div></details>
+</article>
+<article class="rule" id="F-EQ-02" data-tier="tip" data-cat="equations" data-q="f-eq-02 không nhắc tới công thức không tồn tại mọi tham chiếu “eq. (n)” / “equation n” phải trỏ tới công thức có thật. nhắc tới công thức không có trong bài công thức gợi ý">
+  <header><span class="mono rid">F-EQ-02</span><h2>Không nhắc tới công thức không tồn tại</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mọi tham chiếu “Eq. (N)” / “Equation N” phải trỏ tới công thức có thật.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Tính nhất quán tham chiếu chéo</p><h4>Tên lỗi hiển thị</h4><p>“Nhắc tới công thức không có trong bài”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Bài nhắc tới một công thức không có trong bài.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Sửa số công thức trong câu cho đúng.</li><li>Dùng tham chiếu tự động.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>Eq.~\eqref{eq:x}</pre></div></details>
+</article>
+<h3 class="cat-head" data-cat="typography">Kiểu chữ &amp; font</h3>
+<article class="rule" id="F-TYPO-01" data-tier="off" data-cat="typography" data-q="f-typo-01 thân bài cỡ chữ 10 pt thân bài lncs là 10 pt (llncs.cls chỉ hỗ trợ 10 pt). thân bài sai cỡ chữ kiểu chữ &amp; font tắt">
+  <header><span class="mono rid">F-TYPO-01</span><h2>Thân bài cỡ chữ 10 pt</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Thân bài LNCS là 10 pt (llncs.cls chỉ hỗ trợ 10 pt).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls 10pt</p><h4>Tên lỗi hiển thị</h4><p>“Thân bài sai cỡ chữ”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cỡ chữ (pt)</th><td>10</td></tr><tr><th>dung sai (pt)</th><td>0.4</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Chữ thân bài LNCS luôn là 10 pt. Cỡ khác cho thấy mẫu đã bị chỉnh.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đưa cỡ chữ thân bài về 10 pt.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\documentclass[runningheads]{llncs}   % không thêm 11pt hay 12pt</pre></div><div class="blk"><h4>Word</h4><p>Dùng style có sẵn của mẫu cho đoạn văn, không đổi cỡ chữ.</p></div></details>
+</article>
+<article class="rule" id="F-TYPO-02" data-tier="off" data-cat="typography" data-q="f-typo-02 không thu nhỏ chữ thân bài cục bộ mọi đoạn thân bài phải cùng cỡ chữ; đoạn nhỏ hơn (\small, \footnotesize) thường là để ép trang. có đoạn chữ bị thu nhỏ kiểu chữ &amp; font tắt">
+  <header><span class="mono rid">F-TYPO-02</span><h2>Không thu nhỏ chữ thân bài cục bộ</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mọi đoạn thân bài phải cùng cỡ chữ; đoạn nhỏ hơn (\small, \footnotesize) thường là để ép trang.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls 10pt · Springer guidelines (do not alter font sizes)</p><h4>Tên lỗi hiển thị</h4><p>“Có đoạn chữ bị thu nhỏ”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>dung sai (pt)</th><td>0.6</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Thu nhỏ đoạn văn (\small, \footnotesize) để ép trang vi phạm quy định cỡ chữ.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xoá lệnh đổi cỡ chữ quanh đoạn được khoanh; rút gọn nội dung thay vì thu chữ.</li></ol></div></details>
+</article>
+<article class="rule" id="F-TYPO-03" data-tier="tip" data-cat="typography" data-q="f-typo-03 font thân bài thống nhất, có chân thân bài dùng một họ font có chân (times / computer modern) như llncs.cls; không dùng font không chân. thân bài dùng font không đúng kiểu chữ &amp; font gợi ý">
+  <header><span class="mono rid">F-TYPO-03</span><h2>Font thân bài thống nhất, có chân</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Thân bài dùng một họ font có chân (Times / Computer Modern) như llncs.cls; không dùng font không chân.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls · Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Thân bài dùng font không đúng”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>tỉ lệ font chính tối thiểu</th><td>0.85</td></tr><tr><th>tỉ lệ font không chân tối đa</th><td>0.1</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Mẫu LNCS dùng một kiểu chữ có chân (Times hoặc Computer Modern) cho toàn bài.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đưa font thân bài về font mặc định của mẫu.</li></ol></div></details>
+</article>
+<article class="rule" id="F-TYPO-04" data-tier="tip" data-cat="typography" data-q="f-typo-04 mọi font được nhúng springer yêu cầu pdf nhúng toàn bộ font; font không nhúng sẽ hiển thị/in sai. có font chưa được nhúng vào pdf kiểu chữ &amp; font gợi ý">
+  <header><span class="mono rid">F-TYPO-04</span><h2>Mọi font được nhúng</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Springer yêu cầu PDF nhúng toàn bộ font; font không nhúng sẽ hiển thị/in sai.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer: embed all fonts</p><h4>Tên lỗi hiển thị</h4><p>“Có font chưa được nhúng vào PDF”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Font chưa nhúng có thể hiển thị sai trên máy khác.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Xuất lại PDF với tuỳ chọn nhúng toàn bộ font.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>pdflatex nhúng font mặc định; nếu dùng hình PDF/EPS, xuất lại hình có nhúng font.</pre></div><div class="blk"><h4>Word</h4><p>File → Options → Save → Embed fonts in the file.</p></div></details>
+</article>
+<article class="rule" id="F-TYPO-05" data-tier="off" data-cat="typography" data-q="f-typo-05 không dùng font type 3 font type 3 (bitmap) hiển thị mờ và bị springer khuyến cáo; nên dùng type 1 hoặc truetype. có font type 3 (hiển thị kém) kiểu chữ &amp; font tắt">
+  <header><span class="mono rid">F-TYPO-05</span><h2>Không dùng font Type 3</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Font Type 3 (bitmap) hiển thị mờ và bị Springer khuyến cáo; nên dùng Type 1 hoặc TrueType.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer: avoid Type 3 fonts</p><h4>Tên lỗi hiển thị</h4><p>“Có font Type 3 (hiển thị kém)”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Font Type 3 (bitmap) hiển thị mờ khi phóng to; thường lọt vào từ hình matplotlib.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Matplotlib: đặt pdf.fonttype = 42 rồi xuất lại hình.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre># Python, trước khi vẽ
+import matplotlib
+matplotlib.rcParams[&#x27;pdf.fonttype&#x27;] = 42
+matplotlib.rcParams[&#x27;ps.fonttype&#x27;] = 42</pre></div></details>
+</article>
+<article class="rule" id="F-TYPO-06" data-tier="off" data-cat="typography" data-q="f-typo-06 chữ trong hình/bảng không quá nhỏ chữ trong hình và bảng phải đọc được khi in; springer khuyến nghị cỡ chữ hình ≥ 6–8 pt. chữ trong hình/bảng quá nhỏ kiểu chữ &amp; font tắt">
+  <header><span class="mono rid">F-TYPO-06</span><h2>Chữ trong hình/bảng không quá nhỏ</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Chữ trong hình và bảng phải đọc được khi in; Springer khuyến nghị cỡ chữ hình ≥ 6–8 pt.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer artwork guidelines (lettering)</p><h4>Tên lỗi hiển thị</h4><p>“Chữ trong hình/bảng quá nhỏ”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cỡ tối thiểu (pt)</th><td>6</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Chữ trong hình nhỏ hơn 6 pt khó đọc khi in ở khổ LNCS.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Vẽ hình ở đúng kích thước in (≈ 12 cm rộng) với chữ 8–9 pt.</li><li>Tránh thu nhỏ hình lớn bằng width.</li></ol></div></details>
+</article>
+<h3 class="cat-head" data-cat="references">Tài liệu tham khảo</h3>
+<article class="rule" id="F-REF-01" data-tier="core" data-cat="references" data-q="f-ref-01 có mục “references” không đánh số danh mục tài liệu đặt dưới đề mục “references”, không đánh số (\bibliography với splncs04). mục references chưa đúng chuẩn tài liệu tham khảo bắt buộc">
+  <header><span class="mono rid">F-REF-01</span><h2>Có mục “References” không đánh số</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Danh mục tài liệu đặt dưới đề mục “References”, không đánh số (\bibliography với splncs04).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls thebibliography · splncs04</p><h4>Tên lỗi hiển thị</h4><p>“Mục References chưa đúng chuẩn”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Danh mục tài liệu phải nằm trong mục tên “References”.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đặt tên mục là “References” và để mục này không đánh số.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\bibliographystyle{splncs04}
+\bibliography{refs}</pre></div></details>
+</article>
+<article class="rule" id="F-REF-02" data-tier="core" data-cat="references" data-q="f-ref-02 tài liệu đánh số liên tục từ 1 các mục trong danh mục đánh số 1, 2, 3, … liên tục (kiểu số của splncs04). tài liệu tham khảo đánh số sai tài liệu tham khảo bắt buộc">
+  <header><span class="mono rid">F-REF-02</span><h2>Tài liệu đánh số liên tục từ 1</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-error">Lỗi</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Các mục trong danh mục đánh số 1, 2, 3, … liên tục (kiểu số của splncs04).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>splncs04.bst</p><h4>Tên lỗi hiển thị</h4><p>“Tài liệu tham khảo đánh số sai”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Tài liệu tham khảo phải đánh số liên tục 1, 2, 3…, nếu không trích dẫn sẽ trỏ sai.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Đánh số lại danh mục.</li><li>Dùng công cụ quản lý trích dẫn (BibTeX, Zotero…) thay vì gõ tay.</li></ol></div></details>
+</article>
+<article class="rule" id="F-REF-03" data-tier="core" data-cat="references" data-q="f-ref-03 kiểu đánh số thống nhất mọi mục dùng cùng một kiểu số; splncs04 in “1.”, một số template dùng “[1]”. kiểu đánh số tài liệu không thống nhất tài liệu tham khảo bắt buộc">
+  <header><span class="mono rid">F-REF-03</span><h2>Kiểu đánh số thống nhất</h2>
+    <span class="tag t-core">Bắt buộc</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mọi mục dùng cùng một kiểu số; splncs04 in “1.”, một số template dùng “[1]”.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>splncs04.bst</p><h4>Tên lỗi hiển thị</h4><p>“Kiểu đánh số tài liệu không thống nhất”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>kiểu mong đợi</th><td>n.</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Các mục tài liệu nên đánh số cùng một kiểu (1. 2. 3.).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Sinh danh mục bằng công cụ trích dẫn để kiểu số thống nhất.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\bibliographystyle{splncs04}</pre></div></details>
+</article>
+<article class="rule" id="F-REF-04" data-tier="tip" data-cat="references" data-q="f-ref-04 mỗi tài liệu có năm xuất bản mỗi mục phải có năm xuất bản. tài liệu thiếu năm xuất bản tài liệu tham khảo gợi ý">
+  <header><span class="mono rid">F-REF-04</span><h2>Mỗi tài liệu có năm xuất bản</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Mỗi mục phải có năm xuất bản.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>splncs04.bst (year)</p><h4>Tên lỗi hiển thị</h4><p>“Tài liệu thiếu năm xuất bản”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Thiếu năm xuất bản làm người đọc khó tra cứu tài liệu.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bổ sung năm cho mục tài liệu được khoanh.</li></ol></div></details>
+</article>
+<article class="rule" id="F-REF-05" data-tier="off" data-cat="references" data-q="f-ref-05 tác giả theo kiểu lncs “họ, t.” splncs04 ghi tác giả dạng “họ, tên viết tắt.” (ví dụ “smith, j., doe, a.:”). tên tác giả trong tài liệu sai kiểu tài liệu tham khảo tắt">
+  <header><span class="mono rid">F-REF-05</span><h2>Tác giả theo kiểu LNCS “Họ, T.”</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>splncs04 ghi tác giả dạng “Họ, Tên viết tắt.” (ví dụ “Smith, J., Doe, A.:”).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>splncs04.bst author format</p><h4>Tên lỗi hiển thị</h4><p>“Tên tác giả trong tài liệu sai kiểu”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>tỉ lệ tối thiểu</th><td>0.9</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>splncs04 ghi tác giả dạng “Họ, T.”.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Dùng splncs04 và để tên tác giả trong .bib dạng “Last, First and Last, First”.</li></ol></div></details>
+</article>
+<article class="rule" id="F-REF-06" data-tier="elsewhere" data-cat="references" data-q="f-ref-06 không trùng lặp tài liệu một tài liệu không được liệt kê hai lần. có tài liệu bị lặp tài liệu tham khảo module references">
+  <header><span class="mono rid">F-REF-06</span><h2>Không trùng lặp tài liệu</h2>
+    <span class="tag t-elsewhere">Module References</span><span class="sev s-warning">Cảnh báo</span></header>
+  <p class="note">Đã kiểm tra ở module <b>References</b>.</p>
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Một tài liệu không được liệt kê hai lần.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Tính nhất quán danh mục</p><h4>Tên lỗi hiển thị</h4><p>“Có tài liệu bị lặp”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Một tài liệu liệt kê hai lần (thường do hai khoá BibTeX khác nhau cho cùng bài).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Gộp hai mục .bib thành một, sửa \cite dùng chung một khoá.</li></ol></div></details>
+</article>
+<article class="rule" id="F-REF-07" data-tier="off" data-cat="references" data-q="f-ref-07 danh mục cỡ chữ 9 pt danh mục tài liệu lncs in cỡ \small = 9 pt. danh mục tài liệu sai cỡ chữ tài liệu tham khảo tắt">
+  <header><span class="mono rid">F-REF-07</span><h2>Danh mục cỡ chữ 9 pt</h2>
+    <span class="tag t-off">Tắt</span><span class="sev s-warning">Cảnh báo</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>Danh mục tài liệu LNCS in cỡ \small = 9 pt.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>llncs.cls thebibliography \small</p><h4>Tên lỗi hiển thị</h4><p>“Danh mục tài liệu sai cỡ chữ”</p></div>
+  </div>
+  <div class="blk"><h4>Tham số trong template</h4><table class="params"><tr><th>cỡ chữ (pt)</th><td>9</td></tr><tr><th>dung sai (pt)</th><td>0.5</td></tr></table></div>
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Danh mục tài liệu LNCS in nhỏ hơn thân bài (9 pt).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Bỏ định dạng tay ở danh mục tài liệu.</li></ol></div></details>
+</article>
+<article class="rule" id="F-REF-08" data-tier="elsewhere" data-cat="references" data-q="f-ref-08 doi đúng định dạng doi (nếu có) phải có dạng 10.xxxx/…, không bị ngắt dòng hay dính ký tự lạ. doi viết sai định dạng tài liệu tham khảo module references">
+  <header><span class="mono rid">F-REF-08</span><h2>DOI đúng định dạng</h2>
+    <span class="tag t-elsewhere">Module References</span><span class="sev s-info">Thông tin</span></header>
+  <p class="note">Đã kiểm tra ở module <b>References</b>.</p>
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>DOI (nếu có) phải có dạng 10.xxxx/…, không bị ngắt dòng hay dính ký tự lạ.</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>Springer reference guidelines</p><h4>Tên lỗi hiển thị</h4><p>“DOI viết sai định dạng”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>DOI viết sai thì đường dẫn tới bài gốc không mở được.</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Ghi DOI dạng 10.xxxx/yyyy, không dán đường dẫn bị ngắt dòng.</li></ol></div></details>
+</article>
+<article class="rule" id="N-REF-11" data-tier="tip" data-cat="references" data-q="n-ref-11 trích dẫn dạng số lncs (splncs04) trích dẫn bằng số trong ngoặc vuông [1], [2–4], không dùng kiểu (tác giả, năm). trích dẫn không dùng dạng số tài liệu tham khảo gợi ý">
+  <header><span class="mono rid">N-REF-11</span><h2>Trích dẫn dạng số</h2>
+    <span class="tag t-tip">Gợi ý</span><span class="sev s-info">Thông tin</span></header>
+  
+  <div class="grid">
+    <div class="blk"><h4>Kiểm tra gì</h4><p>LNCS (splncs04) trích dẫn bằng số trong ngoặc vuông [1], [2–4], không dùng kiểu (Tác giả, năm).</p></div>
+    <div class="blk"><h4>Căn cứ</h4><p>splncs04.bst · Springer LNCS Author Guidelines</p><h4>Tên lỗi hiển thị</h4><p>“Trích dẫn không dùng dạng số”</p></div>
+  </div>
+  
+  <details><summary>Hướng dẫn sửa cho sinh viên</summary><div class="blk"><h4>Vì sao</h4><p>Mẫu LNCS trích dẫn bằng số trong ngoặc vuông [1], không dùng kiểu (Tác giả, năm).</p></div><div class="blk"><h4>Cách sửa</h4><ol><li>Chuyển các trích dẫn sang dạng số.</li></ol></div><div class="blk"><h4>LaTeX</h4><pre>\bibliographystyle{splncs04}
+... as shown in \cite{key}</pre></div></details>
+</article></div>
+  <p class="empty" id="empty">Không có rule nào khớp.</p>
+  <footer>Sinh tự động bởi <span class="mono">scripts/build_rubric_page.py</span> từ bộ rule của engine và
+    <span class="mono">configs/templates/springer_lncs.yaml</span>. Sửa mức của một rule trong file template rồi chạy lại script để cập nhật trang này.</footer>
+</div>
+<script>
+const TIERS = {"reject": "Từ chối cả bài", "core": "Bắt buộc", "tip": "Gợi ý", "elsewhere": "Module References", "off": "Tắt"};
+const q = document.getElementById('q'), chips = [...document.querySelectorAll('.chip')];
+let tier = 'all';
+function apply() {
+  const s = q.value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('.rule').forEach(el => {
+    const ok = (tier === 'all' || el.dataset.tier === tier) && (!s || el.dataset.q.includes(s));
+    el.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  document.querySelectorAll('.cat-head').forEach(h => {
+    const any = [...document.querySelectorAll('.rule[data-cat="' + h.dataset.cat + '"]')].some(r => r.style.display !== 'none');
+    h.style.display = any ? '' : 'none';
+  });
+  document.getElementById('empty').style.display = shown ? 'none' : 'block';
+}
+q.addEventListener('input', apply);
+chips.forEach(c => c.addEventListener('click', () => {
+  chips.forEach(x => x.classList.toggle('on', x === c)); tier = c.dataset.f; apply();
+}));
+</script>
+</body>
+</html>

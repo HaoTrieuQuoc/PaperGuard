@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LayoutLMv3 từ A đến Z</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d2129; --muted:#5d6472; --line:#e3e1da;
+  --text:#2f6fd6; --text-soft:#e3edfc; --img:#e07b39; --img-soft:#fcebdc;
+  --wpa:#8a5cd1; --wpa-soft:#efe6fb; --ok:#2e8b57; --ok-soft:#e1f3e8; --bad:#c0392b; --bad-soft:#fbe4e1;
+  --code:#f1efe9; --accent:#0f766e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171c; --panel:#1e2128; --ink:#e7e9ee; --muted:#9aa2b1; --line:#2f333d;
+    --text:#6ea2ff; --text-soft:#1f2c45; --img:#f0a06a; --img-soft:#3a2a1e;
+    --wpa:#b593f0; --wpa-soft:#2e2541; --ok:#5cc28a; --ok-soft:#1d3428; --bad:#ef7a6c; --bad-soft:#3d2321;
+    --code:#262a33; --accent:#39b5a9;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171c; --panel:#1e2128; --ink:#e7e9ee; --muted:#9aa2b1; --line:#2f333d;
+  --text:#6ea2ff; --text-soft:#1f2c45; --img:#f0a06a; --img-soft:#3a2a1e;
+  --wpa:#b593f0; --wpa-soft:#2e2541; --ok:#5cc28a; --ok-soft:#1d3428; --bad:#ef7a6c; --bad-soft:#3d2321;
+  --code:#262a33; --accent:#39b5a9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1280px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 18px;border-right:1px solid var(--line);font-size:14px}
+nav.toc h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:4px 8px;border-radius:6px}
+nav.toc a:hover,nav.toc a.active{background:var(--code)}
+nav.toc a.sub{padding-left:22px;color:var(--muted);font-size:13px}
+main{padding:32px 40px 80px;min-width:0}
+header.hero{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:12px}
+header.hero h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+header.hero p{color:var(--muted);margin:4px 0;max-width:820px}
+section{padding-top:28px}
+h2{font-size:26px;margin:28px 0 8px;border-left:5px solid var(--accent);padding-left:12px}
+h3{font-size:19px;margin:26px 0 6px}
+h4{font-size:16px;margin:18px 0 4px}
+p,li{max-width:860px}
+code,kbd{font-family:Consolas,"Cascadia Code",monospace;background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow:auto;font:13.5px/1.55 Consolas,"Cascadia Code",monospace;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+.note{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.analogy{border-left:4px solid var(--img);background:var(--img-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.analogy b:first-child{color:var(--img)}
+.warn{border-left:4px solid var(--bad);background:var(--bad-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.key{border-left:4px solid var(--ok);background:var(--ok-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.tw{overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
+.pill.t{background:var(--text-soft);color:var(--text)}
+.pill.i{background:var(--img-soft);color:var(--img)}
+.pill.w{background:var(--wpa-soft);color:var(--wpa)}
+.tok{display:inline-block;border:1px solid var(--text);background:var(--text-soft);color:var(--ink);border-radius:6px;padding:0 7px;margin:2px;font-family:Consolas,monospace;font-size:13.5px}
+.tok.sp{border-style:dashed;color:var(--muted)}
+.tok.im{border-color:var(--img);background:var(--img-soft)}
+.tok.mask{background:var(--bad-soft);border-color:var(--bad)}
+svg{max-width:100%;height:auto}
+svg text{font-family:"Segoe UI",system-ui,sans-serif}
+.svg-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:16px 0;overflow-x:auto}
+.cap{font-size:13.5px;color:var(--muted);margin-top:6px}
+.formula{font-family:Cambria,"Times New Roman",serif;font-size:18px;text-align:center;padding:10px;background:var(--panel);border:1px dashed var(--line);border-radius:10px;margin:12px 0;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+details summary{cursor:pointer;font-weight:600}
+.step{display:flex;gap:14px;margin:12px 0}
+.step .n{flex:0 0 32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.step .b{flex:1;min-width:0}
+input[type=number]{width:90px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--code);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bar{height:18px;background:var(--text);border-radius:4px;transition:width .3s}
+.mono{font-family:Consolas,monospace}
+.muted{color:var(--muted)}
+.theme-btn{position:fixed;right:16px;bottom:16px;z-index:5}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+  main{padding:20px 16px 60px}
+  header.hero h1{font-size:27px}
+}
+</style>
+</head>
+<body>
+<button class="theme-btn" id="themeBtn" title="Đổi giao diện sáng/tối">◐ Sáng/Tối</button>
+<div class="layout">
+<nav class="toc" id="toc">
+  <h2>Mục lục</h2>
+  <a href="#s0">0. Đọc trang này thế nào</a>
+  <a href="#s1">1. Bài toán: máy "đọc" tài liệu</a>
+  <a href="#s2">2. Transformer cho người mới</a>
+  <a class="sub" href="#s2-1">2.1 Token &amp; tokenizer</a>
+  <a class="sub" href="#s2-2">2.2 Embedding</a>
+  <a class="sub" href="#s2-3">2.3 Vị trí (position)</a>
+  <a class="sub" href="#s2-4">2.4 Self-attention</a>
+  <a class="sub" href="#s2-5">2.5 Multi-head</a>
+  <a class="sub" href="#s2-6">2.6 FFN, residual, LayerNorm</a>
+  <a class="sub" href="#s2-7">2.7 Pre-train → fine-tune</a>
+  <a href="#s3">3. Lịch sử: v1 → v2 → v3</a>
+  <a href="#s4">4. LayoutLMv3: bức tranh tổng</a>
+  <a href="#s5">5. Nhánh chữ (text embedding)</a>
+  <a href="#s6">6. Nhánh ảnh (image embedding)</a>
+  <a href="#s7">7. Transformer đa phương thức</a>
+  <a href="#s8">8. Pre-training: MLM, MIM, WPA</a>
+  <a href="#s9">9. Fine-tuning &amp; kết quả</a>
+  <a href="#s10">10. Ví dụ end-to-end (PaperGuard)</a>
+  <a href="#s11">11. Đếm tham số</a>
+  <a href="#s12">12. Hạn chế → P1/P2</a>
+  <a href="#s13">13. Thuật ngữ &amp; tự kiểm tra</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>LayoutLMv3 từ A đến Z</h1>
+  <p>Trang này dành cho người <b>chưa rành Transformer</b>. Mình đi từ bài toán, qua kiến thức nền Transformer, lịch sử LayoutLM v1 và v2, rồi mổ xẻ từng thành phần của LayoutLMv3. Mỗi phần có ví dụ bằng số cụ thể, và phần cuối là một trang LNCS trong PaperGuard chạy qua model từ đầu đến cuối.</p>
+  <p class="muted">Nguồn: bài báo <i>LayoutLMv3: Pre-training for Document AI with Unified Text and Image Masking</i> (Huang và cộng sự, ACM Multimedia 2022), repo <a href="https://github.com/microsoft/unilm/tree/master/layoutlmv3">microsoft/unilm/layoutlmv3</a>, và mã nguồn HuggingFace <code>transformers/models/layoutlmv3</code>.</p>
+</header>
+
+<!-- ============================================================ -->
+<section id="s0">
+<h2>0. Đọc trang này thế nào</h2>
+<p>Mình dùng 3 màu xuyên suốt trang, trùng với màu trong hình gốc của bài báo:</p>
+<p><span class="pill t">Xanh dương = chữ (text)</span> &nbsp; <span class="pill i">Cam = ảnh (image)</span> &nbsp; <span class="pill w">Tím = căn chỉnh chữ–ảnh (WPA)</span></p>
+<div class="grid2">
+  <div class="card"><b>Nếu bạn có 20 phút</b><br>Đọc mục 1, 4, 5, 6, 8. Bạn sẽ nắm được LayoutLMv3 nhận gì, làm gì và học bằng cách nào.</div>
+  <div class="card"><b>Nếu bạn chưa biết Transformer</b><br>Đọc kỹ mục 2 trước. Mọi thứ phía sau đều dựa trên 7 ý trong mục đó.</div>
+  <div class="card"><b>Nếu bạn sắp bảo vệ đồ án</b><br>Đọc mục 10, 11, 12 và làm phần tự kiểm tra ở mục 13.</div>
+</div>
+<div class="note">Các khung màu cam có biểu tượng <b>Ví von</b> là cách hiểu đời thường. Khung xanh lá <b>Ghi nhớ</b> là ý cốt lõi nên thuộc. Phần <i>Đào sâu</i> (bấm để mở) có thể bỏ qua ở lần đọc đầu.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s1">
+<h2>1. Bài toán: làm sao để máy "đọc" được một tài liệu?</h2>
+<p><b>Document AI</b> là nhóm bài toán dạy máy hiểu tài liệu: hóa đơn, biểu mẫu, hợp đồng, bài báo khoa học. Một số việc cụ thể:</p>
+<ul>
+  <li><b>Gán nhãn từng chữ</b> (token classification): chữ này là tiêu đề, tên tác giả hay thân bài? Đây chính là việc PGLayoutNet làm.</li>
+  <li><b>Phân loại cả tài liệu</b>: đây là hóa đơn hay thư từ?</li>
+  <li><b>Hỏi đáp trên tài liệu</b> (DocVQA): "Tổng tiền là bao nhiêu?"</li>
+  <li><b>Phát hiện vùng bố cục</b>: khoanh vùng bảng, hình, đoạn văn.</li>
+</ul>
+
+<h3>Vì sao chỉ đọc chữ là không đủ?</h3>
+<p>Thử đưa cho một model chỉ đọc chữ (như BERT) chuỗi sau, lấy từ một trang LNCS:</p>
+<pre><code>Abstract. We propose a method ... Keywords: layout · transformer 1 Introduction Document understanding ...</code></pre>
+<p>Model chỉ thấy một hàng chữ dài. Nó <b>không biết</b>:</p>
+<ul>
+  <li>"Abstract." in <b>đậm, nhỏ hơn</b> và nằm <b>ngay dưới tên tác giả</b>.</li>
+  <li>"1 Introduction" là <b>tiêu đề mục</b>, chữ to hơn và có khoảng trắng phía trên.</li>
+  <li>Một dãy số xếp thành hàng thẳng cột thì nhiều khả năng là <b>bảng</b>.</li>
+</ul>
+<p>Con người hiểu tài liệu nhờ <b>ba nguồn thông tin cùng lúc</b>:</p>
+<div class="tw"><table>
+<tr><th>Nguồn</th><th>Ví dụ trên trang LNCS</th><th>Model nào dùng được</th></tr>
+<tr><td><span class="pill t">Chữ</span> (nội dung)</td><td>"Keywords:" thường đứng trước danh sách từ khóa</td><td>BERT, RoBERTa</td></tr>
+<tr><td><b>Vị trí / bố cục</b> (layout)</td><td>Tiêu đề nằm trên cùng, giữa trang; số trang ở mép dưới</td><td>LayoutLM v1 trở đi</td></tr>
+<tr><td><span class="pill i">Hình ảnh</span> (thị giác)</td><td>Chữ đậm, cỡ chữ, đường kẻ bảng, khung hình</td><td>LayoutLM v2, v3</td></tr>
+</table></div>
+<div class="analogy"><b>Ví von.</b> Bạn liếc qua một trang báo bằng tiếng Nhật mà không biết đọc. Bạn vẫn đoán được đâu là tiêu đề (chữ to, trên cùng), đâu là chú thích ảnh (chữ nhỏ ngay dưới ảnh). Đó là sức mạnh của bố cục và hình ảnh. Còn khi đọc được chữ, bạn hiểu thêm nội dung. LayoutLM ra đời để model có <b>cả ba</b> khả năng này.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s2">
+<h2>2. Transformer cho người mới (7 ý cần biết)</h2>
+<p>LayoutLMv3 về bản chất là một <b>Transformer encoder</b>, cùng họ với BERT. Nắm được 7 ý dưới đây là bạn đọc được 90% kiến trúc của nó.</p>
+
+<h3 id="s2-1">2.1 Token và tokenizer: cắt chữ thành mảnh</h3>
+<p>Máy không đọc được chữ, chỉ xử lý được số. Bước đầu tiên là cắt văn bản thành các mảnh gọi là <b>token</b>, rồi tra mỗi mảnh ra một <b>số hiệu</b> (id) trong từ điển.</p>
+<p>LayoutLMv3 dùng tokenizer <b>BPE</b> (Byte-Pair Encoding) của RoBERTa, từ điển gồm <b>50.265</b> mảnh. Từ thông dụng giữ nguyên, từ hiếm bị cắt nhỏ:</p>
+<div class="card">
+  <div><span class="muted">Chữ gốc:</span> <span class="mono">Abstract. PaperGuard detects layouts</span></div>
+  <div style="margin-top:6px"><span class="muted">Token:</span>
+    <span class="tok sp">&lt;s&gt;</span><span class="tok">ĠAbstract</span><span class="tok">.</span><span class="tok">ĠPaper</span><span class="tok">Guard</span><span class="tok">Ġdetects</span><span class="tok">Ġlayouts</span><span class="tok sp">&lt;/s&gt;</span>
+  </div>
+  <div class="cap">Ký hiệu <code>Ġ</code> nghĩa là "trước token này có dấu cách". <code>&lt;s&gt;</code> (giống [CLS]) và <code>&lt;/s&gt;</code> (giống [SEP]) là token đặc biệt đánh dấu đầu và cuối chuỗi. Các id cụ thể tùy từ điển, ở đây không ghi.</div>
+</div>
+<div class="key"><b>Ghi nhớ.</b> Một <b>từ</b> có thể thành <b>nhiều token</b>. "PaperGuard" thành 2 token, cả hai cùng thuộc một từ nên dùng chung một bbox. Giới hạn của LayoutLMv3 là <b>512 token chữ</b> mỗi lần; trang dài hơn phải cắt thành nhiều đoạn (B2 của nhóm làm việc này trong <code>chunk_page</code>).</div>
+
+<h3 id="s2-2">2.2 Embedding: biến mỗi token thành một vector</h3>
+<p>Một id như <code>18334</code> không mang nghĩa gì. Model có một <b>bảng tra</b> (embedding table) cỡ <code>50.265 × 768</code>: mỗi hàng là một vector 768 số ứng với một token. Tra id thì lấy được hàng tương ứng.</p>
+<div class="analogy"><b>Ví von.</b> Embedding giống tọa độ trên một tấm bản đồ 768 chiều. Từ có nghĩa gần nhau ("table" và "tabular") được đặt gần nhau. Ban đầu tọa độ là ngẫu nhiên; trong lúc huấn luyện, model dần dời các từ về đúng chỗ.</div>
+<p>Ví dụ thu nhỏ với vector 4 chiều thay vì 768:</p>
+<div class="tw"><table>
+<tr><th>Token</th><th>id</th><th>Vector embedding (4 chiều, minh họa)</th></tr>
+<tr><td>ĠTable</td><td>…</td><td class="mono">[ 0.8, 0.1, −0.3, 0.5]</td></tr>
+<tr><td>Ġtabular</td><td>…</td><td class="mono">[ 0.7, 0.2, −0.2, 0.4] ← gần "Table"</td></tr>
+<tr><td>ĠAbstract</td><td>…</td><td class="mono">[−0.4, 0.9, 0.6, −0.1] ← xa</td></tr>
+</table></div>
+<p>Trong LayoutLMv3, mỗi token (chữ hoặc mảnh ảnh) đều được biểu diễn bằng vector <b>768 chiều</b>. Con số 768 gọi là <b>hidden size</b> (<i>d</i>).</p>
+
+<h3 id="s2-3">2.3 Vì sao cần thêm thông tin vị trí?</h3>
+<p>Phép attention (mục 2.4) coi đầu vào như <b>một túi token không có thứ tự</b>. Không có thông tin vị trí thì "Table 1 shows" và "shows 1 Table" là như nhau. Cách giải quyết: <b>cộng thêm</b> một vector vị trí vào embedding của mỗi token.</p>
+<div class="formula">vector đầu vào = embedding(token) + embedding(vị trí 1D)</div>
+<p>BERT và RoBERTa chỉ có vị trí <b>1D</b> (thứ tự 0, 1, 2…). Đóng góp lớn của họ LayoutLM là thêm vị trí <b>2D</b>, tức tọa độ trên trang giấy. Chi tiết ở mục 5.</p>
+<div class="note"><b>Vì sao lại cộng mà không ghép?</b> Cộng giữ nguyên kích thước 768 và hóa ra hiệu quả. Model tự học cách "tách" các thông tin đã trộn vào nhau, giống như bạn vẫn nghe ra giọng từng người khi họ nói cùng lúc.</div>
+
+<h3 id="s2-4">2.4 Self-attention: mỗi token "nhìn" các token khác</h3>
+<p>Đây là trái tim của Transformer. Ý tưởng: để hiểu một token, hãy xem các token khác và <b>lấy thông tin nhiều hơn từ những token liên quan</b>.</p>
+<p>Ví dụ: muốn biết chữ "1" trong "Table 1: Results" có vai trò gì, model cần nhìn sang "Table". Nhờ đó nó hiểu "1" là số hiệu bảng, tức một phần của caption.</p>
+<p>Mỗi token tạo ra 3 vector bằng 3 phép nhân ma trận đã học:</p>
+<div class="tw"><table>
+<tr><th>Vector</th><th>Tên</th><th>Ý nghĩa đời thường</th></tr>
+<tr><td><b>Q</b></td><td>Query (câu hỏi)</td><td>"Tôi đang tìm kiểu thông tin gì?"</td></tr>
+<tr><td><b>K</b></td><td>Key (nhãn dán)</td><td>"Tôi chứa kiểu thông tin gì?"</td></tr>
+<tr><td><b>V</b></td><td>Value (nội dung)</td><td>"Nếu bạn chọn tôi, đây là thông tin tôi đưa bạn."</td></tr>
+</table></div>
+<div class="analogy"><b>Ví von.</b> Bạn vào thư viện với một câu hỏi (Q). Mỗi cuốn sách có nhãn trên gáy (K). Bạn so câu hỏi với từng nhãn để biết cuốn nào liên quan, rồi đọc nội dung (V) của các cuốn đó. Cuốn càng liên quan thì đọc càng kỹ.</div>
+<p>Công thức (sẽ giải thích từng phần ngay sau):</p>
+<div class="formula">Attention(Q, K, V) = softmax( Q·Kᵀ / √d<sub>k</sub> ) · V</div>
+<ol>
+  <li><b>Q·Kᵀ</b>: tích vô hướng của Q (token đang xét) với K của mọi token, cho ra <b>điểm liên quan</b>. Hai vector càng cùng hướng thì điểm càng cao.</li>
+  <li><b>÷ √d<sub>k</sub></b>: chia cho căn của số chiều (với LayoutLMv3 là √64 = 8) để điểm không quá lớn, giúp huấn luyện ổn định.</li>
+  <li><b>softmax</b>: biến điểm thành <b>trọng số</b> dương có tổng bằng 1, như phần trăm sự chú ý.</li>
+  <li><b>· V</b>: cộng các V theo trọng số, ra vector mới cho token đang xét. Vector này đã "thấm" ngữ cảnh.</li>
+</ol>
+
+<div class="card" id="attnDemo">
+  <h4 style="margin-top:0">Thử tay: chọn token đóng vai Query</h4>
+  <p class="muted" style="margin-top:0">3 token với vector Q/K/V 2 chiều (đã chọn sẵn cho dễ nhìn). Bấm một token để xem nó chú ý vào đâu.</p>
+  <div id="attnBtns"></div>
+  <div class="tw"><table id="attnTable"></table></div>
+  <div id="attnOut" class="mono"></div>
+</div>
+
+<details><summary>Đào sâu: Q, K, V lấy từ đâu ra?</summary>
+<p>Gọi <b>x</b> là vector 768 chiều của một token. Model có 3 ma trận trọng số <b>W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub></b>, mỗi ma trận cỡ 768×768, được học trong lúc train. Khi đó Q = x·W<sub>Q</sub>, K = x·W<sub>K</sub>, V = x·W<sub>V</sub>. Làm cùng lúc cho cả chuỗi N token thì X có cỡ N×768, và Q·Kᵀ là ma trận N×N: mỗi ô (i, j) là "token i chú ý token j bao nhiêu". Với LayoutLMv3, N có thể lên tới 709, nên ma trận này có khoảng 500 nghìn ô ở mỗi head.</p>
+</details>
+
+<h3 id="s2-5">2.5 Multi-head: nhiều "góc nhìn" cùng lúc</h3>
+<p>Một lần attention chỉ học được một kiểu quan hệ. Transformer chạy <b>12 attention song song</b> (12 head). Mỗi head làm việc trên một lát 64 chiều (768 / 12 = 64), rồi kết quả được nối lại thành 768 chiều.</p>
+<div class="grid2">
+  <div class="card"><b>Head A</b> có thể học: chú ý token ngay trước và sau (ngữ pháp).</div>
+  <div class="card"><b>Head B</b> có thể học: chú ý các token <b>cùng dòng</b> trên trang (bố cục).</div>
+  <div class="card"><b>Head C</b> có thể học: token chữ chú ý <b>mảnh ảnh</b> chứa chính nó (căn chỉnh chữ–ảnh).</div>
+</div>
+<p class="muted">Không ai lập trình các vai trò này. Chúng tự hình thành trong lúc train; ví dụ trên chỉ để minh họa.</p>
+
+<h3 id="s2-6">2.6 Feed-forward, residual và LayerNorm: phần còn lại của một lớp</h3>
+<p>Một <b>lớp Transformer</b> (layer) gồm hai khối nối tiếp. Mỗi khối có "đường tắt" (residual) và chuẩn hóa (LayerNorm):</p>
+<div class="svg-wrap">
+<svg viewBox="0 0 760 210" role="img" aria-label="Sơ đồ một lớp Transformer">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g style="color:var(--muted)" stroke="currentColor" fill="none" stroke-width="1.6">
+    <line x1="40" y1="110" x2="95" y2="110" marker-end="url(#ar)"/>
+    <line x1="245" y1="110" x2="285" y2="110" marker-end="url(#ar)"/>
+    <line x1="325" y1="110" x2="355" y2="110" marker-end="url(#ar)"/>
+    <line x1="455" y1="110" x2="495" y2="110" marker-end="url(#ar)"/>
+    <line x1="645" y1="110" x2="675" y2="110" marker-end="url(#ar)"/>
+    <path d="M70,110 V40 H305 V88" marker-end="url(#ar)"/>
+    <path d="M470,110 V40 H695 V88" marker-end="url(#ar)" transform="translate(0,0)"/>
+  </g>
+  <text x="18" y="115" font-size="14" fill="var(--ink)">x</text>
+  <rect x="95" y="85" width="150" height="50" rx="10" fill="var(--text-soft)" stroke="var(--text)"/>
+  <text x="170" y="107" text-anchor="middle" font-size="13" fill="var(--ink)">Multi-head</text>
+  <text x="170" y="124" text-anchor="middle" font-size="13" fill="var(--ink)">Self-Attention</text>
+  <circle cx="305" cy="110" r="20" fill="var(--panel)" stroke="var(--muted)"/><text x="305" y="116" text-anchor="middle" font-size="18" fill="var(--ink)">+</text>
+  <rect x="355" y="90" width="100" height="40" rx="8" fill="var(--code)" stroke="var(--line)"/><text x="405" y="115" text-anchor="middle" font-size="13" fill="var(--ink)">LayerNorm</text>
+  <rect x="495" y="85" width="150" height="50" rx="10" fill="var(--ok-soft)" stroke="var(--ok)"/>
+  <text x="570" y="107" text-anchor="middle" font-size="13" fill="var(--ink)">Feed-Forward</text>
+  <text x="570" y="124" text-anchor="middle" font-size="12" fill="var(--muted)">768→3072→768</text>
+  <circle cx="695" cy="110" r="20" fill="var(--panel)" stroke="var(--muted)"/><text x="695" y="116" text-anchor="middle" font-size="18" fill="var(--ink)">+</text>
+  <text x="188" y="33" text-anchor="middle" font-size="12" fill="var(--muted)">residual (đường tắt)</text>
+  <text x="583" y="33" text-anchor="middle" font-size="12" fill="var(--muted)">residual</text>
+  <text x="695" y="160" text-anchor="middle" font-size="12" fill="var(--muted)">→ LayerNorm → lớp tiếp theo</text>
+  <text x="380" y="195" text-anchor="middle" font-size="13" fill="var(--ink)">LayoutLMv3-base xếp chồng 12 lớp như thế này</text>
+</svg>
+</div>
+<ul>
+  <li><b>Feed-Forward (FFN)</b>: hai lớp Linear, giữa là hàm kích hoạt GELU. Nó nới vector từ 768 lên 3072 chiều rồi nén lại 768. Attention dùng để "trao đổi thông tin giữa các token"; FFN dùng để "suy nghĩ riêng trên từng token".</li>
+  <li><b>Residual</b>: đầu ra = x + khối(x). Khối chỉ cần học <i>phần bổ sung</i>, và tín hiệu đi xuyên 12 lớp không bị tắt dần.</li>
+  <li><b>LayerNorm</b>: đưa các số trong mỗi vector về trung bình 0, phương sai 1 để chúng không phình to hay co nhỏ quá mức.</li>
+</ul>
+<div class="key"><b>Ghi nhớ.</b> Hình dạng dữ liệu <b>không đổi</b> qua 12 lớp: vào là N vector 768 chiều thì ra cũng là N vector 768 chiều. Chỉ có <b>nội dung</b> thay đổi: mỗi vector ngày càng "hiểu ngữ cảnh" hơn.</div>
+
+<h3 id="s2-7">2.7 Pre-train rồi fine-tune: học tổng quát trước, học chuyên môn sau</h3>
+<div class="step"><div class="n">1</div><div class="b"><b>Pre-training</b> (tốn kém, do Microsoft làm): cho model đọc <b>11 triệu trang tài liệu</b> (bộ IIT-CDIP) và tự ra đề cho chính nó. Ví dụ: che bớt chữ rồi bắt đoán lại. Không cần người gán nhãn. Sau bước này, model "hiểu tài liệu nói chung".</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>Fine-tuning</b> (rẻ, nhóm mình làm): gắn thêm một "đầu" (head) nhỏ, ví dụ Linear 768→12 lớp, rồi train tiếp trên dữ liệu có nhãn của mình (640 bài LNCS). Model tận dụng hiểu biết có sẵn nên học nhanh.</div></div>
+<div class="analogy"><b>Ví von.</b> Pre-train giống học hết phổ thông: biết đọc, biết nhìn bố cục. Fine-tune giống học nghề "biên tập viên Springer": chỉ cần vài trăm bài là phân biệt được tiêu đề, tóm tắt, tài liệu tham khảo.</div>
+<p>Hai model "tổ tiên" cần biết:</p>
+<ul>
+  <li><b>BERT / RoBERTa</b> (chữ): pre-train bằng <b>Masked Language Modeling</b>, tức che 15% token rồi đoán lại. LayoutLMv3 lấy trọng số chữ khởi đầu từ RoBERTa.</li>
+  <li><b>ViT</b> (Vision Transformer, ảnh): cắt ảnh thành các <b>mảnh vuông 16×16</b>, coi mỗi mảnh như một "từ" và đưa vào Transformer. LayoutLMv3 mượn đúng ý tưởng này cho nhánh ảnh.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="s3">
+<h2>3. Lịch sử: LayoutLM v1 → v2 → v3</h2>
+<p>LayoutLMv3 là thế hệ thứ ba. Hiểu hai bản trước sẽ giúp bạn thấy mỗi thay đổi của v3 nhằm sửa vấn đề gì.</p>
+
+<div class="svg-wrap">
+<svg viewBox="0 0 900 150" role="img" aria-label="Dòng thời gian LayoutLM">
+  <line x1="40" y1="70" x2="860" y2="70" stroke="var(--muted)" stroke-width="2"/>
+  <g font-size="13" fill="var(--ink)">
+    <circle cx="90" cy="70" r="8" fill="var(--muted)"/><text x="90" y="45" text-anchor="middle">2018–19</text><text x="90" y="100" text-anchor="middle" font-weight="600">BERT, RoBERTa</text><text x="90" y="118" text-anchor="middle" fill="var(--muted)">chỉ chữ</text>
+    <circle cx="300" cy="70" r="9" fill="var(--text)"/><text x="300" y="45" text-anchor="middle">2020 (KDD)</text><text x="300" y="100" text-anchor="middle" font-weight="600">LayoutLM v1</text><text x="300" y="118" text-anchor="middle" fill="var(--muted)">chữ + vị trí 2D</text>
+    <circle cx="520" cy="70" r="9" fill="var(--img)"/><text x="520" y="45" text-anchor="middle">2021 (ACL)</text><text x="520" y="100" text-anchor="middle" font-weight="600">LayoutLM v2</text><text x="520" y="118" text-anchor="middle" fill="var(--muted)">+ ảnh qua CNN</text>
+    <circle cx="740" cy="70" r="11" fill="var(--wpa)"/><text x="740" y="45" text-anchor="middle">2022 (ACM MM)</text><text x="740" y="100" text-anchor="middle" font-weight="600">LayoutLM v3</text><text x="740" y="118" text-anchor="middle" fill="var(--muted)">ảnh dạng patch, che thống nhất</text>
+  </g>
+</svg>
+</div>
+
+<h3>LayoutLM v1 (2020): thêm tọa độ 2D vào BERT</h3>
+<ul>
+  <li><b>Ý tưởng:</b> lấy BERT, cộng thêm <b>2D position embedding</b> cho mỗi token, tạo từ bbox (x0, y0, x1, y1) của chữ trên trang.</li>
+  <li><b>Pre-train:</b> <i>Masked Visual-Language Model</i> (che chữ nhưng <b>giữ tọa độ</b>, model phải đoán chữ dựa vào ngữ cảnh và vị trí) và phân loại tài liệu đa nhãn.</li>
+  <li><b>Ảnh:</b> chỉ được thêm vào lúc <b>fine-tune</b>, qua đặc trưng vùng từ Faster R-CNN. Lúc pre-train, model <b>không thấy ảnh</b>.</li>
+  <li><b>Hạn chế:</b> chữ và ảnh không được học cùng nhau, nên model không biết chữ đậm trông thế nào.</li>
+</ul>
+
+<h3>LayoutLM v2 (2021): đưa ảnh vào pre-training</h3>
+<ul>
+  <li><b>Ảnh:</b> qua một <b>CNN</b> (ResNeXt-101 + FPN), lấy bản đồ đặc trưng 7×7 = <b>49 token ảnh</b>, nối sau các token chữ rồi đưa vào Transformer chung.</li>
+  <li><b>Spatial-aware self-attention:</b> cộng vào điểm attention một bias theo <b>khoảng cách tương đối</b> 1D và 2D giữa hai token. v3 giữ lại cơ chế này.</li>
+  <li><b>Pre-train:</b> MVLM + <i>Text-Image Alignment</i> (che vài dòng trên ảnh, đoán chữ nào bị che) + <i>Text-Image Matching</i> (ảnh và chữ có cùng một trang không).</li>
+  <li><b>Hạn chế:</b>
+    <ol>
+      <li>CNN <b>nặng</b> (khoảng 200M tham số cho bản base) và cần trọng số pre-train riêng.</li>
+      <li>Mục tiêu học của chữ (đoán từ rời rạc) và của ảnh <b>không cân xứng</b>; nhánh ảnh học yếu hơn.</li>
+    </ol>
+  </li>
+</ul>
+
+<h3>LayoutLM v3 (2022): đơn giản hóa và thống nhất</h3>
+<div class="key"><b>Ba thay đổi cốt lõi của v3</b>
+<ol>
+  <li><b>Bỏ CNN.</b> Ảnh được cắt thành mảnh 16×16 và chiếu thẳng bằng một lớp Linear, giống ViT. Nhẹ hơn, không cần mô hình phát hiện đối tượng.</li>
+  <li><b>Che thống nhất (unified masking).</b> Chữ bị che thì đoán lại chữ (MLM); ảnh bị che thì đoán lại "mã hình" rời rạc (MIM). Hai bên giờ có cùng dạng bài: <b>đoán một nhãn rời rạc</b>.</li>
+  <li><b>Word-Patch Alignment (WPA).</b> Một nhiệm vụ mới buộc model biết <b>chữ nào nằm ở mảnh ảnh nào</b>.</li>
+</ol>
+Thêm một chi tiết: v3 dùng <b>bbox cấp đoạn (segment)</b> khi pre-train, tức các chữ trong cùng một dòng hoặc đoạn dùng chung một bbox (trong hình gốc là Seg<sub>1</sub>, Seg<sub>1</sub>).</div>
+
+<div class="tw"><table>
+<tr><th></th><th>LayoutLM v1</th><th>LayoutLM v2</th><th>LayoutLM v3</th></tr>
+<tr><td>Chữ</td><td>BERT</td><td>UniLMv2</td><td>RoBERTa (khởi đầu)</td></tr>
+<tr><td>Vị trí 2D</td><td>Tuyệt đối, cấp từ</td><td>Tuyệt đối + bias tương đối</td><td>Tuyệt đối (cấp đoạn) + bias tương đối</td></tr>
+<tr><td>Ảnh</td><td>Faster R-CNN, chỉ khi fine-tune</td><td>CNN ResNeXt-FPN → 49 token</td><td><b>Patch 16×16 + Linear → 196 token</b></td></tr>
+<tr><td>Pre-train</td><td>MVLM, MDC</td><td>MVLM, TIA, TIM</td><td><b>MLM, MIM, WPA</b></td></tr>
+<tr><td>Tham số (base)</td><td>~113M</td><td>~200M</td><td><b>~133M</b></td></tr>
+<tr><td>FUNSD F1 (base)</td><td>78,7</td><td>82,8</td><td><b>90,3</b></td></tr>
+</table></div>
+<p class="muted">FUNSD là bộ biểu mẫu scan, bài toán gán nhãn từng chữ, gần nhất với bài toán của PaperGuard.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s4">
+<h2>4. LayoutLMv3: bức tranh tổng</h2>
+<p>Hình gốc của bài báo, vẽ lại và đánh số theo thứ tự xử lý:</p>
+<div class="svg-wrap">
+<svg viewBox="0 0 960 560" role="img" aria-label="Kiến trúc LayoutLMv3">
+  <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+  <!-- document -->
+  <rect x="420" y="440" width="120" height="100" rx="6" fill="var(--panel)" stroke="var(--muted)"/>
+  <g stroke="var(--muted)" stroke-width="2"><line x1="435" y1="460" x2="525" y2="460"/><line x1="435" y1="475" x2="510" y2="475"/><line x1="435" y1="490" x2="525" y2="490"/><line x1="435" y1="505" x2="500" y2="505"/></g>
+  <text x="480" y="530" text-anchor="middle" font-size="12" fill="var(--ink)">Trang tài liệu</text>
+  <!-- left path -->
+  <path d="M420,490 H300" stroke="var(--muted)" fill="none" marker-end="url(#ar2)"/>
+  <text x="360" y="480" text-anchor="middle" font-size="12" fill="var(--ink)">① OCR / PDF</text>
+  <text x="360" y="508" text-anchor="middle" font-size="11" fill="var(--muted)">chữ + bbox</text>
+  <rect x="150" y="465" width="150" height="50" rx="10" fill="var(--text-soft)" stroke="var(--text)"/>
+  <text x="225" y="487" text-anchor="middle" font-size="13" fill="var(--ink)">② Tokenizer +</text><text x="225" y="504" text-anchor="middle" font-size="13" fill="var(--ink)">Word Embedding</text>
+  <path d="M225,465 V420" stroke="var(--muted)" fill="none" marker-end="url(#ar2)"/>
+  <!-- right path -->
+  <path d="M540,490 H660" stroke="var(--muted)" fill="none" marker-end="url(#ar2)"/>
+  <text x="600" y="480" text-anchor="middle" font-size="12" fill="var(--ink)">③ Resize 224²</text>
+  <text x="600" y="508" text-anchor="middle" font-size="11" fill="var(--muted)">cắt 14×14 mảnh</text>
+  <g>
+    <rect x="660" y="455" width="70" height="70" fill="var(--panel)" stroke="var(--img)"/>
+    <g stroke="var(--img)" stroke-width="0.8"><line x1="683" y1="455" x2="683" y2="525"/><line x1="707" y1="455" x2="707" y2="525"/><line x1="660" y1="478" x2="730" y2="478"/><line x1="660" y1="502" x2="730" y2="502"/></g>
+  </g>
+  <path d="M730,490 H770" stroke="var(--muted)" fill="none" marker-end="url(#ar2)"/>
+  <rect x="770" y="465" width="150" height="50" rx="10" fill="var(--img-soft)" stroke="var(--img)"/>
+  <text x="845" y="487" text-anchor="middle" font-size="13" fill="var(--ink)">④ Linear Embedding</text><text x="845" y="504" text-anchor="middle" font-size="11" fill="var(--muted)">(Conv 16×16, stride 16)</text>
+  <path d="M845,465 V420" stroke="var(--muted)" fill="none" marker-end="url(#ar2)"/>
+  <!-- token rows -->
+  <g font-size="12" text-anchor="middle">
+    <text x="60" y="400" fill="var(--muted)" text-anchor="start">Word / Patch</text>
+    <text x="60" y="345" fill="var(--muted)" text-anchor="start">+ 1D position</text>
+    <text x="60" y="290" fill="var(--muted)" text-anchor="start">+ 2D position</text>
+  </g>
+  <g id="rows"></g>
+  <!-- transformer -->
+  <rect x="150" y="185" width="780" height="55" rx="14" fill="var(--code)" stroke="var(--line)"/>
+  <text x="540" y="210" text-anchor="middle" font-size="17" font-weight="600" fill="var(--ink)">⑤ Multimodal Transformer</text>
+  <text x="540" y="229" text-anchor="middle" font-size="12" fill="var(--muted)">12 lớp · 12 head · 768 chiều · bias vị trí tương đối 1D + 2D</text>
+  <!-- heads -->
+  <g font-size="13" text-anchor="middle">
+    <rect x="160" y="60" width="200" height="50" rx="10" fill="var(--text-soft)" stroke="var(--text)"/><text x="260" y="82" fill="var(--ink)">⑥ MLM Head</text><text x="260" y="99" font-size="11" fill="var(--muted)">đoán lại chữ bị che</text>
+    <rect x="380" y="60" width="200" height="50" rx="10" fill="var(--wpa-soft)" stroke="var(--wpa)"/><text x="480" y="82" fill="var(--ink)">⑥ WPA Head</text><text x="480" y="99" font-size="11" fill="var(--muted)">aligned / unaligned</text>
+    <rect x="690" y="60" width="200" height="50" rx="10" fill="var(--img-soft)" stroke="var(--img)"/><text x="790" y="82" fill="var(--ink)">⑥ MIM Head</text><text x="790" y="99" font-size="11" fill="var(--muted)">đoán lại mã hình bị che</text>
+  </g>
+  <g stroke="var(--muted)" fill="none"><path d="M260,185 V110" marker-end="url(#ar2)"/><path d="M480,185 V110" marker-end="url(#ar2)"/><path d="M790,185 V110" marker-end="url(#ar2)"/></g>
+  <text x="540" y="30" text-anchor="middle" font-size="13" fill="var(--muted)">Pre-training dùng 3 head này. Khi fine-tune, thay bằng head của bài toán (vd. Linear → 12 nhãn PaperGuard)</text>
+</svg>
+<div class="cap">Xanh dương: token chữ. Cam: token ảnh. Các token được cộng 3 loại embedding (từ dưới lên), rồi nối thành <b>một chuỗi duy nhất</b> đưa vào Transformer.</div>
+</div>
+
+<div class="tw"><table>
+<tr><th>#</th><th>Thành phần</th><th>Đầu vào</th><th>Đầu ra</th><th>Mục</th></tr>
+<tr><td>①</td><td>OCR (hoặc đọc lớp chữ PDF như PaperGuard)</td><td>Ảnh trang</td><td>Danh sách từ + bbox</td><td>5</td></tr>
+<tr><td>②</td><td>Text embedding</td><td>Token id, vị trí 1D, bbox</td><td>≤512 vector × 768</td><td>5</td></tr>
+<tr><td>③④</td><td>Image embedding</td><td>Ảnh 3×224×224</td><td>197 vector × 768 (196 mảnh + 1 CLS)</td><td>6</td></tr>
+<tr><td>⑤</td><td>Multimodal Transformer</td><td>709 vector × 768</td><td>709 vector × 768 (đã hiểu ngữ cảnh)</td><td>7</td></tr>
+<tr><td>⑥</td><td>Các head</td><td>Vector đầu ra</td><td>Dự đoán</td><td>8, 9</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s5">
+<h2>5. Nhánh chữ: một token được "mô tả" bằng những gì?</h2>
+<p>Mỗi token chữ được biểu diễn bằng <b>tổng của 3 embedding</b>, sau đó đi qua LayerNorm:</p>
+<div class="formula">
+  <span style="color:var(--text)">e<sub>text</sub></span> = Word(token) + Pos1D(thứ tự) + Pos2D(bbox) &nbsp;→&nbsp; LayerNorm → Dropout
+</div>
+
+<h3>5.1 Word embedding: "token này là chữ gì?"</h3>
+<p>Bảng <code>word_embeddings</code> cỡ <b>50.265 × 768</b>, khởi đầu từ RoBERTa. Đây là bảng lớn nhất model, khoảng 38,6 triệu số.</p>
+
+<h3>5.2 1D position embedding: "token này đứng thứ mấy trong chuỗi?"</h3>
+<p>Bảng <code>position_embeddings</code> cỡ <b>514 × 768</b>. Theo quy ước của RoBERTa, vị trí được đếm từ 2 (0 và 1 dành cho padding), nên 512 token dùng các vị trí 2…513.</p>
+<div class="warn"><b>Thứ tự đọc quan trọng.</b> Vị trí 1D phản ánh <b>thứ tự sắp xếp token</b>. Với PDF hai cột hoặc có hình chèn giữa, thứ tự đọc sai thì 1D position cũng sai. LayoutLMv3 bù lại bằng vị trí 2D.</div>
+
+<h3>5.3 2D position embedding (layout): "token này nằm ở đâu trên trang?"</h3>
+<p>Đây là "linh hồn" của họ LayoutLM. Mỗi token có một bbox <code>(x0, y0, x1, y1)</code> là góc trên-trái và góc dưới-phải.</p>
+<h4>Bước 1: Chuẩn hóa tọa độ về thang 0–1000</h4>
+<p>Trang có thể là A4 hay Letter, ảnh có thể 1000 hay 3000 pixel. Để model không phụ thuộc kích thước, mọi tọa độ được quy về <b>0–1000</b>:</p>
+<div class="formula">x' = round( x / chiều rộng trang × 1000 ), &nbsp; y' = round( y / chiều cao trang × 1000 )</div>
+<p>B2 của nhóm làm đúng việc này, ở <code>b2_layoutlmv3.py</code> dòng 69–70: <code>b = b / [w, h, w, h] * 1000</code> rồi làm tròn và kẹp trong 0…1000.</p>
+
+<div class="card" id="bboxDemo">
+  <h4 style="margin-top:0">Máy tính bbox: thử với một chữ trên trang LNCS</h4>
+  <p class="muted" style="margin-top:0">Trang LNCS có kích thước 439,37 × 666,14 pt. Mặc định là bbox của chữ "Abstract." (đơn vị pt).</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <label>Rộng trang <input type="number" id="pw" value="439.37" step="0.01"></label>
+    <label>Cao trang <input type="number" id="ph" value="666.14" step="0.01"></label>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px">
+    <label>x0 <input type="number" id="bx0" value="62.4" step="0.1"></label>
+    <label>y0 <input type="number" id="by0" value="322.1" step="0.1"></label>
+    <label>x1 <input type="number" id="bx1" value="101.6" step="0.1"></label>
+    <label>y1 <input type="number" id="by1" value="331.0" step="0.1"></label>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:16px;margin-top:12px;align-items:start">
+    <div id="bboxOut" class="mono" style="font-size:14px"></div>
+    <svg id="bboxSvg" viewBox="0 0 160 242" style="border:1px solid var(--line);background:var(--bg);border-radius:6px"></svg>
+  </div>
+</div>
+
+<h4>Bước 2: Tra 6 bảng nhỏ rồi ghép lại</h4>
+<p>HuggingFace triển khai như sau (lớp <code>LayoutLMv3TextEmbeddings</code>):</p>
+<div class="tw"><table>
+<tr><th>Thành phần</th><th>Bảng tra</th><th>Số chiều</th></tr>
+<tr><td>x0 (trái)</td><td rowspan="2"><code>x_position_embeddings</code> (1024 × 128), dùng chung</td><td>128</td></tr>
+<tr><td>x1 (phải)</td><td>128</td></tr>
+<tr><td>y0 (trên)</td><td rowspan="2"><code>y_position_embeddings</code> (1024 × 128), dùng chung</td><td>128</td></tr>
+<tr><td>y1 (dưới)</td><td>128</td></tr>
+<tr><td>h = y1 − y0 (cao)</td><td><code>h_position_embeddings</code> (1024 × 128)</td><td>128</td></tr>
+<tr><td>w = x1 − x0 (rộng)</td><td><code>w_position_embeddings</code> (1024 × 128)</td><td>128</td></tr>
+<tr><td colspan="2"><b>Ghép nối (concat)</b></td><td><b>6 × 128 = 768</b></td></tr>
+</table></div>
+<pre><code><span class="muted"># giản lược từ transformers/models/layoutlmv3/modeling_layoutlmv3.py</span>
+left  = self.x_position_embeddings(bbox[:, :, 0])      # x0
+upper = self.y_position_embeddings(bbox[:, :, 1])      # y0
+right = self.x_position_embeddings(bbox[:, :, 2])      # x1
+lower = self.y_position_embeddings(bbox[:, :, 3])      # y1
+h = self.h_position_embeddings(bbox[:, :, 3] - bbox[:, :, 1])
+w = self.w_position_embeddings(bbox[:, :, 2] - bbox[:, :, 0])
+spatial = torch.cat([left, upper, right, lower, h, w], dim=-1)   # 768 chiều
+
+embeddings = word_emb + token_type_emb + position_emb_1d + spatial
+embeddings = self.LayerNorm(embeddings); embeddings = self.dropout(embeddings)</code></pre>
+<div class="analogy"><b>Ví von.</b> Mỗi token mang một "thẻ căn cước" 768 ô. 128 ô đầu ghi "cách lề trái bao xa", 128 ô tiếp ghi "cách mép trên bao xa", và cứ thế. Thẻ này được cộng chồng lên "tên" của token (word embedding). Vì cùng một bảng <code>x_position_embeddings</code> dùng cho cả x0 và x1, model hiểu rằng "x = 142" luôn là cùng một cột dọc, dù là mép trái hay mép phải của chữ.</div>
+
+<h4>Bbox cấp từ hay cấp đoạn?</h4>
+<p>Khi pre-train, LayoutLMv3 dùng <b>bbox cấp đoạn</b>: mọi chữ trong cùng một dòng hoặc khối OCR dùng chung bbox của cả khối. Lý do là các chữ cùng khối thường cùng nghĩa (cùng thuộc một tiêu đề, một ô bảng). Khi fine-tune, bạn đưa bbox nào cũng được. B2 của nhóm dùng <b>bbox cấp từ</b> lấy từ PyMuPDF.</p>
+
+<h3>5.4 Token đặc biệt</h3>
+<ul>
+  <li><code>&lt;s&gt;</code> (CLS) có bbox <code>[0,0,0,0]</code>; <code>&lt;/s&gt;</code> (SEP) có bbox <code>[1000,1000,1000,1000]</code> (quy ước của processor HuggingFace).</li>
+  <li><code>&lt;pad&gt;</code>: lấp cho đủ 512 token; bị <b>attention mask</b> = 0 che đi nên không token nào chú ý tới nó.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="s6">
+<h2>6. Nhánh ảnh: biến bức ảnh thành 196 "từ hình ảnh"</h2>
+<p>Đây là điểm khác biệt lớn nhất của v3 so với v2. Không dùng CNN, chỉ cần 4 bước:</p>
+
+<div class="step"><div class="n">1</div><div class="b"><b>Resize</b> ảnh trang về <b>224 × 224</b> pixel, 3 kênh màu RGB, rồi chuẩn hóa pixel về khoảng [−1, 1] (mean 0,5, std 0,5).</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>Cắt</b> thành lưới <b>14 × 14 = 196 mảnh</b>, mỗi mảnh <b>16 × 16</b> pixel. Mỗi mảnh có 16 × 16 × 3 = <b>768 con số</b>.</div></div>
+<div class="step"><div class="n">3</div><div class="b"><b>Chiếu tuyến tính</b> (linear projection): nhân 768 số của mảnh với ma trận 768 × 768 để ra vector 768 chiều. Trong code, việc này viết gọn bằng <code>Conv2d(3, 768, kernel_size=16, stride=16)</code>: một tích chập có bước nhảy đúng bằng kích thước mảnh tương đương "cắt mảnh rồi nhân ma trận".</div></div>
+<div class="step"><div class="n">4</div><div class="b"><b>Thêm token CLS ảnh</b> ở đầu (thành 197 token) và <b>cộng 1D position embedding</b> của ảnh (<code>pos_embed</code>, 197 × 768) để model biết mảnh nào ở hàng nào, cột nào. Sau đó qua LayerNorm.</div></div>
+
+<div class="card" id="patchDemo">
+  <h4 style="margin-top:0">Lưới 14×14 trên một trang LNCS thu nhỏ</h4>
+  <p class="muted" style="margin-top:0">Rê chuột (hoặc chạm) lên một mảnh để xem chỉ số và vùng pixel của nó.</p>
+  <div style="display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;align-items:start" class="patch-grid-wrap">
+    <svg id="patchSvg" viewBox="0 0 224 224" style="border:1px solid var(--line);border-radius:6px;background:#fff;touch-action:manipulation"></svg>
+    <div id="patchInfo" class="mono" style="font-size:14px">Chưa chọn mảnh nào.</div>
+  </div>
+</div>
+
+<pre><code><span class="muted"># giản lược từ LayoutLMv3PatchEmbeddings + LayoutLMv3Model.forward_image</span>
+x = self.proj(pixel_values)              # Conv2d(3, 768, 16, 16): [B,3,224,224] → [B,768,14,14]
+x = x.flatten(2).transpose(1, 2)         # → [B,196,768]
+cls = self.cls_token.expand(B, -1, -1)   # [B,1,768]
+x = torch.cat([cls, x], dim=1)           # → [B,197,768]
+x = x + self.pos_embed                   # cộng vị trí của từng mảnh
+x = self.norm(x)                         # LayerNorm</code></pre>
+
+<div class="tw"><table>
+<tr><th></th><th>LayoutLMv2 (CNN)</th><th>LayoutLMv3 (patch)</th></tr>
+<tr><td>Bộ trích đặc trưng ảnh</td><td>ResNeXt-101 + FPN (hàng chục triệu tham số)</td><td>1 lớp Linear (~0,6 triệu tham số)</td></tr>
+<tr><td>Số token ảnh</td><td>49 (7×7)</td><td>196 (14×14) + 1 CLS</td></tr>
+<tr><td>Ai học "nhìn"?</td><td>CNN, pre-train riêng trên ảnh tự nhiên</td><td>Chính Transformer, học trên ảnh tài liệu</td></tr>
+</table></div>
+
+<div class="note"><b>224×224 có quá nhỏ không?</b> Có, với một trang A4 thì chữ gần như không đọc được. Nhưng nhánh ảnh <b>không cần đọc chữ</b>, vì việc đó đã có nhánh chữ lo. Nhánh ảnh chỉ cần thấy những thứ như "vùng này đậm đặc", "có khối hình", "có đường kẻ ngang", "dòng này đậm hơn". Đây cũng là lý do nhóm thêm đặc trưng font và đồ họa trực tiếp từ PDF trong P1/P2: 224 pixel không đủ để phân biệt chữ đậm hay nét kẻ bảng mảnh.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s7">
+<h2>7. Multimodal Transformer: chữ và ảnh nói chuyện với nhau</h2>
+<h3>7.1 Ghép thành một chuỗi</h3>
+<p>Hai nhánh được <b>nối đuôi nhau</b> thành một chuỗi duy nhất:</p>
+<div class="card">
+  <span class="tok sp">&lt;s&gt;</span><span class="tok">ĠAbstract</span><span class="tok">.</span><span class="tok">ĠWe</span><span class="tok">Ġpropose</span><span class="muted"> … </span><span class="tok sp">&lt;/s&gt;</span><span class="tok sp">pad…</span>
+  &nbsp;‖&nbsp;
+  <span class="tok im">CLS<sub>img</sub></span><span class="tok im">P<sub>0</sub></span><span class="tok im">P<sub>1</sub></span><span class="muted"> … </span><span class="tok im">P<sub>195</sub></span>
+  <div class="cap">512 token chữ + 197 token ảnh = <b>709 token</b>, mỗi token là một vector 768 chiều, tức một ma trận <b>709 × 768</b> cho mỗi trang (mỗi đoạn).</div>
+</div>
+<p>Từ đây, Transformer <b>không còn phân biệt</b> đâu là chữ, đâu là ảnh. Mọi token chú ý lẫn nhau qua 12 lớp. Nhờ vậy:</p>
+<ul>
+  <li>Token chữ "Abstract" có thể chú ý vào mảnh ảnh chứa nó và "thấy" nó được in đậm.</li>
+  <li>Mảnh ảnh chứa một đường kẻ ngang có thể chú ý vào các token số xung quanh và "hiểu" đây là bảng.</li>
+</ul>
+
+<h3>7.2 Bias vị trí tương đối: "hai token cách nhau bao xa?"</h3>
+<p>Ngoài vị trí tuyệt đối đã cộng ở đầu vào, mỗi lớp attention còn <b>cộng thẳng vào điểm attention</b> một độ lệch (bias) dựa trên khoảng cách giữa hai token:</p>
+<div class="formula">điểm(i, j) = Q<sub>i</sub>·K<sub>j</sub> / √64 &nbsp;+&nbsp; b<sub>1D</sub>(j − i) &nbsp;+&nbsp; b<sub>x</sub>(x<sub>j</sub> − x<sub>i</sub>) &nbsp;+&nbsp; b<sub>y</sub>(y<sub>j</sub> − y<sub>i</sub>)</div>
+<ul>
+  <li><b>b<sub>1D</sub></b>: theo khoảng cách thứ tự trong chuỗi, chia thành 32 "ngăn" (bucket), xa tối đa 128.</li>
+  <li><b>b<sub>x</sub>, b<sub>y</sub></b>: theo khoảng cách ngang và dọc trên trang (thang 0–1000), mỗi trục 64 ngăn, xa tối đa 256.</li>
+  <li>Mỗi head có bảng bias riêng. Head này có thể học "ưu tiên token cùng dòng" (|y<sub>j</sub> − y<sub>i</sub>| nhỏ), head kia học "ưu tiên token cùng cột".</li>
+</ul>
+<details><summary>Đào sâu: "ngăn" (bucket) là gì?</summary>
+<p>Thay vì học một bias riêng cho mọi khoảng cách 0, 1, 2, …, 1000, model gom khoảng cách vào ngăn theo kiểu T5: khoảng cách <b>nhỏ</b> mỗi giá trị một ngăn (phân biệt rõ 3 hay 5), khoảng cách <b>lớn</b> thì gom theo thang log (200 hay 230 coi như nhau). Có dấu: "ở trên" khác "ở dưới". Ví dụ với trục y: hai chữ cùng dòng có Δy ≈ 0 rơi vào ngăn giữa; chữ ở dòng ngay dưới có Δy ≈ +15 rơi vào ngăn khác; chữ cách nửa trang có Δy ≈ +500 rơi vào ngăn "rất xa phía dưới".</p>
+<p>Token ảnh cũng có bbox: mảnh ở hàng r, cột c có bbox là ô lưới tương ứng trên thang 0–1000 (mỗi ô rộng khoảng 71). Vì vậy bias 2D áp dụng được cho <b>cả cặp chữ–ảnh</b>: chữ ở góc trên-trái tự nhiên được ưu tiên chú ý các mảnh ở góc trên-trái.</p>
+</details>
+<div class="key"><b>Ghi nhớ.</b> Vị trí được đưa vào ở <b>hai nơi</b>. (1) Tuyệt đối: cộng vào embedding đầu vào, cho biết "tôi ở đâu". (2) Tương đối: cộng vào điểm attention ở mỗi lớp, cho biết "bạn cách tôi bao xa, theo hướng nào".</div>
+
+<h3>7.3 Dữ liệu biến đổi thế nào qua Transformer?</h3>
+<div class="tw"><table>
+<tr><th>Bước</th><th>Hình dạng tensor</th><th>Ghi chú</th></tr>
+<tr><td>Embedding chữ</td><td class="mono">[B, 512, 768]</td><td>Word + 1D + 2D, rồi LayerNorm</td></tr>
+<tr><td>Embedding ảnh</td><td class="mono">[B, 197, 768]</td><td>Patch + CLS + pos, rồi LayerNorm</td></tr>
+<tr><td>Nối</td><td class="mono">[B, 709, 768]</td><td>Kèm attention mask [B, 709]</td></tr>
+<tr><td>Trong 1 head</td><td class="mono">Q, K, V: [B, 709, 64]<br>điểm: [B, 709, 709]</td><td>12 head chạy song song</td></tr>
+<tr><td>Sau mỗi lớp</td><td class="mono">[B, 709, 768]</td><td>Không đổi hình dạng</td></tr>
+<tr><td>Sau 12 lớp</td><td class="mono">[B, 709, 768]</td><td>Token classification chỉ lấy <b>512 vector chữ đầu</b></td></tr>
+</table></div>
+<p class="muted">B là batch size (số trang/đoạn xử lý cùng lúc).</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s8">
+<h2>8. Pre-training: LayoutLMv3 tự học bằng cách nào?</h2>
+<p>Không ai gán nhãn cho 11 triệu trang. Model tự ra đề cho mình bằng cách <b>che bớt đầu vào rồi đoán lại</b>. Có 3 bài tập chạy <b>cùng lúc</b> và tổng loss là:</p>
+<div class="formula">L = L<sub style="color:var(--text)">MLM</sub> + L<sub style="color:var(--img)">MIM</sub> + L<sub style="color:var(--wpa)">WPA</sub></div>
+
+<h3><span class="pill t">MLM</span> Masked Language Modeling: che chữ, đoán chữ</h3>
+<ul>
+  <li>Che <b>30%</b> token chữ, theo <b>cụm</b>: độ dài cụm lấy theo phân phối Poisson với λ = 3. Che cả cụm "neural network" khó hơn che từng chữ lẻ, buộc model hiểu ngữ cảnh rộng hơn.</li>
+  <li>Token bị che được thay bằng <code>[MASK]</code>, nhưng <b>vẫn giữ bbox 2D</b>. Vì thế model phải dựa vào cả vị trí lẫn ảnh để đoán.</li>
+  <li>Đầu ra: phân phối xác suất trên 50.265 từ, loss là cross-entropy.</li>
+</ul>
+<div class="card">
+  <div><span class="muted">Đầu vào:</span> <span class="tok">ĠTable</span><span class="tok mask">[MASK]</span><span class="tok mask">[MASK]</span><span class="tok">ĠResults</span><span class="tok">Ġon</span><span class="tok">ĠFUNSD</span></div>
+  <div style="margin-top:4px"><span class="muted">Model cần đoán:</span> <span class="tok">Ġ1</span><span class="tok">:</span> &nbsp;<span class="muted">Gợi ý nó có: "Table" đứng trước, vị trí ngay trên một bảng, và mảnh ảnh cho thấy chữ cỡ nhỏ.</span></div>
+</div>
+
+<h3><span class="pill i">MIM</span> Masked Image Modeling: che mảnh ảnh, đoán "mã hình"</h3>
+<ul>
+  <li>Che khoảng <b>40%</b> mảnh ảnh theo <b>khối</b> (blockwise): che các cụm mảnh kề nhau, không che lẻ tẻ.</li>
+  <li>Model <b>không</b> phải vẽ lại pixel, vì như vậy nó sẽ phí sức học các chi tiết vụn. Thay vào đó, mỗi mảnh đã được một <b>image tokenizer</b> (dVAE, từ dự án DiT) dịch sẵn thành một <b>mã rời rạc</b> trong "từ điển hình" gồm 8.192 mã. Model chỉ cần đoán đúng mã.</li>
+  <li>Nhờ vậy MIM có cùng dạng bài với MLM (phân loại nhãn rời rạc). Đây là chữ <b>"unified"</b> trong tên bài báo.</li>
+</ul>
+<div class="analogy"><b>Ví von.</b> Thay vì bắt bạn vẽ lại y hệt mảnh ảnh bị xé, đề bài hỏi: "mảnh này thuộc loại nào trong 8.192 loại: nền trắng, một dòng chữ đậm, một góc bảng, một phần biểu đồ…?". Câu hỏi này tập trung vào <b>ý nghĩa</b>, không vào từng pixel.</div>
+
+<h3><span class="pill w">WPA</span> Word-Patch Alignment: chữ này có bị che trên ảnh không?</h3>
+<p>MLM và MIM chạy riêng rẽ thì model có thể học chữ một kiểu, ảnh một kiểu, mà không nối được hai bên. WPA buộc chúng khớp nhau:</p>
+<ul>
+  <li>Với mỗi token chữ <b>không bị che</b>, xem các mảnh ảnh chứa nó:
+    <ul>
+      <li>Mảnh ảnh <b>còn nguyên</b> → nhãn <b>Aligned</b> (căn khớp).</li>
+      <li>Mảnh ảnh <b>bị che</b> → nhãn <b>Unaligned</b> (không khớp).</li>
+    </ul>
+  </li>
+  <li>Token chữ đã bị che thì <b>bỏ qua</b>, tránh việc model chỉ cần nhìn "[MASK]" là đoán được.</li>
+  <li>Head là một bộ phân loại 2 lớp, loss là binary cross-entropy.</li>
+</ul>
+<p>Để trả lời đúng, model <b>phải biết chữ đó nằm ở mảnh nào</b>, tức phải nối được bbox của chữ với lưới ảnh. Đó chính là kỹ năng ta muốn nó học.</p>
+
+<div class="card" id="maskDemo">
+  <h4 style="margin-top:0">Mô phỏng: che rồi gán nhãn WPA</h4>
+  <p class="muted" style="margin-top:0">Một trang nhỏ 14×14 mảnh với 8 từ. Bấm "Che ngẫu nhiên" để che khoảng 40% mảnh ảnh (theo khối) và khoảng 30% chữ, rồi xem nhãn WPA của từng từ.</p>
+  <button id="maskBtn">Che ngẫu nhiên</button> <button id="unmaskBtn">Bỏ che</button>
+  <div style="display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;margin-top:12px;align-items:start" class="patch-grid-wrap">
+    <svg id="maskSvg" viewBox="0 0 224 224" style="border:1px solid var(--line);border-radius:6px;background:#fff"></svg>
+    <div class="tw"><table id="maskTable"></table></div>
+  </div>
+</div>
+
+<div class="tw"><table>
+<tr><th>Bài tập</th><th>Che gì</th><th>Đoán gì</th><th>Học được</th></tr>
+<tr><td><span class="pill t">MLM</span></td><td>30% chữ (theo cụm)</td><td>Từ gốc (50.265 lớp)</td><td>Ngôn ngữ + bố cục</td></tr>
+<tr><td><span class="pill i">MIM</span></td><td>40% mảnh ảnh (theo khối)</td><td>Mã hình (8.192 lớp)</td><td>Thị giác tài liệu</td></tr>
+<tr><td><span class="pill w">WPA</span></td><td>Không che thêm</td><td>Aligned / Unaligned (2 lớp)</td><td>Chữ nào ở mảnh nào</td></tr>
+</table></div>
+<p>Dữ liệu pre-train: <b>IIT-CDIP</b>, khoảng 11 triệu trang tài liệu scan. Bản base train 500 nghìn bước, batch 2048. Đây là phần mà nhóm không phải làm lại; khi gọi <code>from_pretrained("microsoft/layoutlmv3-base")</code>, nhóm tải sẵn kết quả của bước này.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s9">
+<h2>9. Fine-tuning: bỏ head pre-train, gắn head của bài toán</h2>
+<p>Sau pre-train, ba head MLM/MIM/WPA bị bỏ đi. Tùy bài toán, ta gắn head mới lên trên vector đầu ra:</p>
+<div class="tw"><table>
+<tr><th>Bài toán</th><th>Lớp HuggingFace</th><th>Head</th><th>Ví dụ</th></tr>
+<tr><td><b>Gán nhãn từng token</b></td><td><code>LayoutLMv3ForTokenClassification</code></td><td>Áp lên <b>từng</b> vector chữ</td><td>FUNSD, CORD, <b>PaperGuard</b></td></tr>
+<tr><td>Phân loại tài liệu</td><td><code>…ForSequenceClassification</code></td><td>Áp lên vector &lt;s&gt; (CLS)</td><td>RVL-CDIP (16 loại)</td></tr>
+<tr><td>Hỏi đáp</td><td><code>…ForQuestionAnswering</code></td><td>Đoán vị trí bắt đầu/kết thúc đáp án</td><td>DocVQA</td></tr>
+<tr><td>Phát hiện bố cục</td><td>(repo gốc, Detectron2)</td><td>Dùng làm backbone cho Cascade Mask R-CNN</td><td>PubLayNet</td></tr>
+</table></div>
+
+<h3>Head token classification cụ thể trông thế nào?</h3>
+<p>Trong HuggingFace, khi số nhãn ≥ 10 (PaperGuard có 12), head là một khối nhỏ 2 lớp:</p>
+<pre><code><span class="muted"># LayoutLMv3ClassificationHead (dùng khi num_labels &gt;= 10)</span>
+x = self.dense(x)            # Linear 768 → 768
+x = torch.tanh(x)
+x = self.dropout(x)
+logits = self.out_proj(x)    # Linear 768 → 12   (12 điểm, mỗi điểm ứng với một nhãn)
+
+loss = CrossEntropyLoss()(logits.view(-1, 12), labels.view(-1))   # nhãn -100 bị bỏ qua</code></pre>
+<p>Ví dụ đầu ra cho token "ĠAbstract" sau softmax:</p>
+<div class="card" id="logitDemo"></div>
+
+<h3>Kết quả trong bài báo (bản base, 133M tham số)</h3>
+<div class="tw"><table>
+<tr><th>Bộ dữ liệu</th><th>Bài toán</th><th>Chỉ số</th><th>LayoutLMv2-base</th><th>LayoutLMv3-base</th></tr>
+<tr><td>FUNSD</td><td>Gán nhãn biểu mẫu</td><td>F1</td><td>82,76</td><td><b>90,29</b></td></tr>
+<tr><td>CORD</td><td>Gán nhãn hóa đơn</td><td>F1</td><td>94,95</td><td><b>96,56</b></td></tr>
+<tr><td>RVL-CDIP</td><td>Phân loại tài liệu</td><td>Accuracy</td><td>95,25</td><td><b>95,44</b></td></tr>
+<tr><td>DocVQA</td><td>Hỏi đáp</td><td>ANLS</td><td>78,08</td><td><b>78,76</b></td></tr>
+<tr><td>PubLayNet</td><td>Phát hiện bố cục</td><td>mAP</td><td>–</td><td><b>95,1</b></td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s10">
+<h2>10. Ví dụ end-to-end: một trang LNCS đi qua B2</h2>
+<p>Đây là đúng những gì xảy ra khi B2 (LayoutLMv3 fine-tune của nhóm) xử lý trang 1 của một bài LNCS.</p>
+
+<div class="step"><div class="n">1</div><div class="b"><b>Đọc PDF</b> bằng PyMuPDF, không cần OCR. Ra danh sách từ kèm bbox theo pt, ví dụ: <code>("Abstract.", 62.4, 322.1, 101.6, 331.0)</code>, <code>("We", 106.2, 322.1, 117.9, 331.0)</code>… Đồng thời render trang thành ảnh.</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>Chuẩn hóa bbox</b> về 0–1000 với trang 439,37 × 666,14 pt. "Abstract." thành <code>[142, 484, 231, 497]</code>, nên w = 89, h = 13.</div></div>
+<div class="step"><div class="n">3</div><div class="b"><b>Tokenize</b>: "Abstract." thành <span class="tok">ĠAbstract</span><span class="tok">.</span>. Cả hai token dùng chung bbox <code>[142, 484, 231, 497]</code>. Trang 1 thường có khoảng 600–900 token, nhiều hơn 510, nên <code>chunk_page</code> cắt thành 2 đoạn. Mỗi đoạn có &lt;s&gt; ở đầu, &lt;/s&gt; ở cuối và được pad đủ 512.</div></div>
+<div class="step"><div class="n">4</div><div class="b"><b>Text embedding</b> cho token "ĠAbstract":<br>
+  word_embeddings[id("ĠAbstract")] <i>(768)</i><br>
+  + position_embeddings[vị trí trong đoạn] <i>(768)</i><br>
+  + concat( x[142], y[484], x[231], y[497], h[13], w[89] ) <i>(6 × 128 = 768)</i><br>
+  → LayerNorm → một vector 768 chiều.</div></div>
+<div class="step"><div class="n">5</div><div class="b"><b>Image embedding</b>: ảnh trang resize về 224×224. Chữ "Abstract." (x 142–231, y 484–497 trên thang 1000) rơi vào khoảng cột 1–3, hàng 6–7 của lưới 14×14 (mỗi ô ≈ 71,4 đơn vị). Mỗi đoạn của trang đều dùng chung cùng 197 token ảnh.</div></div>
+<div class="step"><div class="n">6</div><div class="b"><b>Transformer 12 lớp</b> trên ma trận 709 × 768. "ĠAbstract" chú ý tới: "." ngay sau (1D gần), các chữ "We propose…" cùng dòng (Δy ≈ 0), tên tác giả phía trên, và các mảnh ảnh hàng 6–7 (thấy chữ đậm).</div></div>
+<div class="step"><div class="n">7</div><div class="b"><b>Head</b>: lấy vector của "ĠAbstract" ở lớp cuối → Dense → tanh → Linear(768→12) → softmax. Nhãn có điểm cao nhất là <code>abstract_block</code>.</div></div>
+<div class="step"><div class="n">8</div><div class="b"><b>Từ token về block</b> (phần của PaperGuard, không thuộc LayoutLMv3): các token trong cùng một block chữ PDF bỏ phiếu để ra nhãn của block. Kết quả được chấm trên 13.747 block của tập test.</div></div>
+
+<div class="note"><b>Kết quả B2 trên test:</b> 244 block sai trên 13.747 block, MCC 0,978, 91,3% trang LNCS đúng hoàn toàn. Thời gian suy luận khoảng 91 ms mỗi trang trên GPU T4.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s11">
+<h2>11. Đếm tham số: 126 triệu số nằm ở đâu?</h2>
+<p>Đếm cho <code>LayoutLMv3ForTokenClassification</code> base, 12 nhãn (đúng cấu hình của B2):</p>
+<div class="tw"><table id="paramTable">
+<tr><th>Thành phần</th><th>Cách tính</th><th>Số tham số</th><th style="width:30%">Tỉ lệ</th></tr>
+</table></div>
+<div class="key"><b>Ghi nhớ.</b> <b>Khoảng 68%</b> tham số nằm ở 12 lớp Transformer và <b>khoảng 31%</b> ở bảng word embedding. Nhánh ảnh chỉ chiếm <b>dưới 1%</b> nhờ bỏ CNN. Bài báo ghi 133M vì tính thêm các head pre-train (MLM, MIM, WPA).</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s12">
+<h2>12. Hạn chế của LayoutLMv3 với bài toán PaperGuard, và cầu nối sang P1/P2</h2>
+<div class="tw"><table>
+<tr><th>Hạn chế</th><th>Vì sao</th><th>Hệ quả trên LNCS</th><th>Nhóm xử lý ở</th></tr>
+<tr><td><b>Không thấy font</b></td><td>Ảnh chỉ 224×224, quá mờ để thấy đậm/nghiêng, cỡ 9 hay 10 pt</td><td>Nhầm tiêu đề mục với thân bài, nhầm caption</td><td>P1: embedding Style (cỡ chữ, đậm, nghiêng, nhóm font)</td></tr>
+<tr><td><b>Không biết loại hình vẽ</b></td><td>Đường kẻ bảng mảnh gần như biến mất khi thu nhỏ</td><td><code>table → figure</code> (49 lỗi ở P1)</td><td>P1: Graphic; P2: Graphic v2 (raster / nét mảnh / vector)</td></tr>
+<tr><td><b>Phân loại từng token độc lập</b></td><td>Head áp riêng lên mỗi vector, không có khái niệm "khối"</td><td>Một block bị gán lẫn lộn nhiều nhãn</td><td>P1/P2: Block Context Head</td></tr>
+<tr><td><b>Không biết trang thứ mấy trong bài</b></td><td>Mỗi trang (mỗi đoạn) được xử lý riêng rẽ</td><td>Khó phân biệt references với thân bài</td><td>P1: DocPos (token); P2: DocPos (block)</td></tr>
+<tr><td><b>Giới hạn 512 token</b></td><td>Chi phí attention tăng theo bình phương độ dài</td><td>Trang bị cắt đôi, block bị xé</td><td>P2: cắt đoạn theo ranh giới block</td></tr>
+<tr><td><b>Bias tương đối chỉ theo khoảng cách</b></td><td>Bucket theo Δx, Δy cho từng cặp token</td><td>Chưa nắm quy luật "caption trên bảng, dưới hình" ở mức khối</td><td>P2: bias quan hệ có hướng (MLP 8 đặc trưng)</td></tr>
+</table></div>
+<p>Toàn bộ 12 lớp Transformer và các embedding gốc của LayoutLMv3 được <b>giữ nguyên trọng số pre-train</b>. P1/P2 thêm thông tin ở <b>đầu vào</b> và thêm Block Context Head ở <b>đầu ra</b>. Xem chi tiết từng thay đổi trong <a href="p1_explained.html">trang P1</a> và <a href="p2_explained.html">trang P2</a>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s13">
+<h2>13. Thuật ngữ và tự kiểm tra</h2>
+<div class="tw"><table>
+<tr><th>Thuật ngữ</th><th>Nghĩa ngắn gọn</th></tr>
+<tr><td>Token</td><td>Mảnh chữ (hoặc mảnh ảnh) nhỏ nhất model xử lý</td></tr>
+<tr><td>Embedding</td><td>Vector số đại diện cho một token, tra từ bảng đã học</td></tr>
+<tr><td>Hidden size (d)</td><td>Số chiều mỗi vector, ở đây là 768</td></tr>
+<tr><td>bbox</td><td>Hộp bao (x0, y0, x1, y1) của chữ trên trang, chuẩn hóa về 0–1000</td></tr>
+<tr><td>Patch</td><td>Mảnh ảnh 16×16 pixel; ảnh 224×224 có 196 patch</td></tr>
+<tr><td>Self-attention</td><td>Cơ chế mỗi token lấy thông tin từ các token khác theo mức độ liên quan</td></tr>
+<tr><td>Head (attention)</td><td>Một "góc nhìn" attention; LayoutLMv3 có 12 head mỗi lớp</td></tr>
+<tr><td>Head (đầu ra)</td><td>Lớp nhỏ gắn trên cùng để ra dự đoán cho một bài toán cụ thể</td></tr>
+<tr><td>Residual</td><td>Cộng đầu vào vào đầu ra của một khối (x + f(x))</td></tr>
+<tr><td>LayerNorm</td><td>Chuẩn hóa từng vector về trung bình 0, phương sai 1</td></tr>
+<tr><td>Logits</td><td>Điểm thô trước softmax, mỗi nhãn một điểm</td></tr>
+<tr><td>MLM / MIM / WPA</td><td>Ba bài tập pre-train: đoán chữ bị che / đoán mã hình bị che / chữ–ảnh có khớp không</td></tr>
+<tr><td>Pre-train / Fine-tune</td><td>Học tổng quát trên dữ liệu lớn không nhãn / học chuyên môn trên dữ liệu có nhãn</td></tr>
+</table></div>
+
+<h3>Tự kiểm tra (bấm để xem đáp án)</h3>
+<details><summary>1. Vì sao LayoutLMv3 cần vị trí 2D mà BERT không có?</summary><p>Vì trong tài liệu, vị trí mang nghĩa: tiêu đề ở trên, số trang ở dưới, chữ cùng dòng thuộc cùng một ý. BERT chỉ có thứ tự 1D nên không phân biệt được hai chữ cạnh nhau trong chuỗi nhưng ở hai cột khác nhau trên trang.</p></details>
+<details><summary>2. Ảnh 224×224 được biến thành bao nhiêu token? Mỗi token có bao nhiêu số trước khi chiếu?</summary><p>196 token mảnh (14×14) cộng 1 token CLS = 197. Mỗi mảnh có 16×16×3 = 768 số; qua Linear vẫn ra 768 chiều.</p></details>
+<details><summary>3. Khác biệt lớn nhất giữa nhánh ảnh của v2 và v3 là gì?</summary><p>v2 dùng CNN (ResNeXt-101 + FPN) ra 49 token; v3 bỏ CNN, cắt patch và chiếu bằng một lớp Linear như ViT, ra 196 token. Nhẹ hơn nhiều, và Transformer tự học "nhìn".</p></details>
+<details><summary>4. Tại sao MIM đoán "mã hình" chứ không đoán pixel?</summary><p>Để MIM có cùng dạng bài với MLM (phân loại nhãn rời rạc), giúp hai nhánh học cân bằng; đồng thời tránh để model phí sức vào chi tiết pixel vụn, thay vào đó học ý nghĩa của vùng ảnh.</p></details>
+<details><summary>5. WPA gán nhãn "Unaligned" khi nào? Vì sao bỏ qua token chữ đã bị che?</summary><p>Khi token chữ không bị che nhưng mảnh ảnh chứa nó bị che. Token chữ đã bị che thì bỏ qua vì model chỉ cần thấy [MASK] là đoán được, không học được gì về căn chỉnh.</p></details>
+<details><summary>6. Vị trí được đưa vào model ở mấy nơi?</summary><p>Hai nơi: (1) vị trí tuyệt đối 1D và 2D cộng vào embedding đầu vào; (2) bias vị trí tương đối 1D và 2D cộng vào điểm attention ở mỗi lớp.</p></details>
+<details><summary>7. Nếu thầy hỏi: "Nhóm có sửa bên trong LayoutLMv3 không?" thì trả lời thế nào?</summary><p>B2 là LayoutLMv3 gốc, chỉ fine-tune. P1/P2 kế thừa <code>LayoutLMv3ForTokenClassification</code> và override <code>forward</code>: cộng thêm embedding Style/Graphic vào <code>inputs_embeds</code> <b>trước</b> 12 lớp encoder, và thêm Block Context Head cộng residual vào logits <b>sau</b> encoder, thay loss thành focal. 12 lớp encoder giữ nguyên trọng số pre-train. Các module mới khởi tạo bằng 0 nên lúc bắt đầu train, P1/P2 tương đương B2.</p></details>
+<details><summary>8. 126 triệu tham số của B2 chủ yếu nằm ở đâu?</summary><p>Khoảng 85M ở 12 lớp Transformer (mỗi lớp ~7,1M: attention ~2,4M, FFN ~4,7M), khoảng 38,6M ở bảng word embedding. Nhánh ảnh chưa tới 1M.</p></details>
+</section>
+</main>
+</div>
+
+<script>
+// ---------- theme toggle ----------
+(function(){
+  const root=document.documentElement, btn=document.getElementById('themeBtn');
+  try{const t=localStorage.getItem('lmv3-theme'); if(t) root.dataset.theme=t;}catch(e){}
+  btn.onclick=()=>{
+    const dark=root.dataset.theme? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme=dark?'light':'dark';
+    try{localStorage.setItem('lmv3-theme',root.dataset.theme);}catch(e){}
+  };
+})();
+
+// ---------- TOC highlight ----------
+(function(){
+  const links=[...document.querySelectorAll('nav.toc a')];
+  const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+  const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.remove('active'));const a=map.get(e.target.id);if(a)a.classList.add('active');}})},{rootMargin:'-20% 0px -70% 0px'});
+  map.forEach((a,id)=>{const el=document.getElementById(id); if(el) obs.observe(el);});
+})();
+
+// ---------- architecture token rows ----------
+(function(){
+  const g=document.getElementById('rows'); const ns='http://www.w3.org/2000/svg';
+  const items=[
+    ['[CLS]','0','Seg_PAD','t'],['[MASK]','1','Seg₁','t'],['[MASK]','2','Seg₁','t'],['T₃','3','Seg₂','t'],['T₄','4','Seg₃','t'],['[SEP]','5','Seg_PAD','t'],
+    ['[SPE]','0','Patch_PAD','i'],['V₁','1','Patch₁','i'],['[MASK]','2','Patch₂','i'],['[MASK]','3','Patch₃','i'],['V₄','4','Patch₄','i']];
+  const x0=165, step=70;
+  items.forEach((it,k)=>{
+    const x=x0+k*step+(k>=6?20:0);
+    const fill=it[3]==='t'?'var(--text-soft)':'var(--img-soft)', stroke=it[3]==='t'?'var(--text)':'var(--img)';
+    [[it[0],385],[it[1],330],[it[2],275]].forEach(([lab,y],r)=>{
+      const rc=document.createElementNS(ns,'rect'); rc.setAttribute('x',x);rc.setAttribute('y',y);rc.setAttribute('width',60);rc.setAttribute('height',26);rc.setAttribute('rx',6);
+      rc.setAttribute('fill',fill);rc.setAttribute('stroke',stroke); g.appendChild(rc);
+      const t=document.createElementNS(ns,'text'); t.setAttribute('x',x+30);t.setAttribute('y',y+17);t.setAttribute('text-anchor','middle');t.setAttribute('font-size',lab.length>6?'9.5':'11.5');t.setAttribute('fill','var(--ink)');t.textContent=lab; g.appendChild(t);
+      if(r<2){const p=document.createElementNS(ns,'text');p.setAttribute('x',x+30);p.setAttribute('y',y-8);p.setAttribute('text-anchor','middle');p.setAttribute('font-size','12');p.setAttribute('fill','var(--muted)');p.textContent='+';g.appendChild(p);}
+    });
+    const ln=document.createElementNS(ns,'line'); ln.setAttribute('x1',x+30);ln.setAttribute('x2',x+30);ln.setAttribute('y1',275);ln.setAttribute('y2',243);ln.setAttribute('stroke','var(--muted)');ln.setAttribute('marker-end','url(#ar2)'); g.appendChild(ln);
+  });
+})();
+
+// ---------- attention demo ----------
+(function(){
+  const toks=[
+    {n:'Table', q:[1.0,0.2], k:[0.9,0.1], v:[1.0,0.0]},
+    {n:'1',     q:[0.9,0.1], k:[0.3,0.9], v:[0.0,1.0]},
+    {n:'Results',q:[0.2,1.0],k:[0.8,0.6], v:[0.5,0.5]}];
+  const scale=Math.sqrt(2)/2.2; // làm nhọn softmax cho dễ nhìn
+  const btns=document.getElementById('attnBtns');
+  toks.forEach((t,i)=>{const b=document.createElement('button');b.textContent='Query = "'+t.n+'"';b.style.marginRight='6px';b.onclick=()=>show(i);btns.appendChild(b);});
+  const f=x=>x.toFixed(2);
+  function show(i){
+    [...btns.children].forEach((b,j)=>b.classList.toggle('on',j===i));
+    const q=toks[i].q;
+    const s=toks.map(t=>(q[0]*t.k[0]+q[1]*t.k[1])/scale);
+    const m=Math.max(...s), e=s.map(x=>Math.exp(x-m)), z=e.reduce((a,b)=>a+b,0), w=e.map(x=>x/z);
+    let h='<tr><th>Key token</th><th>K</th><th>Q·K / √d</th><th>softmax (trọng số)</th><th>V</th></tr>';
+    toks.forEach((t,j)=>{h+=`<tr><td>${t.n}</td><td class="mono">[${t.k.map(f)}]</td><td class="mono">${f(s[j])}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:${Math.round(w[j]*140)}px"></div><span class="mono">${(w[j]*100).toFixed(0)}%</span></div></td><td class="mono">[${t.v.map(f)}]</td></tr>`;});
+    document.getElementById('attnTable').innerHTML=h;
+    const out=[0,1].map(d=>toks.reduce((a,t,j)=>a+w[j]*t.v[d],0));
+    document.getElementById('attnOut').innerHTML=`Q của "${toks[i].n}" = [${q.map(f)}] → đầu ra mới = Σ trọng số × V = <b>[${out.map(f)}]</b>`+
+      (i===1?'<br><span class="muted" style="font-family:inherit">Token "1" chú ý nhiều nhất vào "Table", nên vector mới của nó mang nhiều thông tin của "Table". Đó là cách model hiểu "1" là số hiệu bảng.</span>':'');
+  }
+  show(1);
+})();
+
+// ---------- bbox calculator ----------
+(function(){
+  const ids=['pw','ph','bx0','by0','bx1','by1']; const el=Object.fromEntries(ids.map(i=>[i,document.getElementById(i)]));
+  function upd(){
+    const v=Object.fromEntries(ids.map(i=>[i,parseFloat(el[i].value)||0]));
+    const cl=x=>Math.max(0,Math.min(1000,Math.round(x)));
+    const n=[cl(v.bx0/v.pw*1000),cl(v.by0/v.ph*1000),cl(v.bx1/v.pw*1000),cl(v.by1/v.ph*1000)];
+    const w=n[2]-n[0], h=n[3]-n[1];
+    document.getElementById('bboxOut').innerHTML=
+      `x0' = round(${v.bx0} / ${v.pw} × 1000) = <b>${n[0]}</b><br>y0' = round(${v.by0} / ${v.ph} × 1000) = <b>${n[1]}</b><br>`+
+      `x1' = <b>${n[2]}</b> &nbsp; y1' = <b>${n[3]}</b><br>bbox = <b>[${n.join(', ')}]</b><br>w = ${w}, h = ${h}<br><br>`+
+      `<span class="muted" style="font-family:inherit">→ tra x_emb[${n[0]}], y_emb[${n[1]}], x_emb[${n[2]}], y_emb[${n[3]}], h_emb[${h}], w_emb[${w}] rồi ghép thành 768 chiều.<br>`+
+      `→ trên lưới ảnh 14×14: cột ${Math.floor(n[0]/1000*14)}–${Math.min(13,Math.floor(n[2]/1000*14))}, hàng ${Math.floor(n[1]/1000*14)}–${Math.min(13,Math.floor(n[3]/1000*14))}.</span>`;
+    const s=document.getElementById('bboxSvg'); const W=160,H=242;
+    let g='';
+    for(let r=0;r<16;r++){const y=24+r*12; if(y>H-20)break; g+=`<rect x="18" y="${y}" width="${r%5===4?70:124}" height="4" fill="var(--line)"/>`;}
+    g+=`<rect x="${n[0]/1000*W}" y="${n[1]/1000*H}" width="${Math.max(2,w/1000*W)}" height="${Math.max(2,h/1000*H)}" fill="var(--text)" opacity=".85"/>`;
+    g+=`<text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--muted)">thang 0–1000</text>`;
+    s.innerHTML=g;
+  }
+  ids.forEach(i=>el[i].addEventListener('input',upd)); upd();
+})();
+
+// ---------- mini page (shared) ----------
+const LINES=[ // [x0,y0,x1,y1] in 224 px space, roughly an LNCS first page
+  [40,18,184,26,'title'],[70,32,154,37,'author'],[80,40,144,44,'author'],
+  [34,58,190,61,'abstract'],[34,64,190,67,'abstract'],[34,70,150,73,'abstract'],
+  [20,86,90,92,'heading'],[20,98,204,101,'body'],[20,104,204,107,'body'],[20,110,204,113,'body'],[20,116,150,119,'body'],
+  [44,130,180,176,'figure'],[56,182,168,186,'caption'],[20,196,204,199,'body'],[20,202,180,205,'body'],[106,214,118,218,'page']];
+function drawPage(svg){
+  let h='';
+  LINES.forEach(l=>{
+    if(l[4]==='figure'){h+=`<rect x="${l[0]}" y="${l[1]}" width="${l[2]-l[0]}" height="${l[3]-l[1]}" fill="none" stroke="#777" stroke-width="1"/><polyline points="${l[0]+6},${l[3]-6} ${l[0]+40},${l[1]+20} ${l[0]+70},${l[1]+30} ${l[2]-8},${l[1]+8}" fill="none" stroke="#c0392b" stroke-width="1.5"/>`;}
+    else h+=`<rect x="${l[0]}" y="${l[1]}" width="${l[2]-l[0]}" height="${l[3]-l[1]}" fill="${l[4]==='title'||l[4]==='heading'?'#222':'#888'}"/>`;
+  });
+  return h;
+}
+
+// ---------- patch demo ----------
+(function(){
+  const svg=document.getElementById('patchSvg'); let h=drawPage(svg);
+  for(let r=0;r<14;r++)for(let c=0;c<14;c++)
+    h+=`<rect data-r="${r}" data-c="${c}" x="${c*16}" y="${r*16}" width="16" height="16" fill="transparent" stroke="#e07b39" stroke-width=".35" class="pc"/>`;
+  svg.innerHTML=h;
+  const info=document.getElementById('patchInfo');
+  function pick(e){
+    const t=e.target; if(!t.classList||!t.classList.contains('pc'))return;
+    svg.querySelectorAll('.pc').forEach(p=>p.setAttribute('fill','transparent'));
+    t.setAttribute('fill','rgba(224,123,57,.35)');
+    const r=+t.dataset.r,c=+t.dataset.c,idx=r*14+c;
+    const kinds=LINES.filter(l=>!(l[2]<=c*16||l[0]>=c*16+16||l[3]<=r*16||l[1]>=r*16+16)).map(l=>l[4]);
+    info.innerHTML=`Mảnh <b>P<sub>${idx}</sub></b> (hàng ${r}, cột ${c})<br>`+
+      `Vị trí trong chuỗi ảnh: ${idx+1} (sau CLS<sub>img</sub>)<br>`+
+      `Pixel: x ${c*16}–${c*16+15}, y ${r*16}–${r*16+15}<br>`+
+      `bbox trên thang 1000: [${Math.round(c/14*1000)}, ${Math.round(r/14*1000)}, ${Math.round((c+1)/14*1000)}, ${Math.round((r+1)/14*1000)}]<br>`+
+      `768 số pixel → Linear → vector 768 chiều<br><br>`+
+      `<span class="muted" style="font-family:inherit">Mảnh này chứa: ${kinds.length?[...new Set(kinds)].join(', '):'nền trắng'}</span>`;
+  }
+  svg.addEventListener('mousemove',pick); svg.addEventListener('click',pick);
+})();
+
+// ---------- masking + WPA demo ----------
+(function(){
+  const svg=document.getElementById('maskSvg'), tbl=document.getElementById('maskTable');
+  const WORDS=[ // word, line index, x0,x1 within line (px)
+    ['PGLayoutNet',0,40,120],['Detects',0,124,184],['Abstract.',3,34,70],['We',3,74,88],['propose',3,92,130],
+    ['Introduction',6,20,90],['Fig.',12,56,76],['Results',12,80,120]];
+  const wordBox=w=>{const l=LINES[w[1]];return [w[2],l[1],w[3],l[3]];};
+  const patchesOf=b=>{const s=[];for(let r=Math.floor(b[1]/16);r<=Math.floor((b[3]-0.01)/16);r++)for(let c=Math.floor(b[0]/16);c<=Math.floor((b[2]-0.01)/16);c++)s.push(r*14+c);return s;};
+  let masked=new Set(), tmask=new Set();
+  function render(){
+    let h=drawPage(svg);
+    masked.forEach(p=>{const r=Math.floor(p/14),c=p%14;h+=`<rect x="${c*16}" y="${r*16}" width="16" height="16" fill="#777" opacity=".85"/>`;});
+    for(let i=0;i<=14;i++){h+=`<line x1="${i*16}" y1="0" x2="${i*16}" y2="224" stroke="#e07b39" stroke-width=".3"/><line y1="${i*16}" x1="0" y2="${i*16}" x2="224" stroke="#e07b39" stroke-width=".3"/>`;}
+    WORDS.forEach((w,i)=>{const b=wordBox(w);h+=`<rect x="${b[0]}" y="${b[1]-1}" width="${b[2]-b[0]}" height="${b[3]-b[1]+2}" fill="none" stroke="${tmask.has(i)?'#c0392b':'#2f6fd6'}" stroke-width="1.3"/>`;});
+    svg.innerHTML=h;
+    let t='<tr><th>Từ</th><th>Chữ bị che?</th><th>Mảnh ảnh chứa nó</th><th>Nhãn WPA</th></tr>';
+    WORDS.forEach((w,i)=>{
+      const ps=patchesOf(wordBox(w)); const anyM=ps.some(p=>masked.has(p));
+      let lab;
+      if(tmask.has(i)) lab='<span class="muted">bỏ qua</span>';
+      else lab=anyM?'<span class="pill" style="background:var(--bad-soft);color:var(--bad)">Unaligned</span>':'<span class="pill" style="background:var(--ok-soft);color:var(--ok)">Aligned</span>';
+      t+=`<tr><td class="mono">${tmask.has(i)?'[MASK]':w[0]}</td><td>${tmask.has(i)?'có (MLM đoán lại)':'không'}</td><td class="mono" style="font-size:12px">${ps.map(p=>(masked.has(p)?'<s>P'+p+'</s>':'P'+p)).join(' ')}</td><td>${lab}</td></tr>`;
+    });
+    tbl.innerHTML=t;
+  }
+  document.getElementById('maskBtn').onclick=()=>{
+    masked=new Set(); tmask=new Set();
+    while(masked.size<78){ // ~40% of 196, blockwise
+      const bh=2+Math.floor(Math.random()*3), bw=2+Math.floor(Math.random()*4);
+      const r0=Math.floor(Math.random()*(14-bh+1)), c0=Math.floor(Math.random()*(14-bw+1));
+      for(let r=r0;r<r0+bh;r++)for(let c=c0;c<c0+bw;c++) if(masked.size<78) masked.add(r*14+c);
+    }
+    const idx=[...WORDS.keys()].sort(()=>Math.random()-0.5); idx.slice(0,Math.round(WORDS.length*0.3)).forEach(i=>tmask.add(i));
+    render();
+  };
+  document.getElementById('unmaskBtn').onclick=()=>{masked=new Set();tmask=new Set();render();};
+  render();
+})();
+
+// ---------- logits demo ----------
+(function(){
+  const labs=['abstract_block','body_text','section_heading','author_block','title','keywords_block','caption','references_block','ignore','equation','table','figure'];
+  const logit=[6.1,2.3,1.4,0.6,0.5,1.9,0.2,-0.4,0.3,-1.0,-1.2,-1.5];
+  const m=Math.max(...logit), e=logit.map(x=>Math.exp(x-m)), z=e.reduce((a,b)=>a+b,0);
+  const rows=labs.map((l,i)=>[l,logit[i],e[i]/z]).sort((a,b)=>b[2]-a[2]);
+  let h='<div class="muted" style="margin-bottom:6px">Logits minh họa (không phải số thật từ B2), sau softmax:</div>';
+  rows.forEach(r=>{h+=`<div style="display:grid;grid-template-columns:150px 60px minmax(0,1fr);gap:8px;align-items:center;margin:2px 0"><span class="mono" style="font-size:13px">${r[0]}</span><span class="mono muted" style="font-size:13px">${r[1].toFixed(1)}</span><div style="display:flex;align-items:center;gap:6px"><div class="bar" style="width:${Math.max(2,r[2]*260)}px;${r===rows[0]?'':'opacity:.5'}"></div><span class="mono" style="font-size:12px">${(r[2]*100).toFixed(1)}%</span></div></div>`;});
+  h+='<div class="cap">Nhãn được chọn: <b>abstract_block</b> (argmax). 12 nhãn lấy từ <code>CLASS_NAMES</code> trong <code>pglayoutnet/__init__.py</code>.</div>';
+  document.getElementById('logitDemo').innerHTML=h;
+})();
+
+// ---------- parameter table ----------
+(function(){
+  const d=768, L=12, ffn=3072;
+  const layer = 4*(d*d+d) + (d*ffn+ffn) + (ffn*d+d) + 2*2*d;
+  const rows=[
+    ['Word embedding','50.265 × 768',50265*d],
+    ['1D position (chữ)','514 × 768',514*d],
+    ['2D position (x, y, h, w)','4 bảng × 1024 × 128',4*1024*128],
+    ['Token type + LayerNorm chữ','1×768 + 2×768',d+2*d],
+    ['Patch embedding (Conv 16×16)','768 × (3·16·16) + 768',d*768+d],
+    ['CLS ảnh + pos_embed ảnh + LayerNorm','768 + 197×768 + 2×768',d+197*d+2*d],
+    ['12 lớp Transformer',`12 × [4·(768²+768) attention + FFN 768↔3072 + 2 LayerNorm] = 12 × ${(layer/1e6).toFixed(2)}M`,L*layer],
+    ['Bias vị trí tương đối','(32 + 64 + 64) × 12 head',(32+64+64)*12],
+    ['Head phân loại','768×768+768 + 768×12+12',d*d+d+d*12+12]];
+  const tot=rows.reduce((a,r)=>a+r[2],0);
+  const fmt=n=>n>=1e6?(n/1e6).toFixed(2).replace('.',',')+' M':n.toLocaleString('vi-VN');
+  let h='';
+  rows.forEach(r=>{const p=r[2]/tot*100;h+=`<tr><td>${r[0]}</td><td class="mono" style="font-size:12.5px">${r[1]}</td><td class="mono">${fmt(r[2])}</td><td><div style="display:flex;align-items:center;gap:6px"><div class="bar" style="width:${Math.max(2,p*1.6)}px"></div><span class="mono" style="font-size:12px">${p.toFixed(1).replace('.',',')}%</span></div></td></tr>`;});
+  h+=`<tr><th colspan="2">Tổng</th><th class="mono">${fmt(tot)}</th><th></th></tr>`;
+  document.getElementById('paramTable').insertAdjacentHTML('beforeend',h);
+})();
+</script>
+</body>
+</html>

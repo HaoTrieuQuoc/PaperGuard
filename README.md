@@ -1,20 +1,55 @@
-﻿# PaperGuard Workspace
+﻿# PaperGuard
 
-Workspace này giữ các tài liệu dữ liệu và notebook EDA chuẩn cho PaperGuard.
+Nền tảng giúp giảng viên AI kiểm tra nhanh bài báo khoa học của sinh viên theo mẫu Springer LNCS.
+PaperGuard chỉ ra lỗi sai trong bài, không chấm điểm.
 
-## Cấu trúc
+## Bản đồ project
 
-- `Metadata/`: workbook metadata đã chuẩn hóa và notebook EDA.
-- `Crawl_CV_Dataset/`: source crawler ECCV 2024 Computer Vision. Thư mục `output/` là dữ liệu sinh ra và không đưa lên git.
-- `docs/`: proposal và tài liệu ngữ cảnh dự án.
+```
+PaperGuard/
+├── platform/                  CHẠY SẢN PHẨM
+│   ├── backend/               API FastAPI + các module kiểm tra (Python)
+│   │   ├── src/paperguard/
+│   │   │   ├── parsing/        đọc PDF (PyMuPDF)
+│   │   │   ├── layout/         chạy model PGLayoutNet
+│   │   │   ├── ir/             dựng PaperIR (tên bài, đề mục, caption, tài liệu…)
+│   │   │   ├── format_engine/  Module 1 · Format (73 rule, theo template YAML)
+│   │   │   ├── references/     Module 3 · References (tra Crossref / OpenAlex)
+│   │   │   └── api/            server, hàng đợi job, xuất Excel
+│   │   ├── configs/            platform.yaml, templates/springer_lncs.yaml
+│   │   ├── tests/  scripts/
+│   │   ├── data/               bài đã tải lên, cache (không lên git)
+│   │   └── run.py
+│   └── web/                   giao diện React + Vite
+├── research/                  LÀM MODEL & DỮ LIỆU
+│   ├── layoutnet/             train, đánh giá, notebook Kaggle, checkpoint (outputs/)
+│   ├── data_pipeline/
+│   │   ├── crawl/             crawl metadata + PDF ECCV 2024
+│   │   └── metadata/          workbook metadata + notebook EDA
+│   └── datasets/              PDF gốc (LNCS_Springer) + nhãn 800 bài (Dataset_800), không lên git
+├── docs/
+│   ├── platform/              sơ đồ kiến trúc, rubric Format, kết quả đánh giá
+│   └── project/               proposal, review (không lên git)
+└── README.md
+```
 
-## File chính
+Module 2 (Consistency) và Module 4 (Memory) đã có chỗ trên giao diện, sẽ thêm vào `src/paperguard/` sau.
 
-- `Metadata/Dataset_original.xlsx`: workbook metadata gốc, dùng làm bản tham chiếu thô.
-- `Metadata/Dataset_metadata.xlsx`: workbook metadata đã làm sạch dùng cho EDA.
-- `Metadata/PaperGuard_EDA.ipynb`: notebook EDA bản tiếng Anh.
-- `Metadata/PaperGuard_EDA_VI.ipynb`: notebook EDA bản tiếng Việt.
+## Chạy nền tảng
 
-## Ghi chú git
+Cần Python 3.11, Node 20+ và checkpoint PGLayoutNet tại
+`research/layoutnet/outputs/kaggle_runs/v1_pg-p2-pglayoutnet/p2_pglayoutnet/final`.
 
-Các output sinh ra như PDF crawl, workbook trung gian, bảng CSV/JSON EDA và cache local đã được đưa vào `.gitignore`. Notebook được giữ ở dạng source sạch; chạy lại notebook để sinh bảng, biểu đồ và nhận xét hiển thị.
+```bash
+pip install -r platform/backend/requirements.txt
+cd platform/web && npm install && npm run build && cd ../..
+python platform/backend/run.py          # http://127.0.0.1:8000
+```
+
+Sửa giao diện: chạy server như trên và `cd platform/web && npm run dev` (http://localhost:5173).
+Test: `cd platform/backend && python -m pytest`. Chi tiết: [platform/backend/README.md](platform/backend/README.md).
+
+## Model và dữ liệu
+
+Xem [research/layoutnet/README.md](research/layoutnet/README.md). Các lệnh chạy từ thư mục gốc, ví dụ
+`python research/layoutnet/scripts/evaluate.py --compare`.

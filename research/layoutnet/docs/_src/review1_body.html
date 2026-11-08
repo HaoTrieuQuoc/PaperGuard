@@ -1,0 +1,625 @@
+<header class="hero">
+  <p class="eyebrow">GFA26AI01 · PaperGuard · Model 1 · Review 1</p>
+  <h1>Script thuyết trình PGLayoutNet</h1>
+  <p class="lead">Script đi theo đúng 13 slide của file Review 1. Mỗi slide có 3 lớp: <b>🎤 lời nói</b> (đọc gần như nguyên văn), <b>🔍 giải thích sâu</b> (vì sao chọn con số, chọn feature, chọn thành phần; để bạn hiểu chứ không cần đọc) và <b>❓ câu hỏi dự phòng</b>. Bật "Chỉ lời nói" khi tập dượt.</p>
+  <div class="timeline" id="timeline"></div>
+</header>
+
+<!-- ============================================================ 1 -->
+<section class="slide" id="s1" data-min="0.5">
+<h2><span class="sn">1</span> PGLayoutNet <small>mở đầu</small></h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:1--></figure>
+<div>
+<div class="say">
+<p>Em xin trình bày Model 1 của PaperGuard: <b>PGLayoutNet</b>, mô hình đọc một trang bài báo theo template LNCS và cho biết từng khối chữ trên trang là gì: tên bài, tác giả, tóm tắt, từ khoá, tiêu đề mục, thân bài, chú thích hình bảng, chữ trong hình, chữ trong bảng, công thức, tài liệu tham khảo, và phần bỏ qua như số trang hay header. Tổng cộng 12 nhãn.</p>
+<p>Đầu ra này là đầu vào của các bước sau trong PaperGuard: muốn kiểm tra một bài có đúng định dạng LNCS hay không, trước hết phải biết khối nào là tiêu đề, khối nào là caption.</p>
+<p>Em sẽ đi qua dữ liệu, cách chọn mô hình, kiến trúc nền LayoutLMv3, hai phiên bản cải tiến LayoutNet v1 và v2, cách huấn luyện, kết quả và đầu ra.</p>
+</div>
+<details class="why"><summary>🔍 12 nhãn là gì</summary>
+<table><tr><th>Nhãn</th><th>Nghĩa</th><th>Nhãn</th><th>Nghĩa</th></tr>
+<tr><td><code>title</code></td><td>tên bài</td><td><code>caption</code></td><td>chú thích hình / bảng</td></tr>
+<tr><td><code>author_block</code></td><td>tên, đơn vị, email tác giả</td><td><code>figure</code></td><td>chữ nằm trong hình</td></tr>
+<tr><td><code>abstract_block</code></td><td>tóm tắt</td><td><code>table</code></td><td>chữ nằm trong bảng</td></tr>
+<tr><td><code>keywords_block</code></td><td>từ khoá</td><td><code>equation</code></td><td>công thức</td></tr>
+<tr><td><code>section_heading</code></td><td>tiêu đề mục</td><td><code>references_block</code></td><td>tài liệu tham khảo</td></tr>
+<tr><td><code>body_text</code></td><td>thân bài</td><td><code>ignore</code></td><td>header chạy, số trang, chân trang</td></tr>
+</table>
+<p>Model gán nhãn cho <b>chữ</b>. Nhãn <code>figure</code>/<code>table</code> phủ phần chữ nằm trong hình/bảng; hình không có chữ thì không có gì để gán.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="slide" id="s2" data-min="1.5">
+<h2><span class="sn">2</span> Data collection</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:2--></figure>
+<div>
+<div class="say">
+<p>Dữ liệu gồm <b>800 bài báo</b>, tất cả theo template LNCS, lấy từ SpringerLink, ECML-PKDD và ECCV. Mỗi trang là một ảnh, tổng <b>14.303 ảnh trang</b>, với <b>83.944 vùng</b> được gán nhãn theo 12 lớp.</p>
+<p>Nhóm em chia <b>theo bài</b> theo tỉ lệ 8:1:1: 640 bài để train (11.445 trang), 80 bài để val (1.454 trang), 80 bài để test (1.404 trang). Mọi trang của cùng một bài chỉ nằm ở một tập.</p>
+</div>
+<details class="why" open><summary>🔍 Vì sao chia theo bài, không chia theo trang</summary>
+<p>Các trang của cùng một bài giống nhau rất nhiều: cùng tên tác giả trên header, cùng cách viết công thức, cùng kiểu bảng. Nếu chia theo trang, model có thể đã thấy trang 3 của bài X khi train rồi được chấm trên trang 4 của chính bài X, nên điểm test bị thổi phồng. Chia theo bài buộc model phải tổng quát sang <b>bài chưa từng thấy</b>, đúng với lúc PaperGuard dùng thật.</p>
+<p>Tỉ lệ 8:1:1 giữ đủ dữ liệu train (80%), mà val và test mỗi tập vẫn có 80 bài, khoảng 1.400 trang và hơn 13.000 block, đủ để so sánh các model một cách tin cậy.</p>
+</details>
+<details class="why"><summary>🔍 Vì sao chỉ LNCS</summary>
+<p>PaperGuard kiểm tra định dạng theo template LNCS. Chỉ lấy LNCS giúp dữ liệu đồng nhất, đúng phạm vi bài toán. Đổi lại, model chưa được đánh giá trên template khác (IEEE, ACM); đó là phạm vi chứ không phải lỗi.</p>
+</details>
+<details class="why"><summary>🔍 Con số cần nhớ: dữ liệu lệch lớp</summary>
+<p><code>body_text</code> có 28.515 box, còn <code>keywords_block</code> chỉ có 648 box, chênh khoảng 44 lần. Con số này là lý do dùng <b>focal loss</b> ở slide 6 và lý do chọn checkpoint theo <b>macro-F1</b> ở slide 11.</p>
+</details>
+<details class="qa"><summary>❓ "800 bài có ít không?"</summary>
+<p>Ít nếu train từ đầu, nhưng mình không train từ đầu: backbone đã pre-train trên 11 triệu trang tài liệu. 800 bài, 11.445 trang train, khoảng 5,3 triệu từ là đủ để fine-tune. Bằng chứng là cả 4 model đều đạt accuracy trên 0,97.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="slide" id="s3" data-min="2">
+<h2><span class="sn">3</span> Data preparation</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:3--></figure>
+<div>
+<div class="say">
+<p>Nhãn được vẽ thành box trên ảnh trang, nhưng model cần nhãn cho <b>từng từ</b>. Nhóm em chuyển đổi qua 4 bước.</p>
+<p><b>Bước 1, đọc PDF:</b> lấy từ, bbox và font thẳng từ lớp chữ của PDF bằng PyMuPDF. Không dùng OCR nên không có lỗi nhận dạng chữ.</p>
+<p><b>Bước 2, tìm đồ hoạ:</b> PDF còn chứa các lệnh vẽ như kẻ đường, tô màu, đặt ảnh. Nhóm em gom chúng thành các vùng đồ hoạ và đếm trong mỗi vùng có bao nhiêu ảnh, bao nhiêu nét mảnh, bao nhiêu nét vẽ.</p>
+<p><b>Bước 3, chuyển nhãn:</b> một từ nhận nhãn của box nếu ít nhất 50% diện tích từ nằm trong box.</p>
+<p><b>Bước 4, dựng block:</b> dùng các khối chữ mà PDF đã chia sẵn; nhãn của block là nhãn chiếm đa số trong các từ của nó.</p>
+<p>Cuối cùng chuẩn hoá: bbox về lưới 0–1000, ảnh trang về 224 × 224. Để kiểm tra pipeline, nhóm em cho chính nhãn đúng đi qua cùng pipeline và chấm điểm: được <b>F1 = 1,000</b>. Tức là pipeline không làm mất thông tin, mọi lỗi về sau là lỗi của model.</p>
+</div>
+<details class="why" open><summary>🔍 Vì sao đọc lớp chữ PDF mà không OCR</summary>
+<p>Bài báo LNCS là PDF sinh từ LaTeX/Word, chữ nằm sẵn trong file. Đọc trực tiếp cho chữ đúng 100%, bbox chính xác tới phần trăm point, và kèm thông tin mà OCR không có: <b>tên font, cỡ chữ, cờ đậm/nghiêng</b>. Đây chính là các feature mà LayoutNet dùng thêm. OCR vừa chậm vừa sinh lỗi chính tả, và lỗi đó sẽ chồng lên lỗi của model.</p>
+</details>
+<details class="why"><summary>🔍 Bước 2 chi tiết: vùng đồ hoạ được tìm thế nào, các con số</summary>
+<ol>
+<li>Lấy mọi lệnh vẽ (<code>get_bboxlog()</code>: tô hình, kẻ nét, đặt ảnh). Bỏ lệnh phủ hơn 90% trang vì đó là nền trắng.</li>
+<li>Đánh dấu lên một lưới ô <b>2 pt</b>. 2 pt đủ mịn để giữ nét kẻ bảng, đủ thô để chạy nhanh.</li>
+<li>Nở ra <b>3 ô (6 pt)</b> để các nét gần nhau dính lại thành một vùng, ví dụ các thanh của một biểu đồ cột.</li>
+<li>Tách thành vùng liên thông, bỏ vùng nhỏ hơn <b>150 pt²</b> (đường gạch chân, dấu chấm).</li>
+<li>Với mỗi vùng, đếm số ảnh raster, số nét vẽ, số <b>nét mảnh</b> (bề dày &lt; 1,5 pt, đúng độ dày đường kẻ bảng LaTeX) và số ô tô màu (≥ 4 pt mỗi cạnh).</li>
+</ol>
+<p>Phần đếm ở bước 5 là cơ sở cho feature "loại vùng" của LayoutNet v2.</p>
+</details>
+<details class="why"><summary>🔍 Bước 3: vì sao ngưỡng 50%</summary>
+<p>Ngưỡng 50% đảm bảo một từ chỉ thuộc tối đa một box (không thể có hai box cùng chứa hơn nửa từ, trừ box lồng nhau). Nó cũng chịu được box vẽ hơi sát làm mép từ lòi ra. Box lồng nhau, ví dụ công thức nằm trong đoạn văn, thì từ được gán cho <b>box nhỏ hơn</b>, vì đó là nhãn cụ thể hơn. Từ không thuộc box nào thì không có nhãn và bị loại khỏi loss lẫn khâu chấm điểm.</p>
+</details>
+<details class="why"><summary>🔍 Bước 4: vì sao cần block</summary>
+<p>PaperGuard kiểm tra định dạng theo <b>khối</b> (một caption, một tiêu đề), không theo từng từ. Block của PDF gần như luôn chỉ chứa một loại nội dung, nên là đơn vị tự nhiên để cho model "suy nghĩ theo khối" (Block Context Head) và để chấm điểm (số block sai).</p>
+</details>
+<details class="why"><summary>🔍 Vì sao lưới 0–1000 và ảnh 224 × 224</summary>
+<p><b>0–1000:</b> trang có kích thước khác nhau; chia toạ độ cho kích thước trang rồi nhân 1000 thì mọi trang về cùng thang. Đây là quy ước của họ LayoutLM: bảng embedding toạ độ có 1024 hàng, nên giá trị phải nằm trong 0–1023. Độ phân giải 1/1000 trang là khoảng 0,4–0,7 pt, nhỏ hơn một nét chữ.</p>
+<p><b>224 × 224:</b> là độ phân giải LayoutLMv3 được pre-train. Cắt thành ô 16 × 16 được đúng 14 × 14 = 196 ô, khớp với bảng vị trí ảnh đã học. Đổi kích thước thì phải nội suy embedding vị trí và mất phần kiến thức pre-train.</p>
+</details>
+<details class="why"><summary>🔍 Sanity check F1 = 1,000 nghĩa là gì</summary>
+<p>Nhóm em giả lập một "model hoàn hảo": lấy nhãn đúng của từ, cho đi qua đúng các bước gộp block và chấm điểm như mọi model. Nếu pipeline có lỗi (lệch toạ độ, mất từ, gộp block sai) thì điểm sẽ dưới 1. Kết quả đúng 1,000 chứng minh pipeline không làm mất thông tin, nên so sánh giữa các model là công bằng.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="slide" id="s4" data-min="1.5">
+<h2><span class="sn">4</span> Model selection</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:4--></figure>
+<div>
+<div class="say">
+<p>Nhóm em so sánh 4 model, cùng dữ liệu và cùng cách huấn luyện.</p>
+<p><b>Hai baseline.</b> B1 là <b>LiLT</b>: hai luồng, một luồng chữ và một luồng bố cục, không nhìn ảnh; nhẹ và nhanh, 130,2 triệu tham số. B2 là <b>LayoutLMv3</b>: nhìn cả chữ, bố cục và ảnh, được pre-train trên 11 triệu trang tài liệu, 125,9 triệu tham số.</p>
+<p><b>Hai model của nhóm.</b> LayoutNet v1 là LayoutLMv3 cộng thêm feature đọc từ PDF và một head suy nghĩ theo khối, 133,8 triệu tham số. LayoutNet v2 là v1 cộng thêm loại vùng đồ hoạ và quan hệ có hướng giữa các khối, 133,9 triệu.</p>
+<p><b>Vì sao LayoutLMv3 làm nền?</b> Vì nó là baseline duy nhất nhìn được chữ, bố cục và ảnh <b>cùng lúc</b>, và trọng số pre-train được công bố.</p>
+</div>
+<details class="why" open><summary>🔍 Vì sao cần 2 baseline</summary>
+<ul>
+<li><b>LayoutLMv3 (B2)</b> chính là backbone của LayoutNet khi chưa thêm gì. So LayoutNet với B2 cho biết phần nhóm em thêm có giúp ích hay không.</li>
+<li><b>LiLT (B1)</b> cho biết chỉ có chữ và bố cục, không có ảnh, thì đạt được bao nhiêu. Nếu B1 đã ngang B2 thì nhánh ảnh không đáng giá. Thực tế B1 sai 320 block, B2 244, nên ảnh có ích.</li>
+</ul>
+</details>
+<details class="why"><summary>🔍 LiLT hoạt động thế nào</summary>
+<p>LiLT (Language-independent Layout Transformer, Wang và cộng sự, ACL 2022) có hai Transformer chạy song song: <b>luồng chữ</b> là RoBERTa-base (12 lớp, 768 chiều), <b>luồng bố cục</b> chỉ nhận bbox, nhỏ hơn 4 lần (192 chiều). Ở mỗi lớp, hai luồng trao đổi điểm attention cho nhau (BiACM). Vì không có nhánh ảnh và chuỗi chỉ 512 token, LiLT nhanh nhất: 43 ms/trang. Nhóm em dùng checkpoint <code>SCUT-DLVCLab/lilt-roberta-en-base</code>.</p>
+</details>
+<details class="qa"><summary>❓ "Sao không chọn LayoutLMv2, UDOP, Donut…?"</summary>
+<ul>
+<li><b>LayoutLMv2</b>: thế hệ trước, nhánh ảnh là CNN ResNeXt-FPN qua detectron2, nặng và khó cài; LayoutLMv3 thay bằng cắt ô tuyến tính như ViT, gọn hơn và tốt hơn trên các benchmark.</li>
+<li><b>UDOP</b>: khoảng 800 triệu tham số, quá lớn cho 2 GPU T4 trong 10 giờ.</li>
+<li><b>Donut</b>: model sinh chuỗi từ ảnh, không gán nhãn cho từng bbox, không khớp bài toán.</li>
+</ul>
+</details>
+<details class="qa"><summary>❓ "LayoutNet nhiều tham số hơn, cải thiện có phải chỉ do to hơn?"</summary>
+<p>Phần mới chỉ +6,3% tham số, và 99,7% trong đó nằm ở Block Head chạy trên vài chục vector block. Từ v1 lên v2 chỉ thêm 9.536 tham số mà số block sai giảm 252 → 220. Vì vậy cải thiện đến từ thông tin và cấu trúc, không phải từ kích thước. Để khẳng định chắc chắn thì cần ablation, nhóm em sẽ làm tiếp.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="slide" id="s5" data-min="3.5">
+<h2><span class="sn">5</span> Backbone architecture: LayoutLMv3</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:5--></figure>
+<div>
+<div class="say">
+<p>Đây là kiến trúc LayoutLMv3, hình gốc từ bài báo. Em đọc từ dưới lên.</p>
+<p><b>Đầu vào có hai nhánh.</b> Bên trái là chữ: chữ được tách thành sub-token và tra bảng <b>word embedding</b>. Bên phải là ảnh: ảnh trang thu về 224 × 224, cắt thành các ô 16 × 16 pixel, mỗi ô được làm phẳng rồi chiếu tuyến tính thành một vector. Đó là <b>linear embedding</b>, không cần mạng CNN.</p>
+<p><b>Mỗi token là tổng của 3 vector:</b> word hoặc patch embedding, vị trí 1D là thứ tự trong chuỗi, và vị trí 2D là toạ độ trên trang. Cả 3 đều 768 chiều nên cộng được với nhau.</p>
+<p>512 token chữ và 197 token ảnh nối thành <b>một chuỗi 709 token</b> đưa vào <b>Multimodal Transformer 12 lớp</b>. Vì chung một chuỗi, chữ nhìn được ảnh và ảnh nhìn được chữ.</p>
+<p>Phía trên là <b>3 nhiệm vụ pre-train</b>: đoán chữ bị che, đoán ô ảnh bị che, và đoán chữ với ô ảnh tương ứng có khớp nhau không. Nhờ 3 nhiệm vụ này mà model đã biết liên kết chữ với hình ảnh trước khi đến tay nhóm em. Khi fine-tune, 3 head này được bỏ đi và thay bằng một head phân loại 12 nhãn.</p>
+</div>
+
+<h3 class="comp-title">🔍 Từng thành phần trong hình, từng con số</h3>
+<div class="comp">
+<details class="why" open><summary>① Word embedding · bảng 50.265 × 768</summary>
+<p><b>Là gì:</b> mỗi sub-token tra một hàng, ra vector 768 chiều.</p>
+<p><b>Vì sao 50.265:</b> là từ điển BPE của RoBERTa mà LayoutLMv3 kế thừa. BPE cắt từ hiếm thành mảnh, ví dụ "PaperGuard" thành "Paper" + "Guard", nên không có từ nào "ngoài từ điển".</p>
+<p><b>Vì sao 768:</b> kích thước ẩn của bản <i>base</i>. Bản <i>large</i> là 1024 chiều, 24 lớp, khoảng 368 triệu tham số, không vừa 2 T4 trong 10 giờ.</p>
+<p><b>Ở dự án:</b> "OCR Parser" trong hình được thay bằng PyMuPDF đọc lớp chữ PDF. Một từ có thể thành nhiều sub-token; nhãn của từ lấy ở sub-token đầu.</p>
+</details>
+<details class="why"><summary>② 1D Position embedding · bảng 514 × 768</summary>
+<p><b>Là gì:</b> cho biết token đứng thứ mấy trong chuỗi (0, 1, 2…). Transformer tự nó không biết thứ tự, nên phải cộng thông tin này vào.</p>
+<p><b>Vì sao 514:</b> 512 vị trí + 2 vị trí dự phòng theo cách đánh số của RoBERTa (vị trí bắt đầu từ padding_idx + 1 = 2). Giới hạn 512 token là lý do trang dài phải cắt thành nhiều đoạn.</p>
+<p><b>Thứ tự là gì:</b> thứ tự đọc của PDF. Ô ảnh cũng có vị trí 1D riêng (0…196).</p>
+</details>
+<details class="why"><summary>③ 2D Position embedding (Seg / Patch) · 4 bảng 1024 × 128 → 768</summary>
+<p><b>Là gì:</b> mã hoá bbox. Có bảng cho x, cho y, cho chiều cao h và chiều rộng w, mỗi bảng 1024 hàng × 128 chiều. Lấy 6 giá trị (x0, y0, x1, y1, w, h), mỗi giá trị cho một vector 128 chiều, <b>nối</b> lại thành 6 × 128 = 768 chiều, bằng đúng word embedding nên cộng được.</p>
+<p><b>Vì sao 1024 hàng:</b> toạ độ đã chuẩn hoá về 0–1000.</p>
+<p><b>"Seg" là gì:</b> trong pre-train, LayoutLMv3 dùng bbox của cả <b>đoạn</b> (segment, thường là một dòng) cho mọi từ trong đoạn đó, nên các từ cùng dòng có cùng Seg. <code>Seg_PAD</code> là bbox rỗng cho token đặc biệt CLS, SEP.</p>
+<p><b>Phía ảnh:</b> <code>Patch_i</code> là vị trí 2D của ô ảnh thứ i trên lưới 14 × 14.</p>
+</details>
+<details class="why"><summary>④ Linear Embedding cho ảnh · Conv 16×16, stride 16 · 196 + 1 token</summary>
+<p><b>Là gì:</b> ảnh 224 × 224 × 3 cắt thành 14 × 14 = <b>196 ô</b>, mỗi ô 16 × 16 × 3 = 768 số, chiếu thành vector 768 chiều. Cài đặt bằng một lớp Conv kernel 16, stride 16, tương đương làm phẳng rồi nhân ma trận. Thêm token <code>[SPE]</code> (vai trò CLS của ảnh) thành <b>197</b> token.</p>
+<p><b>Vì sao không dùng CNN như LayoutLMv2:</b> bỏ được cả một backbone ResNeXt-FPN, ít tham số hơn, không cần detectron2, và giống ViT nên chung một Transformer với chữ.</p>
+<p><b>Điểm yếu (dẫn sang slide 6):</b> trang trong dữ liệu có khổ sách Springer 439 × 666 pt hoặc khổ Letter 612 × 792 pt. Thu về 224 pixel thì một pixel ứng với 3–3,5 pt, mỗi ô ảnh phủ khoảng 31 × 48 đến 44 × 57 pt, tức vài từ và 3–5 dòng chữ. Dòng chữ 10 pt chỉ cao khoảng 3 pixel. Ở độ phân giải đó, chữ đậm và chữ thường gần như không phân biệt được.</p>
+</details>
+<details class="why"><summary>⑤ Multimodal Transformer · 12 lớp · 12 head · FFN 3072 · 709 token</summary>
+<p><b>Mỗi lớp:</b> self-attention 12 head (768 / 12 = 64 chiều mỗi head) → cộng residual + LayerNorm → FFN 768 → 3072 → 768 (GELU) → cộng residual + LayerNorm.</p>
+<p><b>Vì sao 3072:</b> FFN rộng gấp 4 lần chiều ẩn, quy ước chung từ Transformer gốc và BERT.</p>
+<p><b>Bias vị trí tương đối:</b> ngoài vị trí tuyệt đối ở đầu vào, mỗi điểm attention được cộng một bias theo khoảng cách giữa hai token: <b>32 ngăn</b> cho khoảng cách 1D (tối đa 128) và <b>64 ngăn</b> cho khoảng cách 2D theo x và y (tối đa 256). Nhờ vậy token gần nhau trên trang dễ chú ý tới nhau. Các khoảng cách được chia ngăn theo log: gần thì chia mịn, xa thì chia thô.</p>
+<p><b>709 token:</b> attention có chi phí tỉ lệ 709², là phần tốn nhất của model.</p>
+</details>
+<details class="why"><summary>⑥ 3 nhiệm vụ pre-train (MLM · MIM · WPA)</summary>
+<ul>
+<li><b>MLM (Masked Language Modeling):</b> che khoảng 30% chữ theo cụm, đoán lại chữ. Model học ngôn ngữ và ngữ cảnh bố cục.</li>
+<li><b>MIM (Masked Image Modeling):</b> che khoảng 40% ô ảnh theo khối, đoán lại mã rời rạc của ô ảnh (từ một bộ tokenizer ảnh 8.192 mã). Model học hình ảnh tài liệu.</li>
+<li><b>WPA (Word-Patch Alignment):</b> với mỗi chữ không bị che, đoán ô ảnh chứa nó có bị che không (Aligned / Unaligned). Model học <b>chữ nào nằm ở ô ảnh nào</b>.</li>
+</ul>
+<p>Pre-train trên IIT-CDIP, 11 triệu trang tài liệu. Đây là kiến thức nhóm em kế thừa. <b>Khi fine-tune, cả 3 head bị bỏ</b>; chỉ giữ thân Transformer.</p>
+</details>
+<details class="why"><summary>⑦ Head khi fine-tune · Dense 768 → tanh → Dropout → Linear 768 → 12</summary>
+<p>Chỉ lấy 512 vector chữ ở đầu ra (bỏ 197 vector ảnh vì mình gán nhãn chữ). Mỗi vector qua head này ra 12 điểm, softmax thành xác suất 12 nhãn. Loss là cross-entropy. Tổng model: <b>125.925.260 tham số</b>. Bản fine-tune nguyên gốc này là <b>B2</b>.</p>
+</details>
+</div>
+<details class="qa"><summary>❓ "Model có fine-tune toàn bộ hay đóng băng backbone?"</summary>
+<p>Fine-tune toàn bộ, mọi tham số đều được cập nhật, với LR nhỏ 3e-5 để không phá kiến thức pre-train. Đóng băng backbone thì backbone không thích nghi được với kiểu trang LNCS.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="slide" id="s6" data-min="2">
+<h2><span class="sn">6</span> Tuning in LayoutNet v1: điểm yếu của LayoutLMv3</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:6--></figure>
+<div>
+<div class="say">
+<p>Sau khi train LayoutLMv3, nhóm em phân tích các lỗi của nó và thấy 5 điểm yếu. Mỗi điểm yếu có bằng chứng trên tập test và một cải tiến tương ứng trong v1.</p>
+<p><b>Một, không thấy kiểu chữ.</b> Ảnh 224 pixel quá thô để thấy chữ đậm hay font toán. Có 62 công thức bị nhầm thành thân bài, 19 tiêu đề mục bị nhầm thành thân bài. Cải tiến: <b>Style embedding</b>.</p>
+<p><b>Hai, không biết nền dưới chữ.</b> Chữ "Accuracy" trong biểu đồ và trong đoạn văn giống hệt nhau. 77 block chữ trong hình bị nhầm. Cải tiến: <b>Graphic embedding</b>.</p>
+<p><b>Ba, mỗi trang xử lý độc lập.</b> Model không biết đang ở trang 1 hay trang cuối, nên nhầm abstract ở trang 2 và nhầm references. Cải tiến: <b>DocPos embedding</b>.</p>
+<p><b>Bốn, quyết định từng token riêng lẻ.</b> Không có khái niệm "khối chữ", nên các từ trong cùng một block bị gán lẫn nhãn; khoảng 17% lỗi là nhầm giữa các block kề nhau. Cải tiến: <b>Block Context Head</b>.</p>
+<p><b>Năm, lệch lớp.</b> Cross-entropy bị chi phối bởi hàng chục nghìn token thân bài: 28.515 box thân bài so với 648 box từ khoá. Cải tiến: <b>Focal loss</b>.</p>
+<p>Điểm chung của ba điểm đầu: thông tin cần thiết <b>đã nằm sẵn trong PDF</b>, chính xác và miễn phí, nhưng LayoutLMv3 không dùng vì nó được thiết kế cho ảnh scan.</p>
+</div>
+<details class="why"><summary>🔍 Vì sao sửa bằng feature PDF mà không tăng độ phân giải ảnh</summary>
+<p>Tăng ảnh lên 448 × 448 thì số ô ảnh tăng 4 lần (784 thay vì 196), chuỗi dài 1.296 token, attention đắt gấp khoảng 3,3 lần, và phải nội suy embedding vị trí ảnh đã pre-train. Trong khi cờ đậm, tên font, cỡ chữ nằm sẵn trong PDF, đọc ra gần như miễn phí và chính xác tuyệt đối.</p>
+</details>
+<details class="why"><summary>🔍 Vì sao phân tích trên test ở đây</summary>
+<p>Phân tích ở slide này là để mô tả điểm yếu của baseline B2, chưa dùng để chọn siêu tham số. Từ v1 sang v2, nhóm em chuyển sang phân tích lỗi trên <b>val</b> để test chỉ dùng cho báo cáo cuối cùng.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="slide" id="s7" data-min="5">
+<h2><span class="sn">7</span> Finetune model first: LayoutNet v1</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:7--></figure>
+<div>
+<div class="say">
+<p>Đây là kiến trúc LayoutNet v1, chia 5 tầng. Phần màu xám là LayoutLMv3 giữ nguyên, phần xanh là nhóm em thêm, phần vàng là phần được thay.</p>
+<p>Nguyên tắc: <b>giữ nguyên bộ não pre-train</b>, tức 12 lớp encoder và trọng số của nó, và chỉ gắn thêm ở <b>hai đầu</b>. Ở đầu vào thêm 3 loại embedding. Ở đầu ra thêm Block Context Head. Ở hàm mục tiêu đổi sang focal loss. Tổng phần mới là 7,92 triệu tham số, tức +6,3%.</p>
+<p><b>Tầng 1, đầu vào.</b> Ngoài chữ, bbox và ảnh như LayoutLMv3, mỗi từ có thêm <code>style_ids</code> gồm 6 mã số đọc từ PDF: cỡ chữ, đậm, nghiêng, nhóm font, vùng đồ hoạ, vị trí trang. Mỗi trang có thêm thông tin block: từ nào thuộc block nào và bbox của block.</p>
+<p><b>Tầng 2, embedding.</b> Mỗi mã tra một bảng embedding, ra một vector 768 chiều, rồi <b>cộng</b> vào word embedding. Vì vẫn 768 chiều nên encoder pre-train nhận được mà không phải sửa gì.</p>
+<p><b>Tầng 3, encoder.</b> Giữ nguyên 100%.</p>
+<p><b>Tầng 4, đầu ra.</b> Token head gốc vẫn giữ. Song song là Block Context Head: gộp vector các từ thành vector block, cho các block nhìn nhau qua một Transformer nhỏ, phân loại block, rồi cộng kết quả ngược về từng từ.</p>
+<p><b>Tầng 5.</b> Focal loss thay cross-entropy. Mọi phần mới được khởi tạo bằng 0, nên lúc bắt đầu train, v1 cho kết quả y hệt LayoutLMv3.</p>
+</div>
+
+<h3 class="comp-title">🔍 Tầng 1–2: các bảng embedding, ý nghĩa từng hàng</h3>
+<div class="comp">
+<details class="why" open><summary>① Style embedding · 4 bảng · size 9, bold 3, italic 3, font 6 hàng × 768 · 16.128 tham số</summary>
+<table>
+<tr><th>Bảng</th><th>Hàng</th><th>Ý nghĩa từng hàng</th></tr>
+<tr><td><code>size_emb</code></td><td>9</td><td>0 = token đặc biệt · 1–8 = 8 ngăn của <b>tỉ lệ cỡ chữ / cỡ thân bài</b>, ngưỡng 0,7 · 0,85 · 0,95 · 1,05 · 1,2 · 1,5 · 2,0. Ví dụ với thân bài 10 pt: chân trang 8 pt → tỉ lệ 0,8 → hàng 2; caption 9 pt → 0,9 → hàng 3; thân bài → hàng 4; heading 12 pt → 1,2 → hàng 6; title 14 pt → 1,4 → hàng 6</td></tr>
+<tr><td><code>bold_emb</code></td><td>3</td><td>0 đặc biệt · 1 thường · 2 đậm</td></tr>
+<tr><td><code>italic_emb</code></td><td>3</td><td>0 đặc biệt · 1 thường · 2 nghiêng</td></tr>
+<tr><td><code>font_emb</code></td><td>6</td><td>0 đặc biệt · 1 thường · 2 toán (CMMI, CMSY…) · 3 mono (CMTT, Courier) · 4 sans (Arial, Helvetica) · 5 không rõ (font Type3 tên kiểu F12)</td></tr>
+</table>
+<p><b>Vì sao tỉ lệ mà không dùng cỡ tuyệt đối:</b> "to hơn thân bài 20%" mới là dấu hiệu tiêu đề, bất kể thân bài 9 hay 10 pt. Cỡ thân bài = <b>trung vị</b> cỡ chữ của trang, vì thân bài chiếm đa số chữ, và trung vị không bị kéo lệch bởi vài chữ rất to.</p>
+<p><b>Vì sao các ngưỡng đó:</b> dày quanh 1,0 (0,95 · 1,05) để tách đúng thân bài khỏi chữ chỉ lệch chút ít; thưa dần về hai phía vì chữ rất to hay rất nhỏ đều ít và không cần phân biệt kỹ. Các ngưỡng đặt theo tay, chưa dò.</p>
+<p><b>Vì sao chia ngăn mà không đưa số thực qua Linear:</b> quan hệ không tuyến tính: chữ nhỏ hơn (caption) và chữ to hơn (heading) đều "khác thân bài" theo hai hướng ngược nhau. Mỗi ngăn có vector riêng thì học được hàm tuỳ ý.</p>
+<p><b>Vì sao 4 bảng riêng mà không gộp:</b> gộp thành 8 × 2 × 2 × 5 = 160 tổ hợp, nhiều tổ hợp rất hiếm nên không học được. Tách riêng thì vector "đậm" học từ mọi chữ đậm, rồi tổ hợp bằng phép cộng.</p>
+<p><b>Đậm nhận ra thế nào:</b> cờ bold của PDF <b>hoặc</b> tên font. Font LaTeX như CMBX thường không bật cờ bold, phải nhận ra qua tên. Tên font cũng cho biết nhóm font: CMMI là font toán.</p>
+<p><b>Vì sao có hàng 0:</b> CLS, SEP, padding không phải chữ thật, không có font. Hàng 0 tách riêng chúng.</p>
+</details>
+<details class="why"><summary>② Graphic embedding · <code>region_emb</code> 7 × 768 · 5.376 tham số</summary>
+<p><b>Ý nghĩa từng hàng:</b> 0 đặc biệt · 1 không nằm trên đồ hoạ · 2–6 nằm trên vùng đồ hoạ chiếm &lt; 1% · 1–5% · 5–15% · 15–40% · &gt; 40% diện tích trang.</p>
+<p><b>Gán thế nào:</b> lấy vùng đồ hoạ <b>nhỏ nhất</b> chứa tâm của từ, vì vùng có thể lồng nhau (khung lớn chứa nhiều biểu đồ nhỏ) và vùng nhỏ nhất mô tả sát nhất thứ chữ đang nằm trên.</p>
+<p><b>Vì sao diện tích:</b> dấu hiệu rẻ nhất: chữ trong ô nhỏ (dấu, ký hiệu) khác chữ trên một hình chiếm nửa trang. Ngưỡng 1/5/15/40% chia theo thang log vì diện tích trải rộng nhiều bậc.</p>
+<p><b>Vì sao không dùng model phát hiện hình riêng:</b> phải train và chạy thêm một model, lỗi của nó chồng lên lỗi của mình. Lệnh vẽ PDF thì đọc miễn phí vì parser đã mở file.</p>
+</details>
+<details class="why"><summary>③ DocPos embedding · <code>docpos_emb</code> 6 × 768 · 4.608 tham số</summary>
+<p><b>Ý nghĩa từng hàng:</b> 0 đặc biệt · 1 trang đầu · 2 thuộc 1/3 đầu bài · 3 thuộc 1/3 giữa · 4 thuộc 1/3 cuối · 5 trang cuối. Mọi token của một trang nhận cùng một mã.</p>
+<p><b>Vì sao cần:</b> title, author, abstract, keywords chỉ có ở trang 1; references dồn về cuối bài.</p>
+<p><b>Vì sao không dùng số trang tuyệt đối:</b> trang 10 có thể là giữa bài hoặc trang cuối, tuỳ bài dài bao nhiêu.</p>
+<p><b>Vì sao tách riêng trang đầu và trang cuối:</b> đó là hai trường hợp đặc biệt, một bước nhảy chứ không tuyến tính.</p>
+<p><b>Vì sao không đưa cả bài vào một lần:</b> bài 12–20 trang có hàng nghìn token, LayoutLMv3 chỉ có 512 vị trí.</p>
+</details>
+<details class="why"><summary>Vì sao <b>cộng</b> mà vector vẫn 768 chiều, encoder không phải sửa</summary>
+<p>Mỗi bảng trả ra vector đúng 768 chiều, bằng word embedding. Cộng hai vector 768 chiều vẫn ra 768 chiều, và 12 lớp encoder pre-train chỉ nhận đầu vào 768 chiều.</p>
+<p>Nếu <b>nối</b> (ví dụ 768 + 64 = 832 chiều) thì phải thêm lớp chiếu 832 → 768 khởi tạo ngẫu nhiên, làm xáo trộn đầu vào encoder ngay từ đầu. Thực ra cộng embedding tương đương nối vector one-hot rồi nhân ma trận, tức phép chiếu đã được "gộp sẵn". BERT cộng vị trí và LayoutLM cộng toạ độ 2D theo đúng cách này.</p>
+<p><b>Cài đặt:</b> lớp <code>PGLayoutNet</code> kế thừa <code>LayoutLMv3ForTokenClassification</code>, tự tính <code>inputs_embeds = word + 6 bảng mới</code> rồi đưa vào LayoutLMv3. Vì truyền <code>inputs_embeds</code>, phải tự tạo <code>position_ids</code>; thiếu bước này thì vị trí 1D sai.</p>
+</details>
+</div>
+
+<h3 class="comp-title">🔍 Tầng 4: Block Context Head · 7.894.804 tham số (99,7% phần mới)</h3>
+<div class="comp">
+<details class="why" open><summary>④ 5 bước của Block Head, từng con số</summary>
+<ol>
+<li><b>Mean-pool theo block:</b> vector của block = trung bình vector các token thuộc block. Không thêm tham số, đại diện cho cả block. Một đoạn 512 token rút gọn còn vài chục vector block, tối đa <b>128</b>.</li>
+<li><b>+ box_proj (Linear 4 → 768, 3.840 tham số):</b> cộng thêm vị trí của block (x0, y0, x1, y1 chuẩn hoá về 0–1), để Transformer biết block nằm đâu.</li>
+<li><b>Transformer 2 lớp, 8 head, FFN 1024, pre-LayerNorm (7.880.192 tham số):</b> cho các block nhìn nhau. Điểm attention giữa block i và j bị trừ <code>softplus(k_h) × khoảng cách tâm</code>, mỗi head một k riêng (8 tham số), nên block gần được ưu tiên.</li>
+<li><b>LayerNorm + Linear 768 → 12 (10.764 tham số):</b> ra logits của block <code>[B, 128, 12]</code>.</li>
+<li><b>Rải về token (einsum):</b> mỗi token nhận logits của block chứa nó, <b>cộng</b> vào logits của token head. Kết quả cuối = token head + block head.</li>
+</ol>
+<p><b>Nhãn block để train:</b> nhãn đa số trong các từ của block. Block Head có loss riêng với trọng số 1,0.</p>
+</details>
+<details class="why"><summary>Vì sao từng lựa chọn trong Block Head</summary>
+<ul>
+<li><b>Vì sao cần:</b> B2 quyết định từng từ riêng, các từ cùng block bị gán lẫn nhãn. Nhiều nhãn phụ thuộc quan hệ giữa các khối: caption nằm cạnh bảng hay hình, tiêu đề ngắn đứng trước đoạn văn.</li>
+<li><b>Vì sao Transformer, không phải CRF hay GNN:</b> CRF chỉ nối nhãn liền nhau theo thứ tự đọc, mà caption và bảng có thể cách xa trong thứ tự đó. GNN phải tự chọn cạnh (k block gần nhất, chọn k bao nhiêu). Transformer coi mọi cặp block có cạnh, độ mạnh do attention học; bias khoảng cách là một "đồ thị mềm" ưu tiên hàng xóm, giống ý tưởng ALiBi.</li>
+<li><b>Vì sao cộng vào token head mà không thay:</b> nếu PDF gộp nhầm hai loại nội dung vào một block (caption dính đoạn văn), token head vẫn gán đúng từng từ. Cộng thì giữ được cả chi tiết của token và ngữ cảnh của block.</li>
+<li><b>Vì sao 2 lớp, 8 head, FFN 1024:</b> theo ngân sách: 768 / 8 = 96 chiều mỗi head, đủ cho ≤ 128 block; 2 lớp đủ để thông tin đi qua "hàng xóm của hàng xóm". FFN 1024 nhỏ hơn quy ước 3072 vì chỉ chạy trên vài chục vector. Các số này chưa được dò.</li>
+<li><b>Vì sao pre-LayerNorm:</b> LayerNorm trước attention cho gradient ổn định hơn với module train từ đầu, không cần warm-up riêng.</li>
+<li><b>Vì sao softplus:</b> softplus luôn dương, nên bias luôn ≤ 0: càng xa càng bị trừ, không bao giờ "thưởng" cho block xa. Giá trị ban đầu softplus(0) ≈ 0,69.</li>
+<li><b>Vì sao 128 block:</b> ước lượng ban đầu. Sau này đo được đoạn dày nhất có 220 block, nên v2 tăng lên 256.</li>
+</ul>
+</details>
+</div>
+
+<h3 class="comp-title">🔍 Tầng 5: hàm mục tiêu</h3>
+<div class="comp">
+<details class="why" open><summary>⑤ Focal loss γ = 2 thay cross-entropy · FL(token) + 1,0 · FL(block)</summary>
+<p><code>FL = −(1 − p)^γ · log p</code>, p là xác suất model cho nhãn đúng (Lin và cộng sự, ICCV 2017).</p>
+<p><b>Hoạt động:</b> mẫu đã đúng 90% (p = 0,9) bị nhân (0,1)² = 0,01, tức giảm loss 100 lần; mẫu khó p = 0,3 vẫn giữ (0,7)² ≈ 0,5. Gradient dồn về mẫu khó và lớp hiếm.</p>
+<p><b>Vì sao không dùng cross-entropy có trọng số lớp:</b> trọng số tĩnh theo lớp: caption đã đúng 99% vẫn bị nhân ×4. Focal loss cho trọng số <b>động theo từng mẫu</b>, tự giảm khi mẫu đã học xong.</p>
+<p><b>Vì sao không oversampling:</b> đơn vị huấn luyện là trang; lặp một trang có title thì lặp luôn hàng trăm token thân bài.</p>
+<p><b>Vì sao γ = 2:</b> giá trị bài báo gốc thấy tốt nhất; nhóm em chưa dò. <b>Bỏ α</b> của bài gốc vì với 12 lớp, α trở thành trọng số lớp tĩnh, quay lại nhược điểm trên.</p>
+<p><b>Vì sao trọng số 1,0 cho loss block:</b> coi hai nhánh ngang nhau; chưa dò.</p>
+</details>
+<details class="why"><summary>⓪ Khởi tạo bằng 0</summary>
+<p>6 bảng embedding và lớp <code>out</code> của Block Head được đặt về 0. Cộng 0 vào embedding thì không đổi gì, logits block bằng 0, nên <b>ở bước 0, v1 cho kết quả y hệt LayoutLMv3</b>. Nếu để ngẫu nhiên thì 6 bảng sẽ cộng nhiễu vào mọi token, làm lệch đầu vào mà encoder đã quen, và phá kiến thức pre-train ngay từ đầu.</p>
+<p><b>Bằng 0 có học được không:</b> có. Gradient theo một hàng embedding bằng gradient tại đầu vào encoder, không phụ thuộc giá trị hiện tại của hàng. Tiền lệ: zero-init γ của BatchNorm (Goyal 2017), zero convolution của ControlNet (2023).</p>
+<p>Nó còn giúp so sánh công bằng: v1 và B2 xuất phát từ cùng một hàm.</p>
+</details>
+</div>
+<details class="qa"><summary>❓ "Thêm embedding mới thì có phải pre-train lại không?"</summary>
+<p>Không. Khởi tạo 0 nên bước đầu bằng B2; các bảng mới học trong lúc fine-tune.</p>
+</details>
+<details class="qa"><summary>❓ "Cộng vào có làm lẫn thông tin chữ không?"</summary>
+<p>Không đáng kể. Trong không gian 768 chiều, model học đặt các loại thông tin theo các hướng gần như vuông góc. Vị trí 1D và toạ độ 2D vốn được cộng theo đúng cách này từ BERT và LayoutLM, model vẫn đọc tốt.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="slide" id="s8" data-min="2">
+<h2><span class="sn">8</span> Tuning in LayoutNet v2: điểm yếu của v1</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:8--></figure>
+<div>
+<div class="say">
+<p>v1 có macro-F1 cao nhất nhưng tổng số block sai không giảm (244 → 252). Nhóm em phân tích lỗi của v1 và thấy 6 điểm yếu.</p>
+<p><b>Một, không biết vùng đồ hoạ vẽ bằng gì.</b> Graphic embedding chỉ biết vùng to cỡ nào, nên bảng (đường kẻ mảnh) và biểu đồ cùng cỡ nhận cùng một mã. Hậu quả: 49 bảng bị nhầm thành hình, trong khi B2 chỉ có 8. Cải tiến: <b>Graphic v2</b>, thêm loại vùng và mật độ chữ.</p>
+<p><b>Hai, bias giữa các block không có hướng.</b> Chỉ dùng khoảng cách nên "ở trên" và "ở dưới" như nhau, trong khi caption nằm trên 85% bảng và nằm dưới 96% hình. Cải tiến: <b>bias quan hệ có hướng</b>.</p>
+<p><b>Ba, DocPos cộng vào mọi token.</b> Cả trang cuối bị đẩy về references, kể cả kết luận hay bảng trên trang đó. Lỗi thân bài → references trên val từ 0 lên 5, trên test 8. Cải tiến: <b>chuyển DocPos xuống Block Head</b>.</p>
+<p><b>Bốn, Block Head thấy thiếu block.</b> Chỉ nhận 128 block mỗi đoạn, trong khi đoạn dày nhất có 220; cắt đoạn còn có thể xé đôi caption hay tiêu đề. Cải tiến: <b>cắt đoạn theo block và tăng lên 256</b>.</p>
+<p><b>Năm, module mới học chậm.</b> Bắt đầu từ 0 mà dùng chung LR nhỏ 3e-5 với backbone. Điểm này suy ra từ thiết kế, chưa đo riêng. Cải tiến: <b>LR riêng cho module mới</b>.</p>
+<p><b>Sáu, điểm val bị tính sai.</b> Thiếu khai báo <code>label_names</code> nên Trainer coi cả <code>block_labels</code> là nhãn: val accuracy hiển thị 0,45, thật ra là 0,989. Cải tiến: <b>sửa label_names</b>.</p>
+</div>
+<details class="why" open><summary>🔍 Ba nhóm lỗi</summary>
+<ul>
+<li><b>1, 2 là lỗi thông tin:</b> model thiếu tín hiệu để phân biệt.</li>
+<li><b>3, 4 là lỗi thiết kế:</b> thông tin có, nhưng đặt sai chỗ hoặc bị cắt mất.</li>
+<li><b>5, 6 là lỗi huấn luyện.</b></li>
+</ul>
+<p>Các quyết định cho v2 dựa trên phân tích <b>val</b>; test chỉ dùng để báo cáo cuối cùng.</p>
+</details>
+<details class="why"><summary>🔍 Các con số bằng chứng được đo thế nào</summary>
+<ul>
+<li><b>Bảng vs hình:</b> tỉ lệ nét mảnh trong vùng (trung vị): bảng 1,00, hình 0,05. Một cây quyết định sâu 4 chỉ dùng thành phần vùng tách bảng khỏi hình đúng 94,7% (cross-validation).</li>
+<li><b>Caption:</b> đếm trên dữ liệu train vị trí caption so với bảng/hình gần nhất: ở trên 85% bảng, ở dưới 96% hình.</li>
+<li><b>220 block:</b> đếm số block khác nhau trong mỗi đoạn 512 token trên cả 3 tập.</li>
+<li><b>0,45 vs 0,989:</b> chấm lại checkpoint v1 bằng hàm chấm đúng.</li>
+</ul>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="slide" id="s9" data-min="4">
+<h2><span class="sn">9</span> Finetune model second: LayoutNet v2</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:9--></figure>
+<div>
+<div class="say">
+<p>LayoutNet v2 giữ khung của v1. Trên hình: xanh nét đứt là phần có từ v1 và được giữ, vàng là phần v2 thêm, thay hoặc di chuyển, đỏ gạch là phần v2 bỏ. Có 6 thay đổi, đánh số khớp với 6 điểm yếu ở slide trước.</p>
+<p><b>① Graphic v2.</b> Parser đếm thêm thành phần của mỗi vùng đồ hoạ, sinh ra 2 mã mới cho mỗi từ: <b>loại vùng</b> (đường kẻ, hình vector, ảnh) và <b>mật độ chữ</b> trong vùng. Hai bảng embedding mới được cộng vào cùng chỗ như v1.</p>
+<p><b>② Bias có hướng.</b> Trong Transformer của Block Head, bias theo khoảng cách bị bỏ, thay bằng một MLP nhỏ nhận 8 đặc trưng hình học của từng cặp block.</p>
+<p><b>③ DocPos chuyển chỗ.</b> Bỏ khỏi tầng embedding, đưa thẳng xuống Block Head và cộng vào vector block.</p>
+<p><b>④ Cắt đoạn theo block</b>, và Block Head nhận tối đa 256 block.</p>
+<p><b>⑤ Hai mức learning rate:</b> backbone 3e-5, phần mới 1e-4.</p>
+<p><b>⑥ Sửa label_names</b> để chấm val đúng và chọn đúng checkpoint.</p>
+<p>Encoder, style embedding, khung Block Head và focal loss giữ nguyên. Tổng cộng v2 chỉ thêm 9.536 tham số so với v1.</p>
+</div>
+
+<h3 class="comp-title">🔍 Từng thay đổi, từng con số</h3>
+<div class="comp">
+<details class="why" open><summary>① Graphic v2 · <code>region_kind_emb</code> 5 × 768 + <code>region_dens_emb</code> 6 × 768 · +8.448 tham số</summary>
+<table>
+<tr><th>Bảng</th><th>Ý nghĩa từng hàng</th></tr>
+<tr><td><code>region_kind_emb</code></td><td>0 đặc biệt · 1 không trên đồ hoạ · <b>2 rules</b>: không có ảnh và ≥ 80% nét là nét mảnh, giống bảng · <b>3 vector</b>: nét dày, ô tô màu, giống biểu đồ · <b>4 raster</b>: có ảnh, giống ảnh chụp</td></tr>
+<tr><td><code>region_dens_emb</code></td><td>0 đặc biệt · 1 không trên đồ hoạ · 2–5: số từ trên 1.000 pt² của vùng, ngưỡng 0,5 · 1,5 · 3,0</td></tr>
+</table>
+<p><b>Vì sao loại vùng:</b> bảng LNCS vẽ gần như chỉ bằng vài đường kẻ ngang mảnh (tỉ lệ nét mảnh trung vị 1,00), hình thì gần như không (0,05).</p>
+<p><b>Vì sao ngưỡng 80% và 1,5 pt:</b> 1,5 pt bao được đường kẻ bảng LaTeX (khoảng 0,4–0,8 pt) mà loại được nét biểu đồ dày. 80% chừa chỗ cho vài nét lạ trong bảng (mũi tên, gạch chéo).</p>
+<p><b>Vì sao mật độ chữ:</b> bảng dày chữ (mỗi ô một số), biểu đồ thưa chữ (vài nhãn trục). Ngưỡng 0,5/1,5/3,0 chia theo phân bố quan sát được; chưa dò.</p>
+<p><b>Vì sao giữ <code>region_emb</code> cũ:</b> diện tích vẫn có ích; ba mã bổ sung cho nhau.</p>
+<p><b>Kết quả:</b> bảng → hình 49 → 2; hình → công thức 29 → 6. Đổi lại hình → bảng 3 → 11 (hình vẽ bằng lưới mảnh như ma trận nhầm lẫn).</p>
+</details>
+<details class="why"><summary>② Bias quan hệ có hướng · MLP 8 → 64 → 8 · 1.096 tham số (bỏ 8 tham số cũ)</summary>
+<p><b>8 đặc trưng cho mỗi cặp block (i nhìn j):</b></p>
+<table>
+<tr><th>Đặc trưng</th><th>Ý nghĩa</th><th>Giúp nhận ra</th></tr>
+<tr><td><code>dx</code>, <code>dy</code></td><td>độ lệch tâm có dấu</td><td>j ở trên hay dưới, trái hay phải</td></tr>
+<tr><td><code>gap_below</code></td><td>khe hở khi j nằm dưới i</td><td>caption ngay dưới hình</td></tr>
+<tr><td><code>gap_above</code></td><td>khe hở khi j nằm trên i</td><td>caption ngay trên bảng</td></tr>
+<tr><td><code>hov</code></td><td>độ chồng theo chiều ngang</td><td>cùng cột hay khác cột</td></tr>
+<tr><td><code>lh</code>, <code>lw</code></td><td>log tỉ lệ chiều cao, chiều rộng</td><td>công thức hẹp kẹp giữa hai đoạn rộng</td></tr>
+<tr><td><code>dist</code></td><td>khoảng cách tâm</td><td>giữ thông tin cũ của v1</td></tr>
+</table>
+<p><b>8 đầu ra:</b> mỗi head attention một bias riêng, nên mỗi head có thể chuyên một quan hệ (head A nhìn "ngay trên", head B nhìn "cùng cột").</p>
+<p><b>Vì sao MLP:</b> nhận 8 số cùng lúc nên học được tổ hợp, ví dụ "ngay trên VÀ cùng cột VÀ rộng hơn". Lớp ẩn 64 đủ cho 8 đầu vào mà vẫn rất nhỏ. GELU giống phần còn lại của Transformer. Ý tưởng tương tự Relation Networks (2018) và bias liên tục của Swin V2 (2022).</p>
+<p><b>Khởi tạo:</b> lớp cuối của MLP đặt về 0 nên bias ban đầu bằng 0 cho mọi cặp.</p>
+<p><b>Kết quả:</b> công thức → thân bài 57 → 40. Nhưng thân bài → công thức 5 → 53; giả thuyết là MLP học "block hẹp kẹp giữa là công thức" quá mạnh, chưa kiểm chứng.</p>
+</details>
+<details class="why"><summary>③ DocPos chuyển xuống Block Head · vẫn 6 × 768 · ±0 tham số</summary>
+<p><b>Suy luận vì sao đặt ở đó:</b></p>
+<ol>
+<li>"Trang thứ mấy" là thông tin của <b>cả trang</b>, không phải của từng từ.</li>
+<li>Cộng vào mọi token trước encoder thì nó đè lên nội dung qua 12 lớp: cả trang cuối bị đẩy về references.</li>
+<li>Câu hỏi "khối này có phải references không" được quyết định ở cấp <b>block</b>, tức là ở Block Head.</li>
+<li>Cộng vào vector block <b>trước</b> Transformer của Block Head để nó được cân nhắc cùng nội dung block, không áp đặt thẳng lên kết quả.</li>
+</ol>
+<p><b>Vì sao không bỏ hẳn:</b> vẫn cần cho title, author, abstract ở trang 1 và references ở cuối bài.</p>
+<p><b>Kết quả:</b> thân bài → references trên test 8 → 0.</p>
+</details>
+<details class="why"><summary>④ Cắt đoạn theo block + MAX_BLOCKS 256</summary>
+<p><b>Cách cắt:</b> trang dài hơn 510 token vẫn cắt thành nhiều đoạn (512 trừ CLS và SEP). Nhưng nếu chỗ cắt rơi vào giữa một block <b>ngắn</b> (≤ 128 token) thì lùi về đầu block và đẩy cả block sang đoạn sau. Block dài như đoạn văn thì vẫn cắt, vì không vừa được.</p>
+<p><b>Vì sao ngưỡng 128 token:</b> đẩy mọi block bị xé thì số đoạn tăng 12,5%; với ngưỡng 128 chỉ tăng 0,5%, mà vẫn giữ nguyên caption, tiêu đề, ô bảng.</p>
+<p><b>Vì sao 256 block:</b> đoạn dày nhất có 220 block; 256 là luỹ thừa 2 gần nhất phía trên. Attention của Block Head 256² vẫn rất nhỏ so với 709² của encoder.</p>
+</details>
+<details class="why"><summary>⑤ Hai mức learning rate · backbone 3e-5, phần mới 1e-4</summary>
+<p>Phần mới bắt đầu từ 0, với 3e-5 (LR dành cho backbone đã pre-train) thì học chậm trong giới hạn 10 giờ. Tăng LR cho cả model thì backbone dễ "quên" kiến thức pre-train và phá protocol chung với B1, B2. Nên chỉ tăng cho phần mới: discriminative fine-tuning, như ULMFiT. 1e-4 gấp khoảng 3 lần, chưa dò. Bỏ weight decay cho các bảng embedding mới vì decay kéo chúng về 0, tức về điểm xuất phát.</p>
+</details>
+<details class="why"><summary>⑥ <code>label_names=["labels"]</code></summary>
+<p><code>forward</code> nhận cả <code>labels</code> và <code>block_labels</code>. Nếu không khai báo, Trainer của HuggingFace coi cả hai là nhãn và tính điểm val sai, nên chọn checkpoint và dừng sớm dựa trên điểm sai. Một dòng khai báo sửa được. Đây là sửa lỗi, không phải cải tiến model.</p>
+</details>
+</div>
+</div></div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="slide" id="s10" data-min="1">
+<h2><span class="sn">10</span> Features</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:10--></figure>
+<div>
+<div class="say">
+<p>Slide này tóm tắt mỗi model nhìn thấy những gì. Cả 4 model đều có chữ và bbox trên lưới 0–1000. LayoutLMv3 thêm ảnh trang với 196 ô. LayoutNet v1 thêm cỡ chữ, đậm, nghiêng, nhóm font, chữ có nằm trên hình vẽ không và hình đó to cỡ nào. LayoutNet v2 thêm loại hình vẽ và mật độ chữ.</p>
+<p>Vị trí trang: v1 đặt ở từng token, v2 đặt ở từng block. Quan hệ giữa các block: v1 chỉ dùng khoảng cách, v2 dùng 8 đặc trưng.</p>
+<p>Điểm mấu chốt: mọi feature mới đều <b>đọc thẳng từ PDF</b>, chính xác và gần như miễn phí, trong khi ảnh 224 pixel không thể phân biệt một tiêu đề 10 pt in đậm với thân bài 10 pt.</p>
+</div>
+<details class="why" open><summary>🔍 Con số minh hoạ "ảnh 224 pixel không thấy chữ đậm"</summary>
+<p>Trang trong dữ liệu cao 666 pt (khổ sách Springer) hoặc 792 pt (khổ Letter). Thu về 224 pixel thì 1 pixel ≈ 3–3,5 pt. Dòng chữ 10 pt chỉ cao khoảng <b>3 pixel</b>; nét chữ đậm dày hơn nét thường chưa tới 1 pt, tức dưới nửa pixel. Ở mức đó chữ đậm và chữ thường gần như giống hệt nhau. Trong PDF, cờ đậm và tên font CMBX cho biết chắc chắn.</p>
+</details>
+<details class="why"><summary>🔍 Vì sao feature đọc từ PDF là hợp lý cho PaperGuard</summary>
+<p>Đầu vào của PaperGuard là file PDF bài báo, không phải ảnh scan. Font, cỡ chữ, lệnh vẽ đều có sẵn, chi phí đọc chỉ là vài phép duyệt trong lúc parser đã mở file. Nếu gặp PDF scan không có lớp chữ, các mã rơi về "không rõ" hoặc "không trên đồ hoạ", và model vẫn còn chữ, bbox và ảnh như LayoutLMv3.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="slide" id="s11" data-min="3">
+<h2><span class="sn">11</span> Training</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:11--></figure>
+<div>
+<div class="say">
+<p>Cả 4 model dùng <b>chung một protocol huấn luyện</b>, để khác biệt về kết quả đến từ model chứ không phải từ cách train.</p>
+<p>Optimizer AdamW, weight decay 0,01. Learning rate 3e-5, giảm theo cosine, 6% số bước đầu để warm-up. Batch 16 trên 2 GPU T4 với fp16. Tối đa 20 epoch, dừng nếu 5 epoch liền không cải thiện. Chọn checkpoint có macro-F1 trên val cao nhất. Ngân sách 10 giờ mỗi model, seed 42.</p>
+<p>Loss: hai baseline dùng cross-entropy, hai model của nhóm dùng focal loss. Riêng v2, phần mới học với LR 1e-4.</p>
+<p>Về thời gian: LiLT và LayoutLMv3 dừng sớm sau khoảng 6,7–6,8 giờ. LayoutNet v1 và v2 chạm trần 10 giờ.</p>
+</div>
+
+<h3 class="comp-title">🔍 Vì sao chọn từng thành phần</h3>
+<div class="comp">
+<details class="why" open><summary>Optimizer · AdamW, weight decay 0,01</summary>
+<p><b>AdamW:</b> Adam tự điều chỉnh bước học cho từng tham số theo độ lớn gradient, rất hợp với Transformer có các tham số ở thang khác nhau (embedding, attention, LayerNorm). AdamW (Loshchilov &amp; Hutter, ICLR 2019) tách weight decay khỏi gradient nên decay đúng nghĩa. Đây là optimizer mặc định khi fine-tune BERT, RoBERTa, LayoutLMv3.</p>
+<p><b>0,01:</b> mức chuẩn khi fine-tune họ BERT: đủ hãm trọng số khỏi phình to (chống overfit), không đủ mạnh để kéo backbone rời kiến thức pre-train. Bias và LayerNorm không bị decay.</p>
+</details>
+<details class="why"><summary>Learning rate · 3e-5, cosine, 6% warm-up</summary>
+<p><b>3e-5:</b> nằm trong khoảng 1e-5 – 5e-5 thường dùng để fine-tune model cỡ base. Lớn hơn thì dễ phá kiến thức pre-train, nhỏ hơn thì không kịp hội tụ trong 10 giờ. Dùng chung cho cả 4 model để công bằng; chưa dò riêng cho từng model.</p>
+<p><b>Warm-up 6%:</b> lúc đầu head phân loại còn ngẫu nhiên, gradient lớn và ước lượng mô-men của Adam chưa ổn định. Tăng LR từ 0 lên dần trong 6% số bước đầu tránh những bước cập nhật lớn phá backbone. 6% là tỉ lệ RoBERTa dùng khi fine-tune.</p>
+<p><b>Cosine:</b> giảm LR mượt về 0, bước lớn ở đầu để học nhanh, bước nhỏ ở cuối để tinh chỉnh. Không có bước nhảy như step decay, không cần chọn mốc giảm.</p>
+</details>
+<details class="why"><summary>Batch · 16 trên 2 × T4, fp16</summary>
+<p><b>2 × T4:</b> cấu hình GPU miễn phí của Kaggle, mỗi T4 16 GB.</p>
+<p><b>16 = 8 mỗi GPU × 2:</b> 8 chuỗi 709 token ở fp16 vừa bộ nhớ một T4 cùng gradient và trạng thái AdamW. Batch 16 đủ lớn để gradient ổn định, đủ nhỏ để mỗi epoch có nhiều bước cập nhật (khoảng 1.440 bước/epoch).</p>
+<p><b>fp16 (mixed precision):</b> T4 có Tensor Core cho fp16 nên nhanh gấp khoảng 2 lần và tốn nửa bộ nhớ. T4 không hỗ trợ bf16. Trainer tự scale loss để tránh tràn số. Riêng focal loss được tính ở fp32 để log và luỹ thừa không mất chính xác.</p>
+</details>
+<details class="why"><summary>Epochs · ≤ 20, dừng sau 5 epoch không cải thiện</summary>
+<p>Mỗi epoch chấm val một lần. 20 là trần đủ rộng cho fine-tune; trong thực tế model tốt nhất ở epoch 4–8. Patience 5 cho phép val dao động vài epoch mà không dừng quá sớm, nhưng không phí thời gian khi đã bão hoà. Cùng với chọn checkpoint tốt nhất, đây là cách chống overfit chính.</p>
+</details>
+<details class="why"><summary>Best checkpoint · macro-F1 cao nhất trên val</summary>
+<p>Dữ liệu lệch lớp mạnh: chỉ cần đoán đúng thân bài là accuracy đã rất cao. <b>Macro-F1</b> lấy trung bình F1 của 11 lớp nội dung (bỏ <code>ignore</code>), mỗi lớp nặng như nhau, nên model không thể bỏ qua <code>keywords_block</code> hay <code>title</code>. Chọn theo <b>val</b>, không theo test, để test chỉ dùng cho báo cáo cuối.</p>
+</details>
+<details class="why"><summary>Budget · 10 giờ · seed 42</summary>
+<p><b>10 giờ:</b> phiên Kaggle tối đa 12 giờ; chừa 2 giờ để chấm val/test, ghi dự đoán và lưu model. Một callback dừng train khi hết 10 giờ, rồi lưu và chấm như bình thường.</p>
+<p><b>Seed 42:</b> cố định thứ tự dữ liệu và khởi tạo để chạy lại ra cùng kết quả. Hạn chế: mỗi model chỉ chạy một seed, nên chênh lệch nhỏ giữa các model có thể nằm trong dao động ngẫu nhiên.</p>
+</details>
+<details class="why"><summary>Loss · CE cho B1, B2 · focal cho v1, v2</summary>
+<p>Baseline giữ đúng cách fine-tune chuẩn (cross-entropy) để là mốc so sánh trung thực. Focal loss là một phần của thiết kế LayoutNet (xem slide 7). Hạn chế: chưa có thí nghiệm chỉ đổi loss, nên chưa tách được tác dụng riêng của focal.</p>
+</details>
+<details class="why"><summary>Only v2 · module mới 1e-4</summary>
+<p>Xem thay đổi ⑤ ở slide 9: phần mới bắt đầu từ 0 nên cần bước lớn hơn; backbone vẫn đúng 3e-5 như protocol.</p>
+</details>
+<details class="why"><summary>Đọc biểu đồ thời gian</summary>
+<ul>
+<li><b>LiLT 6,8 giờ, epoch tốt nhất 8; LayoutLMv3 6,7 giờ, epoch tốt nhất 4:</b> dừng sớm vì 5 epoch liền không cải thiện.</li>
+<li><b>v1, v2 chạm trần 10,1 giờ:</b> mỗi bước chậm hơn vì có Block Head và nhiều đoạn hơn, nên hết ngân sách trước khi dừng sớm. Nghĩa là v1, v2 <b>có thể chưa hội tụ hết</b>; với nhiều thời gian hơn có thể tốt hơn nữa.</li>
+<li>Với v1, checkpoint được chọn theo điểm val bị tính sai (lỗi <code>label_names</code>); v2 đã sửa.</li>
+</ul>
+</details>
+</div>
+<details class="qa"><summary>❓ "Sao không dò siêu tham số?"</summary>
+<p>Mỗi lần train tốn 7–10 giờ GPU Kaggle, dò lưới là không khả thi. Nhóm em ưu tiên một protocol chung, cố định, để so sánh 4 model công bằng. Dò γ, LR phần mới và kích thước Block Head nằm trong kế hoạch tiếp theo.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="slide" id="s12" data-min="2">
+<h2><span class="sn">12</span> Evaluation</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:12--></figure>
+<div>
+<div class="say">
+<p>Kết quả trên tập test, 80 bài, 13.747 block.</p>
+<p>LayoutNet v2 sai <b>220 block</b>, ít nhất trong 4 model, so với 244 của LayoutLMv3 và 320 của LiLT. Accuracy cao nhất 0,9840, MCC cao nhất 0,9798, và tỉ lệ trang đúng hoàn toàn cao nhất 0,918.</p>
+<p>Macro-F1 cao nhất thuộc về v1 (0,9860), nhưng v1 lại sai nhiều block hơn LayoutLMv3. Vì PaperGuard kiểm tra theo khối, nhóm em chọn v2: ít block sai nhất, ổn định nhất.</p>
+<p>Chi phí: v2 thêm khoảng 6% tham số và 7 ms mỗi trang so với LayoutLMv3, vẫn dưới 0,1 giây một trang.</p>
+</div>
+<details class="why" open><summary>🔍 Mỗi chỉ số đo gì, vì sao dùng</summary>
+<table>
+<tr><th>Chỉ số</th><th>Đo gì</th><th>Vì sao dùng</th></tr>
+<tr><td>Wrong blocks</td><td>số block bị gán sai nhãn</td><td>đơn vị PaperGuard dùng; dễ hiểu nhất</td></tr>
+<tr><td>Accuracy</td><td>tỉ lệ đúng</td><td>trực quan, nhưng bị thân bài chi phối</td></tr>
+<tr><td>Macro-F1</td><td>trung bình F1 của 11 lớp, mỗi lớp nặng như nhau</td><td>phạt model bỏ qua lớp hiếm</td></tr>
+<tr><td>MCC</td><td>tương quan giữa dự đoán và nhãn đúng, dùng cả 4 ô của ma trận nhầm lẫn</td><td>một con số ổn định với dữ liệu lệch lớp</td></tr>
+<tr><td>Trang đúng hoàn toàn</td><td>tỉ lệ trang không sai block nào</td><td>gần với trải nghiệm thật: một trang sai 1 block là phải sửa tay</td></tr>
+<tr><td>Inference</td><td>ms mỗi trang trên GPU</td><td>chi phí khi chạy thật</td></tr>
+</table>
+</details>
+<details class="why"><summary>🔍 Vì sao v1 macro-F1 cao nhất nhưng sai nhiều block hơn</summary>
+<p>Macro-F1 tính theo từ và lấy trung bình đều các lớp: v1 làm tốt lớp hiếm (tiêu đề giảm từ 19 xuống 6 lỗi), nên macro-F1 tăng. Nhưng v1 tự gây lỗi hệ thống bảng → hình (49 lần) và thân bài → references, nên tổng số block sai tăng. v2 sửa các lỗi này.</p>
+</details>
+<details class="why"><summary>🔍 Vì sao LiLT nhanh nhất (43 ms)</summary>
+<p>LiLT không có nhánh ảnh: không phải xử lý ảnh, và chuỗi chỉ 512 token thay vì 709. Attention tỉ lệ bình phương độ dài, nên 709² / 512² ≈ 1,9 lần. LayoutNet thêm khoảng 7–10 ms so với LayoutLMv3 do Block Head và các bảng tra.</p>
+</details>
+<details class="why"><summary>🔍 Nói trung thực về ý nghĩa thống kê</summary>
+<ul>
+<li>Kiểm định McNemar trên từng block: v2 so với v1 có ý nghĩa trên test (p = 0,038).</li>
+<li>v2 so với LayoutLMv3: có ý nghĩa trên val (p = 0,006) nhưng chưa đạt trên test (p = 0,12).</li>
+<li>Trên val, v2 lại sai nhiều hơn v1 (279 so với 256).</li>
+<li>Lỗi mới: thân bài → công thức tăng 5 → 53. Chưa có ablation từng thành phần, chỉ một seed.</li>
+</ul>
+<p>Nên nói "v2 tốt nhất trên test" chứ không nói "v2 tốt hơn hẳn mọi model".</p>
+</details>
+<details class="qa"><summary>❓ "Chênh 24 block trên 13.747 có đáng kể không?"</summary>
+<p>Về tỉ lệ là nhỏ (0,17 điểm phần trăm), và so với LayoutLMv3 chưa đạt ý nghĩa thống kê trên test. Điểm đáng kể hơn là v2 sửa đúng các lỗi hệ thống nó nhắm tới: bảng → hình 49 → 2, tiêu đề → thân bài 19 → 8, thân bài → references 8 → 0.</p>
+</details>
+</div></div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="slide" id="s13" data-min="1">
+<h2><span class="sn">13</span> Output</h2>
+<div class="grid">
+<figure class="thumb"><!--SLIDE:13--></figure>
+<div>
+<div class="say">
+<p>Đây là đầu ra thật của LayoutNet v2 trên hai trang test. Mỗi khung là một block, màu là nhãn, con số là độ tin cậy.</p>
+<p>Trang bên trái: model nhận đúng ba tiêu đề mục Conclusion, Acknowledgements, References với độ tin cậy 1,00, các đoạn thân bài, mục tài liệu tham khảo và header. Trang bên phải: 25 block chữ trong hình được nhận là <code>figure</code>, caption "Fig. 1" được nhận đúng với 0,99.</p>
+<p>Lưu ý model <b>không tự vẽ khung</b>: khung đến từ PDF, model chỉ gán nhãn, nên khung luôn khớp chính xác với chữ.</p>
+<p>Với mỗi trang, model trả về một file JSON: danh sách block, mỗi block có nhãn, độ tin cậy, bbox, nội dung chữ. Các module sau của PaperGuard dùng trực tiếp JSON này. Em xin cảm ơn thầy và các bạn.</p>
+</div>
+<details class="why" open><summary>🔍 JSON đầu ra gồm gì</summary>
+<pre>{
+  "page": 13, "n_pages_in_paper": 16, "docpos": "late",
+  "page_size_pt": [612.0, 792.0],
+  "blocks": [ ...,
+    { "block_id": 2, "label": "section_heading", "confidence": 0.9999,
+      "bbox_pt": [134.76, 329.88, 219.31, 341.84], "n_words": 2,
+      "text": "7 Conclusion",
+      "word_votes": {"section_heading": 2},
+      "block_head_top3": {"section_heading": 0.986, "body_text": 0.0049, "keywords_block": 0.0041},
+      "gt_label": "section_heading" },
+    ... ],
+  "words": [ ...,
+    { "text": "Conclusion", "bbox_pt": [154.95, 329.88, 219.31, 341.84], "block_id": 2,
+      "label_raw": "section_heading", "label": "section_heading", "confidence": 0.9999 },
+    ... ]
+}</pre>
+<p class="hint">Trích nguyên văn block "7 Conclusion" của trang bên trái (<code>gt_label</code> chỉ có vì đây là trang test). File thật: <code>research/layoutnet/outputs/demo_p2/predictions.json</code>; trang tương tác: <code>research/layoutnet/docs/output_layoutnet_v2.html</code>.</p>
+<ul>
+<li><b>label</b>: nhãn cuối, sau khi cả block lấy nhãn đa số của các từ.</li>
+<li><b>confidence</b>: trung bình xác suất của nhãn đó trên các từ, dùng để quyết định khi nào cần người kiểm tra lại.</li>
+<li><b>bbox_pt</b>: toạ độ theo point PDF, nên khớp đúng với file gốc.</li>
+</ul>
+</details>
+<details class="why"><summary>🔍 Đầu ra được tạo qua những bước nào</summary>
+<ol>
+<li>Đọc PDF → từ, bbox, font, block, vùng đồ hoạ.</li>
+<li>Tính feature, cắt trang thành đoạn ≤ 512 token.</li>
+<li>Model cho logits token <code>[đoạn, 512, 12]</code> và logits block <code>[đoạn, 256, 12]</code>.</li>
+<li>Softmax, mỗi từ lấy nhãn ở sub-token đầu.</li>
+<li>Block vote: mọi từ trong block nhận nhãn chiếm đa số.</li>
+</ol>
+</details>
+</div></div>
+</section>
+
+<section class="slide" id="qa">
+<h2><span class="sn">?</span> Bảng tra nhanh khi bị hỏi</h2>
+<div class="tw"><table>
+<tr><th>Thành phần</th><th>Vị trí</th><th>Kích thước</th><th>Tham số</th></tr>
+<tr><td>LayoutLMv3-base</td><td>backbone</td><td>12 lớp · 768 · 12 head · FFN 3072</td><td>125.925.260</td></tr>
+<tr><td>size_emb</td><td>đầu vào, cộng vào word emb</td><td>9 × 768</td><td>6.912</td></tr>
+<tr><td>bold_emb / italic_emb</td><td>như trên</td><td>3 × 768 mỗi bảng</td><td>2.304 mỗi bảng</td></tr>
+<tr><td>font_emb</td><td>như trên</td><td>6 × 768</td><td>4.608</td></tr>
+<tr><td>region_emb</td><td>như trên</td><td>7 × 768</td><td>5.376</td></tr>
+<tr><td>region_kind_emb (v2)</td><td>như trên</td><td>5 × 768</td><td>3.840</td></tr>
+<tr><td>region_dens_emb (v2)</td><td>như trên</td><td>6 × 768</td><td>4.608</td></tr>
+<tr><td>docpos_emb</td><td>v1: đầu vào · v2: Block Head</td><td>6 × 768</td><td>4.608</td></tr>
+<tr><td>box_proj</td><td>Block Head</td><td>Linear 4 → 768</td><td>3.840</td></tr>
+<tr><td>Transformer block</td><td>Block Head</td><td>2 lớp · 8 head · FFN 1024</td><td>7.880.192</td></tr>
+<tr><td>dist_scale (v1)</td><td>Block Head</td><td>8</td><td>8</td></tr>
+<tr><td>rel_mlp (v2)</td><td>Block Head</td><td>8 → 64 → 8</td><td>1.096</td></tr>
+<tr><td>LayerNorm + out</td><td>Block Head</td><td>768 → 12</td><td>10.764</td></tr>
+<tr><th colspan="3">Tổng phần mới</th><th>v1 7.920.916 · v2 7.930.452</th></tr>
+</table></div>
+<details class="qa"><summary>❓ "Nếu PDF là ảnh scan thì sao?"</summary><p>Không có lớp chữ thì cần OCR trước; các mã font rơi về "không rõ", model vẫn còn chữ, bbox và ảnh như LayoutLMv3. Phạm vi PaperGuard là PDF sinh từ LaTeX/Word nên trường hợp này hiếm.</p></details>
+<details class="qa"><summary>❓ "Hạn chế lớn nhất là gì, làm gì tiếp?"</summary><p>Thân bài → công thức tăng lên 53 ở v2; chưa có ablation từng thành phần; một seed; v1, v2 chạm trần 10 giờ. Tiếp theo: ablation bias có hướng, thêm đặc trưng phân biệt dòng văn ngắn với công thức, chạy nhiều seed, và nối pipeline PDF → JSON cho file bất kỳ.</p></details>
+<details class="qa"><summary>❓ "Câu chốt một dòng?"</summary><p>Giữ nguyên bộ não pre-train, cho nó thêm "mắt" đọc thông tin PDF ở đầu vào, thêm "tư duy theo khối" ở đầu ra, và mỗi bước đều xuất phát từ một lỗi đo được.</p></details>
+</section>

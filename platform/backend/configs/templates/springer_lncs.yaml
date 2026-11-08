@@ -1,0 +1,117 @@
+# Springer LNCS template profile for the Check Format engine.
+# Every threshold lives here, not in code: copy this file to make a profile for one conference
+# (e.g. a different page limit or anonymous submissions without authors).
+# Numbers come from llncs.cls / Springer LNCS author guidelines and were checked against 640 LNCS papers
+# of the training set (median body 9.96 pt, title 14.35 pt, captions/abstract/references 8.97 pt,
+# body text width 345.8 pt).
+template_id: springer_lncs_v1
+name: Springer LNCS
+version: 1.0
+description: Lecture Notes in Computer Science (llncs.cls, splncs04) — bản nộp và bản xuất bản.
+
+# ---- Chế độ tiêu chuẩn (mặc định)
+# Danh sách rule do nhóm chọn từ rubric 100 rule (docs/platform/rubric_100.html, bản chọn ngày 2026-11-01):
+#   core      "Chấm điểm": bắt buộc, tính điểm.
+#   disabled  "Bỏ": không chạy ở chế độ tiêu chuẩn (chế độ nghiêm ngặt vẫn chạy).
+#   elsewhere đã do module khác kiểm tra, Format không chấm lại để một lỗi không bị báo hai lần.
+#   Rule không nằm trong ba danh sách trên là "Gợi ý": vẫn hiện nhưng không trừ điểm.
+# Tỉ lệ báo lỗi của từng rule trên 80 bài LNCS đã xuất bản: docs/format_eval.md.
+core:
+  - F-PAGE-01   # khổ trang hợp lệ
+  - F-PAGE-02   # khổ trang thống nhất
+  - F-PAGE-03   # bố cục một cột
+  - N-PAGE-11   # không còn dấu nháp, watermark
+  - N-PAGE-15   # PDF không bị khoá
+  - F-FRONT-01  # có tên bài
+  - F-FRONT-03  # tên bài Title Case
+  - F-FRONT-04  # có tác giả, đơn vị
+  - F-FRONT-05  # có Abstract
+  - F-SEC-01    # có Introduction và References
+  - F-SEC-02    # thứ tự các mục chuẩn
+  - F-SEC-03    # mục cấp 1 đánh số liên tục
+  - F-SEC-04    # mục cấp 2 đánh số liên tục trong mục cha
+  - F-SEC-06    # chỉ References, Acknowledgments, Appendix được không đánh số
+  - N-SEC-12    # có Conclusion
+  - F-CAP-03    # hình đánh số liên tục
+  - F-CAP-04    # bảng đánh số liên tục
+  - F-CAP-10    # không nhắc tới hình/bảng không tồn tại
+  - F-CAP-11    # hình/bảng đặt sau lần nhắc đầu tiên
+  - F-CAP-12    # hình/bảng có caption
+  - F-REF-01    # có mục References
+  - F-REF-02    # tài liệu đánh số 1..N
+  - F-REF-03    # kiểu đánh số thống nhất
+reject_on:      # lỗi khiến cả bài bị coi là sai mẫu: không kiểm tra tiếp, mọi phần đều tính là sai
+  - F-PAGE-03   # dàn hai cột (mẫu IEEE/ACM): thứ tự đọc, đề mục, tài liệu đều sai theo
+elsewhere:      # rule id: module đã kiểm tra việc này
+  F-REF-06: References   # trùng tài liệu: References đối chiếu từng mục và gắn cờ "trùng"
+  F-REF-08: References   # DOI: References tra DOI trên Crossref, biết cả DOI sai lẫn DOI không tồn tại
+  N-REF-09: References   # tài liệu không được trích dẫn: tab References, mục "Không được trích dẫn"
+  N-REF-10: References   # trích dẫn không có trong danh mục: tab References, mục "Trích dẫn không tồn tại"
+disabled:   # ("off" là từ khoá boolean của YAML nên không dùng làm tên khoá)
+  - F-PAGE-04   # chiều rộng vùng chữ
+  - F-PAGE-05   # chiều cao vùng chữ
+  - F-PAGE-07   # số trang (vẫn chạy và chấm khi người dùng nhập giới hạn số trang lúc tải bài)
+  - F-FRONT-06  # abstract 150–250 từ
+  - F-FRONT-07  # abstract 9 pt
+  - F-FRONT-09  # số từ khoá, dấu phân cách
+  - F-SEC-05    # kiểu số đề mục
+  - F-SEC-07    # kiểu chữ đề mục
+  - F-SEC-09    # tối đa 2 cấp đánh số
+  - F-CAP-02    # dấu sau số caption
+  - F-CAP-07    # caption 9 pt
+  - F-CAP-08    # nhãn caption in đậm
+  - F-TYPO-01   # thân bài 10 pt
+  - F-TYPO-02   # chữ thân bài bị thu nhỏ cục bộ
+  - F-TYPO-05   # font Type 3
+  - F-TYPO-06   # chữ trong hình quá nhỏ
+  - F-REF-05    # kiểu tên tác giả trong tài liệu
+  - F-REF-07    # danh mục 9 pt
+  - N-FRONT-13  # ORCID: PaperGuard giúp giảng viên thấy lỗi của bài, không soát mã định danh tác giả
+
+rules:
+  # ---- Trang & bố cục
+  F-PAGE-01:
+    tolerance_pt: 3
+    allowed_sizes:
+      A4: [595.28, 841.89]
+      Letter: [612, 792]
+      Springer 155x235: [439.37, 666.14]
+  F-PAGE-03: {min_pages: 2}
+  F-PAGE-04: {width_mm: 122, tolerance_frac: 0.02}
+  F-PAGE-05: {height_mm: 193, tolerance_pt: 12}
+  F-PAGE-06: {tolerance_pt: 4}
+  F-PAGE-07: {max_pages: null, exclude_references: true}  # page limit of the venue, e.g. 16; null = not checked
+  N-PAGE-14: {tolerance_pt: 8}
+  # ---- Phần đầu bài
+  F-FRONT-02: {size_pt: 14, tolerance_pt: 0.6}
+  F-FRONT-03: {severity: warning}                          # chosen as scored: a slip costs points, not just a hint
+  F-FRONT-04: {enabled: true}                              # false for double-blind submissions
+  F-FRONT-06: {min_words: 150, max_words: 250}
+  F-FRONT-07: {size_pt: 9, tolerance_pt: 0.5}
+  F-FRONT-09: {min_keywords: 3, max_keywords: 6}
+  N-FRONT-11: {max_words: 20}
+  N-FRONT-16: {max_chars: 75}
+  # ---- Đề mục
+  F-SEC-01:
+    required:
+      - {section: introduction, severity: error}
+      - {section: references, severity: error}
+  F-SEC-07: {level1_pt: 12, level2_pt: 10, tolerance_pt: 0.6}
+  # ---- Hình & bảng
+  F-CAP-02: {allowed: ["."]}
+  F-CAP-05: {ambiguity_ratio: 1.5}
+  F-CAP-06: {ambiguity_ratio: 1.5}
+  F-CAP-07: {size_pt: 9, tolerance_pt: 0.5}
+  F-CAP-10: {report_when_none: true}
+  F-CAP-11: {severity: warning}                            # chosen as scored (rule default is a hint)
+  F-CAP-12: {min_area_frac: 0.06}                         # smaller regions are mostly panels, logos, algorithm boxes
+  N-CAP-13: {max_words: 80}
+  # ---- Kiểu chữ
+  F-TYPO-01: {size_pt: 10, tolerance_pt: 0.4}
+  F-TYPO-02: {tolerance_pt: 0.6}
+  F-TYPO-03: {min_main_share: 0.85, max_sans_share: 0.1}
+  F-TYPO-06: {min_pt: 6}
+  # ---- Tài liệu tham khảo
+  F-REF-03: {expected_style: "n."}
+  F-REF-05: {min_share: 0.9}
+  F-REF-07: {size_pt: 9, tolerance_pt: 0.5}

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" font-family="'Segoe UI', Inter, Arial, sans-serif">
+  <style>
+    .bg{fill:#ffffff}.t{fill:#1b2230;font-weight:600;font-size:15px}.h{fill:#1b2230;font-weight:700;font-size:20px}
+    .s{fill:#566070;font-size:12.5px}.c{fill:#1b2230;font-weight:600;font-size:13px}
+    .box{fill:#f6f7f9;stroke:#c8ced8;stroke-width:1.2}.stage{fill:#eef3ff;stroke:#3d6fd6;stroke-width:1.4}
+    .warm{fill:#fff6e8;stroke:#d9932b;stroke-width:1.3}.green{fill:#ecf8f0;stroke:#2f9a5a;stroke-width:1.3}
+    .gpu{fill:#f4efff;stroke:#7a55d0;stroke-width:1.3}.item{fill:#ffffff;stroke:#c8ced8;stroke-width:1}
+    .ar{stroke:#6b7585;stroke-width:1.6;fill:none}.ah{fill:#6b7585}.wa{stroke:#d9932b;stroke-width:1.5;fill:none;stroke-dasharray:5 4}.wh{fill:#d9932b}
+    @media (prefers-color-scheme: dark){
+      .bg{fill:#15181e}.t,.h,.c{fill:#e7eaf0}.s{fill:#a3abb8}.box{fill:#1e232b;stroke:#3a424f}
+      .stage{fill:#1b2742;stroke:#6f9bff}.warm{fill:#2d2416;stroke:#e0a64a}.green{fill:#15291e;stroke:#4cc27f}
+      .gpu{fill:#241d38;stroke:#a689f0}.item{fill:#15181e;stroke:#3a424f}.ar{stroke:#8f98a8}.ah{fill:#8f98a8}
+      .wa{stroke:#e0a64a}.wh{fill:#e0a64a}}
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="wh" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+  <rect class="bg" width="1200" height="600"/>
+  <text class="h" x="30" y="40">Bước ④: dựng PaperIR từ chữ PDF và nhãn LayoutNet</text>
+  <text class="s" x="30" y="62">src/paperguard/ir/builder.py · mọi phần tử giữ số trang và toạ độ để khoanh lỗi</text>
+
+  <!-- inputs -->
+  <rect class="stage" x="30" y="100" width="230" height="170" rx="10"/>
+  <text class="t" x="46" y="126">Kết quả đọc PDF (②)</text>
+  <text class="s" x="46" y="150">từ + toạ độ + cỡ chữ + font</text>
+  <text class="s" x="46" y="168">đậm/nghiêng, khối, dòng</text>
+  <text class="s" x="46" y="186">vùng ảnh / vector / kẻ bảng</text>
+  <text class="s" x="46" y="204">khổ trang, số từ mỗi trang</text>
+  <text class="s" x="46" y="222">font nhúng, khoá PDF,</text>
+  <text class="s" x="46" y="240">link 2 trang đầu (ORCID)</text>
+
+  <rect class="gpu" x="30" y="300" width="230" height="110" rx="10"/>
+  <text class="t" x="46" y="326">Nhãn LayoutNet (③)</text>
+  <text class="s" x="46" y="350">12 nhãn, đã bỏ phiếu</text>
+  <text class="s" x="46" y="368">theo khối, kèm xác suất</text>
+  <text class="s" x="46" y="386">từng nhãn cho mỗi từ</text>
+
+  <path class="ar" d="M260,185 H308" marker-end="url(#a)"/>
+  <path class="ar" d="M260,355 H284 V300 H308" marker-end="url(#a)"/>
+
+  <!-- block assembly -->
+  <rect class="box" x="310" y="100" width="250" height="310" rx="10"/>
+  <text class="t" x="326" y="126">Gom khối</text>
+  <text class="s" x="326" y="152">1. Gom từ theo khối của PDF</text>
+  <text class="s" x="326" y="172">2. Nhãn khối = nhãn đã bỏ phiếu</text>
+  <text class="s" x="326" y="192">3. Cỡ chữ (trung vị), đậm,</text>
+  <text class="s" x="326" y="210">    nghiêng, font, từng dòng</text>
+  <text class="s" x="326" y="230">4. Thứ tự đọc: trên → dưới,</text>
+  <text class="s" x="326" y="248">    trái → phải (một cột LNCS)</text>
+  <text class="s" x="326" y="268">5. Thống kê thân bài: cỡ chữ,</text>
+  <text class="s" x="326" y="286">    font chính, biên vùng chữ</text>
+  <text class="s" x="326" y="304">    từng trang (trang chẵn/lẻ)</text>
+  <text class="s" x="326" y="324">6. Chuẩn hoá chữ NFKC</text>
+  <text class="s" x="326" y="344">    (ﬁ → fi)</text>
+
+  <path class="ar" d="M560,255 H608" marker-end="url(#a)"/>
+
+  <!-- components -->
+  <rect class="item" x="610" y="86" width="270" height="50" rx="8"/>
+  <text class="c" x="624" y="106">front</text>
+  <text class="s" x="624" y="125">tên bài, tác giả, Abstract, Keywords</text>
+  <rect class="item" x="610" y="144" width="270" height="50" rx="8"/>
+  <text class="c" x="624" y="164">sections</text>
+  <text class="s" x="624" y="183">số, cấp, tên, tên chuẩn hoá</text>
+  <rect class="item" x="610" y="202" width="270" height="50" rx="8"/>
+  <text class="c" x="624" y="222">captions · objects</text>
+  <text class="s" x="624" y="241">caption và vùng hình/bảng, liên kết</text>
+  <rect class="item" x="610" y="260" width="270" height="50" rx="8"/>
+  <text class="c" x="624" y="280">equations</text>
+  <text class="s" x="624" y="299">số công thức (n) căn phải</text>
+  <rect class="item" x="610" y="318" width="270" height="50" rx="8"/>
+  <text class="c" x="624" y="338">mentions</text>
+  <text class="s" x="624" y="357">chỗ nhắc Fig. / Table / Eq.</text>
+  <rect class="item" x="610" y="376" width="270" height="50" rx="8"/>
+  <text class="c" x="624" y="396">references</text>
+  <text class="s" x="624" y="415">các mục danh mục tài liệu</text>
+  <rect class="item" x="610" y="434" width="270" height="50" rx="8"/>
+  <text class="c" x="624" y="454">body · pages · security · links</text>
+  <text class="s" x="624" y="473">vùng chữ, khổ trang, khoá, ORCID</text>
+
+  <!-- repairs -->
+  <rect class="warm" x="930" y="86" width="240" height="282" rx="10"/>
+  <text class="t" x="946" y="112">Vá lỗi tự động</text>
+  <text class="c" x="946" y="140">Đề mục dính vào đoạn văn</text>
+  <text class="s" x="946" y="158">tách dòng đầu: số + tên ngắn,</text>
+  <text class="s" x="946" y="176">đậm hoặc to hơn thân bài</text>
+  <text class="c" x="946" y="202">Số và tên trên 2 dòng PDF</text>
+  <text class="s" x="946" y="220">“2” | “Related Work” → ghép</text>
+  <text class="c" x="946" y="246">Caption dính vào bảng/hình</text>
+  <text class="s" x="946" y="264">nhận dòng “Table N:” ở đầu</text>
+  <text class="s" x="946" y="282">hoặc cuối khối bảng/hình</text>
+  <text class="c" x="946" y="308">Chữ “fi”, “ffi” bị tách</text>
+  <text class="s" x="946" y="326">“Classi cation” → sửa bằng</text>
+  <text class="s" x="946" y="344">từ điển tokenizer LayoutNet</text>
+  <path class="wa" d="M930,180 H884" marker-end="url(#w)"/>
+  <path class="wa" d="M930,255 H884" marker-end="url(#w)"/>
+  <path class="wa" d="M1050,368 V384 H910 V112 H884" marker-end="url(#w)"/>
+
+  <!-- output -->
+  <path class="ar" d="M884,90 H896 V480 H884"/>
+  <path class="ar" d="M896,459 H928" marker-end="url(#a)"/>
+  <rect class="green" x="930" y="410" width="240" height="120" rx="10"/>
+  <text class="t" x="946" y="436">PaperIR</text>
+  <text class="s" x="946" y="460">một cấu trúc chung mà</text>
+  <text class="s" x="946" y="478">Format và References cùng đọc</text>
+  <text class="s" x="946" y="496">(Consistency, Memory sau này</text>
+  <text class="s" x="946" y="514">cũng đọc từ đây)</text>
+
+  <text class="s" x="30" y="560">Nét đứt cam: các bước vá lỗi bổ sung đề mục, caption và sửa chữ cho các thành phần tương ứng trước khi rule chạy.</text>
+</svg>

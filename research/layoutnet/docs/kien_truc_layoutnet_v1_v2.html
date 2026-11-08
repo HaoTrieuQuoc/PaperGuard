@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc LayoutNet v1 v2</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d2129; --muted:#5d6472; --line:#e3e1da;
+  --text:#2f6fd6; --text-soft:#e3edfc; --img:#e07b39; --img-soft:#fcebdc;
+  --wpa:#8a5cd1; --wpa-soft:#efe6fb; --ok:#2e8b57; --ok-soft:#e1f3e8; --bad:#c0392b; --bad-soft:#fbe4e1;
+  --code:#f1efe9; --accent:#0f766e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171c; --panel:#1e2128; --ink:#e7e9ee; --muted:#9aa2b1; --line:#2f333d;
+    --text:#6ea2ff; --text-soft:#1f2c45; --img:#f0a06a; --img-soft:#3a2a1e;
+    --wpa:#b593f0; --wpa-soft:#2e2541; --ok:#5cc28a; --ok-soft:#1d3428; --bad:#ef7a6c; --bad-soft:#3d2321;
+    --code:#262a33; --accent:#39b5a9;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171c; --panel:#1e2128; --ink:#e7e9ee; --muted:#9aa2b1; --line:#2f333d;
+  --text:#6ea2ff; --text-soft:#1f2c45; --img:#f0a06a; --img-soft:#3a2a1e;
+  --wpa:#b593f0; --wpa-soft:#2e2541; --ok:#5cc28a; --ok-soft:#1d3428; --bad:#ef7a6c; --bad-soft:#3d2321;
+  --code:#262a33; --accent:#39b5a9;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1280px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 18px;border-right:1px solid var(--line);font-size:14px}
+nav.toc h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:4px 8px;border-radius:6px}
+nav.toc a:hover,nav.toc a.active{background:var(--code)}
+nav.toc a.sub{padding-left:22px;color:var(--muted);font-size:13px}
+main{padding:32px 40px 80px;min-width:0}
+header.hero{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:12px}
+header.hero h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+header.hero p{color:var(--muted);margin:4px 0;max-width:820px}
+section{padding-top:28px}
+h2{font-size:26px;margin:28px 0 8px;border-left:5px solid var(--accent);padding-left:12px}
+h3{font-size:19px;margin:26px 0 6px}
+h4{font-size:16px;margin:18px 0 4px}
+p,li{max-width:860px}
+code,kbd{font-family:Consolas,"Cascadia Code",monospace;background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow:auto;font:13.5px/1.55 Consolas,"Cascadia Code",monospace;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+.note{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.analogy{border-left:4px solid var(--img);background:var(--img-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.analogy b:first-child{color:var(--img)}
+.warn{border-left:4px solid var(--bad);background:var(--bad-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.key{border-left:4px solid var(--ok);background:var(--ok-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.tw{overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
+.pill.t{background:var(--text-soft);color:var(--text)}
+.pill.i{background:var(--img-soft);color:var(--img)}
+.pill.w{background:var(--wpa-soft);color:var(--wpa)}
+.tok{display:inline-block;border:1px solid var(--text);background:var(--text-soft);color:var(--ink);border-radius:6px;padding:0 7px;margin:2px;font-family:Consolas,monospace;font-size:13.5px}
+.tok.sp{border-style:dashed;color:var(--muted)}
+.tok.im{border-color:var(--img);background:var(--img-soft)}
+.tok.mask{background:var(--bad-soft);border-color:var(--bad)}
+svg{max-width:100%;height:auto}
+svg text{font-family:"Segoe UI",system-ui,sans-serif}
+.svg-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:16px 0;overflow-x:auto}
+.cap{font-size:13.5px;color:var(--muted);margin-top:6px}
+.formula{font-family:Cambria,"Times New Roman",serif;font-size:18px;text-align:center;padding:10px;background:var(--panel);border:1px dashed var(--line);border-radius:10px;margin:12px 0;overflow-x:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+details summary{cursor:pointer;font-weight:600}
+.step{display:flex;gap:14px;margin:12px 0}
+.step .n{flex:0 0 32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.step .b{flex:1;min-width:0}
+input[type=number]{width:90px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--code);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bar{height:18px;background:var(--text);border-radius:4px;transition:width .3s}
+.mono{font-family:Consolas,monospace}
+.muted{color:var(--muted)}
+.theme-btn{position:fixed;right:16px;bottom:16px;z-index:5}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+  main{padding:20px 16px 60px}
+  header.hero h1{font-size:27px}
+}
+
+:root{--new:#16a34a;--new-soft:#dcfce7;--chg:#b45309;--chg-soft:#fef3c7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--new:#4ade80;--new-soft:#173323;--chg:#fbbf24;--chg-soft:#3a2e12}}
+:root[data-theme="dark"]{--new:#4ade80;--new-soft:#173323;--chg:#fbbf24;--chg-soft:#3a2e12}
+.pill.n{background:var(--new-soft);color:var(--new)}
+.pill.c{background:var(--chg-soft);color:var(--chg)}
+.pill.x{background:var(--bad-soft);color:var(--bad)}
+pre .add{background:var(--new-soft);display:inline-block;width:100%}
+pre .del{background:var(--bad-soft);display:inline-block;width:100%;text-decoration:line-through;opacity:.8}
+pre .cm{color:var(--muted)}
+.chg-card{border-left:5px solid var(--new);background:var(--panel);border-radius:0 12px 12px 0;padding:14px 18px;margin:16px 0;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.chg-card h4{margin:0 0 6px}
+.where{font-size:13px;color:var(--muted)}
+.navpages{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.navpages a{border:1px solid var(--line);border-radius:999px;padding:3px 12px;text-decoration:none;font-size:14px;background:var(--panel)}
+input[type=range]{width:180px;vertical-align:middle}
+select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.count-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.count{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--muted);border-radius:12px;padding:14px 16px}
+.count b{display:block;font-size:30px;line-height:1.1;color:var(--ink)}
+.count span{font-size:13.5px;color:var(--muted)}
+.count.new{border-top-color:var(--new)}.count.new b{color:var(--new)}
+.count.chg{border-top-color:var(--chg)}.count.chg b{color:var(--chg)}
+.count.bad{border-top-color:var(--bad)}.count.bad b{color:var(--bad)}
+.count.keep{border-top-color:var(--text)}
+.hl-btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.hl{transition:opacity .25s}
+.vecrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vecrow i{font-style:normal;font-weight:700;color:var(--muted)}
+.vec{display:inline-block;padding:6px 10px;border-radius:6px;font-size:13px;font-weight:600;min-width:64px;text-align:center}
+.vec.base{background:var(--code);border:1px solid var(--muted)}
+.vec.new{background:var(--new-soft);border:2px solid var(--new);color:var(--ink)}
+.vec.out{background:var(--ink);color:var(--bg)}
+.stack{display:flex;height:30px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.stack div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.trace{display:flex;flex-direction:column;gap:0;border-left:3px solid var(--line);margin:12px 0 12px 14px}
+.tstep{display:flex;gap:14px;align-items:flex-start;padding:10px 0 10px 0;position:relative}
+.tstep .tn{flex:0 0 30px;height:30px;margin-left:-17px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:0 8px}
+.tag.new{background:var(--new-soft);color:var(--new)}.tag.chg{background:var(--chg-soft);color:var(--chg)}
+.diff{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0;background:var(--code)}
+.diff .dh{padding:6px 12px;font:600 12.5px Consolas,monospace;background:var(--panel);border-bottom:1px solid var(--line);color:var(--muted)}
+.diff .dw{overflow-x:auto}
+.diff table{border-collapse:collapse;width:100%;margin:0;font:12.5px/1.6 Consolas,"Cascadia Code",monospace;background:transparent}
+.diff table td{border:0;padding:0 8px;white-space:pre;vertical-align:top}
+.diff td.ln{color:var(--muted);text-align:right;width:1%;user-select:none;padding:0 8px 0 10px;font-size:11.5px}
+.diff td.sg{width:1%;user-select:none;font-weight:700;padding:0 4px}
+.diff tr.a{background:var(--new-soft)}.diff tr.a td.sg{color:var(--new)}
+.diff tr.d{background:var(--bad-soft)}.diff tr.d td.sg{color:var(--bad)}.diff tr.d td.cd{opacity:.85}
+.diff tr.h td{background:var(--panel);color:var(--accent);font-weight:600;padding:4px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.diff tr.n td{white-space:normal;font:13px/1.5 inherit;font-family:system-ui,sans-serif;background:var(--chg-soft);color:var(--ink);padding:5px 12px}
+.diff tr.e td{color:var(--muted);text-align:center;line-height:1.2}
+.diff .cmt{color:var(--muted);font-style:italic}
+.dossier{border:1px solid var(--line);border-radius:14px;padding:16px 20px 8px;margin:24px 0;background:var(--panel)}
+.dossier>header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.dossier>header h3{margin:0;font-size:19px}
+.dn{display:inline-flex;flex:0 0 34px;height:34px;border-radius:50%;background:var(--new);color:#fff;align-items:center;justify-content:center;font-weight:800}
+.dossier h4{margin:18px 0 6px;font-size:15.5px;color:var(--accent)}
+.dossier .tw table,.dossier table.alt{background:var(--bg)}
+table.alt tr.pick td{background:var(--new-soft)}
+table.alt tr.pick td:first-child{font-weight:700;color:var(--new)}
+a.ref{font-size:.78em;vertical-align:super;text-decoration:none;font-weight:700;margin-left:1px}
+.paper{border-left:4px solid var(--wpa);background:var(--wpa-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.paper .pt{font-weight:700;color:var(--wpa)}
+ol.refs li{margin:7px 0;font-size:14px;scroll-margin-top:80px}
+ol.refs li:target{background:var(--chg-soft);border-radius:6px}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0}
+.vs>div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.vs>div.win{border:2px solid var(--new)}
+table.heat{font-size:12.5px;margin-top:8px}table.heat td{text-align:center;font-family:Consolas,monospace;padding:6px}table.heat th{font-size:12px;padding:5px}
+
+.wrap{max-width:1100px;margin:0 auto;padding:32px 16px 80px}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.note{min-height:64px}
+.dl{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<h1>Kiến trúc LayoutNet v1 và v2</h1>
+<p>Hai sơ đồ định vị mọi thay đổi trên khung LayoutLMv3ForTokenClassification, chia 5 tầng từ đầu vào tới hàm mục tiêu. Bấm từng nút để làm nổi bật một lựa chọn và đọc nó nằm ở đâu, làm gì, bao nhiêu tham số.</p>
+<p class="dl">Ảnh PNG: <a href="images/kien_truc_layoutnet_v1.png">kien_truc_layoutnet_v1.png</a> · <a href="images/kien_truc_layoutnet_v2.png">kien_truc_layoutnet_v2.png</a></p>
+</header>
+
+<section id="v1">
+<h2>1. LayoutNet v1 (P1): LayoutLMv3 → v1</h2>
+<div class="legend-row"><span class="pill" style="background:var(--code);color:var(--muted)">xám = LayoutLMv3 gốc</span><span class="pill n">xanh = v1 thêm</span><span class="pill c">vàng = v1 thay</span></div>
+
+<div class="hl-btns" id="p1Btns">
+  <button data-k="all" class="on">Tất cả</button><button data-k="base">Chỉ LayoutLMv3 gốc</button><button data-k="1">① Style</button><button data-k="2">② Graphic</button><button data-k="3">③ DocPos</button><button data-k="4">④ Block Head</button><button data-k="5">⑤ Focal</button><button data-k="0">⓪ Khởi tạo 0</button>
+</div>
+<div class="svg-wrap hlwrap" id="p1Arch">
+<svg viewBox="0 0 1000 810" role="img" aria-label="Kiến trúc LayoutLMv3 với các điểm gắn của P1">
+  <defs><marker id="pa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker>
+  <marker id="pg" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--new)"/></marker></defs>
+  <g font-size="12" fill="var(--muted)" font-weight="700">
+    <rect x="4" y="8" width="992" height="108" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="26">TẦNG 1 · ĐẦU VÀO</text>
+    <rect x="4" y="124" width="992" height="210" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="142">TẦNG 2 · EMBEDDING</text>
+    <rect x="4" y="342" width="992" height="128" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="360">TẦNG 3 · ENCODER</text>
+    <rect x="4" y="478" width="992" height="190" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="496">TẦNG 4 · ĐẦU RA (HEAD)</text>
+    <rect x="4" y="676" width="992" height="126" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="694">TẦNG 5 · HÀM MỤC TIÊU</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="var(--ink)">
+    <!-- tier 1 -->
+    <rect x="30" y="40" width="220" height="62" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="140" y="64" font-weight="600">Chữ + bbox (PyMuPDF)</text><text x="140" y="82" font-size="11" fill="var(--muted)">input_ids [512] · bbox [512,4]</text>
+    <g class="hl" data-k="1 2 3"><rect x="265" y="40" width="255" height="62" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="392" y="64" font-weight="600">style_ids [512, 6]</text><text x="392" y="82" font-size="11" fill="var(--muted)">size · bold · italic · font · region · docpos</text></g>
+    <g class="hl" data-k="4"><rect x="535" y="40" width="205" height="62" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="637" y="64" font-weight="600">block_index, block_boxes</text><text x="637" y="82" font-size="11" fill="var(--muted)">[512] · [128,4] · block_labels</text></g>
+    <rect x="760" y="40" width="210" height="62" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="865" y="64" font-weight="600">Ảnh trang</text><text x="865" y="82" font-size="11" fill="var(--muted)">pixel_values [3,224,224]</text>
+    <!-- tier 2 -->
+    <rect x="30" y="150" width="710" height="172" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/>
+    <text x="385" y="168" font-size="11" fill="var(--muted)">Text embedding (LayoutLMv3TextEmbeddings)</text>
+    <rect x="45" y="180" width="140" height="58" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="115" y="204" font-weight="600">word_emb</text><text x="115" y="222" font-size="11" fill="var(--muted)">50.265 × 768</text>
+    <text x="195" y="214" font-size="18">+</text>
+    <g class="hl" data-k="1"><rect x="205" y="180" width="140" height="58" rx="8" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="275" y="200" font-weight="600">① size, bold,</text><text x="275" y="214" font-weight="600">italic, font</text><text x="275" y="230" font-size="11" fill="var(--muted)">4 bảng · 21×768</text></g>
+    <g class="hl" data-k="2"><rect x="355" y="180" width="100" height="58" rx="8" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="405" y="204" font-weight="600">② region</text><text x="405" y="222" font-size="11" fill="var(--muted)">7 × 768</text></g>
+    <g class="hl" data-k="3"><rect x="465" y="180" width="100" height="58" rx="8" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="515" y="204" font-weight="600">③ docpos</text><text x="515" y="222" font-size="11" fill="var(--muted)">6 × 768</text></g>
+    <text x="571" y="214" font-size="18">+</text>
+    <rect x="580" y="180" width="148" height="58" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="654" y="200" font-weight="600">pos 1D + layout 2D</text><text x="654" y="216" font-size="11" fill="var(--muted)">514×768 · 6 bảng×128</text><text x="654" y="230" font-size="11" fill="var(--muted)">→ LayerNorm</text>
+    <g class="hl" data-k="1 2 3"><path d="M205,248 H565" stroke="var(--new)" stroke-width="2"/><text x="385" y="266" font-size="11" fill="var(--new)" font-weight="700">P1 tự tính inputs_embeds = word + ① + ② + ③ rồi đưa vào LayoutLMv3</text></g>
+    <text x="385" y="296" font-size="12" fill="var(--ink)">e<tspan baseline-shift="sub" font-size="9">token</tspan> = LayerNorm( word + <tspan fill="var(--new)" font-weight="700">size + bold + italic + font + region + docpos</tspan> + pos1D + layout2D )</text>
+    <text x="385" y="314" font-size="11" fill="var(--muted)">kích thước vẫn 768 → encoder pre-train nhận được</text>
+    <rect x="760" y="150" width="210" height="172" rx="10" fill="var(--panel)" stroke="var(--muted)"/>
+    <text x="865" y="180" font-weight="600">Image embedding</text><text x="865" y="206" font-size="11" fill="var(--muted)">Conv 16×16 → 196 patch</text><text x="865" y="226" font-size="11" fill="var(--muted)">+ CLS + pos_embed</text><text x="865" y="246" font-size="11" fill="var(--muted)">→ LayerNorm</text><text x="865" y="276" font-size="11" fill="var(--muted)">[197, 768]</text><text x="865" y="300" font-size="11" fill="var(--muted)">P1 không đụng tới</text>
+    <!-- tier 3 -->
+    <rect x="30" y="368" width="940" height="92" rx="12" fill="var(--panel)" stroke="var(--muted)"/>
+    <g fill="var(--code)" stroke="var(--muted)" stroke-width=".6"><rect x="48" y="380" width="200" height="6"/><rect x="48" y="390" width="200" height="6"/><rect x="48" y="400" width="200" height="6"/><rect x="48" y="410" width="200" height="6"/><rect x="48" y="420" width="200" height="6"/><rect x="48" y="430" width="200" height="6"/><rect x="48" y="440" width="200" height="6"/></g>
+    <text x="148" y="455" font-size="10" fill="var(--muted)">× 12 lớp</text>
+    <text x="600" y="394" font-weight="700" font-size="14">Encoder LayoutLMv3: 12 lớp Transformer · 709 token (512 chữ + 197 ảnh)</text>
+    <text x="600" y="416" font-size="11" fill="var(--muted)">Self-attention 12 head (+ bias vị trí tương đối 1D/2D) → Add &amp; LayerNorm → FFN 768→3072→768 → Add &amp; LayerNorm</text>
+    <text x="600" y="442" font-size="12" font-weight="700" fill="var(--ok)">P1 giữ nguyên 100%: kiến trúc và trọng số pre-train</text>
+    <!-- tier 4 -->
+    <text x="300" y="490" font-size="11" fill="var(--muted)">512 vector chữ [B,512,768] (bỏ 197 vector ảnh)</text>
+    <rect x="30" y="510" width="230" height="110" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="145" y="540" font-weight="600">Token head (gốc)</text><text x="145" y="562" font-size="11" fill="var(--muted)">Dense 768→768 → tanh</text><text x="145" y="580" font-size="11" fill="var(--muted)">→ Dropout → Linear(12)</text><text x="145" y="604" font-size="11" fill="var(--muted)">logits token [B,512,12]</text>
+    <g class="hl" data-k="4">
+      <rect x="280" y="504" width="560" height="124" rx="10" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/>
+      <text x="560" y="524" font-weight="700">④ Block Context Head (mới)</text>
+      <g font-size="10.5">
+      <rect x="292" y="540" width="96" height="56" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="340" y="562">mean-pool</text><text x="340" y="578">theo block</text>
+      <rect x="396" y="540" width="80" height="56" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="436" y="562">+ box_proj</text><text x="436" y="578">Linear 4→768</text>
+      <rect x="484" y="540" width="158" height="56" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="563" y="558">Transformer 2 lớp, 8 head</text><text x="563" y="574">bias = −softplus(k)·khoảng cách</text><text x="563" y="588">≤ 128 block</text>
+      <rect x="650" y="540" width="84" height="56" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="692" y="562">LayerNorm</text><text x="692" y="578">+ Linear(12)</text>
+      <rect x="742" y="540" width="88" height="56" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="786" y="562">rải về token</text><text x="786" y="578">(einsum)</text>
+      </g>
+      <text x="560" y="616" font-size="11" fill="var(--muted)">logits block [B,128,12] → mỗi token nhận logits của block chứa nó</text>
+      <path d="M745,102 V502" stroke="var(--new)" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#pg)"/>
+      <text x="752" y="478" font-size="10" fill="var(--new)" text-anchor="start">đi thẳng, không qua encoder</text>
+      <circle cx="900" cy="566" r="20" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="900" y="572" font-size="20">+</text>
+      <path d="M840,566 H878" stroke="var(--new)" stroke-width="2" marker-end="url(#pg)"/>
+      <path d="M145,620 V650 H900 V588" stroke="var(--new)" stroke-width="2" fill="none" marker-end="url(#pg)"/>
+      <text x="900" y="530" font-size="11" fill="var(--new)" font-weight="700">logits cuối</text>
+    </g>
+    <!-- tier 5 -->
+    <rect x="30" y="708" width="230" height="74" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="145" y="738" font-weight="600" text-decoration="line-through">Cross-entropy (gốc)</text><text x="145" y="760" font-size="11" fill="var(--muted)">bị thay thế</text>
+    <g class="hl" data-k="5"><rect x="280" y="708" width="340" height="74" rx="9" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="450" y="734" font-weight="700">⑤ Focal loss γ = 2 (thay CE)</text><text x="450" y="756" font-size="11">FL(logits token) + 1,0 · FL(logits block)</text><text x="450" y="772" font-size="10" fill="var(--muted)">FL = −(1−p)² · log p</text></g>
+    <g class="hl" data-k="0"><rect x="640" y="708" width="330" height="74" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="805" y="734" font-weight="700">⓪ Khởi tạo bằng 0</text><text x="805" y="756" font-size="11">6 bảng embedding + lớp out của Block Head = 0</text><text x="805" y="772" font-size="10" fill="var(--muted)">→ ở bước 0, P1 cho kết quả y hệt B2</text></g>
+    <path d="M260,745 H278" stroke="var(--muted)" marker-end="url(#pa)"/>
+  </g>
+  <g stroke="var(--muted)" fill="none" stroke-width="1.5">
+    <path d="M140,102 V178" marker-end="url(#pa)"/><path d="M865,102 V148" marker-end="url(#pa)"/>
+    <path d="M385,322 V366" marker-end="url(#pa)"/><path d="M865,322 V366" marker-end="url(#pa)"/>
+    <path d="M145,460 V508" marker-end="url(#pa)"/>
+  </g>
+  <g class="hl" data-k="1 2 3"><path d="M392,102 V178" stroke="var(--new)" stroke-width="2" fill="none" marker-end="url(#pg)"/></g>
+  <g class="hl" data-k="4"><path d="M560,460 V502" stroke="var(--new)" stroke-width="2" fill="none" marker-end="url(#pg)"/></g>
+</svg>
+</div>
+<div class="note" id="p1Desc"></div>
+
+</section>
+
+<section id="v2">
+<h2>2. LayoutNet v2 (P2): v1 → v2</h2>
+<div class="legend-row"><span class="pill" style="background:var(--code);color:var(--muted)">xám = LayoutLMv3 gốc</span><span class="pill n">xanh nét đứt = có từ v1, v2 giữ</span><span class="pill c">vàng = v2 thêm / thay / chuyển</span><span class="pill x">đỏ gạch = v2 bỏ</span></div>
+
+<div class="hl-btns" id="p2Btns">
+  <button data-k="all" class="on">Tất cả</button><button data-k="base">Chỉ LayoutLMv3 gốc</button><button data-k="p1">Phần từ P1</button><button data-k="1">① Graphic v2</button><button data-k="2">② Bias có hướng</button><button data-k="3">③ DocPos</button><button data-k="4">④ Cắt đoạn</button><button data-k="5">⑤ LR riêng</button><button data-k="6">⑥ Chấm val</button>
+</div>
+<div class="svg-wrap hlwrap" id="p2Arch">
+<svg viewBox="0 0 1000 830" role="img" aria-label="Kiến trúc LayoutLMv3 với các thay đổi của P2">
+  <defs><marker id="qa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker>
+  <marker id="qc" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--chg)"/></marker>
+  <marker id="qg" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--new)"/></marker></defs>
+  <g font-size="12" fill="var(--muted)" font-weight="700">
+    <rect x="4" y="8" width="992" height="122" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="26">TẦNG 1 · ĐẦU VÀO</text>
+    <rect x="4" y="138" width="992" height="200" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="156">TẦNG 2 · EMBEDDING</text>
+    <rect x="4" y="346" width="992" height="118" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="364">TẦNG 3 · ENCODER</text>
+    <rect x="4" y="472" width="992" height="210" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="490">TẦNG 4 · ĐẦU RA (HEAD)</text>
+    <rect x="4" y="690" width="992" height="132" rx="10" fill="var(--code)" opacity=".5"/><text x="14" y="708">TẦNG 5 · HUẤN LUYỆN</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="var(--ink)">
+    <!-- tier 1 -->
+    <rect x="30" y="40" width="185" height="62" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="122" y="64" font-weight="600">Chữ + bbox</text><text x="122" y="82" font-size="11" fill="var(--muted)">input_ids · bbox</text>
+    <g class="hl" data-k="4"><rect x="40" y="104" width="165" height="22" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="122" y="119" font-size="10.5" font-weight="700">④ cắt đoạn theo block</text></g>
+    <g class="hl" data-k="p1 1"><rect x="230" y="40" width="300" height="62" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="380" y="62" font-weight="600">style_ids [512, 7]</text><text x="380" y="80" font-size="11" fill="var(--muted)">size · bold · italic · font · region</text></g>
+    <g class="hl" data-k="1"><rect x="250" y="88" width="260" height="38" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="380" y="104" font-size="10.5" font-weight="700">① + region_kind + density</text><text x="380" y="119" font-size="10" fill="var(--muted)">parser đếm n_img · n_path · n_thin · n_fill</text></g>
+    <g class="hl" data-k="p1 3 4"><rect x="545" y="40" width="200" height="62" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="645" y="62" font-weight="600">block_index, block_boxes</text><text x="645" y="80" font-size="11" fill="var(--muted)">block_labels</text></g>
+    <g class="hl" data-k="4"><rect x="555" y="88" width="88" height="38" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="599" y="104" font-size="10.5" font-weight="700">④ 256 block</text><text x="599" y="119" font-size="10" fill="var(--muted)">(P1: 128)</text></g>
+    <g class="hl" data-k="3"><rect x="650" y="88" width="88" height="38" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="694" y="104" font-size="10.5" font-weight="700">③ docpos</text><text x="694" y="119" font-size="10" fill="var(--muted)">1 số / đoạn</text></g>
+    <rect x="760" y="40" width="210" height="62" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="865" y="64" font-weight="600">Ảnh trang</text><text x="865" y="82" font-size="11" fill="var(--muted)">[3, 224, 224]</text>
+    <!-- tier 2 -->
+    <rect x="30" y="166" width="725" height="164" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/>
+    <rect x="42" y="192" width="100" height="58" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="92" y="216" font-weight="600">word_emb</text><text x="92" y="234" font-size="10.5" fill="var(--muted)">50.265×768</text>
+    <g class="hl" data-k="p1"><rect x="150" y="192" width="120" height="58" rx="8" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="210" y="212" font-weight="600">size, bold,</text><text x="210" y="226" font-weight="600">italic, font</text><text x="210" y="242" font-size="10.5" fill="var(--muted)">từ P1</text></g>
+    <g class="hl" data-k="p1"><rect x="278" y="192" width="82" height="58" rx="8" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="319" y="216" font-weight="600">region</text><text x="319" y="234" font-size="10.5" fill="var(--muted)">từ P1</text></g>
+    <g class="hl" data-k="1"><rect x="368" y="192" width="92" height="58" rx="8" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="414" y="212" font-weight="700">① region</text><text x="414" y="226" font-weight="700">_kind</text><text x="414" y="242" font-size="10.5" fill="var(--muted)">5×768</text></g>
+    <g class="hl" data-k="1"><rect x="468" y="192" width="92" height="58" rx="8" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="514" y="212" font-weight="700">① region</text><text x="514" y="226" font-weight="700">_dens</text><text x="514" y="242" font-size="10.5" fill="var(--muted)">6×768</text></g>
+    <g class="hl" data-k="3"><rect x="568" y="192" width="64" height="58" rx="8" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2" stroke-dasharray="3 3"/><text x="600" y="216" font-weight="700" text-decoration="line-through" fill="var(--bad)">docpos</text><text x="600" y="234" font-size="10" fill="var(--bad)">③ bỏ ở đây</text></g>
+    <rect x="640" y="192" width="106" height="58" rx="8" fill="var(--panel)" stroke="var(--muted)"/><text x="693" y="212" font-weight="600">+ 1D + 2D</text><text x="693" y="228" font-size="10.5" fill="var(--muted)">→ LayerNorm</text>
+    <text x="392" y="288" font-size="12">e = LN( word + <tspan fill="var(--new)" font-weight="700">size + bold + italic + font + region</tspan> + <tspan fill="var(--chg)" font-weight="700">kind + density</tspan> + 1D + 2D )</text>
+    <text x="392" y="312" font-size="11" fill="var(--muted)">P1 có docpos trong tổng này; P2 bỏ nó khỏi tầng 2</text>
+    <rect x="770" y="166" width="200" height="164" rx="10" fill="var(--panel)" stroke="var(--muted)"/><text x="870" y="200" font-weight="600">Image embedding</text><text x="870" y="226" font-size="11" fill="var(--muted)">Conv 16×16 → 196 patch</text><text x="870" y="246" font-size="11" fill="var(--muted)">+ CLS + pos → LN</text><text x="870" y="290" font-size="11" fill="var(--muted)">không đổi</text>
+    <!-- tier 3 -->
+    <rect x="30" y="372" width="940" height="84" rx="12" fill="var(--panel)" stroke="var(--muted)"/>
+    <text x="500" y="398" font-weight="700" font-size="14">Encoder LayoutLMv3: 12 lớp · 709 token</text>
+    <text x="500" y="420" font-size="11" fill="var(--muted)">Self-attention (+ bias 1D/2D) → Add &amp; LN → FFN → Add &amp; LN · kiến trúc và trọng số giữ nguyên</text>
+    <g class="hl" data-k="5"><rect x="380" y="430" width="240" height="20" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="500" y="444" font-size="10.5" font-weight="700">⑤ backbone học với LR 3e-5</text></g>
+    <!-- tier 4 -->
+    <rect x="30" y="504" width="200" height="110" rx="9" fill="var(--panel)" stroke="var(--muted)"/><text x="130" y="536" font-weight="600">Token head (gốc)</text><text x="130" y="558" font-size="11" fill="var(--muted)">Dense → tanh → Linear(12)</text>
+    <g class="hl" data-k="p1 2 3 4"><rect x="248" y="498" width="610" height="150" rx="10" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="553" y="516" font-weight="700">Block Context Head (khung từ P1)</text></g>
+    <g font-size="10.5">
+    <g class="hl" data-k="p1"><rect x="258" y="528" width="80" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="298" y="552">mean-pool</text><text x="298" y="568">+ box_proj</text></g>
+    <g class="hl" data-k="3"><rect x="346" y="528" width="86" height="62" rx="6" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="389" y="550" font-weight="700">③ + docpos</text><text x="389" y="566" font-weight="700">_emb</text><text x="389" y="582" fill="var(--muted)">6×768</text></g>
+    <g class="hl" data-k="p1 2"><rect x="440" y="528" width="190" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="535" y="546">Transformer 2 lớp, 8 head</text><text x="535" y="562" fill="var(--bad)" text-decoration="line-through">bias = −softplus(k)·khoảng cách</text></g>
+    <g class="hl" data-k="2"><rect x="452" y="568" width="166" height="18" rx="5" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="535" y="581" font-weight="700">② bias = MLP(8 đặc trưng)</text></g>
+    <g class="hl" data-k="p1"><rect x="638" y="528" width="96" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="686" y="552">LN + Linear(12)</text><text x="686" y="568">logits block</text></g>
+    <g class="hl" data-k="p1"><rect x="742" y="528" width="104" height="62" rx="6" fill="var(--panel)" stroke="var(--new)"/><text x="794" y="552">rải về token</text><text x="794" y="568">+ residual</text></g>
+    <g class="hl" data-k="4"><rect x="258" y="604" width="150" height="22" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="333" y="619" font-weight="700">④ tối đa 256 block</text></g>
+    <g class="hl" data-k="5"><rect x="420" y="604" width="250" height="22" rx="6" fill="var(--chg-soft)" stroke="var(--chg)"/><text x="545" y="619" font-weight="700">⑤ mọi phần mới học với LR 1e-4</text></g>
+    </g>
+    <g class="hl" data-k="p1"><circle cx="910" cy="560" r="20" fill="var(--new-soft)" stroke="var(--new)" stroke-width="2"/><text x="910" y="566" font-size="20">+</text><path d="M858,560 H888" stroke="var(--new)" stroke-width="2" marker-end="url(#qg)"/><path d="M130,614 V662 H910 V582" stroke="var(--new)" stroke-width="2" fill="none" marker-end="url(#qg)"/><text x="910" y="528" font-size="11" fill="var(--new)" font-weight="700">logits cuối</text></g>
+    <g class="hl" data-k="3"><path d="M694,126 V140 H752 V500 H400 V526" stroke="var(--chg)" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#qc)"/><text x="760" y="490" font-size="10.5" fill="var(--chg)" text-anchor="start" font-weight="700">③ docpos đi thẳng xuống Block Head</text></g>
+    <!-- tier 5 -->
+    <g class="hl" data-k="p1"><rect x="30" y="722" width="300" height="84" rx="9" fill="var(--new-soft)" stroke="var(--new)" stroke-dasharray="5 3" stroke-width="2"/><text x="180" y="752" font-weight="700">Focal loss γ = 2 (từ P1)</text><text x="180" y="774" font-size="11">token + 1,0 · block · khởi tạo 0</text></g>
+    <g class="hl" data-k="5"><rect x="345" y="722" width="300" height="84" rx="9" fill="var(--chg-soft)" stroke="var(--chg)" stroke-width="2"/><text x="495" y="750" font-weight="700">⑤ 2 nhóm learning rate</text><text x="495" y="772" font-size="11">backbone 3e-5 · module mới 1e-4</text><text x="495" y="790" font-size="10" fill="var(--muted)">torch.optim.AdamW(groups)</text></g>
+    <g class="hl" data-k="6"><rect x="660" y="722" width="310" height="84" rx="9" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2"/><text x="815" y="750" font-weight="700">⑥ label_names = ["labels"]</text><text x="815" y="772" font-size="11">chấm val đúng → chọn checkpoint đúng</text><text x="815" y="790" font-size="10" fill="var(--muted)">P1 thiếu dòng này</text></g>
+  </g>
+  <g stroke="var(--muted)" fill="none" stroke-width="1.5">
+    <path d="M92,102 V190" marker-end="url(#qa)"/><path d="M865,102 V164" marker-end="url(#qa)"/>
+    <path d="M392,330 V370" marker-end="url(#qa)"/><path d="M870,330 V370" marker-end="url(#qa)"/>
+    <path d="M130,456 V502" marker-end="url(#qa)"/><path d="M553,456 V496" marker-end="url(#qa)"/>
+  </g>
+</svg>
+</div>
+<div class="note" id="p2Desc"></div>
+
+</section>
+</div>
+<script>
+function pgHighlighter(btnId, wrapId, descId, DESC){
+  const btns=document.getElementById(btnId), wrap=document.getElementById(wrapId), desc=document.getElementById(descId);
+  if(!btns||!wrap) return;
+  function set(k){
+    [...btns.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+    wrap.querySelectorAll('.hl').forEach(g=>{
+      const ks=(g.dataset.k||'').split(' ');
+      let op=1;
+      if(k==='base') op=.07; else if(k!=='all') op=ks.includes(k)?1:.12;
+      g.style.opacity=op;
+    });
+    desc.innerHTML=DESC[k]||'';
+  }
+  btns.addEventListener('click',e=>{if(e.target.dataset.k) set(e.target.dataset.k);});
+  set('all');
+}
+
+pgHighlighter('p1Btns','p1Arch','p1Desc',{
+  all:'<b>Tất cả 5 thay đổi + khởi tạo 0.</b> P1 chạm vào tầng 1 (thêm 2 nhóm đầu vào), tầng 2 (thêm 6 bảng embedding), tầng 4 (thêm Block Head) và tầng 5 (đổi loss). <b>Tầng 3 (encoder) không đổi.</b>',
+  base:'<b>LayoutLMv3 gốc (= B2).</b> Đầu vào chữ + bbox + ảnh → embedding chữ (word + 1D + 2D) và embedding ảnh → 12 lớp encoder → token head → cross-entropy. Đây là khung P1 giữ lại.',
+  1:'<b>① Style embedding</b> · tầng 2. 4 bảng tra (cỡ chữ 9 mức, đậm 2, nghiêng 2, nhóm font 5) cộng vào word embedding. Nguồn: cột 0–3 của style_ids, đọc từ font trong PDF. 16.128 tham số.',
+  2:'<b>② Graphic embedding</b> · tầng 2. 1 bảng tra 7 mức: chữ có nằm trên vùng hình vẽ không, vùng đó chiếm bao nhiêu % trang. Nguồn: cột 4 của style_ids. 5.376 tham số.',
+  3:'<b>③ DocPos embedding</b> · tầng 2. 1 bảng 6 mức: trang đầu / sớm / giữa / muộn / cuối bài. Cùng một giá trị cho mọi token của trang (cột 5 của style_ids). 4.608 tham số. P2 sẽ chuyển nó xuống tầng 4.',
+  4:'<b>④ Block Context Head</b> · tầng 4, song song với token head. Nhận 512 vector từ encoder và block_index/block_boxes đi thẳng từ tầng 1, gộp thành ≤ 128 vector block, cho chúng nhìn nhau qua Transformer 2 lớp, rồi cộng logits block vào logits token. 7.894.804 tham số (99,7% phần mới).',
+  5:'<b>⑤ Focal loss</b> · tầng 5, thay cross-entropy. Áp cho cả logits token và logits block (trọng số 1,0). Không thêm tham số.',
+  0:'<b>⓪ Khởi tạo bằng 0.</b> Không phải một lớp mới mà là một bước khi tạo model: 6 bảng embedding và lớp out của Block Head đặt về 0, nên bước 0 của P1 = B2.'
+});
+pgHighlighter('p2Btns','p2Arch','p2Desc',{
+  all:'<b>Toàn bộ P2.</b> So với LayoutLMv3: thêm đầu vào ở tầng 1, 7 bảng embedding ở tầng 2, Block Context Head ở tầng 4, focal loss + 2 nhóm LR ở tầng 5. Tầng 3 (encoder) không đổi.',
+  base:'<b>LayoutLMv3 gốc (= B2).</b> Khung xám được giữ nguyên cả ở P1 lẫn P2.',
+  p1:'<b>Phần P2 kế thừa từ P1</b> (xanh nét đứt): 5 bảng embedding font/region, khung Block Context Head (pool, box_proj, Transformer 2 lớp, LN + Linear, cộng residual), focal loss, khởi tạo 0.',
+  1:'<b>① Graphic v2</b> · tầng 1 và 2. Parser đếm 4 loại lệnh vẽ trong mỗi vùng → luật phân loại raster / rules / vector và mật độ chữ → 2 cột mới trong style_ids → 2 bảng embedding mới (5×768 và 6×768) cộng vào word embedding. +8.448 tham số.',
+  2:'<b>② Bias quan hệ có hướng</b> · tầng 4, bên trong Transformer của Block Head. Bỏ bias −softplus(k)·khoảng cách (8 tham số), thay bằng MLP 8 → 64 → 8 head trên 8 đặc trưng hình học của từng cặp block. +1.088 tham số ròng.',
+  3:'<b>③ DocPos chuyển chỗ</b> · bỏ khỏi tầng 2 (không cộng vào token nữa), đưa xuống tầng 4 (cộng vào vector block). Đầu vào đổi từ cột 6 của style_ids thành 1 số docpos cho cả đoạn. Số tham số không đổi (6×768).',
+  4:'<b>④ Cắt đoạn theo block</b> · tầng 1 (dataset). Block ngắn (≤ 128 token con) không bị cắt đôi giữa 2 đoạn; Block Head nhận tối đa 256 block thay vì 128. Không thêm tham số.',
+  5:'<b>⑤ Learning rate riêng</b> · tầng 5. Encoder và token head: 3e-5 như mọi model. Mọi phần mới (7 bảng embedding + Block Head): 1e-4. Không thêm tham số.',
+  6:'<b>⑥ Chấm val đúng</b> · tầng 5. Thêm label_names=["labels"] để Trainer không coi block_labels là nhãn khi tính macro-F1 val. Ảnh hưởng tới việc chọn checkpoint, không đổi kiến trúc.'
+});
+</script>
+</body>
+</html>

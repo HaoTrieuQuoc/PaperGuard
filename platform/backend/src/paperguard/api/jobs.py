@@ -1,0 +1,251 @@
+"""Job manager: one worker thread runs the pipeline (one GPU), every job lives in data/jobs/<id>/.
+
+Files per job: input.pdf, job.json (status, stage, timings), result.json (PaperIR + format report),
+references.json (Check References, filled in the background by the online verification),
+pages/<n>@<scale>.png (rendered on demand for the viewer). Jobs survive a server restart.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import queue
+import shutil
+import threading
+import time
+import traceback
+import uuid
+from pathlib import Path
+
+from ..pipeline import STAGES, run_pipeline
+from ..references import verify_online
+from ..references.checker import needs_attention, reparse
+from ..references.sources import Client
+
+
+def _now():
+    return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+class JobManager:
+    def __init__(self, data_dir: str, engine, templates: dict, pool=None, refs_cfg: dict | None = None):
+        self.root = Path(data_dir) / "jobs"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.engine = engine
+        self.templates = templates
+        self.pool = pool
+        self.jobs: dict[str, dict] = {}
+        self.q: queue.Queue = queue.Queue()
+        self.lock = threading.Lock()
+        self.refs_cfg = refs_cfg or {}
+        self.ref_q: queue.Queue = queue.Queue()       # online verification: network-bound, its own worker
+        self.ref_locks: dict[str, threading.Lock] = {}
+        for d in sorted(self.root.iterdir()):
+            f = d / "job.json"
+            if f.exists():
+                job = json.loads(f.read_text(encoding="utf-8"))
+                if job["status"] in ("queued", "running"):     # interrupted by a restart
+                    job.update(status="failed", error="Server restarted while the job was running.")
+                self.jobs[job["id"]] = job
+        self.worker = threading.Thread(target=self._loop, daemon=True, name="paperguard-worker")
+        self.worker.start()
+        self.ref_worker = threading.Thread(target=self._ref_loop, daemon=True, name="paperguard-references")
+        self.ref_worker.start()
+        for job in self.list()[::-1]:                 # resume verifications cut short by a restart
+            rep = self.references(job["id"]) if job["status"] == "done" else None
+            if rep and rep.get("online", {}).get("status") in ("pending", "running"):
+                self.verify_references(job["id"])
+            elif rep and job.get("references"):        # keep the "Cần xem lại" badge on the current rule
+                n = sum(needs_attention(e) for e in rep["entries"])
+                if job["references"].get("attention") != n:
+                    job["references"]["attention"] = n
+                    self._save(job)
+
+    # ------------------------------------------------------------------ public
+    def submit(self, pdf_bytes: bytes, filename: str, template_id: str, overrides: dict | None = None,
+               batch: str = "") -> dict:
+        sha = hashlib.sha256(pdf_bytes).hexdigest()
+        key = json.dumps(overrides or {}, sort_keys=True)
+        with self.lock:
+            for job in self.jobs.values():          # same file + template + options + batch: reuse the finished result
+                if job["sha256"] == sha and job["template"] == template_id and job.get("overrides_key") == key \
+                        and job.get("batch", "") == batch and job["status"] == "done" and "references" in job:
+                    return job
+        jid = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+        d = self.root / jid
+        d.mkdir(parents=True)
+        (d / "input.pdf").write_bytes(pdf_bytes)
+        job = {"id": jid, "file_name": filename, "sha256": sha, "size_bytes": len(pdf_bytes), "template": template_id,
+               "overrides": overrides or {}, "overrides_key": key, "batch": batch, "status": "queued", "stage": None,
+               "stages": STAGES, "created_at": _now(), "started_at": None, "finished_at": None, "error": None,
+               "timings": None, "summary": None}
+        with self.lock:
+            self.jobs[jid] = job
+        self._save(job)
+        self.q.put(jid)
+        return job
+
+    def get(self, jid: str) -> dict | None:
+        return self.jobs.get(jid)
+
+    def list(self) -> list[dict]:
+        return sorted(self.jobs.values(), key=lambda j: j["created_at"], reverse=True)
+
+    def result(self, jid: str) -> dict | None:
+        f = self.root / jid / "result.json"
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+    def references(self, jid: str) -> dict | None:
+        """Check References report: the live file once verification started, else the offline part."""
+        f = self.root / jid / "references.json"
+        for k in range(10):                           # the writer may be swapping the file in right now (Windows)
+            if not f.exists():
+                break
+            try:
+                return json.loads(f.read_text(encoding="utf-8"))
+            except (PermissionError, json.JSONDecodeError):
+                time.sleep(0.03 * (k + 1))
+        res = self.result(jid)
+        return (res or {}).get("references")
+
+    def verify_references(self, jid: str, force: bool = False) -> bool:
+        job = self.jobs.get(jid)
+        if not job or job["status"] != "done" or not self.refs_cfg.get("online", True):
+            return False
+        rep = self.references(jid)
+        if not rep or not rep.get("entries"):
+            return False
+        if force:
+            rep["online"].update(status="pending", done=0, error=None)
+            for e in rep["entries"]:
+                e["parsed"] = reparse(e["text"])          # pick up parser fixes made since the upload
+                e.update(status="PENDING", match=None, diffs=[], confidence=None)
+                e["flags"] = [x for x in e["flags"] if x["kind"] in ("duplicate", "self_citation")]
+            self._save_refs(jid, rep)
+        self.ref_q.put(jid)
+        return True
+
+    def _save_refs(self, jid: str, rep: dict, attempts: int = 20) -> bool:
+        """Atomic write. On Windows the rename fails while a reader (the API) has the file open, so retry briefly."""
+        lock = self.ref_locks.setdefault(jid, threading.Lock())
+        with lock:
+            tmp = self.root / jid / "references.json.tmp"
+            tmp.write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+            for k in range(attempts):
+                try:
+                    tmp.replace(self.root / jid / "references.json")
+                    return True
+                except PermissionError:
+                    time.sleep(0.05 * (k + 1))
+            return False
+
+    def _ref_loop(self):
+        while True:
+            jid = self.ref_q.get()
+            if jid not in self.jobs:
+                continue
+            rep = self.references(jid)
+            if not rep or rep.get("online", {}).get("status") == "done":
+                continue
+            cfg = self.refs_cfg
+            client = Client(cfg.get("cache_dir", str(self.root.parent / "refcache")), cfg.get("contact_email"),
+                            float(cfg.get("timeout_s", 12)), cfg.get("openalex_api_key"),
+                            bool(cfg.get("semantic_scholar")), cfg.get("semantic_scholar_api_key"))
+            last = [0.0]
+
+            def progress(r):                         # write at most ~3 times a second, always the last state
+                now = time.monotonic()
+                if now - last[0] > 0.3 or r["online"]["status"] != "running" or r["online"]["done"] == r["online"]["total"]:
+                    last[0] = now
+                    self._save_refs(jid, r, attempts=3)      # a skipped progress write is fine; the final one retries
+            try:
+                verify_online(rep, client, int(cfg.get("workers", 6)), progress)
+            except Exception as e:                    # never let one paper stop the worker
+                rep["online"].update(status="offline", error=f"{type(e).__name__}: {e}")
+            self._save_refs(jid, rep)
+            job = self.jobs.get(jid)
+            if job:
+                job["references"] = {"status": rep["online"]["status"], **rep["summary"]["by_status"],
+                                     "attention": rep["summary"].get("attention"), "counts": rep["summary"].get("counts"),
+                                     "unresolved": len(rep["citations"]["unresolved"])}
+                self._save(job)
+
+    def result_path(self, jid: str) -> Path:
+        return self.root / jid / "result.json"
+
+    def pdf_path(self, jid: str) -> Path:
+        return self.root / jid / "input.pdf"
+
+    def delete(self, jid: str) -> bool:
+        job = self.jobs.get(jid)
+        if not job or job["status"] == "running":
+            return False
+        with self.lock:
+            self.jobs.pop(jid, None)
+        shutil.rmtree(self.root / jid, ignore_errors=True)
+        return True
+
+    def delete_all(self) -> dict:
+        """Remove every finished or failed job; running/queued ones are kept so the worker is not disturbed."""
+        removed, kept = [], []
+        for jid, job in list(self.jobs.items()):
+            busy = job["status"] in ("queued", "running") or \
+                (self.references(jid) or {}).get("online", {}).get("status") == "running"
+            if busy:
+                kept.append(jid)
+            elif self.delete(jid):
+                removed.append(jid)
+        return {"deleted": len(removed), "kept": kept}
+
+    def queue_position(self, jid: str) -> int:
+        queued = [j for j in self.list()[::-1] if j["status"] == "queued"]
+        return next((i for i, j in enumerate(queued) if j["id"] == jid), -1)
+
+    # ------------------------------------------------------------------ worker
+    def _save(self, job):
+        (self.root / job["id"] / "job.json").write_text(json.dumps(job, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def _loop(self):
+        while True:
+            jid = self.q.get()
+            job = self.jobs.get(jid)
+            if job is None:
+                continue
+            job.update(status="running", started_at=_now(), stage=STAGES[0])
+            self._save(job)
+            try:
+                template = self._template(job)
+
+                def on_stage(name):
+                    job["stage"] = name
+
+                res = run_pipeline(self.pdf_path(jid), self.engine, template, self.pool, on_stage)
+                res["job"] = {k: job[k] for k in ("id", "file_name", "template", "created_at")}
+                res["engine"] = self.engine.info
+                self.result_path(jid).write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+                fmt = res["format"]
+                front = res["paper"].get("front", {})
+                job.update(status="done", stage=None, timings=res["timings"], summary={
+                    "findings": fmt["summary"]["findings"],
+                    "by_severity": fmt["summary"].get("issues_by_severity", fmt["summary"]["by_severity"]), "pages": res["paper"]["n_pages"],
+                    "title": (front.get("title") or {}).get("text"), "authors": (front.get("authors") or {}).get("names", []),
+                    "rejected": fmt.get("rejected")})
+                refs = res.get("references") or {}
+                job["references"] = {"status": refs.get("online", {}).get("status") if refs else "skipped",
+                                     **refs.get("summary", {}).get("by_status", {})}
+                self._save(job)
+                self.verify_references(jid)           # online part runs on its own worker; Format is already shown
+            except Exception as e:
+                job.update(status="failed", error=f"{type(e).__name__}: {e}", trace=traceback.format_exc(limit=5))
+            job["finished_at"] = _now()
+            self._save(job)
+
+    def _template(self, job):
+        import copy
+
+        t = copy.deepcopy(self.templates[job["template"]])
+        for rid, params in (job.get("overrides") or {}).items():
+            if rid == "_mode":                       # "strict": every rule on and scored
+                t["mode"] = params
+                continue
+            t.setdefault("rules", {}).setdefault(rid, {}).update(params)
+        return t

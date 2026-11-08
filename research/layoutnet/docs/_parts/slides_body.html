@@ -1,0 +1,292 @@
+<!-- ===================== 1. Title -->
+<section class="slide title-slide">
+  <p class="kicker">PaperGuard · Model 1 — Layout Recognition</p>
+  <h1>PGLayoutNet</h1>
+  <p class="sub">Nhận diện bố cục bài báo LNCS bằng mô hình đa phương thức<br>có hiểu font, đồ hoạ và quan hệ giữa các khối chữ</p>
+  <div class="pills"><span>800 bài · 14.303 trang</span><span>4 mô hình so sánh</span><span>−10% lỗi so với LayoutLMv3</span></div>
+</section>
+
+<!-- ===================== 2. Problem -->
+<section class="slide">
+  <h2>Bài toán và vai trò trong PaperGuard</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Đầu vào:</b> một trang PDF bài báo khoa học (template Springer LNCS)</li>
+        <li><b>Đầu ra:</b> nhãn cho từng khối chữ — 12 lớp: title, author, abstract, keywords, heading, body, caption, figure, table, equation, references, ignore</li>
+        <li>Là <b>nền móng</b> cho Format Engine (thứ tự mục, caption, tài liệu tham khảo) và Model 2 (bảng → JSON để đối chiếu số liệu)</li>
+        <li>Yêu cầu: <b>đúng cả trang</b> — một tiêu đề sai là Format Engine báo lỗi oan</li>
+      </ul>
+    </div>
+    <figure><img src="{{IMG:LayoutNet/outputs/data_v1/alignment_check/_fig_table_example.png}}" alt=""><figcaption>Trang thật sau khi gán nhãn</figcaption></figure>
+  </div>
+</section>
+
+<!-- ===================== PART 1 -->
+<section class="slide part"><p class="kicker">Phần 1</p><h2>Thu thập và chuẩn bị dữ liệu</h2></section>
+
+<section class="slide">
+  <h2>Thu thập dữ liệu</h2>
+  <div class="flow">
+    <div class="step"><b>Crawl</b><span>ECCV, ECML-PKDD, SpringerLink — chỉ template LNCS, tiếng Anh, CS/AI</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Lọc</b><span>1.544 bài → <b>800 bài</b> (năm ≥ 2022, cân bằng lĩnh vực, 11–30 trang, nguồn rõ ràng)</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Gán nhãn</b><span>Roboflow: <b>14.303 trang</b>, 83.944 khung, 12 lớp — cả nhóm 4 người</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Chia tập</b><span>Theo <b>bài báo</b>: 640 / 80 / 80 — không rò rỉ trang giữa các tập</span></div>
+  </div>
+  <div class="note">Chia theo bài (không theo trang) để model không "nhìn thấy trước" bài trong tập test — kiểm tra rò rỉ: 0 bài trùng.</div>
+</section>
+
+<section class="slide">
+  <h2>Chuẩn bị dữ liệu: ghép nhãn ảnh với chữ trong PDF</h2>
+  <div class="cols">
+    <ul>
+      <li>Nhãn Roboflow chỉ là <b>khung trên ảnh</b>; model đa phương thức cần <b>nhãn cho từng chữ</b></li>
+      <li><b>PyMuPDF</b> đọc lớp chữ gốc của PDF (không OCR): chữ, toạ độ, cỡ chữ, đậm/nghiêng, tên font</li>
+      <li>Đổi khung từ toạ độ ảnh (250 DPI) sang toạ độ PDF; mỗi chữ nhận nhãn của khung phủ ≥ 50% diện tích chữ</li>
+      <li>Thêm <b>vùng đồ hoạ</b>: gom nét vẽ/ảnh thành vùng, đếm thành phần (nét kẻ mảnh, vector, ảnh raster)</li>
+    </ul>
+    <div class="kpis">
+      <div><b>99,95%</b><span>chữ có nhãn</span></div>
+      <div><b>99,6%</b><span>block PDF chỉ chứa 1 nhãn</span></div>
+      <div><b>100%</b><span>trang ảnh khớp trang PDF</span></div>
+      <div><b>~4 phút</b><span>xử lý 14.303 trang</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PART 2 -->
+<section class="slide part"><p class="kicker">Phần 2</p><h2>Chọn mô hình, đặc trưng và thiết kế thuật toán</h2></section>
+
+<section class="slide">
+  <h2>Chọn mô hình: so sánh theo nguồn thông tin</h2>
+  <table>
+    <tr><th>Mô hình</th><th>Chữ</th><th>Vị trí</th><th>Ảnh</th><th>Font / đồ hoạ / quan hệ block</th><th>Vai trò</th></tr>
+    <tr><td><b>B1</b> LiLT</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>baseline không ảnh</td></tr>
+    <tr><td><b>B2</b> LayoutLMv3</td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>baseline đa phương thức (backbone)</td></tr>
+    <tr><td><b>P1</b> PGLayoutNet</td><td>✓</td><td>✓</td><td>✓</td><td>✓ (bản 1)</td><td>cải tiến lần 1</td></tr>
+    <tr class="hl"><td><b>P2</b> PGLayoutNet v2</td><td>✓</td><td>✓</td><td>✓</td><td>✓ (sửa nguyên nhân gốc)</td><td><b>mô hình đề xuất</b></td></tr>
+  </table>
+  <div class="note">Bỏ YOLO (chỉ ảnh, không đọc chữ) vì PDF đã cho sẵn bbox chính xác của từng chữ — bài toán là <b>gán nhãn</b>, không phải phát hiện.</div>
+</section>
+
+<section class="slide">
+  <h2>Vì sao cần đặc trưng mới? — phân tích lỗi của B2</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Nhóm lỗi của B2 (test)</th><th>Số block</th><th>Thông tin còn thiếu</th></tr>
+      <tr><td>equation → body_text</td><td>62</td><td>font toán học</td></tr>
+      <tr><td>chữ trong hình → body/equation/table</td><td>~77</td><td>chữ nằm trên hình vẽ</td></tr>
+      <tr><td>section_heading → body_text</td><td>19</td><td>in đậm, cỡ chữ</td></tr>
+      <tr><td>abstract (precision 0,911), references</td><td>~19</td><td>trang ở đầu/cuối bài</td></tr>
+    </table>
+    <div>
+      <p class="small">Tín hiệu có sẵn trong PDF tách rất rõ (tập val):</p>
+      <div class="bar"><span>In đậm</span><i style="--w:88%">heading 88%</i><i class="g" style="--w:2%">body 1%</i></div>
+      <div class="bar"><span>Font toán</span><i style="--w:59%">equation 59%</i><i class="g" style="--w:7%">body 7%</i></div>
+      <div class="bar"><span>Trên hình vẽ</span><i style="--w:90%">figure 90%</i><i class="g" style="--w:2%">body 1%</i></div>
+      <p class="small">Ảnh 224×224 của LayoutLMv3 quá mờ để thấy những tín hiệu này.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Thiết kế biểu diễn dữ liệu</h2>
+  <table>
+    <tr><th>Thành phần</th><th>Biểu diễn</th><th>Cách đưa vào model</th></tr>
+    <tr><td>Chữ</td><td>token BPE (RoBERTa), ≤ 510 token/đoạn</td><td>word embedding</td></tr>
+    <tr><td>Vị trí</td><td>bbox chuẩn hoá 0–1000</td><td>2D layout embedding</td></tr>
+    <tr><td>Ảnh</td><td>trang 224×224 → 196 mảnh 16×16</td><td>patch embedding</td></tr>
+    <tr><td>Font</td><td>cỡ chữ/thân bài (9 mức), đậm, nghiêng, nhóm font (5)</td><td>Style embedding — cộng vào token</td></tr>
+    <tr><td>Đồ hoạ</td><td>kích thước vùng, <b>loại vùng</b> (nét kẻ mảnh / vector / raster), mật độ chữ</td><td>Graphic embedding — cộng vào token</td></tr>
+    <tr><td>Block</td><td>chỉ số block PDF của từng token, bbox block, vị trí trang (5 mức)</td><td>đầu vào Block Context Head</td></tr>
+  </table>
+  <div class="note">Cắt đoạn 512 token <b>không xé đôi block ngắn</b> (≤128 token): giảm 45% số block bị xé, chỉ tăng 0,5% số đoạn.</div>
+</section>
+
+<section class="slide">
+  <h2>Kiến trúc P2 — PGLayoutNet v2</h2>
+  <div class="svgwrap">{{SVGP2}}</div>
+</section>
+
+<section class="slide">
+  <h2>Thuật toán: Block Context Head với quan hệ có hướng</h2>
+  <div class="cols">
+    <ol>
+      <li><b>Gộp</b> token theo block PDF: h<sub>b</sub> = trung bình vector token của block b</li>
+      <li><b>Thêm</b> vị trí block (bbox) và vị trí trang trong bài</li>
+      <li>Với mỗi cặp block (i, j), tính 8 đặc trưng hình học: lệch x/y <b>có dấu</b>, khoảng hở trên/dưới, chồng ngang, tỉ lệ cao/rộng, khoảng cách</li>
+      <li>MLP 8 → 64 → 8 sinh <b>bias attention</b> riêng cho từng head</li>
+      <li>2 lớp Transformer giữa các block → điểm 12 nhãn mỗi block</li>
+      <li><b>Cộng</b> điểm block vào điểm của mọi token trong block (residual)</li>
+    </ol>
+    <div>
+      <div class="formula">Attn(i, j) = softmax( q<sub>i</sub>·k<sub>j</sub> / √d + <b>MLP(g<sub>ij</sub>)</b><sub>head</sub> )</div>
+      <p class="small">Vì sao cần hướng? Trong dữ liệu train:</p>
+      <div class="bar"><span>Bảng</span><i style="--w:85%">caption ở trên 85%</i></div>
+      <div class="bar"><span>Hình</span><i style="--w:96%">caption ở dưới 96%</i></div>
+      <p class="small">P1 chỉ dùng khoảng cách (−k·dist) nên không học được quy ước này.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PART 3 -->
+<section class="slide part"><p class="kicker">Phần 3</p><h2>Huấn luyện, đánh giá và độ phức tạp</h2></section>
+
+<section class="slide">
+  <h2>Huấn luyện: một protocol chung cho cả 4 mô hình</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Tham số</th><th>Giá trị</th></tr>
+      <tr><td>Optimizer</td><td>AdamW, weight decay 0,01</td></tr>
+      <tr><td>Learning rate</td><td>3e-5 (backbone) · 1e-4 (module mới của P2)</td></tr>
+      <tr><td>Lịch LR</td><td>cosine, warmup 6%</td></tr>
+      <tr><td>Batch</td><td>16 (2 × GPU T4, fp16)</td></tr>
+      <tr><td>Epoch</td><td>tối đa 20, dừng sớm sau 5 epoch không cải thiện</td></tr>
+      <tr><td>Chọn checkpoint</td><td>val macro-F1 cao nhất</td></tr>
+      <tr><td>Augmentation / seed</td><td>không / 42</td></tr>
+    </table>
+    <div>
+      <div class="formula">Focal loss: FL = −(1 − p<sub>t</sub>)<sup>γ</sup> · log p<sub>t</sub>, γ = 2</div>
+      <p class="small">Loss của P2 = FL(token) + FL(block). Mẫu dễ (p<sub>t</sub> ≈ 1) gần như không đóng góp → model tập trung vào mẫu khó, lớp hiếm.</p>
+      <p class="small"><b>Khởi tạo bằng 0</b> cho mọi phần mới → khi bắt đầu, P2 tương đương B2; cải thiện về sau là do phần mới học được.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Đánh giá: cùng thước đo cho mọi mô hình</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Đơn vị chấm:</b> block chữ PDF (13.747 block ở test), 11 lớp</li>
+      <li><b>Tổng quát:</b> số block sai, accuracy, macro/weighted F1, balanced accuracy, Cohen κ, MCC</li>
+      <li><b>Theo lớp:</b> precision, recall, F1, confusion matrix</li>
+      <li><b>Khắt khe:</b> tỉ lệ trang / bài đúng hoàn toàn, lỗi trên trang LNCS</li>
+      <li><b>Thống kê:</b> McNemar (cặp block) và bootstrap theo bài báo</li>
+      <li><b>Độ tin cậy:</b> ECE — dùng cho Evidence Gate</li>
+    </ul>
+    <div class="note">Thiết kế P2 dựa trên tập <b>val</b>; tập <b>test</b> chỉ dùng để báo cáo. Kiểm tra bộ chấm: đưa đáp án vào → điểm 1,000.</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Độ phức tạp thuật toán</h2>
+  <table>
+    <tr><th>Thành phần</th><th>Độ phức tạp</th><th>Con số thực tế</th></tr>
+    <tr><td>Encoder LayoutLMv3</td><td>O(L · n² · d), n = 512 token + 196 mảnh ảnh = 708</td><td>12 lớp, d = 768</td></tr>
+    <tr><td>Block Context Head</td><td>O(B² · d) mỗi lớp + O(B² · 64) cho MLP quan hệ</td><td>B ≤ 256 block (thường &lt; 50), 2 lớp</td></tr>
+    <tr><td>Đặc trưng PDF</td><td>O(số chữ × số vùng) mỗi trang</td><td>~4 phút cho 14.303 trang (CPU)</td></tr>
+    <tr><td>Tham số</td><td>126 M (B2) → 134 M (P2)</td><td>+6% (≈ 7,9 M ở Block Head)</td></tr>
+    <tr><td>Suy luận</td><td>≈ 2 đoạn / trang</td><td>91 ms/trang (B2) → 98 ms/trang (P2), GPU T4</td></tr>
+    <tr><td>Huấn luyện</td><td>1.441 bước/epoch</td><td>≈ 48 phút/epoch, 10 giờ trên 2×T4</td></tr>
+  </table>
+</section>
+
+<!-- ===================== PART 4 -->
+<section class="slide part"><p class="kicker">Phần 4</p><h2>Tinh chỉnh tham số và cải tiến thuật toán</h2></section>
+
+<section class="slide">
+  <h2>Lộ trình cải tiến: phân tích lỗi → thiết kế → kiểm chứng</h2>
+  <div class="flow">
+    <div class="step"><b>B2</b><span>244 lỗi · thiếu font, đồ hoạ, vị trí trang, ngữ cảnh block</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>P1</b><span>thêm 5 thành phần · sửa heading, abstract · nhưng <b>table → figure 8 → 49</b></span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Phân tích gốc</b><span>trên tập val: chỉ ~10 bảng có tô màu bị lật cả bảng; caption trên/dưới không được dùng</span></div>
+    <div class="arrow">→</div>
+    <div class="step hl"><b>P2</b><span>sửa nguyên nhân gốc · <b>220 lỗi</b></span></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Cải tiến của P2 so với P1</h2>
+  <table>
+    <tr><th>Nguyên nhân gốc</th><th>Bằng chứng</th><th>Cải tiến</th></tr>
+    <tr><td>Đồ hoạ chỉ biết "nằm trên hình vẽ"</td><td>Thành phần nét vẽ tách bảng/hình 94,7%</td><td>Graphic v2: loại vùng + mật độ chữ</td></tr>
+    <tr><td>Block Head chỉ biết khoảng cách</td><td>Caption trên 85% bảng, dưới 96% hình</td><td>Bias quan hệ có hướng (MLP)</td></tr>
+    <tr><td>Vị trí trang kéo cả trang về references</td><td>body → references 0 → 5 (val)</td><td>Vị trí trang ở mức block</td></tr>
+    <tr><td>Block bị xé đôi, tối đa 128 block</td><td>11.303 block bị xé; trang có 220 block</td><td>Cắt theo block, 256 block</td></tr>
+    <tr><td>Chọn checkpoint sai</td><td>Val accuracy kẹt 0,45</td><td>Sửa nhãn cho Trainer</td></tr>
+    <tr><td>Module mới học chậm</td><td>—</td><td>LR 1e-4 cho module mới</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Tinh chỉnh các tham số</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Giữ cố định</b> protocol huấn luyện cho cả 4 model để so sánh công bằng</li>
+      <li><b>Ngưỡng đặc trưng</b> chọn từ phân phối dữ liệu train: nét kẻ mảnh ≥ 80%, mật độ chữ 0,5/1,5/3 chữ/1000 pt², cỡ chữ 9 mức quanh 1,0</li>
+      <li><b>Cắt đoạn:</b> thử giữ nguyên block (+12,5% đoạn) → chọn ngưỡng 128 token (+0,5% đoạn, −45% block bị xé)</li>
+      <li><b>Learning rate tách nhóm:</b> backbone 3e-5, module mới 1e-4</li>
+      <li><b>Early stopping 5 epoch</b>: B2 tốt nhất ở epoch 4, B1 và P2 ở epoch 8</li>
+    </ul>
+    <figure><img src="{{IMG:LayoutNet/docs/_parts/nb0.png}}" alt=""><figcaption>Val macro-F1 theo epoch</figcaption></figure>
+  </div>
+</section>
+
+<!-- ===================== RESULTS -->
+<section class="slide">
+  <h2>Kết quả trên tập test (80 bài, 13.747 block)</h2>
+  <table>
+    <tr><th></th><th>B1 LiLT</th><th>B2 LayoutLMv3</th><th>P1</th><th class="hl">P2</th></tr>
+    <tr><td>Số block sai</td><td>320</td><td>244</td><td>252</td><td class="hl"><b>220</b></td></tr>
+    <tr><td>Accuracy</td><td>0,977</td><td>0,982</td><td>0,982</td><td class="hl"><b>0,984</b></td></tr>
+    <tr><td>MCC</td><td>0,971</td><td>0,978</td><td>0,977</td><td class="hl"><b>0,980</b></td></tr>
+    <tr><td>Macro-F1</td><td>0,985</td><td>0,983</td><td><b>0,986</b></td><td class="hl">0,984</td></tr>
+    <tr><td>Trang LNCS đúng hoàn toàn</td><td>0,891</td><td>0,913</td><td>0,902</td><td class="hl"><b>0,918</b></td></tr>
+    <tr><td>Val — số block sai</td><td>285</td><td>324</td><td><b>256</b></td><td class="hl">279</td></tr>
+  </table>
+  <div class="note">P2 ít lỗi hơn B2 trên <b>cả val (−14%) và test (−10%)</b>; McNemar: có ý nghĩa trên val (p = 0,006), chưa trên test (p = 0,12). P2 tốt hơn B1 có ý nghĩa trên test.</div>
+</section>
+
+<section class="slide">
+  <h2>Các nhóm lỗi trước và sau cải tiến (test)</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Nhóm lỗi</th><th>B2</th><th>P1</th><th>P2</th></tr>
+      <tr><td>table → figure</td><td>8</td><td>49</td><td class="good">2</td></tr>
+      <tr><td>figure → equation</td><td>29</td><td>29</td><td class="good">6</td></tr>
+      <tr><td>equation → body_text</td><td>62</td><td>57</td><td class="good">40</td></tr>
+      <tr><td>section_heading → body_text</td><td>19</td><td>6</td><td class="good">8</td></tr>
+      <tr><td>caption → table</td><td>7</td><td>2</td><td class="good">4</td></tr>
+      <tr><td>body_text → equation</td><td>5</td><td>5</td><td class="bad">53</td></tr>
+    </table>
+    <figure><img src="{{IMG:LayoutNet/docs/_parts/nb2.png}}" alt=""><figcaption>Confusion matrix của P2</figcaption></figure>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Hạn chế và hướng phát triển</h2>
+  <div class="cols">
+    <div>
+      <h3>Hạn chế</h3>
+      <ul>
+        <li><code>body_text → equation</code> tăng: đoạn văn nhiều ký hiệu toán bị kéo về equation; ranh giới này cũng có nhiễu nhãn</li>
+        <li>Chênh lệch với B2 trên test chưa có ý nghĩa thống kê (80 bài)</li>
+        <li>Mỗi model train 1 lần (1 seed); figure dạng ảnh nằm ngoài phạm vi</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Hướng phát triển</h3>
+      <ul>
+        <li>Đưa đặc trưng font toán lên mức block thay vì từng token</li>
+        <li>Ngữ cảnh mức trang (cả hai đoạn 512 token) cho Block Head</li>
+        <li>Nhiều seed, mở rộng tập test; hiệu chỉnh ngưỡng confidence cho Evidence Gate</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide title-slide">
+  <h2>Kết luận</h2>
+  <ul class="big">
+    <li>Xây bộ dữ liệu <b>800 bài LNCS</b>, ghép nhãn tới từng chữ trong PDF (99,95%)</li>
+    <li>So sánh công bằng <b>4 mô hình</b> với cùng protocol và cùng thước đo</li>
+    <li><b>PGLayoutNet v2</b> bổ sung font, thành phần đồ hoạ và quan hệ có hướng giữa các khối — <b>ít lỗi nhất</b> trên test</li>
+    <li>Mỗi cải tiến đến từ <b>phân tích nguyên nhân gốc</b>, có số liệu kiểm chứng</li>
+  </ul>
+  <p class="sub">Cảm ơn thầy cô và các bạn đã lắng nghe</p>
+</section>
