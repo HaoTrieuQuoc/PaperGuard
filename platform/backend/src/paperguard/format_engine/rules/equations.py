@@ -1,6 +1,6 @@
 """Công thức: số công thức liên tục và tham chiếu tới công thức có thật."""
 from ..core import Finding, Outcome, ev, rule
-from ._numbering import check_sequence
+from ._numbering import check_sequence, unreadable_pages
 
 
 @rule("F-EQ-01", "equations", "Công thức đánh số liên tục",
@@ -13,7 +13,7 @@ def eq_numbering(ctx):
     # an equation the text cites ("Eq. (4)") exists even if its number was not read from the page
     cited = {m["number"] for m in ctx.ir["mentions"] if m["kind"] == "equation"}
     out = check_sequence(eqs, "Công thức", evidence=lambda e: ev(e, f"({e['number']})"), known=cited,
-                         fmt=lambda n: f"({n})", confidence=0.8)
+                         fmt=lambda n: f"({n})", confidence=0.8, blind=unreadable_pages(ctx))
     return Outcome(out[:10], f"{len(eqs)} công thức đánh số: " + " ".join(f"({e['number']})" for e in eqs[:20]))
 
 
@@ -25,8 +25,10 @@ def eq_mentions(ctx):
     mentions = [m for m in ctx.ir["mentions"] if m["kind"] == "equation"]
     if not mentions:
         return Outcome(na="Không có tham chiếu tới công thức.")
-    if not have:
+    if not have and ctx.blocks("equation"):
         return Outcome(na="Không đọc được số công thức để đối chiếu.")
+    # no numbered equation and no displayed formula at all: every "Eq. (N)" points at nothing
+    conf = 0.7 if have else 0.6
     bad, seen = [], set()
     for m in mentions:
         if m["number"] not in have and m["number"] not in seen:
@@ -35,4 +37,4 @@ def eq_mentions(ctx):
     if not bad:
         return Outcome(measured=f"{len(mentions)} tham chiếu hợp lệ")
     return Outcome([Finding(f"Văn bản nhắc tới “{m['text']}” nhưng không thấy công thức ({m['number']}).",
-                            [ev(m, m["text"])], confidence=0.7) for m in bad[:10]], f"{len(bad)} tham chiếu treo")
+                            [ev(m, m["text"])], confidence=conf) for m in bad[:10]], f"{len(bad)} tham chiếu treo")

@@ -250,8 +250,8 @@ function fallbackCounts(rep: RefReport): RefCounts {
   for (const e of rep.entries) {
     const web = e.flags.some(f => f.kind === 'web_resource')
     if (!e.cited_at.length) c.uncited++
-    if (e.status === 'PENDING' || e.status === 'ERROR') c.pending++
-    else if (e.flags.some(f => f.level !== 'info')) c.problem++
+    if (e.flags.some(f => f.level !== 'info')) c.problem++
+    else if (e.status === 'PENDING' || e.status === 'ERROR') c.pending++
     else if (e.status === 'VERIFIED') c.ok++
     else if (e.status === 'NOT_FOUND' && web) c.web++
     else c.problem++

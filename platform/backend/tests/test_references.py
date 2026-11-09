@@ -200,6 +200,34 @@ def test_online_flow_when_sources_are_out_of_quota():
     assert rep["online"]["status"] == "offline" and "quota" in rep["online"]["error"]
 
 
+def test_doi_with_wrong_syntax_is_flagged_offline():
+    from paperguard.references.checker import offline_check
+
+    entries = [{"number": 1, "text": "1. Rowan, E.: Fact Matching. J. Sim. Inf. 5(1), 40-52 (2024). DOI: abc.123/not-a-doi.",
+                "page": 3, "bbox": [0, 0, 1, 1]},
+               {"number": 2, "text": "2. Vale, K.: Layout Pipelines. Proc. IDW 2, 11-19 (2023). doi:10.1007/978-3-031-1",
+                "page": 3, "bbox": [0, 12, 1, 13]}]
+    rep = offline_check({"references": {"entries": entries, "style": "n."}, "blocks": [], "metadata": {}, "front": {}})
+    kinds = {e["number"]: [f["kind"] for f in e["flags"]] for e in rep["entries"]}
+    assert "doi_format" in kinds[1] and "doi_format" not in kinds[2]
+    # counted as a problem right away, before (or without) the online lookup
+    assert rep["summary"]["counts"]["problem"] == 1 and rep["summary"]["counts"]["pending"] == 1
+
+
+def test_reference_list_flags_from_the_camera_ready_review():
+    from paperguard.references.checker import entry_flags, lost_capitals
+
+    def kinds(text):
+        return {f["kind"] for f in entry_flags(text, parse_entry(text))}
+
+    assert "empty_pages" in kinds("29. Li, X.: Open-vocabulary detection. In: CVPR. pp. – (2024)")
+    assert "empty_pages" not in kinds("29. Li, X.: Open-vocabulary detection. In: CVPR. pp. 16901–16911 (2024)")
+    assert "lowercase_name" in kinds("4. Wang, A.: yolov8 for small objects. In: ICIP. pp. 1–5 (2024)")
+    assert "lowercase_name" not in kinds("4. Mikolov, T.: Efficient word2vec training. In: ICLR. pp. 1–5 (2013)")
+    assert lost_capitals("Sam 2: segment anything in images and videos", "SAM 2: Segment Anything in Images and Videos") == ["SAM"]
+    assert lost_capitals("Deep residual learning", "Deep Residual Learning") == []
+
+
 def test_outcome_buckets_add_up_and_uncited_is_apart():
     from paperguard.references.checker import summarize
     mk = lambda st, flags=(), cited=True: {"status": st, "flags": list(flags), "cited_at": [1] if cited else []}

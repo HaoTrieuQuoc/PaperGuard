@@ -281,3 +281,80 @@ def title_running(ctx):
     b, text = bad[0]
     return Outcome([Finding(f"Tên bài dài {len(t)} ký tự nhưng dòng đầu trang lẻ in nguyên tên.", [ev(b)],
                             expected="tên rút gọn (\titlerunning)", actual=text[:80])])
+
+
+def _author_lines(ctx):
+    """Lines of the author block (names, affiliations, e-mails) as (block, text)."""
+    a = ctx.ir["front"]["authors"]
+    if not a:
+        return []
+    ids = set(a["blocks"])
+    return [(b, ln["text"]) for b in ctx.ir["blocks"] if b.id in ids for ln in (b.lines or [{"text": b.text}])]
+
+
+ORDINAL_RE = re.compile(r"(?:^|\s)(\d{1,2}(?:st|nd|rd|th))\s+(?:Given\s+Name|[A-Z][a-zà-ỹ'’\-]+)")
+
+
+@rule("N-FRONT-20", "front", "Tên tác giả không có tiền tố thứ tự",
+      "Tên tác giả không mang tiền tố “1st”, “2nd”, “3rd”… (dấu vết của mẫu IEEE). Thứ tự tác giả là thứ tự ghi tên.",
+      "llncs.cls \author", "warning")
+def author_ordinals(ctx):
+    lines = _author_lines(ctx)
+    if not lines:
+        return Outcome(na="Không có khối tác giả (bản ẩn danh?).")
+    bad = [(b, m.group(1), t) for b, t in lines for m in [ORDINAL_RE.search(t)] if m]
+    if not bad:
+        return Outcome(measured=f"{len(lines)} dòng tác giả/đơn vị")
+    b, tag, text = bad[0]
+    return Outcome([Finding(f"Tên tác giả có tiền tố thứ tự “{tag}” (ví dụ “{text[:50]}”).", [ev(b, text[:80])],
+                            expected="Tên Họ", actual=text[:60],
+                            suggestion="Bài đang dùng phần tác giả của mẫu IEEE: chuyển sang \author{…\and…} của llncs.")],
+                   f"{len(bad)} dòng có tiền tố")
+
+
+# "{first.last}@kuleuven.be" reaches us as two words: "{first.last} @kuleuven.be"
+EMAIL_RE = re.compile(r"[\w.+\-}]*\s?@[\w\-]+(?:\.[\w\-]+)+")
+
+
+@rule("N-FRONT-21", "front", "Có email liên hệ",
+      "Khối tác giả có email của ít nhất tác giả liên hệ (\email trong \institute).",
+      "llncs.cls \email · Springer LNCS Author Guidelines", "info")
+def has_email(ctx):
+    a = ctx.ir["front"]["authors"]
+    if not a:
+        return Outcome(na="Không có khối tác giả (bản ẩn danh?).")
+    page1 = " ".join(b.text for b in ctx.ir["blocks"] if b.page == 1)       # some put it in a footnote
+    mails = EMAIL_RE.findall(a["text"]) or EMAIL_RE.findall(page1) or \
+        [ln["uri"] for ln in ctx.ir.get("links", []) if ln["uri"].lower().startswith("mailto:")]
+    if mails:
+        return Outcome(measured=f"{len(mails)} email")
+    return Outcome([Finding("Không thấy email liên hệ của tác giả nào ở trang 1.", [_first_ev(ctx, a)],
+                            expected="ít nhất một email", actual="không có",
+                            suggestion="Thêm \email{…} trong \institute cho tác giả liên hệ.")])
+
+
+ORG_WORDS_RE = re.compile(r"univ|institut|college|school|academ|department|faculty|lab|cent(er|re)|hospital|company|"
+                          r"corporation|inc\b|ltd|gmbh|research|foundation|ministry|agency|council|polytechn", re.I)
+ACRONYM_LINE_RE = re.compile(r"^\W*\d*\W*([A-Z][A-Z0-9&]{1,7})\W*(?:,\s*[A-Z][\w\s]+)?\W*$")
+KNOWN_ACRONYMS = {"MIT", "CMU", "ETH", "EPFL", "KAIST", "POSTECH", "UCLA", "UCL", "UCSD", "UIUC", "NTU", "NUS", "KTH",
+                  "INRIA", "CNRS", "CSIRO", "IIT", "IISC", "HKUST", "TUM", "DFKI", "KAUST", "NVIDIA", "IBM", "FPT",
+                  "VNU", "HUST", "RIKEN", "NII", "AIST", "CERN", "NASA", "SAP", "ByteDance".upper()}
+
+
+@rule("N-FRONT-22", "front", "Đơn vị không chỉ là chữ viết tắt",
+      "Tên đơn vị (\institute) phải viết đầy đủ; chữ viết tắt như “AVR3” không cho biết đơn vị là gì.",
+      "llncs.cls \institute · Springer LNCS Author Guidelines", "info")
+def affiliation_spelled_out(ctx):
+    lines = _author_lines(ctx)
+    if not lines:
+        return Outcome(na="Không có khối tác giả (bản ẩn danh?).")
+    bad = []
+    for b, t in lines:
+        m = ACRONYM_LINE_RE.match(t.strip())
+        if m and len(m.group(1)) >= 3 and m.group(1).upper() not in KNOWN_ACRONYMS and not ORG_WORDS_RE.search(t) \
+                and "@" not in t:                      # two letters is usually a state code ("MI", "CA")
+            bad.append((b, m.group(1)))
+    if not bad:
+        return Outcome(measured=f"{len(lines)} dòng tác giả/đơn vị")
+    return Outcome([Finding(f"Đơn vị chỉ ghi chữ viết tắt “{acr}”.", [ev(b, acr)], expected="tên đơn vị đầy đủ",
+                            actual=acr, confidence=0.7) for b, acr in bad[:5]])

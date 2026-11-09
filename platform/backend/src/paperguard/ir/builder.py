@@ -131,7 +131,7 @@ def build_paper_ir(doc, layout: dict, file_name: str = "") -> dict:
             regions.append({"bbox": rg["bbox"], "kind": kind, "area_frac": round(
                 (rg["bbox"][2] - rg["bbox"][0]) * (rg["bbox"][3] - rg["bbox"][1]) / (w * h), 4)})
         pages_out.append({"page": pi + 1, "width": w, "height": h, "rotation": p.get("rotation", 0),
-                          "n_words": n_words, "regions": regions,
+                          "n_words": n_words, "regions": regions, "image_cover": p.get("image_cover", 0.0),
                           "label_counts": dict(Counter(b.label for b in page_blocks))})
     for k, b in enumerate(blocks):
         b.order = k
@@ -226,12 +226,44 @@ def author_names(blocks) -> list[str]:
     return out
 
 
+def _recover_front(blocks, title, authors, abstract):
+    """LayoutNet labels the title and the author block partly from their neighbours, so when one of them is missing
+    the other can get a wrong label (a lone title read as a figure, authors without a title read as page furniture).
+    Recover them from position: on page 1, above the Abstract; the title is the large print at the top, the authors
+    are the normal-size lines between the title and the Abstract."""
+    recovered = set()
+    if title and authors:
+        return title, authors, recovered
+    page1 = sorted((b for b in blocks if b.page == 1), key=lambda b: b.bbox[1])
+    stops = [b.bbox[1] for b in page1 if b.label in ("abstract_block", "keywords_block", "section_heading")]
+    limit = min(stops) if stops else None
+    if limit is None or abstract and abstract[0].page != 1:
+        return title, authors, recovered
+    body = [b.size for b in blocks if b.label == "body_text" and b.size]
+    body_size = float(np.median(body)) if body else 10.0
+    top = [b for b in page1 if b.bbox[1] >= 55 and b.bbox[3] <= limit + 2 and b.text.strip()
+           and b.label not in ("abstract_block", "keywords_block", "section_heading")]
+    if not title:
+        big = [b for b in top if b.size >= body_size * 1.2 and len(b.text.split()) >= 2]
+        if big:
+            first = big[0]
+            title = [b for b in big if b.size >= first.size - 0.5 and b.bbox[1] - first.bbox[3] < 30]
+            recovered.add("title")
+    if not authors:
+        below = max((b.bbox[3] for b in title), default=0)
+        authors = [b for b in top if b.bbox[1] >= below - 1 and b not in title and b.size < body_size * 1.2]
+        if authors:
+            recovered.add("authors")
+    return title, authors, recovered
+
+
 def _front_matter(blocks):
     first = [b for b in blocks if b.page <= 2]
     pick = lambda lab, pages=(1,): [b for b in first if b.label == lab and b.page in pages]
     title = pick("title")
     authors = pick("author_block")
     abstract = pick("abstract_block", (1, 2))
+    title, authors, recovered = _recover_front(blocks, title, authors, abstract)
     keywords = pick("keywords_block", (1, 2))
     out = {"title": None, "authors": None, "abstract": None, "keywords": None}
     if title:
@@ -239,10 +271,11 @@ def _front_matter(blocks):
                         "page": 1, "bbox": _union([b.bbox for b in title]),
                         "font_size": round(max(b.size for b in title), 2),
                         "bold": round(float(np.mean([b.bold for b in title])), 2),
-                        "style_known": not all(b.opaque for b in title)}
+                        "style_known": not all(b.opaque for b in title), "recovered": "title" in recovered}
     if authors:
         out["authors"] = {"text": " ".join(b.text for b in authors), "blocks": [b.id for b in authors],
-                          "page": 1, "bbox": _union([b.bbox for b in authors]), "names": author_names(authors)}
+                          "page": 1, "bbox": _union([b.bbox for b in authors]), "names": author_names(authors),
+                          "recovered": "authors" in recovered}
     if abstract:
         text = " ".join(b.text for b in abstract)
         lead = re.match(r"^\s*(Abstract)\s*([.:—–-])?\s*", text, re.I)
@@ -491,7 +524,9 @@ def _objects(blocks, pages):
         for i in range(len(rects)):
             for j in range(i + 1, len(rects)):
                 a, c = rects[i], rects[j]
-                if a[0] - 6 <= c[2] and c[0] - 6 <= a[2] and a[1] - 6 <= c[3] and c[1] - 6 <= a[3]:
+                # rows of a booktabs table are separate text blocks about one line apart: join them vertically
+                gap = 14 if kinds[i] == kinds[j] == "table" else 6
+                if a[0] - 6 <= c[2] and c[0] - 6 <= a[2] and a[1] - gap <= c[3] and c[1] - gap <= a[3]:
                     groups[find(i)] = find(j)
         merged = defaultdict(list)
         for i in range(len(rects)):

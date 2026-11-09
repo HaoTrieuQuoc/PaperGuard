@@ -2,7 +2,7 @@
 import re
 
 from ..core import Evidence, Finding, Outcome, ev, rule
-from ._numbering import check_sequence
+from ._numbering import check_sequence, unreadable_pages
 
 KIND_VI = {"figure": "Hình", "table": "Bảng"}
 LNCS_LABEL = {"figure": "Fig.", "table": "Table"}
@@ -51,7 +51,7 @@ def _numbering(ctx, kind):
     nums = [c for c in caps if isinstance(c["number"], int)]
     if not nums:
         return Outcome(na=f"Bài không có {KIND_VI[kind].lower()} đánh số.")
-    return Outcome(check_sequence(nums, KIND_VI[kind]), " ".join(str(c["number"]) for c in nums))
+    return Outcome(check_sequence(nums, KIND_VI[kind], blind=unreadable_pages(ctx)), " ".join(str(c["number"]) for c in nums))
 
 
 def _numbering_gaps(ctx):
@@ -202,13 +202,26 @@ def placed_after_mention(ctx):
     checked = [c for c in caps if (c["kind"], c["number"]) in first]
     if not checked:
         return Outcome(na="Không có cặp hình/bảng – tham chiếu để so.")
-    # a teaser figure on page 1 is placed before its first mention on purpose; elsewhere allow the next page
-    bad = [c for c in checked if c["page"] > 1 and c["page"] < first[(c["kind"], c["number"])] - 1]
-    if not bad:
+    # template options. slack_pages: a float may sit that many pages before its first mention (LaTeX moves floats to
+    # the top of a page). page1: a figure on page 1 cited later is often a deliberate teaser figure (9 of 80 published
+    # ECCV/LNCS test papers): "hint" reports it as a suggestion, "error" as a required fix, "allow" not at all.
+    p = ctx.p("F-CAP-11")
+    slack, page1 = int(p.get("slack_pages", 1)), p.get("page1", "hint")
+    out = []
+    for c in checked:
+        at = first[(c["kind"], c["number"])]
+        if c["page"] == 1 and c["kind"] == "figure":        # page 1: no slack, the question is only how to report it
+            if page1 != "allow" and at > 1:
+                out.append(Finding(f"Hình {c['number']} ở trang 1 nhưng được nhắc lần đầu ở trang {at}." + (
+                    " Nếu đây không phải hình minh hoạ đầu bài, nên đặt hình sau đoạn nhắc tới nó." if page1 == "hint"
+                    else ""), [ev(c)], severity="info" if page1 == "hint" else None,
+                    expected=f"trang ≥ {at}", actual="trang 1"))
+        elif c["page"] < at - slack:
+            out.append(Finding(f"{KIND_VI[c['kind']]} {c['number']} ở trang {c['page']} nhưng được nhắc lần đầu ở trang "
+                               f"{at}.", [ev(c)], expected=f"trang ≥ {at - slack}", actual=f"trang {c['page']}"))
+    if not out:
         return Outcome(measured=f"{len(checked)} hình/bảng đặt đúng chỗ")
-    return Outcome([Finding(f"{KIND_VI[c['kind']]} {c['number']} ở trang {c['page']} nhưng được nhắc lần đầu ở trang "
-                            f"{first[(c['kind'], c['number'])]}.", [ev(c)]) for c in bad[:10]],
-                   f"{len(bad)} hình/bảng đứng trước lần nhắc")
+    return Outcome(out[:10], f"{len(out)} hình/bảng đứng trước lần nhắc")
 
 
 BOXED_RE = re.compile(r"^\W*(?:Algorithm|Procedure|Listing|Problem|Definition|Theorem|Lemma|Example|Input)\b|"
@@ -241,7 +254,9 @@ def uncaptioned(ctx):
         # a sub-figure, a panel or an algorithm box shares the caption of its page; a table running on from the previous
         # page carries no caption of its own. Only an object on a page with no caption at all, and not continuing one
         # from the page before, is uncaptioned.
-        if caption_pages.get(o["page"]) or (o["kind"] == "table" and any(
+        # a caption of the other kind already tied to its own object (a chart's "Fig. 2" next to a bare table) is not it
+        page_caps = [c for c in caption_pages.get(o["page"], []) if c["kind"] == o["kind"] or not c.get("object")]
+        if page_caps or (o["kind"] == "table" and any(
                 c["kind"] == "table" for c in caption_pages.get(o["page"] - 1, []))):
             continue
         if BOXED_RE.search(_text_inside(ctx, o)):

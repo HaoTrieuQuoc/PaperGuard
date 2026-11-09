@@ -18,7 +18,7 @@ from pathlib import Path
 
 from ..pipeline import STAGES, run_pipeline
 from ..references import verify_online
-from ..references.checker import needs_attention, reparse
+from ..references.checker import entry_flags, needs_attention, reparse
 from ..references.sources import Client
 
 
@@ -107,19 +107,33 @@ class JobManager:
         res = self.result(jid)
         return (res or {}).get("references")
 
+    @staticmethod
+    def _ref_summary(rep: dict) -> dict:
+        """What the job list, the overview and the Excel export show about References."""
+        return {"status": rep["online"]["status"], **rep["summary"]["by_status"],
+                "attention": rep["summary"].get("attention"), "counts": rep["summary"].get("counts"),
+                "unresolved": len(rep["citations"]["unresolved"])}
+
     def verify_references(self, jid: str, force: bool = False) -> bool:
         job = self.jobs.get(jid)
-        if not job or job["status"] != "done" or not self.refs_cfg.get("online", True):
+        if not job or job["status"] != "done":
             return False
         rep = self.references(jid)
         if not rep or not rep.get("entries"):
+            return False
+        if not self.refs_cfg.get("online", True):         # offline checks only: say so instead of "pending" forever
+            rep["online"].update(status="offline", error="Tra cứu trực tuyến đang tắt (references.online: false).")
+            self._save_refs(jid, rep)
+            job["references"] = self._ref_summary(rep)
+            self._save(job)
             return False
         if force:
             rep["online"].update(status="pending", done=0, error=None)
             for e in rep["entries"]:
                 e["parsed"] = reparse(e["text"])          # pick up parser fixes made since the upload
                 e.update(status="PENDING", match=None, diffs=[], confidence=None)
-                e["flags"] = [x for x in e["flags"] if x["kind"] in ("duplicate", "self_citation")]
+                e["flags"] = [x for x in e["flags"] if x["kind"] in ("duplicate", "self_citation")] + \
+                    entry_flags(e["text"], e["parsed"])
             self._save_refs(jid, rep)
         self.ref_q.put(jid)
         return True
@@ -164,9 +178,7 @@ class JobManager:
             self._save_refs(jid, rep)
             job = self.jobs.get(jid)
             if job:
-                job["references"] = {"status": rep["online"]["status"], **rep["summary"]["by_status"],
-                                     "attention": rep["summary"].get("attention"), "counts": rep["summary"].get("counts"),
-                                     "unresolved": len(rep["citations"]["unresolved"])}
+                job["references"] = self._ref_summary(rep)
                 self._save(job)
 
     def result_path(self, jid: str) -> Path:
@@ -230,8 +242,7 @@ class JobManager:
                     "title": (front.get("title") or {}).get("text"), "authors": (front.get("authors") or {}).get("names", []),
                     "rejected": fmt.get("rejected")})
                 refs = res.get("references") or {}
-                job["references"] = {"status": refs.get("online", {}).get("status") if refs else "skipped",
-                                     **refs.get("summary", {}).get("by_status", {})}
+                job["references"] = self._ref_summary(refs) if refs else {"status": "skipped"}
                 self._save(job)
                 self.verify_references(jid)           # online part runs on its own worker; Format is already shown
             except Exception as e:

@@ -40,6 +40,9 @@ def good_ir():
     body = [blk(f"p{p}-b{k}", p, [134.77, 120 + 80 * k, 480.6, 190 + 80 * k], "body_text",
                 "Body text mentions Fig. 1 and Table 1 and Eq. (1) " + "word " * 40) for p in (1, 2, 3) for k in range(3)]
     body += [blk(f"p{p}-h", p, [134.77, 40, 300, 50], "ignore", f"{p} A. Author et al.") for p in (2, 3)]   # running heads
+    body.append(blk("p1-a", 1, [200, 90, 400, 110], "author_block", "A. Author", lines=[
+        {"text": t, "bbox": [200, 90 + 7 * k, 400, 96 + 7 * k], "size": 9.96, "bold_first": False}
+        for k, t in enumerate(["A. Author", "University of Testing, Hanoi, Vietnam", "a.author@test.edu"])]))
     body.append(blk("p3-d", 3, [134.77, 250, 480.6, 262], "body_text",
                     "Disclosure of Interests. The authors have no competing interests."))
     return {
@@ -55,7 +58,8 @@ def good_ir():
         "front": {
             "title": {"text": "A Good Title for Testing", "blocks": ["p1-b0"], "page": 1, "bbox": [150, 60, 460, 80],
                       "font_size": 14.35, "bold": 1.0, "style_known": True},
-            "authors": {"text": "A. Author", "blocks": ["p1-b1"], "page": 1, "bbox": [200, 90, 400, 110]},
+            "authors": {"text": "A. Author University of Testing, Hanoi, Vietnam a.author@test.edu", "blocks": ["p1-a"],
+                        "page": 1, "bbox": [200, 90, 400, 110]},
             "abstract": {"text": "Abstract. " + "word " * 180, "blocks": ["p1-b2"], "page": 1, "bbox": [150, 120, 460, 200],
                          "lead_in": "Abstract.", "lead_bold": True, "style_known": True, "n_words": 180, "font_size": 8.97},
             "keywords": {"text": "Keywords: a · b · c", "blocks": ["p1-b3"], "page": 1, "bbox": [150, 205, 460, 215],
@@ -128,7 +132,27 @@ MUTATIONS = [
     ("F-EQ-01", lambda ir: ir["equations"].append({**ir["equations"][0], "number": 3, "order": 2})),
     ("F-REF-02", lambda ir: ir["references"]["entries"][2].update(number=7)),
     ("F-REF-04", lambda ir: ir["references"]["entries"][1].update(text="2. Smith, J.: No year here. In: Conf.")),
+    # found by the end-to-end test set (research/datasets/Test_Dataset)
+    ("F-PAGE-08", lambda ir: ir["pages"][1].update(n_words=0, image_cover=1.0)),            # scanned page
+    ("F-REF-01", lambda ir: (ir["sections"].pop(), ir["references"].update(entries=[]))),   # no bibliography at all
+    ("F-EQ-02", lambda ir: ir.update(equations=[])),                                         # Eq. (1) cited, no formula
+    # added from the camera-ready review comments
+    ("N-FRONT-20", lambda ir: _author_block(ir, ["1st Mira Stone", "2nd Ravi Chen", "University X", "m@x.edu"])),
+    ("N-FRONT-21", lambda ir: (_author_block(ir, ["Mira Stone", "University X"]), ir["front"]["authors"].update(text="Mira Stone"))),
+    ("N-FRONT-22", lambda ir: _author_block(ir, ["Mira Stone", "AVR3", "m@x.edu"])),
+    ("N-REF-12", lambda ir: ir["blocks"].append(blk("p2-z", 2, [134.8, 700, 480, 712], "body_text",
+                                                    "As in [1], the method of (Reimer et al., 2026) is used."))),
+    ("N-TYPO-07", lambda ir: ir["blocks"].append(blk("p2-q", 2, [134.8, 720, 480, 732], "body_text",
+                                                     'Drivers report "knowing what is going on" in every scene.'))),
+    ("F-CAP-12", lambda ir: ir["objects"].append({"id": "p1-o9", "page": 1, "bbox": [134.8, 600, 480, 700],
+                                                  "kind": "figure", "area_frac": 0.1, "caption": None})),
 ]
+
+
+def _author_block(ir, lines):
+    ir["blocks"] = ir["blocks"] + [blk("p1-x", 1, [200, 90, 400, 110], "author_block", " ".join(lines), lines=[
+        {"text": t, "bbox": [200, 90 + 7 * k, 400, 96 + 7 * k], "size": 9.96, "bold_first": False} for k, t in enumerate(lines)])]
+    ir["front"]["authors"]["blocks"] = ["p1-x"]
 
 
 @pytest.mark.parametrize("rule_id,mutate", MUTATIONS, ids=[m[0] for m in MUTATIONS])
@@ -150,6 +174,33 @@ def test_disabled_and_not_applicable(good_ir, template):
     assert st["F-FRONT-04"]["status"] == "disabled"
     assert st["F-CAP-04"]["status"] == "not_applicable"
     assert st["F-PAGE-07"]["status"] == "not_applicable"      # no page limit configured
+
+
+def test_numbering_gap_next_to_an_unreadable_page_is_not_reported(good_ir, template):
+    """Section 2 sits on a scanned page: "1 … 3" is not a numbering error, F-PAGE-08 reports the page instead."""
+    ir = copy.deepcopy(good_ir)
+    ir["blocks"] = good_ir["blocks"]
+    ir["sections"] = [s for s in ir["sections"] if s["page"] != 2]
+    ir["sections"][1].update(number="3", text="3 Conclusion")
+    st, _ = statuses(ir, template)
+    assert st["F-SEC-03"]["status"] == "fail"                      # a real gap while every page is readable
+    ir["pages"][1].update(n_words=0, image_cover=1.0)
+    st, _ = statuses(ir, template)
+    assert st["F-SEC-03"]["status"] == "pass" and st["F-PAGE-08"]["status"] == "fail"
+
+
+def test_page1_teaser_figure_is_a_suggestion(good_ir, standard_template):
+    ir = copy.deepcopy(good_ir)
+    ir["blocks"] = good_ir["blocks"]
+    ir["captions"][0]["page"] = 1
+    for m in ir["mentions"]:
+        m["page"] = 2
+    r = {x["rule_id"]: x for x in run_rules(ir, standard_template)["rules"]}["F-CAP-11"]
+    assert r["status"] == "fail" and r["tier"] == "advisory"
+    t = copy.deepcopy(standard_template)
+    t["rules"]["F-CAP-11"]["page1"] = "error"
+    r = {x["rule_id"]: x for x in run_rules(ir, t)["rules"]}["F-CAP-11"]
+    assert r["status"] == "fail" and r["tier"] == "core"
 
 
 def test_every_rule_has_a_fix_guide():

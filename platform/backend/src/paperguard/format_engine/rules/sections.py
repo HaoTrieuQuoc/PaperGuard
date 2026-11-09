@@ -2,7 +2,7 @@
 import re
 
 from ..core import Evidence, Finding, Outcome, ev, rule
-from ._numbering import check_sequence
+from ._numbering import check_sequence, unreadable_pages
 from .front import SMALL_WORDS, is_name_like
 
 UNNUMBERED_OK = {"references", "acknowledgments", "disclosure", "appendix"}
@@ -20,6 +20,19 @@ def _main(ctx):
     return [s for s in ctx.ir["sections"] if s["numbered"] and _numeric(s["number"])]
 
 
+def where_missing(ctx, canonical):
+    """Where a missing section belongs, so the viewer points there instead of page 1: the Introduction before the
+    first heading; the Conclusion just before References (or after the last section); References at the end."""
+    secs = ctx.ir["sections"]
+    if not secs or canonical == "introduction":
+        return ev(secs[0]) if secs else Evidence(1)
+    refs = next((s for s in secs if s["canonical"] == "references"), None)
+    if canonical == "conclusion" and refs:
+        return ev(refs)
+    last = max(secs, key=lambda s: s["order"])
+    return ev(last) if last["page"] == ctx.ir["n_pages"] else Evidence(ctx.ir["n_pages"])
+
+
 @rule("F-SEC-01", "sections", "Có đủ các mục bắt buộc",
       "Bài phải có các mục bắt buộc của template (mặc định: Introduction, Conclusion, References).",
       "PaperGuard LNCS template · Springer LNCS guidelines", "error")
@@ -35,7 +48,7 @@ def required_sections(ctx):
             found.append(NAMES.get(hit, hit))
             continue
         alt = f" (hoặc {', '.join(NAMES.get(a, a) for a in r.get('alternatives', []))})" if r.get("alternatives") else ""
-        out.append(Finding(f"Thiếu mục “{NAMES.get(r['section'], r['section'])}”{alt}.", [Evidence(1)],
+        out.append(Finding(f"Thiếu mục “{NAMES.get(r['section'], r['section'])}”{alt}.", [where_missing(ctx, r["section"])],
                            expected=NAMES.get(r["section"], r["section"]), actual="không có", severity=r.get("severity"),
                            suggestion="Nếu mục có nhưng đặt tên khác, thêm từ đồng nghĩa vào template."))
     return Outcome(out, "có: " + ", ".join(found))
@@ -79,7 +92,7 @@ def level1_numbering(ctx):
         return Outcome(na="Không có đề mục đánh số.")
     # a "3.1" heading proves section 3 exists even if its own heading was not detected
     implied = {int(s["number"].split(".")[0]) for s in secs if s["level"] == 2 and s["number"].split(".")[0].isdigit()}
-    out = check_sequence(l1, "Mục", number=lambda s: int(s["number"]), known=implied)
+    out = check_sequence(l1, "Mục", number=lambda s: int(s["number"]), known=implied, blind=unreadable_pages(ctx))
     return Outcome(out, " ".join(s["number"] for s in l1))
 
 
@@ -109,7 +122,7 @@ def level2_numbering(ctx):
         groups.setdefault(a, []).append(s)
     for a, kids in groups.items():
         out += check_sequence(kids, "Mục con", number=lambda s: int(s["number"].split(".")[1]),
-                              fmt=lambda n, a=a: f"{a}.{n}")
+                              fmt=lambda n, a=a: f"{a}.{n}", blind=unreadable_pages(ctx))
     return Outcome(out, f"{len(l2)} mục cấp 2")
 
 
@@ -239,7 +252,8 @@ def has_conclusion(ctx):
     content = [s for s in secs if s["level"] == 1 and s["canonical"] not in UNNUMBERED_OK]
     if content and re.match(r"(general\s+)?discussions?\b", content[-1]["title"], re.I):
         return Outcome(measured=f"kết thúc bằng “{content[-1]['text']}”")
-    return Outcome([Finding("Thiếu mục kết luận (Conclusion).", [Evidence(1)], expected="Conclusion", actual="không có",
+    return Outcome([Finding("Thiếu mục kết luận (Conclusion).", [where_missing(ctx, "conclusion")], expected="Conclusion",
+                            actual="không có",
                             suggestion="Nếu kết luận nằm trong mục khác (ví dụ “Discussion”), tách thành mục Conclusion riêng.")])
 
 

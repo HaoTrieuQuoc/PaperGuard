@@ -22,6 +22,16 @@ def _r(v):
     return round(float(v), 2)
 
 
+def _image_cover(page) -> float:
+    """Share of the page covered by its largest image (about 1.0 for a scanned or pasted-in page)."""
+    area = page.rect.width * page.rect.height or 1.0
+    best = 0.0
+    for info in page.get_image_info():
+        r = fitz.Rect(info["bbox"]) & page.rect
+        best = max(best, r.width * r.height / area)
+    return round(best, 3)
+
+
 def page_record(page) -> dict:
     """One page -> training-format record (+ the 224 x 224 RGB image the model sees)."""
     parsed = parse_page(page)
@@ -51,6 +61,8 @@ def page_record(page) -> dict:
         "fonts": fonts,
         "regions": [{"bbox": [_r(v) for v in rg["bbox"]], "n_img": rg["n_img"], "n_path": rg["n_path"],
                      "n_thin": rg["n_thin"], "n_fillbox": rg["n_fillbox"]} for rg in parsed["regions"]],
+        # the visual regions skip page-sized fills, so a scanned page (one image covering it) is measured here
+        "image_cover": _image_cover(page),
         "image": img,
     }
 

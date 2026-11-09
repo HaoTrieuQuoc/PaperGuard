@@ -25,7 +25,7 @@ const isWeb = (e: RefEntry) => e.flags.some(f => f.kind === 'web_resource')
 
 /** Everything except entries that fully pass (found, correct, cited): web pages and failed lookups included. */
 function needsAttention(e: RefEntry) {
-  if (e.status === 'PENDING') return false
+  if (e.status === 'PENDING' && e.cited_at.length && !e.flags.some(f => f.level !== 'info')) return false   // nothing found offline yet
   return e.status !== 'VERIFIED' || e.flags.some(f => f.level !== 'info') || e.cited_at.length === 0
 }
 
@@ -97,8 +97,8 @@ export default function ReferencesTab({ id }: { id: string }) {
   const attention = entries.filter(needsAttention).length
   const problems = rep.citations.unresolved.length
   const uncited = rep.citations.uncited.length
-  const bad = entries.filter(e => e.status !== 'PENDING' && e.status !== 'ERROR' && !(e.status === 'NOT_FOUND' && isWeb(e))
-    && (e.status !== 'VERIFIED' || e.flags.some(f => f.level !== 'info'))).length
+  const bad = entries.filter(e => e.flags.some(f => f.level !== 'info') || (e.status !== 'PENDING' && e.status !== 'ERROR'
+    && !(e.status === 'NOT_FOUND' && isWeb(e)) && e.status !== 'VERIFIED')).length
   const ok = entries.filter(e => e.status === 'VERIFIED' && !e.flags.some(f => f.level !== 'info')).length
   const web = entries.filter(e => e.status === 'NOT_FOUND' && isWeb(e) && !e.flags.some(f => f.level !== 'info')).length
   const current = entries.find(e => e.number === sel) ?? null

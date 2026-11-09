@@ -117,3 +117,27 @@ def small_text(ctx):
                             f"(nhỏ nhất {min(b.size for b in bad if b.page == pg):.1f} pt).",
                             [ev(b) for b in bad if b.page == pg][:4]) for pg in pages[:8]],
                    f"{len(bad)} khối chữ < {min_pt} pt")
+
+
+STRAIGHT_RE = re.compile(r'"[^"\n]{1,80}"')
+CLOSING_AS_OPENING_RE = re.compile(r"(?:^|[\s(\[])”[A-Za-z][^”“]{0,80}”")      # LaTeX "word" gives ”word”
+
+
+@rule("N-TYPO-07", "typography", "Dùng dấu nháy cong",
+      "Trích dẫn trong ngoặc kép dùng dấu nháy cong “…”, không dùng dấu nháy thẳng \"…\" hay ”…” (gõ \"…\" trong LaTeX).",
+      "Springer LNCS Author Guidelines (typography) · LaTeX ``…''", "info")
+def curly_quotes(ctx):
+    bad = []
+    for b in ctx.blocks("body_text", "abstract_block", "caption"):
+        if b.fonts and all(MONO_RE.search(f or "") for f in b.fonts):
+            continue                                     # code listings keep straight quotes
+        for rx, why in ((STRAIGHT_RE, "dấu nháy thẳng"), (CLOSING_AS_OPENING_RE, "dấu nháy đóng ở cả hai đầu")):
+            m = rx.search(b.text)
+            if m:
+                bad.append((b, m.group(0).strip(), why))
+                break
+    if not bad:
+        return Outcome(measured="không thấy dấu nháy sai")
+    return Outcome([Finding(f"Trích dẫn {t[:40]} dùng {why}.", [ev(b, t[:60])], expected="“…”", actual=t[:40],
+                            suggestion="Trong LaTeX gõ ``…'' (hai dấu huyền mở, hai dấu nháy đơn đóng).")
+                    for b, t, why in bad[:8]], f"{len(bad)} chỗ dùng dấu nháy sai")

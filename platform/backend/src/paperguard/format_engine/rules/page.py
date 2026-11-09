@@ -184,7 +184,8 @@ def page_limit(ctx):
       "Springer: PDF must contain text, fonts embedded", "error")
 def has_text(ctx):
     # a page with neither words nor images is blank: reported by N-PAGE-10
-    empty = [pg for pg in ctx.ir["pages"] if pg["n_words"] < 5 and any(r["kind"] == "raster" for r in pg["regions"])]
+    empty = [pg for pg in ctx.ir["pages"] if pg["n_words"] < 5 and (pg.get("image_cover", 0) >= 0.5 or any(
+        r["kind"] == "raster" for r in pg["regions"]))]
     if not empty:
         return Outcome(measured=f"{ctx.ir['n_pages']}/{ctx.ir['n_pages']} trang có lớp chữ")
     return Outcome([Finding(f"Trang {pg['page']} chỉ có ảnh, không có lớp chữ (ảnh scan hoặc trang chụp).",
@@ -218,7 +219,7 @@ def running_head(ctx):
 @rule("N-PAGE-10", "page", "Không có trang trống",
       "Không có trang trắng (không chữ, không hình) giữa hoặc cuối bài.", "Springer LNCS Author Guidelines", "info")
 def blank_pages(ctx):
-    blank = [pg for pg in ctx.ir["pages"] if pg["n_words"] < 5 and not pg["regions"]]
+    blank = [pg for pg in ctx.ir["pages"] if pg["n_words"] < 5 and not pg["regions"] and pg.get("image_cover", 0) < 0.5]
     if not blank:
         return Outcome(measured="không có trang trống")
     return Outcome([Finding(f"Trang {pg['page']} là trang trống.", [Evidence(pg["page"])], expected="có nội dung",

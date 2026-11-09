@@ -8,14 +8,25 @@ section 3, a text mention of "Eq. (4)") fill a gap instead of being reported.
 from ..core import Finding, ev
 
 
+def unreadable_pages(ctx) -> frozenset:
+    """Pages without a text layer (scans, pasted images): a number on them cannot be read, so a gap next to them
+    is not evidence of a numbering error (F-PAGE-08 reports the page itself)."""
+    return frozenset(pg["page"] for pg in ctx.ir["pages"] if pg["n_words"] < 5)
+
+
 def _span(a, b):
     return str(a) if a == b else f"{a}–{b}"
 
 
 def check_sequence(items, name, *, number=lambda x: x["number"], evidence=ev, known=frozenset(), start=1,
-                   fmt=str, confidence=1.0):
-    """items: in reading order. name: "Hình", "Bảng", "Mục", … Returns findings (one per problem)."""
-    out, prev, seen = [], None, {}
+                   fmt=str, confidence=1.0, blind=frozenset()):
+    """items: in reading order. name: "Hình", "Bảng", "Mục", … Returns findings (one per problem).
+    blind: pages that could not be read (see unreadable_pages); a gap spanning one of them is not reported."""
+    out, prev, seen, prev_page = [], None, {}, None
+
+    def hidden(a, b):                      # could the missing numbers sit on an unreadable page between a and b?
+        return a is not None and b is not None and any(a <= pg <= b for pg in blind)
+
     for it in items:
         n = number(it)
         shown = fmt(n)
@@ -27,7 +38,7 @@ def check_sequence(items, name, *, number=lambda x: x["number"], evidence=ev, kn
             continue
         if prev is None:
             missing = [k for k in range(start, n) if k not in known]
-            if missing:
+            if missing and not hidden(1, it.get("page")):
                 out.append(Finding(f"{name} đầu tiên mang số {shown}, đáng lẽ bắt đầu từ {fmt(start)}.", [evidence(it)],
                                    expected=fmt(start), actual=shown, confidence=confidence))
         elif n < prev:
@@ -38,11 +49,13 @@ def check_sequence(items, name, *, number=lambda x: x["number"], evidence=ev, kn
             continue
         elif n > prev + 1:
             missing = [k for k in range(prev + 1, n) if k not in known]
-            if missing:
+            if missing and not hidden(prev_page, it.get("page")):
                 gap = _span(fmt(missing[0]), fmt(missing[-1])) if len(missing) == n - prev - 1 else \
                     ", ".join(fmt(k) for k in missing)
                 out.append(Finding(f"Sau {name.lower()} {fmt(prev)} là {name.lower()} {shown}: thiếu {name.lower()} {gap}.",
                                    [evidence(it)], expected=fmt(prev + 1), actual=shown, confidence=confidence))
         seen[n] = it
+        if prev is None or n > prev:
+            prev_page = it.get("page")
         prev = n if prev is None else max(prev, n)
     return out

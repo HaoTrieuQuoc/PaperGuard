@@ -68,6 +68,38 @@ def reparse(text: str) -> dict:
     return {k: p[k] for k in PARSED_KEYS}
 
 
+# "pp. –" or "pp." with nothing after; not the initials in "Vert, J.p.,"
+EMPTY_PAGES_RE = re.compile(r"(?:^|[\s,(])pp?\.\s*[–\-—]+(?!\s*\d)|(?:^|[\s,(])pp\.\s*(?=[,;(]|$)")
+# a model or tool name with a version written all in lower case: "yolov8", "qwen2.5-vl", "gpt-4", "3d"
+LOWER_NAME_RE = re.compile(r"(?<![\w\-])(?:[a-z]{2,}v?\d+(?:\.\d+)*(?:-[a-z]+)?|\d+d)(?![\w])")
+
+
+def entry_flags(text: str, parsed: dict) -> list[dict]:
+    """What the entry itself shows is wrong, before any lookup: malformed DOI, empty page range, no venue,
+    a versioned model name that lost its capitals (BibTeX without {braces})."""
+    out = []
+    m = DOI_LABEL_RE.search(text)                      # "DOI: abc.123/x": written as a DOI but not one
+    if m and not parsed.get("doi") and "10." not in m.group(1) and not m.group(1).lower().startswith("http"):
+        out.append({"kind": "doi_format", "level": "warning",
+                    "message": f"DOI “{m.group(1).rstrip('.,;')}” sai cú pháp: DOI luôn có dạng 10.xxxx/…"})
+    if EMPTY_PAGES_RE.search(text):
+        out.append({"kind": "empty_pages", "level": "warning", "message": "Số trang để trống (“pp. –”): điền trang đầu–cuối."})
+    if not parsed.get("venue") and not parsed.get("arxiv") and not parsed.get("doi") and parsed.get("title") \
+            and not is_web_resource(text, parsed):
+        out.append({"kind": "incomplete", "level": "info",
+                    "message": "Không thấy nơi đăng (hội nghị, tạp chí, sách) hay nhà xuất bản: kiểm tra tài liệu có đủ thông tin."})
+    low = LOWER_NAME_RE.findall(re.sub(r"\S*(?:https?://|www\.|github)\S*", " ", parsed.get("title") or ""))
+    if low:
+        out.append({"kind": "lowercase_name", "level": "info",
+                    "message": f"Tên riêng bị viết thường trong tên bài: {', '.join(low[:3])}. Trong BibTeX, bọc bằng {{…}} "
+                               "để giữ chữ hoa (ví dụ {YOLOv8})."})
+    return out
+
+
+# "DOI: x", "doi x" or "https://doi.org/x"; not the "doi" of a bare "https://doi.org/" whose id went to the next line
+DOI_LABEL_RE = re.compile(r"(?:\bdoi(?:\s*:\s*|\s+)|https?://(?:dx\.)?doi\.org/\s*)(\S+)", re.I)
+
+
 def offline_check(ir: dict) -> dict:
     refs = ir.get("references") or {}
     raw_entries = refs.get("entries") or []
@@ -92,6 +124,8 @@ def offline_check(ir: dict) -> dict:
         e.pop("year", None)
 
     # ---- list quality
+    for e in entries:
+        e["flags"] += entry_flags(e["text"], e["parsed"])
     dup_groups = {}
     for e in entries:
         k = e["parsed"]["doi"] or title_key(e["parsed"]["title"])
@@ -128,8 +162,8 @@ def offline_check(ir: dict) -> dict:
 def needs_attention(e: dict) -> bool:
     """Same rule as the References tab's "Cần xem lại": everything except entries that fully pass (found,
     correct and cited). Web pages and failed lookups are listed too, so the lecturer can check them by hand."""
-    if e["status"] == "PENDING":
-        return False                                 # still being looked up
+    if e["status"] == "PENDING" and e.get("cited_at") and not any(f["level"] != "info" for f in e["flags"]):
+        return False                                 # still being looked up, nothing found offline
     return outcome(e) != "ok" or not e.get("cited_at")
 
 
@@ -138,10 +172,10 @@ def outcome(e: dict) -> str:
     ok (found and correct), problem (wrong, not found, or a warning such as retracted/duplicate),
     web (a web page or dataset: nothing to verify), pending (lookup not done or failed)."""
     web = any(f["kind"] == "web_resource" for f in e["flags"])
+    if any(f["level"] != "info" for f in e["flags"]):
+        return "problem"                             # duplicate, malformed DOI…: wrong whatever the lookup says
     if e["status"] in ("PENDING", "ERROR"):
         return "pending"
-    if any(f["level"] != "info" for f in e["flags"]):
-        return "problem"
     if e["status"] == "VERIFIED":
         return "ok"
     return "web" if e["status"] == "NOT_FOUND" and web else "problem"
@@ -177,6 +211,20 @@ def _clean(p: dict, c: dict | None) -> bool:
     """A match good enough to stop searching: same title and, when we know them, the same first author.
     Stopping on title alone picks namesakes ("VBPR" for "BPR", another "Denoising diffusion ..." record)."""
     return bool(c and c["title"] >= T_SAME and (c["first_author"] or not p.get("surnames")))
+
+
+def lost_capitals(cited: str, original: str) -> list[str]:
+    """Words the original title writes with inner capitals (YOLOv8, SAM, VideoHallu, 3D) that the reference list
+    prints in lower case ("yolov8", "sam", "videohallu")."""
+    have = {w for w in re.findall(r"[\w.\-]+", cited)}
+    out = []
+    for w in re.findall(r"[\w.\-]+", original):
+        if len(w) < 2 or not any(c.isupper() for c in w[1:]) or w in have:
+            continue
+        cited_form = next((h for h in have if h.lower() == w.lower()), None)
+        if cited_form and not any(c.isupper() for c in cited_form[1:]):
+            out.append(w)
+    return list(dict.fromkeys(out))
 
 
 def _verify_one(entry: dict, client, by_doi: dict) -> dict:
@@ -228,6 +276,12 @@ def _verify_one(entry: dict, client, by_doi: dict) -> dict:
             and not best["doi"].startswith("10.48550/") and status == "VERIFIED":
         flags.append({"kind": "missing_doi", "level": "info", "message": f"Có thể thêm DOI: {best['doi']}.",
                       "link": f"https://doi.org/{best['doi']}"})
+    if best and status in ("VERIFIED", "PARTIAL") and not any(f["kind"] == "lowercase_name" for f in entry["flags"]):
+        lost = lost_capitals(p.get("title") or "", best.get("title") or "")
+        if lost:
+            flags.append({"kind": "lowercase_name", "level": "info",
+                          "message": f"Tên riêng mất chữ hoa so với bản gốc: {', '.join(lost[:4])}. Trong BibTeX, bọc bằng "
+                                     "{…} để giữ chữ hoa."})
     match = None
     if best and status != "NOT_FOUND":
         match = {k: best.get(k) for k in ("source", "title", "authors", "year", "venue", "doi", "url", "type",

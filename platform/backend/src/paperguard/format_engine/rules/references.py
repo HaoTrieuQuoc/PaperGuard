@@ -3,7 +3,7 @@ import re
 from difflib import SequenceMatcher
 
 from ..core import Finding, Outcome, ev, rule
-from ._numbering import check_sequence
+from ._numbering import check_sequence, unreadable_pages
 
 YEAR_RE = re.compile(r"\b(1[6-9]\d\d|20[0-4]\d)[a-z]?\b")
 SPLNCS_AUTHOR_RE = re.compile(r"^(?:[\w'’\-]+(?:\s[\w'’\-]+){0,3}),\s(?:[A-Z]\.|[A-Z][a-z]?\.-?[A-Z]?\.?)")
@@ -32,8 +32,12 @@ def _title_key(t):
 def refs_heading(ctx):
     h = next((s for s in ctx.ir["sections"] if s["canonical"] == "references"), None)
     if not h:
-        return Outcome([Finding("Không tìm thấy đề mục References.", [])]) if _entries(ctx) else \
-            Outcome(na="Bài không có danh mục tài liệu.")
+        if _entries(ctx):
+            return Outcome([Finding("Không tìm thấy đề mục References.", [])])
+        # no heading and no list at all: the paper has no bibliography (F-SEC-01 names the missing section too)
+        from .sections import where_missing
+        return Outcome([Finding("Bài không có mục References và danh mục tài liệu tham khảo.",
+                                [where_missing(ctx, "references")], expected="References", actual="không có")])
     out = []
     if h["numbered"]:
         out.append(Finding(f"Đề mục “{h['text']}” được đánh số.", [ev(h)], expected="References", actual=h["text"]))
@@ -52,7 +56,7 @@ def refs_numbering(ctx):
     nums = [e for e in es if e["number"] is not None]
     if not nums:
         return Outcome(na="Danh mục không đánh số (kiểu tác giả–năm).")
-    out = check_sequence(nums, "Tài liệu", confidence=0.85)
+    out = check_sequence(nums, "Tài liệu", confidence=0.85, blind=unreadable_pages(ctx))
     return Outcome(out[:10], f"{len(nums)} tài liệu, số {nums[0]['number']}–{nums[-1]['number']}")
 
 
@@ -180,3 +184,26 @@ def numeric_citations(ctx):
     return Outcome([Finding(f"Bài trích dẫn kiểu tác giả–năm (ví dụ “{first[1]}”) thay vì số [n].", [ev(first[0], first[1])],
                             expected="[1], [2–4]", actual="(Tác giả, năm)",
                             suggestion="Dùng \\bibliographystyle{splncs04} và \\cite{…} để có trích dẫn dạng số.")], measured)
+
+
+NARRATIVE_AY_RE = re.compile(r"\b[A-Z][\w'’\-]+(?:\s+et\s+al\.?|\s+(?:and|&)\s+[A-Z][\w'’\-]+)\s+\((?:19|20)\d\d[a-z]?\)")
+
+
+@rule("N-REF-12", "references", "Không trộn kiểu trích dẫn",
+      "Bài đã trích dẫn bằng số [n] thì không có trích dẫn kiểu tác giả–năm “(Smith et al., 2020)” lẫn vào.",
+      "splncs04.bst · Springer LNCS Author Guidelines", "warning")
+def mixed_citations(ctx):
+    num, hits = 0, []
+    for b in ctx.blocks("body_text"):
+        num += len(NUMERIC_CITE_RE.findall(b.text))
+        # a person's name with "et al.", "and" or a comma: "(SV-COMP 2023)" names a competition, not a citation
+        hits += [(b, m.group(0)) for rx in (AUTHOR_YEAR_RE, NARRATIVE_AY_RE) for m in rx.finditer(b.text)
+                 if re.search(r"et\s+al|\sand\s|&|,", m.group(0))]
+    if num == 0:
+        return Outcome(na="Bài không trích dẫn bằng số (N-REF-11 kiểm tra kiểu trích dẫn).")
+    measured = f"{num} trích dẫn dạng số, {len(hits)} dạng tác giả–năm"
+    if not hits or len(hits) > num:                 # mostly author-year: one style, N-REF-11 reports it
+        return Outcome(measured=measured)
+    return Outcome([Finding(f"Trích dẫn kiểu tác giả–năm “{t.strip()}” lẫn trong bài trích dẫn bằng số.", [ev(b, t.strip())],
+                            expected="[n]", actual=t.strip(), suggestion="Thay bằng \cite{…} để ra số [n].")
+                    for b, t in hits[:8]], measured)

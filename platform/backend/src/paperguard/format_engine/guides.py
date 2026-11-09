@@ -242,6 +242,11 @@ ISSUES = {
     "N-SEC-17": "Đề mục có dấu chấm cuối",
     "N-CAP-13": "Chú thích hình/bảng quá dài",
     "N-REF-11": "Trích dẫn không dùng dạng số",
+    "N-FRONT-20": "Tên tác giả có tiền tố 1st, 2nd…",
+    "N-FRONT-21": "Chưa có email liên hệ",
+    "N-FRONT-22": "Đơn vị chỉ ghi chữ viết tắt",
+    "N-REF-12": "Trộn trích dẫn tác giả–năm với trích dẫn số",
+    "N-TYPO-07": "Dấu nháy kép chưa đúng",
 }
 for _rid, _issue in ISSUES.items():
     GUIDES.setdefault(_rid, {})["issue"] = _issue
