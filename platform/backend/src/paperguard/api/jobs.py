@@ -45,6 +45,16 @@ class JobManager:
                 job = json.loads(f.read_text(encoding="utf-8"))
                 if job["status"] in ("queued", "running"):     # interrupted by a restart
                     job.update(status="failed", error="Server restarted while the job was running.")
+                if job.get("summary") and "passed" not in job["summary"]:
+                    rf = d / "result.json"
+                    if rf.exists():
+                        try:
+                            res = json.loads(rf.read_text(encoding="utf-8"))
+                            fmt_sum = res.get("format", {}).get("summary", {})
+                            job["summary"]["passed"] = fmt_sum.get("core", {}).get("pass", fmt_sum.get("pass", 0))
+                            job["summary"]["core"] = fmt_sum.get("core")
+                        except Exception:
+                            pass
                 self.jobs[job["id"]] = job
         self.worker = threading.Thread(target=self._loop, daemon=True, name="paperguard-worker")
         self.worker.start()
@@ -240,7 +250,9 @@ class JobManager:
                     "findings": fmt["summary"]["findings"],
                     "by_severity": fmt["summary"].get("issues_by_severity", fmt["summary"]["by_severity"]), "pages": res["paper"]["n_pages"],
                     "title": (front.get("title") or {}).get("text"), "authors": (front.get("authors") or {}).get("names", []),
-                    "rejected": fmt.get("rejected")})
+                    "rejected": fmt.get("rejected"),
+                    "passed": fmt["summary"].get("core", {}).get("pass", fmt["summary"].get("pass", 0)),
+                    "core": fmt["summary"].get("core")})
                 refs = res.get("references") or {}
                 job["references"] = self._ref_summary(refs) if refs else {"status": "skipped"}
                 self._save(job)

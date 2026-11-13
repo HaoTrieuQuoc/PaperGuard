@@ -148,7 +148,8 @@ export interface Job {
   error: string | null
   timings: Timings | null
   summary: { findings: number; by_severity: Record<Severity, number>; pages: number; title: string | null
-             authors?: string[]; rejected?: Rejected | null } | null
+             authors?: string[]; rejected?: Rejected | null; passed?: number
+             core?: { rules: number; applicable: number; pass: number; fail: number } } | null
   queue_position?: number
 }
 

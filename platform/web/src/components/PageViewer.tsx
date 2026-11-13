@@ -15,7 +15,12 @@ export interface Pin {
 }
 
 export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }: {
-  id: string; paper: Paper; page: number; setPage: (p: number) => void; pins: Pin[]; pageMarks: Record<number, Severity>
+  id: string
+  paper: Paper
+  page: number
+  setPage: (p: number) => void
+  pins: Pin[]
+  pageMarks: Record<number, Severity>
 }) {
   const [layout, setLayout] = useState(false)
   const [zoom, setZoom] = useState(1)
@@ -29,9 +34,11 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
 
   useEffect(() => {
     setLoaded(false)
-    document.querySelector('.rthumb.on')?.scrollIntoView({ block: 'nearest' })
+    document.querySelector('.rthumb.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [page])
-  useEffect(() => {                                   // bring the selected region into view
+
+  useEffect(() => {
+    // Bring the selected region into view with offset
     if (active?.bbox && box.current && pg) {
       const inner = box.current.firstElementChild as HTMLElement | null
       const h = inner?.offsetHeight ?? box.current.scrollHeight
@@ -51,76 +58,175 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
   }, [page, n, setPage])
 
   if (!pg) return null
+
   const hovered = blocks.find(b => b.id === hover)
-  const ordered = [...pins].sort((a, b) => Number(a.active) - Number(b.active))   // active on top
+  const ordered = [...pins].sort((a, b) => Number(a.active) - Number(b.active))
   const pageLevel = pins.filter(p => !p.bbox)
+
+  const resetZoom = () => setZoom(1)
+  const zoomIn = () => setZoom(z => Math.min(2.4, +(z + 0.15).toFixed(2)))
+  const zoomOut = () => setZoom(z => Math.max(0.6, +(z - 0.15).toFixed(2)))
+
   return (
     <div className="viewer">
       <div className="viewer-bar">
-        <div className="vgroup">
+        <div className="vgroup" title="Chuyển trang (Phím tắt: ← →)">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Trang trước">‹</button>
-          <span className="pg-ind">Trang <select value={page} onChange={e => setPage(Number(e.target.value))}>
-            {paper.pages.map(p => <option key={p.page} value={p.page}>{p.page}</option>)}
-          </select> / {n}</span>
+          <span className="pg-ind">
+            Trang{' '}
+            <select value={page} onChange={e => setPage(Number(e.target.value))} aria-label="Chọn trang">
+              {paper.pages.map(p => (
+                <option key={p.page} value={p.page}>
+                  {p.page} {pageMarks[p.page] ? '(!)' : ''}
+                </option>
+              ))}
+            </select>{' '}
+            / {n}
+          </span>
           <button disabled={page >= n} onClick={() => setPage(page + 1)} aria-label="Trang sau">›</button>
         </div>
-        <div className="vgroup">
-          <button onClick={() => setZoom(Math.max(0.6, +(zoom - 0.2).toFixed(1)))} aria-label="Thu nhỏ">−</button>
-          <span className="zoom">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom(Math.min(2.2, +(zoom + 0.2).toFixed(1)))} aria-label="Phóng to">+</button>
+
+        <div className="vgroup" title="Tỷ lệ hiển thị">
+          <button onClick={zoomOut} aria-label="Thu nhỏ">−</button>
+          <button className="zoom-btn" onClick={resetZoom} title="Đặt về 100%">{Math.round(zoom * 100)}%</button>
+          <button onClick={zoomIn} aria-label="Phóng to">+</button>
         </div>
-        <label className="toggle push"><input type="checkbox" checked={layout} onChange={e => setLayout(e.target.checked)} /><span />Nhãn LayoutNet</label>
+
+        <label className="toggle push" title="Bật/tắt hiển thị các khối nội dung nhận diện bởi LayoutNet">
+          <input type="checkbox" checked={layout} onChange={e => setLayout(e.target.checked)} />
+          <span />
+          Khối LayoutNet
+        </label>
       </div>
+
       <div className="viewer-main">
-      <nav className="rail" aria-label="Các trang">
-        {paper.pages.map(p => (
-          <button key={p.page} className={`rthumb ${p.page === page ? 'on' : ''}`} onClick={() => setPage(p.page)}
-                  title={`Trang ${p.page}${pageMarks[p.page] ? ' · có vấn đề' : ''}`}>
-            <img src={api.pageUrl(id, p.page, 0.3)} alt="" loading="lazy" style={{ aspectRatio: `${p.width} / ${p.height}` }} />
-            <span>{p.page}{pageMarks[p.page] && <i className={`mark ${pageMarks[p.page]}`} />}</span>
-          </button>
-        ))}
-      </nav>
-      <div className="page-box" ref={box}>
-        <div className="page" style={{ aspectRatio: `${pg.width} / ${pg.height}`, width: `${zoom * 100}%`, maxWidth: `${760 * zoom}px` }}>
-          <img src={api.pageUrl(id, page, zoom > 1.2 ? 2.4 : 1.6)} alt={`Trang ${page}`} onLoad={() => setLoaded(true)} className={loaded ? '' : 'loading'} />
-          <svg viewBox={`0 0 ${pg.width} ${pg.height}`} preserveAspectRatio="none">
-            {layout && blocks.map(b => (
-              <rect key={b.id} x={b.bbox[0] - 1} y={b.bbox[1] - 1} width={b.bbox[2] - b.bbox[0] + 2} height={b.bbox[3] - b.bbox[1] + 2}
-                    className="lblock" style={{ stroke: LABEL_COLORS[b.label], fill: LABEL_COLORS[b.label] }}
-                    onMouseEnter={() => setHover(b.id)} onMouseLeave={() => setHover(null)} />
-            ))}
-            {ordered.filter(p => p.bbox).map((p, i) => {
-              const [x0, y0, x1, y1] = p.bbox!
-              const c = SEV_COLOR[p.severity]
-              return (
-                <g key={i} className={`pin ${p.active ? 'active' : ''} ${p.dim ? 'dim' : ''}`} onClick={p.onClick}>
-                  <rect className="hit" x={x0 - 3} y={y0 - 3} width={x1 - x0 + 6} height={y1 - y0 + 6}
-                        style={{ stroke: c, fill: c }} rx={2} />
-                  <circle cx={Math.max(9, x0 - 3)} cy={Math.max(9, y0 - 3)} r={p.active ? 9 : 7.5} style={{ fill: c }} />
-                  <text x={Math.max(9, x0 - 3)} y={Math.max(9, y0 - 3) + 3.2} textAnchor="middle">{p.no}</text>
-                </g>
-              )
-            })}
-          </svg>
-          {pageLevel.length > 0 && (
-            <div className="page-flags">
-              {pageLevel.map((p, i) => (
-                <button key={i} className={`flag ${p.severity} ${p.active ? 'active' : ''}`} onClick={p.onClick} title="Vấn đề áp dụng cho cả trang">
-                  {p.no}
-                </button>
-              ))}
-            </div>
-          )}
+        <nav className="rail" aria-label="Các trang tài liệu">
+          {paper.pages.map(p => {
+            const hasMark = pageMarks[p.page]
+            return (
+              <button
+                key={p.page}
+                className={`rthumb ${p.page === page ? 'on' : ''} ${hasMark ? `has-${hasMark}` : ''}`}
+                onClick={() => setPage(p.page)}
+                title={`Trang ${p.page}${hasMark ? ` · có vấn đề (${hasMark})` : ''}`}
+              >
+                <div className="rthumb-img-wrap">
+                  <img
+                    src={api.pageUrl(id, p.page, 0.3)}
+                    alt=""
+                    loading="lazy"
+                    style={{ aspectRatio: `${p.width} / ${p.height}` }}
+                  />
+                  {hasMark && <span className={`mark-dot ${hasMark}`} />}
+                </div>
+                <span className="rthumb-lbl">{p.page}</span>
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="page-box" ref={box}>
+          <div
+            className="page"
+            style={{
+              aspectRatio: `${pg.width} / ${pg.height}`,
+              width: `${zoom * 100}%`,
+              maxWidth: `${780 * zoom}px`,
+            }}
+          >
+            <img
+              src={api.pageUrl(id, page, zoom > 1.2 ? 2.4 : 1.6)}
+              alt={`Trang ${page}`}
+              onLoad={() => setLoaded(true)}
+              className={loaded ? '' : 'loading'}
+            />
+
+            <svg viewBox={`0 0 ${pg.width} ${pg.height}`} preserveAspectRatio="none">
+              {layout &&
+                blocks.map(b => (
+                  <rect
+                    key={b.id}
+                    x={b.bbox[0] - 1}
+                    y={b.bbox[1] - 1}
+                    width={b.bbox[2] - b.bbox[0] + 2}
+                    height={b.bbox[3] - b.bbox[1] + 2}
+                    className="lblock"
+                    style={{ stroke: LABEL_COLORS[b.label], fill: LABEL_COLORS[b.label] }}
+                    onMouseEnter={() => setHover(b.id)}
+                    onMouseLeave={() => setHover(null)}
+                  />
+                ))}
+
+              {ordered
+                .filter(p => p.bbox)
+                .map((p, i) => {
+                  const [x0, y0, x1, y1] = p.bbox!
+                  const c = SEV_COLOR[p.severity]
+                  const radius = p.active ? 9.5 : 7.5
+                  const cx = Math.max(radius + 2, x0 - 2)
+                  const cy = Math.max(radius + 2, y0 - 2)
+                  return (
+                    <g
+                      key={i}
+                      className={`pin ${p.active ? 'active' : ''} ${p.dim ? 'dim' : ''}`}
+                      onClick={p.onClick}
+                    >
+                      {p.active && (
+                        <rect
+                          className="pin-pulse"
+                          x={x0 - 5}
+                          y={y0 - 5}
+                          width={x1 - x0 + 10}
+                          height={y1 - y0 + 10}
+                          style={{ stroke: c }}
+                          rx={3}
+                        />
+                      )}
+                      <rect
+                        className="hit"
+                        x={x0 - 2}
+                        y={y0 - 2}
+                        width={x1 - x0 + 4}
+                        height={y1 - y0 + 4}
+                        style={{ stroke: c, fill: c }}
+                        rx={2}
+                      />
+                      <circle cx={cx} cy={cy} r={radius} style={{ fill: c }} />
+                      <text x={cx} y={cy + 3.2} textAnchor="middle">
+                        {p.no}
+                      </text>
+                    </g>
+                  )
+                })}
+            </svg>
+
+            {pageLevel.length > 0 && (
+              <div className="page-flags" aria-label="Vấn đề toàn trang">
+                {pageLevel.map((p, i) => (
+                  <button
+                    key={i}
+                    className={`flag ${p.severity} ${p.active ? 'active' : ''}`}
+                    onClick={p.onClick}
+                    title={`Vấn đề toàn trang #${p.no}`}
+                  >
+                    #{p.no}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
-      </div>
-      <div className="hover-info">
-        {hovered ? <><i style={{ background: LABEL_COLORS[hovered.label] }} /><b className="mono">{hovered.label}</b><span className="muted">{LABEL_DESC[hovered.label]}</span>
-          <span className="muted">· chắc chắn {(hovered.confidence * 100).toFixed(0)}% · cỡ {hovered.font_size} pt ·</span>
-          <span className="clip">{hovered.text}</span></>
-          : <span className="muted small">Bấm vào vùng khoanh để xem chi tiết · ← → để chuyển trang</span>}
-      </div>
+
+      {hovered && (
+        <div className="hover-info">
+          <i style={{ background: LABEL_COLORS[hovered.label] }} />
+          <b className="mono">{hovered.label}</b>
+          <span className="muted">{LABEL_DESC[hovered.label]}</span>
+          <span className="muted">· độ tin cậy {(hovered.confidence * 100).toFixed(0)}% · cỡ {hovered.font_size} pt ·</span>
+          <span className="clip">{hovered.text}</span>
+        </div>
+      )}
     </div>
   )
 }
