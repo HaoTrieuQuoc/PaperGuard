@@ -166,3 +166,27 @@ export interface Health {
   engine: { backend: string; device?: string; device_name?: string; fp16?: boolean; url?: string } | null
   templates: string[]
 }
+
+// ---------------------------------------------------------------- Consistency (module 2)
+export interface ConsHighlight { page: number; bbox_pdf: [number, number, number, number] | null; role: string; text: string | null; source: string }
+export interface ConsClaim {
+  claim_id: string; source: string; value_text: string; display: string; cluster: number; is_outlier: boolean
+  page: number; bbox_pdf: [number, number, number, number] | null; section_kind: string; record_kind: 'text' | 'table' | 'computed'
+  location_label: string; metric: string | null; model: string | null; dataset: string | null; caveats: string[]
+  evidence: string; evidence_span: [number, number] | null; highlights: ConsHighlight[]; confidence: number | null
+}
+export interface ConsFinding {
+  finding_id: string; rule_id: string; verdict: 'contradiction' | 'needs_review'; severity: 'high' | 'medium' | 'low'
+  confidence: number; tier: 'A' | 'B'; fingerprint: string; title: string; message: string
+  values: { cluster: number; display: string; n_claims: number }[]; difference: { label: string }
+  claims: ConsClaim[]; reasons: string[]; page: number
+}
+export interface ConsReport {
+  source: 'rules' | 'model2' | 'model2+rules'; error?: string; warnings: string[]
+  summary: { n_claims_checked: number; n_table_cells: number; n_supported: number; n_contradiction: number
+             n_needs_review: number; unresolved: Record<string, number>; skipped: Record<string, number> } | null
+  findings: ConsFinding[]
+  supported: { text: ConsClaim; cell: ConsClaim; value: string; metric: string; model: string }[]
+  tables: { label: string; page: number; rows: number; cols: number; cells_used: number; notes: string[] }[]
+}
+export type Verdict = 'true_issue' | 'false_alarm' | 'unsure'

@@ -1,6 +1,8 @@
 """Module 2 Consistency: number reading, comparison rules, and an end-to-end paper with an injected mismatch."""
 import fitz
 import pytest
+import os
+import tempfile
 
 from paperguard.consistency import check_paper
 from paperguard.consistency.numbers import near_miss, overlap, parse_number
@@ -48,7 +50,7 @@ def _paper(abstract: str, body: str, concl: str, rows):
     y = ty + 12 * len(rows) + 30
     put("5 Conclusion", "section_heading")
     put(concl, "body_text")
-    path = "/tmp/pg_cons_test.pdf"
+    path = os.path.join(tempfile.gettempdir(), "pg_cons_test.pdf")   # Windows has no /tmp
     doc.save(path)
     words = {}
     with fitz.open(path) as d:
