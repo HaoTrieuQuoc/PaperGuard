@@ -49,7 +49,7 @@ class Block:
                  "bold", "italic", "fonts", "lines", "order", "opaque")
 
     def to_dict(self, with_lines=False):
-        d = {"id": self.id, "page": self.page, "bbox": self.bbox, "label": self.label,
+        d = {"id": self.id, "page": self.page, "pdf_block": self.pdf_block, "bbox": self.bbox, "label": self.label,
              "confidence": round(self.confidence, 4), "text": self.text, "n_words": len(self.word_ids),
              "font_size": round(self.size, 2), "bold": round(self.bold, 2), "italic": round(self.italic, 2),
              "style_known": not self.opaque}
