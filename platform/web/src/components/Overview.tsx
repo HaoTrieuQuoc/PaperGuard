@@ -177,6 +177,16 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         .sheet-banner.bad::before { background: var(--error); }
         .sheet-banner.mid::before { background: var(--warning); }
         .sheet-banner.good::before { background: var(--ok); }
+        /* soft verdict-tinted wash across the top of the banner */
+        .sheet-banner { --tint: var(--line); padding: 14px 18px; border-radius: 12px; box-shadow: var(--shadow); }
+        .sheet-banner.bad { --tint: var(--error); }
+        .sheet-banner.mid { --tint: var(--warning); }
+        .sheet-banner.good { --tint: var(--ok); }
+        .sheet-banner {
+          background:
+            linear-gradient(180deg, color-mix(in srgb, var(--tint) 7%, var(--panel)) 0%, var(--panel) 90px);
+        }
+        .sheet-head h2 { font-size: 17px !important; }
 
         .sheet-top {
           display: flex;
@@ -213,27 +223,6 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         .sheet-head h2 { font-size: 16px; font-weight: 700; letter-spacing: -.015em; margin: 0 0 2px; color: var(--ink); }
         .sheet-head p { margin: 0; color: var(--ink2); font-size: 12px; line-height: 1.4; max-width: 900px; }
 
-        /* Integrity Alert Banner */
-        .integrity-alert {
-          margin-top: 8px;
-          padding: 6px 10px;
-          border-radius: 6px;
-          background: color-mix(in srgb, var(--warning-soft) 70%, var(--panel));
-          border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--line));
-          display: flex;
-          align-items: flex-start;
-          gap: 8px;
-          font-size: 11.5px;
-        }
-        .integrity-alert.warn { color: var(--ink); }
-        .integrity-icon {
-          font-size: 14px;
-          line-height: 1.2;
-          flex: none;
-        }
-        .integrity-content b { color: var(--warning); }
-        .integrity-content span { display: block; margin-top: 1px; color: var(--ink2); }
-
         /* Summary Modules Grid */
         .sheet-grid {
           display: grid;
@@ -243,16 +232,22 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
           align-items: stretch;
         }
         .sheet-mod {
+          --mod: var(--accent);
           border: 1px solid var(--line);
-          border-radius: 8px;
-          padding: 8px 10px;
+          border-top: 3px solid var(--mod);
+          border-radius: 10px;
+          padding: 10px 12px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 6px;
+          gap: 8px;
           min-width: 0;
-          background: var(--panel);
+          background: linear-gradient(180deg, color-mix(in srgb, var(--mod) 5%, var(--panel)) 0%, var(--panel) 60%);
+          transition: box-shadow .18s ease;
         }
+        .sheet-mod:hover { box-shadow: var(--shadow-md); }
+        .sheet-grid > .sheet-mod:nth-child(2) { --mod: #0D9488; }
+        .sheet-mod.soon-mod { --mod: var(--faint); }
         .sheet-mod.rejected-mod {
           border-color: var(--error);
           background: var(--error-soft);
@@ -313,19 +308,20 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         .metric-tile {
           display: grid;
           justify-items: start;
-          gap: 1px;
+          gap: 2px;
           text-align: left;
-          padding: 6px 8px;
-          border-radius: 6px;
+          padding: 7px 10px;
+          border-radius: 8px;
           border: 1px solid transparent;
           cursor: pointer;
-          transition: border-color .15s ease, transform .1s ease;
+          transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
           background: var(--soft);
         }
-        .metric-tile:hover { transform: translateY(-1px); border-color: currentColor; }
-        .metric-tile b { font-size: 18px; line-height: 1; letter-spacing: -.02em; font-weight: 700; }
+        .metric-tile:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .metric-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .metric-tile b { font-size: 22px; line-height: 1; letter-spacing: -.03em; font-weight: 800; font-variant-numeric: tabular-nums; }
         .metric-tile span { font-weight: 600; font-size: 11px; }
-        .metric-tile small { color: var(--muted); font-size: 10px; margin-top: 1px; }
+        .metric-tile small { color: var(--muted); font-size: 10.5px; margin-top: 1px; }
 
         .metric-tile.fix { background: var(--error-soft); }
         .metric-tile.fix b, .metric-tile.fix span { color: var(--error); }
@@ -408,8 +404,20 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         }
         .rubric-row:hover { background: var(--soft); border-color: var(--line); }
         .rubric-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-        .rubric-bar { height: 5px; background: var(--error-soft); border-radius: 999px; overflow: hidden; }
-        .rubric-bar span { display: block; height: 100%; background: var(--ok); border-radius: 999px; transition: width .3s ease; }
+        .rubric-bar { height: 7px; background: color-mix(in srgb, var(--error) 14%, var(--soft)); border-radius: 999px; overflow: hidden; }
+        .rubric-bar span { display: block; height: 100%; background: linear-gradient(90deg, #22C55E, var(--ok)); border-radius: 999px; transition: width .4s ease; }
+        .rubric-row.has-fail .rubric-bar span { background: linear-gradient(90deg, #60A5FA, var(--accent)); }
+        .rubric-header h3 { display: flex; align-items: center; gap: 8px; }
+        .rubric-header h3::before {
+          content: ""; width: 4px; height: 14px; border-radius: 2px;
+          background: linear-gradient(180deg, #FBBF24, #D97706);
+        }
+        .ov-grid > .card { border-radius: 12px !important; box-shadow: var(--shadow); padding: 12px 16px !important; }
+        .todo button { border-radius: 8px; padding: 7px 10px; transition: border-color .15s ease, background .15s ease; }
+        @media (prefers-reduced-motion: reduce) {
+          .metric-tile, .sheet-mod, .rubric-bar span { transition: none; }
+          .metric-tile:hover { transform: none; }
+        }
         .rubric-badge { font-size: 11px; text-align: right; color: var(--ok); font-weight: 600; }
         .rubric-row.has-fail .rubric-badge { color: var(--error); }
 
@@ -440,7 +448,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         .outline-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
         .outline-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
         .outline-tag {
-          font-size: 9.5px;
+          font-size: 10.5px;
           font-weight: 600;
           padding: 0 5px;
           border-radius: 3px;

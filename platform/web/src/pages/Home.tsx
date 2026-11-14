@@ -498,7 +498,7 @@ export default function Home({ health }: { health: Health | null }) {
                 onChange={e => setQ(e.target.value)}
               />
               {q && (
-                <button className="clear-btn" onClick={() => setQ('')} title="Xoá tìm kiếm">
+                <button className="clear-btn" onClick={() => setQ('')} title="Xoá tìm kiếm" aria-label="Xoá tìm kiếm">
                   ✕
                 </button>
               )}
@@ -786,58 +786,10 @@ export default function Home({ health }: { health: Health | null }) {
           width: 100%;
         }
 
-        /* ----- ACADEMIC PORTAL HEADER STRIP ----- */
-        .portal-header-card {
-          background: var(--panel);
-          border: 1px solid var(--line);
-          border-radius: var(--radius-lg);
-          padding: 18px 22px;
-          box-shadow: var(--shadow);
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-        [data-theme='dark'] .portal-header-card {
-          background: #111827;
-          border-color: #1F2D42;
-        }
-        .portal-header-top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 8px;
-        }
-        .portal-badges {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .portal-title-row {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 16px;
-        }
-        .portal-title {
-          font-size: 21px;
-          font-weight: 700;
-          color: var(--ink);
-          margin: 0 0 4px;
-          letter-spacing: -0.015em;
-        }
-        .portal-subtitle {
-          font-size: 13.5px;
-          color: var(--ink2);
-          margin: 0;
-          line-height: 1.5;
-        }
-
         /* ----- COMPACT SETUP PANEL ----- */
         .setup-panel {
-          background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFD 100%);
-          border: 1px solid #DCE4EF;
+          background: var(--panel);
+          border: 1px solid var(--line);
           border-radius: 12px;
           box-shadow: 0 4px 20px -2px rgba(16, 35, 63, 0.05), 0 1px 3px rgba(16, 35, 63, 0.02);
           padding: 14px 16px;
@@ -848,47 +800,69 @@ export default function Home({ health }: { health: Health | null }) {
         }
 
         [data-theme='dark'] .setup-panel {
-          background: linear-gradient(180deg, #111A29 0%, #0D1522 100%);
-          border-color: #1E2D42;
+          background: var(--panel);
+          border-color: var(--line);
           box-shadow: 0 6px 24px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
         }
 
         .setup-grid {
           display: grid;
-          grid-template-columns: minmax(280px, 1.05fr) minmax(440px, 1.8fr);
+          grid-template-columns: minmax(320px, 1.25fr) minmax(440px, 1.75fr);
           gap: 14px;
           align-items: stretch;
         }
 
         /* COMPACT DROPZONE - VIBRANT & PROMINENT */
         .compact-dropzone {
-          border: 1.5px dashed #3B82F6;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #F0F6FF 0%, #E2EEFE 100%);
+          --dz-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='1.5' cy='1.5' r='1.1' fill='%23ffffff' fill-opacity='0.13'/%3E%3C/svg%3E");
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 12px;
+          background:
+            radial-gradient(120% 140% at 100% 0%, rgba(96, 165, 250, 0.45) 0%, rgba(96, 165, 250, 0) 55%),
+            radial-gradient(90% 120% at 0% 100%, rgba(217, 119, 6, 0.22) 0%, rgba(217, 119, 6, 0) 60%),
+            var(--dz-pattern),
+            linear-gradient(135deg, #1E3A5F 0%, #1E40AF 100%);
           display: flex;
           align-items: center;
-          justify-content: center;
-          padding: 13px 16px;
+          justify-content: flex-start;
+          padding: 16px 20px;
           cursor: pointer;
-          transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: box-shadow 0.2s ease, transform 0.2s ease, filter 0.2s ease;
           outline: none;
-          min-height: 86px;
+          min-height: 92px;
           position: relative;
-          box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 2px 8px rgba(37, 99, 235, 0.08);
+          overflow: hidden;
+          box-shadow: 0 6px 18px rgba(30, 58, 95, 0.22);
         }
+        /* faint "paper sheet" watermark on the right */
+        .compact-dropzone:not(.has-files)::after {
+          content: "";
+          position: absolute;
+          right: -10px;
+          bottom: -18px;
+          width: 120px;
+          height: 120px;
+          background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='0.12' stroke-width='1.2'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='8' y1='13' x2='16' y2='13'/%3E%3Cline x1='8' y1='17' x2='14' y2='17'/%3E%3C/svg%3E") no-repeat center / contain;
+          transform: rotate(-12deg);
+          pointer-events: none;
+        }
+        .compact-dropzone:focus-visible { box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.55); }
 
         .compact-dropzone:hover,
         .compact-dropzone.drag-over {
-          border-color: #1D4ED8;
-          background: linear-gradient(135deg, #E5F0FF 0%, #D4E5FE 100%);
-          box-shadow: 0 4px 16px rgba(37, 99, 235, 0.18);
+          filter: brightness(1.08);
+          box-shadow: 0 10px 26px rgba(30, 64, 175, 0.32);
           transform: translateY(-1px);
+        }
+        .compact-dropzone.drag-over { outline: 2px dashed rgba(255, 255, 255, 0.7); outline-offset: -6px; }
+        @media (prefers-reduced-motion: reduce) {
+          .compact-dropzone, .compact-dropzone:hover { transition: none; transform: none; }
         }
 
         .compact-dropzone.has-files {
           border-style: solid;
           border-color: #93C5FD;
-          background: #FFFFFF;
+          background: var(--panel);
           padding: 11px 15px;
           box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
         }
@@ -908,14 +882,15 @@ export default function Home({ health }: { health: Health | null }) {
           width: 42px;
           height: 42px;
           border-radius: 10px;
-          background: #FFFFFF;
-          border: 1px solid #BFDBFE;
+          background: rgba(255, 255, 255, 0.14);
+          border: 1px solid rgba(255, 255, 255, 0.28);
           display: grid;
           place-items: center;
-          color: #2563EB;
+          color: #FFFFFF;
           flex-shrink: 0;
-          box-shadow: 0 2px 8px rgba(37, 99, 235, 0.16);
+          backdrop-filter: blur(4px);
         }
+        .has-files .drop-icon-box { background: #EFF6FF; border-color: #BFDBFE; color: #2563EB; }
 
         .spin-icon {
           animation: spin 1s linear infinite;
@@ -934,59 +909,42 @@ export default function Home({ health }: { health: Health | null }) {
         .drop-title {
           font-size: 13.5px;
           font-weight: 700;
-          color: #1E3A8A;
+          color: #FFFFFF;
           line-height: 1.3;
           letter-spacing: -0.01em;
         }
 
         .drop-sub {
-          font-size: 11.5px;
-          color: #475569;
-          line-height: 1.3;
+          font-size: 12px;
+          color: #DBEAFE;
+          line-height: 1.35;
         }
 
         .browse-link {
-          color: #2563EB;
+          color: #FDE68A;
           text-decoration: underline;
           text-underline-offset: 3px;
           font-weight: 600;
         }
 
         [data-theme='dark'] .compact-dropzone {
-          border-color: #3B82F6;
-          background: linear-gradient(135deg, rgba(30, 58, 138, 0.35) 0%, rgba(15, 23, 42, 0.75) 100%);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 12px rgba(0, 0, 0, 0.3);
-        }
-
-        [data-theme='dark'] .compact-dropzone:hover,
-        [data-theme='dark'] .compact-dropzone.drag-over {
-          border-color: #60A5FA;
-          background: linear-gradient(135deg, rgba(37, 99, 235, 0.45) 0%, rgba(15, 23, 42, 0.9) 100%);
-          box-shadow: 0 4px 20px rgba(37, 99, 235, 0.25);
+          background:
+            radial-gradient(120% 140% at 100% 0%, rgba(59, 130, 246, 0.35) 0%, rgba(59, 130, 246, 0) 55%),
+            radial-gradient(90% 120% at 0% 100%, rgba(217, 119, 6, 0.16) 0%, rgba(217, 119, 6, 0) 60%),
+            var(--dz-pattern),
+            linear-gradient(135deg, #0F1E36 0%, #172554 100%);
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
         }
 
         [data-theme='dark'] .compact-dropzone.has-files {
-          background: #111A29;
+          background: var(--panel);
           border-color: #3B82F6;
         }
 
-        [data-theme='dark'] .drop-icon-box {
+        [data-theme='dark'] .has-files .drop-icon-box {
           background: #172554;
           border-color: #2563EB;
           color: #93C5FD;
-          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-        }
-
-        [data-theme='dark'] .drop-title {
-          color: #BFDBFE;
-        }
-
-        [data-theme='dark'] .drop-sub {
-          color: #94A3B8;
-        }
-
-        [data-theme='dark'] .browse-link {
-          color: #60A5FA;
         }
 
         /* STAGED FILE CARD */
@@ -1073,15 +1031,15 @@ export default function Home({ health }: { health: Health | null }) {
           flex-direction: column;
           justify-content: center;
           gap: 9px;
-          background: #F8FAFD;
-          border: 1px solid #E2E8F0;
+          background: var(--panel-muted);
+          border: 1px solid var(--line);
           border-radius: 9px;
           padding: 10px 14px;
         }
 
         [data-theme='dark'] .compact-config {
-          background: rgba(15, 23, 42, 0.55);
-          border-color: #1E293B;
+          background: var(--panel-muted);
+          border-color: var(--line);
         }
 
         .config-row-fields {
@@ -1122,9 +1080,9 @@ export default function Home({ health }: { health: Health | null }) {
 
         [data-theme='dark'] .config-select,
         [data-theme='dark'] .config-input {
-          background: #131D2D;
-          border-color: #28374D;
-          color: #F1F5F9;
+          background: var(--panel);
+          border-color: var(--line);
+          color: var(--ink);
         }
 
         .config-select:focus,
@@ -1213,13 +1171,13 @@ export default function Home({ health }: { health: Health | null }) {
         }
 
         .btn-scan-main.ready {
-          background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-          color: #ffffff;
-          box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+          background: var(--accent);
+          color: var(--on-solid);
+          box-shadow: 0 2px 6px rgba(35, 80, 184, 0.28);
         }
 
         .btn-scan-main.ready:hover {
-          background: linear-gradient(135deg, #1D4ED8 0%, #1E40AF 100%);
+          background: var(--accent-hover);
           box-shadow: 0 3px 8px rgba(37, 99, 235, 0.4);
           transform: translateY(-0.5px);
         }
@@ -1281,8 +1239,8 @@ export default function Home({ health }: { health: Health | null }) {
 
         /* ----- SUBMISSION TABLE LEDGER ----- */
         .ledger-card {
-          background: #FFFFFF;
-          border: 1px solid #DCE4EF;
+          background: var(--panel);
+          border: 1px solid var(--line);
           border-radius: 12px;
           box-shadow: 0 4px 20px -2px rgba(16, 35, 63, 0.05), 0 1px 3px rgba(16, 35, 63, 0.02);
           overflow: hidden;
@@ -1290,8 +1248,8 @@ export default function Home({ health }: { health: Health | null }) {
         }
 
         [data-theme='dark'] .ledger-card {
-          background: #0E1624;
-          border-color: #1E2D42;
+          background: var(--panel);
+          border-color: var(--line);
           box-shadow: 0 6px 24px -2px rgba(0, 0, 0, 0.4);
         }
 
@@ -1382,7 +1340,7 @@ export default function Home({ health }: { health: Health | null }) {
 
         .btn-export {
           background: var(--accent);
-          color: #ffffff !important;
+          color: var(--on-solid) !important;
           border-color: var(--accent);
         }
 
@@ -1634,7 +1592,7 @@ export default function Home({ health }: { health: Health | null }) {
         }
 
         .strict-badge {
-          font-size: 9.5px;
+          font-size: 10.5px;
           font-weight: 700;
           color: var(--accent);
           background: var(--accent-soft);
@@ -1676,7 +1634,7 @@ export default function Home({ health }: { health: Health | null }) {
           width: 6px;
           height: 6px;
           border-radius: 50%;
-          background: #10B981;
+          background: var(--ok);
           flex-shrink: 0;
         }
 
@@ -1826,11 +1784,6 @@ export default function Home({ health }: { health: Health | null }) {
           white-space: nowrap;
         }
 
-        .ref-tag-clean {
-          font-size: 10.5px;
-          color: var(--muted);
-        }
-
         /* CELL: PAGES & TIME */
         .td-pages {
           text-align: center;
@@ -1901,22 +1854,13 @@ export default function Home({ health }: { health: Health | null }) {
         @media (max-width: 768px) {
           .config-row-fields {
             flex-direction: column;
+            align-items: stretch;
           }
+          .config-row-fields .field-col { flex: none; }
+          .config-row-toggles { flex-wrap: wrap; }
           .config-bottom-action-row {
             flex-direction: column;
             align-items: stretch;
-          }
-          .ref-tag-ghost {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            font-size: 10.5px;
-            font-weight: 600;
-            padding: 1px 6px;
-            border-radius: 4px;
-            background: var(--warning-soft);
-            color: var(--warning-ink);
-            border: 1px solid var(--warning-border);
           }
           .btn-scan-main {
             justify-content: center;

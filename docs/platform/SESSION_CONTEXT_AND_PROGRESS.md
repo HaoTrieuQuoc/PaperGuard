@@ -200,3 +200,4 @@ npm run dev
    - Mở rộng thêm template IEEE Transactions (2 cột) và ACM Conference bên cạnh Springer LNCS hiện tại.
 3. **Mở rộng tính năng xuất báo cáo nghiệm thu:**
    - Hoàn thiện xuất báo cáo kiểm định dạng PDF/A phục vụ công tác lưu trữ của trường đại học.
+
