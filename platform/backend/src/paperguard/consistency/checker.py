@@ -394,7 +394,7 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
     # sentence vs sentence: same explicit key
     groups = defaultdict(list)
     for t in text:
-        if not t.get("model") or not t.get("metric") or t.get("_variant") or t.get("source") == "anchor":
+        if not t.get("model") or not t.get("metric") or t.get("_variant") or t.get("source") in ("anchor", "linker"):
             continue                        # anchor claims are compared with their cell only
         ds = (t.get("dataset") or {}).get("key") or ("" if not many_ds else None)
         if ds is None or t.get("dataset_multi"):

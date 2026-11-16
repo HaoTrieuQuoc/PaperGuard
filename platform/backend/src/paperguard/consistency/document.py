@@ -194,8 +194,47 @@ def _sentence_like(b: dict) -> bool:
     return len(t.split()) >= 6 and bool(_SENTENCE_LIKE.match(t)) and not re.search(r"https?://|@\w+\.|^\d+\s", t)
 
 
+def _inside(a, b, tol=3.0) -> bool:
+    return a[0] >= b[0] - tol and a[1] >= b[1] - tol and a[2] <= b[2] + tol and a[3] <= b[3] + tol
+
+
+def absorb_stray_tables(paper: dict, by_block: dict[str, list[Word]]) -> int:
+    """A "table" block of one or two lines with no caption, lying inside a text paragraph, is a number of that
+    paragraph that the layout model boxed on its own (a different font, a bold value). Its words go back to the
+    paragraph at their place on the page. Returns the number of blocks absorbed."""
+    captioned = [o for o in paper.get("objects", []) if o.get("caption")]
+    texts = [b for b in paper["blocks"] if b["label"] in TEXT_LABELS and b["id"] in by_block]
+    n = 0
+    for b in paper["blocks"]:
+        if b["label"] != "table" or b["id"] not in by_block:
+            continue
+        if any(o["page"] == b["page"] and _inside(b["bbox"], o["bbox"]) for o in captioned):
+            continue                                   # part of a real (captioned) table
+        ws = by_block[b["id"]]
+        if not ws or b["bbox"][3] - b["bbox"][1] > 26 or len(ws) > 12:
+            continue
+        host = next((t for t in texts if t["page"] == b["page"] and _inside(b["bbox"], t["bbox"])), None)
+        if host is None:
+            continue
+        merged = by_block[host["id"]] + ws
+        lines: list[list[Word]] = []
+        for w in sorted(merged, key=lambda w: (w.bbox[1] + w.bbox[3]) / 2):
+            cy = (w.bbox[1] + w.bbox[3]) / 2
+            if lines and abs(cy - (lines[-1][0].bbox[1] + lines[-1][0].bbox[3]) / 2) <= 3.5:
+                lines[-1].append(w)
+            else:
+                lines.append([w])
+        for w in ws:
+            w.label, w.ir_block = host["label"], host["id"]
+        by_block[host["id"]] = [w for ln in lines for w in sorted(ln, key=lambda w: w.bbox[0])]
+        del by_block[b["id"]]
+        n += 1
+    return n
+
+
 def sentences(paper: dict, by_block: dict[str, list[Word]]) -> list[Sentence]:
     secs = section_of_blocks(paper)
+    absorb_stray_tables(paper, by_block)
     # a paragraph cut by a page or column break is two blocks: glue them when the first stops mid-sentence
     groups: list[list[dict]] = []
     for b in paper["blocks"]:

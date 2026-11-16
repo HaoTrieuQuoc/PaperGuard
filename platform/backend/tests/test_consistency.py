@@ -320,3 +320,50 @@ def test_typo_rescue_links_a_misprint_right_after_the_row_name():
     assert [c["value_text"] for c in cells] == ["90.60"] and texts[0]["_verdict"] == "typo" and texts[0]["_force_b"]
     t = _table([("Baseline+KD", ["74.5%"])], ["Top-1 Acc."])
     assert not _anchor("It surpasses Baseline+KD (74.5%), TF-TAS+KD (74.7%) and DisWOT (75.3%).", t)[0][1:]
+
+
+def test_paper_abbreviations_name_rows_and_columns():
+    from paperguard.consistency import anchor
+    sents = [_Sent("We report the Annualized Rate of Return (ARR) and the Annualized Sharpe Ratio (ASR)."),
+             _Sent("The baseline uses linear regression (LR) on top of the features.")]
+    abbr = anchor.abbreviations(sents)
+    assert abbr["ARR"] == "Annualized Rate of Return" and abbr["LR"] == "linear regression"
+    assert "(e.g" not in "".join(abbr)
+    # "with linear regression" names the row "NonLinCTFA + LR"
+    rx = anchor._alias_regex("NonLinCTFA + LR", frozenset(), abbr)
+    assert rx.search("NonLinCTFA with linear regression obtains 0.95") and rx.search("NonLinCTFA + LR")
+    # the long form of a column header counts as the sentence naming that column
+    t = _table([("AGDRL", ["0.46", "1.64"])], ["ARR", "ASR"])
+    rows = anchor.build_rows([t], abbr=abbr)
+    sent_words = anchor._tokens(anchor._expand("AGDRL achieves an annualized return of 0.25", abbr, long=False))
+    best = max(rows[0]["cells"], key=lambda x: len(x["col"] & sent_words))
+    assert best["cell"].text == "0.46"
+
+
+def test_own_method_name_reaches_the_ours_row():
+    from paperguard.consistency import anchor
+    sents = [_Sent("We propose PQ-SAM, a post-training quantization method for SAM.")] + \
+            [_Sent("PQ-SAM keeps the accuracy of SAM.")] * 4
+    t = _table([("RepQ-ViT [23]", ["0.707"]), ("Ours", ["0.721"])], ["AP"])
+    texts, cells, _ = anchor.anchor_claims([t], sents + [_Sent("In automatic mode, PQ-SAM reaches an AP of 0.745.")],
+                                           anchor.num_agree)
+    assert [c["value_text"] for c in cells] == ["0.721"]                      # pinned to the "Ours" row
+    # an ablation row "Ours w/o X" is not the paper's method
+    t = _table([("Ours w/o blending", ["0.955"])], ["AP"])
+    assert not anchor.anchor_claims([t], sents + [_Sent("PQ-SAM reaches an AP of 0.745.")], anchor.num_agree)[0]
+
+
+def test_metric_rows_and_method_header_are_not_transposed():
+    from paperguard.consistency import anchor
+    from paperguard.consistency.tables import Table, TableCell
+    t = Table(table_id="table-1", label="Table 1", number=1, page=3, bbox=[0, 0, 1, 1], caption="Table 1", caption_bbox=None)
+    for i, (m, ds) in enumerate([("NHA", ""), ("FLARE", "INSTA"), ("HeadGaS (Ours)", "")]):
+        parts = [("Method", m)] + ([("dataset", ds)] if ds else [])
+        for j, h in enumerate(["L2 ↓", "PSNR ↑"]):
+            v = f"{30 + i + j}.5"
+            t.cells.append(TableCell(value=parse_number(v), text=v, bbox=[j, i, j + 1, i + 1], row=i, col=j, row_label=m,
+                                     groups=[], group_headers=[], label_header="", label_parts=parts, col_header=[h],
+                                     row_text=v))
+    assert not anchor._transposed(t)                 # rows are methods: "Method" heads the label column
+    rows = anchor.build_rows([_table([("MSE", ["0.5"]), ("NonLinCTFA", ["0.9"])], ["QM9"])])
+    assert {r["name"] for r in rows if r["axis"] == "row"} == {"NonLinCTFA"}   # a metric-labelled row is not a method

@@ -18,8 +18,7 @@ for p in sorted(Path(runs).glob("*.json")):
     ev = float(g["evid_val"])
     sup = [x for x in rep.get("supported") or [] if x["text"].get("page") == g["claim_page"]
            and M.re.sub(r"[^\d.]", "", str(x["text"].get("value_text"))) == g["evid_val"]]
-    rows_named = [rw["name"] for rw in anchor.build_rows(M.CAP["tables"], anchor.own_method_names(M.CAP["sents"]),
-                                                         anchor.proper_names(M.CAP["sents"]))
+    rows_named = [rw["name"] for rw in anchor.paper_rows(M.CAP["tables"], M.CAP["sents"])
                   if rw["rx"].search(g["sentence"])]
     if sup:
         kind = "linked_to_cell" if any(abs((x["cell"].get("value") or -1) - ev) < 1e-9 for x in sup) else "linked_elsewhere"

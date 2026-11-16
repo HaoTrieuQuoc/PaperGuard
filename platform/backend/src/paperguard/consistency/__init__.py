@@ -41,7 +41,7 @@ def _section_lookup(paper: dict):
 
 
 def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | None = None,
-                facttagger_dir: str | Path | None = None, source: str = "auto") -> dict:
+                facttagger_dir: str | Path | None = None, source: str = "auto", use_linker: bool = True) -> dict:
     """Run the whole module on one paper. `paper` is result.json["paper"] (PaperIR JSON)."""
     t0 = time.perf_counter()
     warnings = []
@@ -110,11 +110,24 @@ def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | N
     cells = cells + a_cells
     skipped_x = skipped_x + a_skip
     skipped_x["anchor:claims"] = len(a_text)
+    # learned claim <-> cell linker (linker.py), when a model is installed: values the anchored rules did not pin
+    from . import linker as L
+    lk = L.get_linker() if use_linker else None
+    if lk is not None:
+        l_text, l_cells, l_skip = L.linker_claims(tables, sents, anchor.num_agree, lk, at)
+        lt = {(c["block"], tuple(c["evidence_span"])) for c in l_text}
+        text = [c for c in text if (c.get("block"), tuple(c.get("evidence_span") or ())) not in lt] + l_text
+        cells = cells + l_cells
+        skipped_x = skipped_x + l_skip
+        skipped_x["linker:claims"] = len(l_text)
     skipped = dict(skipped_t + skipped_x)
     meta = {"n_values": n_values, "skipped": skipped}
     rep = checker.check(text + cells, settings, vocab, meta)
     from . import arith
     a_find, a_sup = arith.check(tables, text + cells, vocab)
+    from . import relchange                     # text <-> text: the same improvement of the method, two numbers
+    r_find, _ = relchange.check(sents, anchor.own_method_raw(sents), vocab)
+    a_find = a_find + r_find
     if a_find or a_sup:
         rep["findings"] = a_find + rep["findings"]
         rep["supported"] = rep["supported"] + a_sup

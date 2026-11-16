@@ -80,23 +80,110 @@ def _is_number_cell(text: str) -> Number | None:
     return n
 
 
+ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11,
+         "XII": 12, "XIII": 13, "XIV": 14, "XV": 15}
+CAPTION_TEXT_RE = re.compile(r"^\s*(?:TABLE|Table)\s+([IVX]{1,5}|\d{1,2})\b[.:]?")
+
+
+def _extra_captions(paper: dict) -> list[dict]:
+    """Table captions the layout did not list: IEEE style "TABLE III" (often in small caps, read as a table or
+    caption block). Only for numbers that have no table caption yet."""
+    have = {(c["page"], c.get("number")) for c in paper.get("captions", []) if c.get("kind") == "table"}
+    numbers = {c.get("number") for c in paper.get("captions", []) if c.get("kind") == "table"}
+    out = []
+    for b in paper.get("blocks", []):
+        if b["label"] not in ("caption", "table"):
+            continue
+        m = CAPTION_TEXT_RE.match(b.get("text") or "")
+        if not m:
+            continue
+        num = ROMAN.get(m.group(1)) or (int(m.group(1)) if m.group(1).isdigit() else None)
+        if num is None or (b["page"], num) in have or num in numbers:
+            continue
+        out.append({"id": b["id"], "kind": "table", "number": num, "page": b["page"], "bbox": b["bbox"],
+                    "text": b.get("text", ""), "_from_block": True})
+        have.add((b["page"], num))
+    return out
+
+
+def _block_run(paper: dict, cap: dict) -> list[float] | None:
+    """Area of the "table" blocks right below (else right above) a caption, up to the first other block."""
+    cb = cap.get("bbox")
+    if not cb:
+        return None
+    # only blocks under / over the caption itself: a table set beside another one has its own caption
+    blocks = [b for b in paper.get("blocks", []) if b["page"] == cap["page"] and b["id"] != cap.get("id")
+              and b["label"] not in ("ignore",) and cb[0] - 30 <= (b["bbox"][0] + b["bbox"][2]) / 2 <= cb[2] + 30]
+    for direction in ("below", "above"):
+        if direction == "below":
+            seq = sorted([b for b in blocks if b["bbox"][1] >= cb[3] - 2], key=lambda b: b["bbox"][1])
+        else:
+            seq = sorted([b for b in blocks if b["bbox"][3] <= cb[1] + 2], key=lambda b: -b["bbox"][3])
+        run, edge = [], cb[3] if direction == "below" else cb[1]
+        for b in seq:
+            gap = b["bbox"][1] - edge if direction == "below" else edge - b["bbox"][3]
+            if b["label"] != "table" or gap > 22:
+                break
+            run.append(b)
+            edge = max(edge, b["bbox"][3]) if direction == "below" else min(edge, b["bbox"][1])
+        if run:
+            return _union([b["bbox"] for b in run])
+    return None
+
+
+def _usable(o: dict, cap: dict, caps: list[dict]) -> bool:
+    """An object linked to a table caption is its table only if it is a table and close to the caption (a figure
+    at the page top is not). A box that runs into another caption is cropped later, not dropped."""
+    if (o.get("kind") or o.get("label")) != "table" or not cap.get("bbox"):
+        return (o.get("kind") or o.get("label")) == "table"
+    cb, ob = cap["bbox"], o["bbox"]
+    return max(0.0, ob[1] - cb[3], cb[1] - ob[3]) <= 80
+
+
+def _crop_at_other_captions(box: list[float], cap: dict, caps: list[dict], page: int) -> list[float]:
+    """A table box that runs into the next table's (or a figure's) caption stops at that caption."""
+    cb = cap.get("bbox")
+    if not cb:
+        return box
+    x0, y0, x1, y1 = box
+    for c in caps:
+        o = c.get("bbox")
+        if c["page"] != page or c.get("id") == cap.get("id") or not o or _overlap(x0, x1, o[0], o[2]) <= 0:
+            continue
+        if o[1] >= cb[3] - 1 and y0 - 2 <= o[1] <= y1:      # another caption below ours, inside the box
+            y1 = min(y1, o[1] - 0.5)
+        elif o[3] <= cb[1] + 1 and y0 <= o[3] <= y1 + 2:     # another caption above ours, inside the box
+            y0 = max(y0, o[3] + 0.5)
+    return [x0, y0, x1, y1] if y1 - y0 > 8 else box
+
+
 def table_regions(paper: dict) -> list[dict]:
     """Table captions with the page area of their table (all object parts linked to the caption)."""
     out = []
     objs = paper.get("objects", [])
-    for cap in paper.get("captions", []):
-        if cap.get("kind") != "table":
-            continue
-        parts = [o for o in objs if o.get("caption") == cap["id"] and o["page"] == cap["page"]]
-        if not parts and cap.get("bbox"):              # layout found the table but did not link it: nearest free one
+    caps = [c for c in paper.get("captions", []) if c.get("bbox")]
+    for cap in [c for c in paper.get("captions", []) if c.get("kind") == "table"] + _extra_captions(paper):
+        parts = [o for o in objs if o.get("caption") == cap["id"] and o["page"] == cap["page"] and _usable(o, cap, caps)]
+        run = _block_run(paper, cap)
+        if not parts and run is None and cap.get("bbox"):   # layout found the table but did not link it: nearest free one
             free = [o for o in objs if o["page"] == cap["page"] and not o.get("caption")
-                    and (o.get("kind") or o.get("label")) == "table"]
+                    and (o.get("kind") or o.get("label")) == "table" and _usable(o, cap, caps)]
             cy = (cap["bbox"][1] + cap["bbox"][3]) / 2
             if free:
                 parts = [min(free, key=lambda o: abs((o["bbox"][1] + o["bbox"][3]) / 2 - cy))]
-        if not parts:
+        if not parts and run is None:
             continue
-        box = _union([o["bbox"] for o in parts])
+        box = _union([o["bbox"] for o in parts]) if parts else run
+        box = _crop_at_other_captions(box, cap, caps, cap["page"])
+        if parts and run is not None and _overlap(box[0], box[2], run[0], run[2]) > 0 \
+                and run[0] >= box[0] - 20 and run[2] <= box[2] + 20:
+            box = _union([box, run])                   # a header line the object box left out
+        cb = cap.get("bbox")
+        if cb and not cap.get("_from_block"):           # the band between caption and table belongs to the table
+            if 0 < box[1] - cb[3] < 25:
+                box = [box[0], cb[3] + 0.5, box[2], box[3]]
+            elif 0 < cb[1] - box[3] < 25:
+                box = [box[0], box[1], box[2], cb[1] - 0.5]
         out.extend(_split_subtables({"caption": cap, "page": cap["page"], "bbox": box}, paper))
     return out
 
@@ -304,7 +391,9 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
     first_data = next((i for i, cs in enumerate(grid) if is_data(cs)), None)
     while first_data is not None:                         # "(a) L2-err. over 5 runs" over "task SGPD Euler": both header
         nxt = first_data + 1
-        if nxt < len(grid) - 1 and not is_data(grid[nxt]) and len(grid[nxt]) >= 3                 and all(c.number is None and not c.missing for c in grid[nxt]) and is_data(grid[nxt + 1])                 and first_data <= 1 and all(c.number.value == int(c.number.value) and abs(c.number.value) <= 10
+        if nxt < len(grid) - 1 and not is_data(grid[nxt]) and len(grid[nxt]) >= 3 \
+                and all(c.number is None and not c.missing for c in grid[nxt]) and is_data(grid[nxt + 1]) \
+                and first_data <= 1 and all(c.number.value == int(c.number.value) and abs(c.number.value) <= 10
                                             for c in grid[first_data] if c.number is not None):
             first_data = next((i for i in range(nxt + 1, len(grid)) if is_data(grid[i])), None)
         else:

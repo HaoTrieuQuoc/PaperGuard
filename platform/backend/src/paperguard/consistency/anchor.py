@@ -63,6 +63,11 @@ LEAD_RE = re.compile(r"^\s*(?:(?:a|an|the)\s+)?(?:(?:new|novel|simple|general|un
 
 def own_method_names(sents) -> set[str]:
     """Names the paper gives its own method (normalised), from the sentences that introduce it."""
+    return {V.norm(n) for n in own_method_raw(sents)}
+
+
+def own_method_raw(sents) -> set[str]:
+    """Same as own_method_names, as printed ("PQ-SAM")."""
     out = set()
     for sent in sents:
         if sent.section_kind in ("related_work", "references", "back"):
@@ -79,7 +84,111 @@ def own_method_names(sents) -> set[str]:
                     out.add(n)
     # the paper's own method is named again and again; a name used once or twice is a tool or a baseline
     body = " ".join(s.text for s in sents)
-    return {V.norm(n) for n in out if len(re.findall(r"(?<![\w-])" + re.escape(n) + r"(?![\w])", body)) >= 4}
+    return {n for n in out if len(re.findall(r"(?<![\w-])" + re.escape(n) + r"(?![\w])", body)) >= 4}
+
+
+# ---- abbreviations of this paper: "linear regression (LR)", "annualized rate of return (ARR)" -------------------------
+ABBR_DEF = re.compile(r"\(\s*(?P<sf>[A-Za-z][\w@+&./-]{0,9}?)s?\s*[;,)]")
+
+
+def _long_form(sf: str, words: list[str]) -> str | None:
+    """Schwartz & Hearst (2003): the shortest run of words before the brackets whose letters spell the short form,
+    every word-initial letter of the short form at the start of a word."""
+    lf = " ".join(words)
+    s, l = len(sf) - 1, len(lf) - 1
+    while s >= 0:
+        c = sf[s].lower()
+        if not c.isalnum():
+            s -= 1
+            continue
+        while l >= 0 and (lf[l].lower() != c or (s == 0 and l > 0 and lf[l - 1].isalnum())):
+            l -= 1
+        if l < 0:
+            return None
+        l -= 1
+        s -= 1
+    start = lf.rfind(" ", 0, l + 1) + 1
+    out = lf[start:].strip(" ,;:")
+    n_words = len(out.split())
+    if not out or n_words > min(len(sf) + 5, 2 * len(sf)) or len(out) <= len(sf) or sf.lower() in out.lower().split():
+        return None
+    return out
+
+
+def abbreviations(sents) -> dict[str, str]:
+    """short form -> long form, both as printed, for the abbreviations the paper defines in brackets."""
+    out = {}
+    for s in sents:
+        if s.section_kind in ("references",):
+            continue
+        for m in ABBR_DEF.finditer(s.text):
+            sf = m.group("sf").rstrip("./-")
+            if len(sf) < 2 or not re.search(r"[A-Z]", sf) or sf.lower() in ("ours", "e.g", "i.e", "cf", "see", "et al"):
+                continue
+            before = re.split(r"[.;:(\[]", s.text[:m.start()])[-1]
+            words = [w for w in before.split() if w]
+            if not words:
+                continue
+            lf = _long_form(sf, words[-min(len(words), 2 * len(sf) + 2):])
+            if lf and not re.search(r"\d{4}|et al", lf):
+                out.setdefault(sf, lf)
+    return out
+
+
+def _expand(text: str, abbr: dict, long: bool = True) -> str:
+    """The text plus the other form of each abbreviation it uses, so a header "ARR" also gives "annualized ...
+    return". For a sentence (long=False) only the short form is added: the long form of "SRT" would add words
+    ("source", "relation", "target") that then match other columns."""
+    if not abbr or not text:
+        return text
+    extra = []
+    low = text.lower()
+    for sf, lf in abbr.items():
+        if re.search(r"(?<![\w-])" + re.escape(sf) + r"(?![\w])", text):
+            if long:
+                extra.append(lf)
+        elif lf.lower() in low:
+            extra.append(sf)
+    return text + (" " + " ".join(extra) if extra else "")
+
+
+def _alias_regex(name: str, proper=frozenset(), abbr: dict | None = None) -> re.Pattern | None:
+    """_name_regex plus the paper's other spellings of the name: "NonLinCTFA + LR" is also "NonLinCTFA with linear
+    regression"; "Rate-Distortion Explanation" is also "RDE"."""
+    abl = ABLATION_RE.match(name or "")
+    if abl:                                          # "No motion comp." <- "disabling motion compensation"
+        words = [w for w in re.split(r"[\s\-‐–]+", abl.group("rest")) if w]
+        if words:
+            body = r"\s+".join(re.escape(w[:-1]) + r"\w*" if w.endswith(".") else re.escape(w) for w in words)
+            return re.compile(r"(?<![\w-])(?:without|w/o|disabling|disable[sd]?|removing|remov(?:e|ed|es)|no|dropping)"
+                              r"\s+(?:the\s+)?" + body + r"(?![\w])", re.I)
+    if re.fullmatch(r"(?i)baselines?", (name or "").strip()):   # "the Waymo-trained baseline", "the baseline model"
+        return re.compile(r"\bthe\s+(?:[\w-]+\s+){0,2}?baseline\b", re.I)
+    base = _name_regex(name, proper)
+    abbr = abbr or {}
+    variants = set()
+    toks = re.split(r"(\s*\+\s*|\s+)", name)
+    swapped = [abbr.get(t, t) for t in toks]
+    if swapped != toks:
+        variants.add("".join(swapped))
+    if "+" in name:
+        for v in [name] + list(variants):
+            variants.add(re.sub(r"\s*\+\s*", " with ", v))
+    lfs = {lf.lower(): sf for sf, lf in abbr.items()}
+    if name.lower() in lfs:
+        variants.add(lfs[name.lower()])
+    alts = [base.pattern] if base else []
+    for v in variants:
+        parts = [re.escape(p) for p in re.split(r"[\s\-‐–]+", v) if p]
+        if parts and len(v) >= 2:
+            alts.append(r"(?<![\w-])" + r"[\s\-‐–]?".join(parts) + r"(?![\w])")
+    if not alts:
+        return None
+    if base is not None and len(alts) == 1:
+        return base
+    if base is None and not (name.lower() in lfs):
+        return None                                    # only a name that already looks like a method gets variants
+    return re.compile("|".join(f"(?:{a})" for a in alts), re.I)
 
 
 def proper_names(sents) -> set[str]:
@@ -89,6 +198,23 @@ def proper_names(sents) -> set[str]:
         for m in re.finditer(r"(?<=[a-z,;:)] )([A-Z][a-z]{3,}[a-z0-9]*)(?![\w-])", s.text):
             cnt[m.group(1)] += 1
     return {w for w, n in cnt.items() if n >= 2}
+
+
+# metric spellings in headers and in sentences (general, not paper-specific); each side is expanded with the other
+METRIC_SYNONYMS = {
+    "rsum": {"sum", "recall"}, "acc": {"accuracy"}, "ft": {"fine-tuning", "finetuning", "fine", "tuning"},
+    "lp": {"linear", "probing"}, "sil": {"silhouette"}, "fn": {"false", "negative"}, "fp": {"false", "positive"},
+    "tn": {"true", "negative"}, "tp": {"true", "positive"}, "err": {"error"}, "auc": {"area"},
+    "mos": {"rating", "opinion"}, "rating": {"realism", "score"}, "ap": {"precision"}, "ar": {"recall"},
+    "par-2": {"par", "par-2"}, "#solved": {"solve", "solved"}, "solved": {"solve"},
+}
+
+
+def _synonyms(tokens: set[str]) -> set[str]:
+    out = set(tokens)
+    for t in tokens:
+        out |= METRIC_SYNONYMS.get(t, set())
+    return out
 
 
 TIME_WORDS = {"time", "times", "runtime", "latency", "overhead", "s", "sec", "second", "ms", "min", "minute", "hour",
@@ -184,14 +310,21 @@ def _row_labels(t) -> dict[int, str]:
     return out
 
 
-def _transposed(t) -> bool:
-    """Methods in columns: the label column is headed Dataset / Benchmark / Task (e.g. "Datasets | Steps | LSTM | VNN")."""
+def _transposed(t, own: set | frozenset = frozenset()) -> bool:
+    """Methods in columns: the label column is headed Dataset / Benchmark / Task (e.g. "Datasets | Steps | LSTM | VNN").
+    Not when a label column is headed Method/Model, when the paper's own method is a row label, or when the column
+    heads are metrics ("ARR", "L2 ↓", "PSNR ↑")."""
     heads = {h for c in t.cells for h, _ in (c.label_parts or [])} | {c.label_header for c in t.cells if c.label_header}
     if not any(V.DATASET_HEADER_RE.match((h or "").strip()) for h in heads):
         return False
+    if any(V.MODEL_HEADER_RE.match((h or "").strip()) for h in heads):
+        return False
+    if own and any(V.norm(_name_of(c.row_label or "")[0]) in own for c in t.cells):
+        return False
     lead = _lead_cells(t)
     cols = {c.col_header[-1] for c in t.cells if c.col_header and c not in lead.values()}
-    named = [h for h in cols if _name_regex(_name_of(h)[0]) is not None]
+    named = [h for h in cols if _name_regex(_name_of(h)[0]) is not None and not re.search(r"[↑↓]", h)
+             and not _METRIC_ANY.search(h)]
     return len(cols) >= 2 and len(named) * 2 > len(cols)     # "LSTM | VNN | STVNN", not "#Nodes | #Edges"
 
 
@@ -221,25 +354,40 @@ def _direction_ok(label: str, sentence: str) -> bool:
     return not (ia and ib) or ia.start() < ib.start()
 
 
-def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozenset = frozenset()) -> list[dict]:
+ABLATION_RE = re.compile(r"^\s*(?:no|w/o|without|[-−–]|remove|removing)\s+(?P<rest>[A-Za-z].{2,40})$", re.I)
+OURS_ONLY = re.compile(r"^\s*(?:ours|our\s+(?:method|model|approach|framework)|(?:the\s+)?proposed(?:\s+(?:method|model|approach))?)\s*$", re.I)
+
+
+def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozenset = frozenset(),
+               abbr: dict | None = None, own_raw: set | frozenset = frozenset()) -> list[dict]:
     """Entities with their numeric cells. An entity is a method named by a row label, or, in a transposed table, by
     a column header. For each cell: `metric` = the words of the column line closest to the cell (or the row label
-    when the entity is a column), `group` = the upper header lines and group labels (dataset / setting)."""
+    when the entity is a column), `group` = the upper header lines and group labels (dataset / setting).
+    `abbr` (abbreviations of the paper) adds the other spelling of names and header words; `own_raw` (the names the
+    paper gives its method) also names a row labelled just "Ours" / "Proposed"."""
     rows: dict[tuple, dict] = {}
     cur_proper = [frozenset()]
+    abbr = abbr or {}
 
     def add(t, key, label, c, metric_text, group_text, row_label=None):
         name, conds = _name_of(label or "")
-        rx = _name_regex(name, cur_proper[0])
+        if key[1] == "row" and re.fullmatch(r"\s*(?:" + _METRIC_ANY.pattern + r")\s*[↑↓]?\s*", name, re.I):
+            return                                     # a row labelled "MSE" / "PSNR ↑": metrics in rows, not a method
+        rx = _alias_regex(name, cur_proper[0], abbr)
         if rx is None:
             return
-        r = rows.setdefault(key, {"table": t, "name": name, "conds": conds, "rx": rx, "cells": [], "axis": key[1]})
-        r["cells"].append({"cell": c, "col": _tokens(metric_text), "group": _tokens(group_text),
+        weak = bool(ABLATION_RE.match(name or "")) or bool(re.fullmatch(r"(?i)baselines?", (name or "").strip()))             or (name in cur_proper[0] and name not in proper and _name_regex(name) is None)
+        r = rows.setdefault(key, {"table": t, "name": name, "conds": conds, "rx": rx, "cells": [], "axis": key[1],
+                                  "weak": weak})
+        r["cells"].append({"cell": c, "col": _synonyms(_tokens(_expand(metric_text, abbr))), "group": _tokens(_expand(group_text, abbr)),
                            "caption": _tokens(t.caption), "label": row_label or label})
 
     for t in tables:
         labels = _row_labels(t)
-        transposed = _transposed(t)
+        transposed = _transposed(t, own)
+        # "PQ-SAM reaches ..." for a table whose row is labelled "Ours": the paper's own name is that row
+        own_row_named = any(V.norm(_name_of(lb or "")[0]) in own for lb in labels.values())
+        own_alias = [] if own_row_named or transposed else sorted(own_raw)
         lead = _lead_cells(t)
         heads = {h for c in t.cells for h, _ in (c.label_parts or [])} | {c.label_header for c in t.cells if c.label_header}
         method_table = any(re.search(r"\b(?:methods?|models?|approach(?:es)?|algorithms?|systems?|networks?)\b", h or "", re.I)
@@ -249,6 +397,12 @@ def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozens
         method_first = any(re.match(r"\s*(?:methods?|models?|approach(?:es)?|algorithms?|systems?|networks?)\b", h or "", re.I)
                            for h in heads)
         cur_proper[0] = proper if method_table else frozenset()   # "Videoshop" in a Method column; "Gradable" is a category
+        # a table whose rows are categories only (instruments, subgroups: "Organ", "Female") names its rows with
+        # ordinary words; then those words are the row names (the sentence says "for organ", "for the female group")
+        plain = {_name_of(lb or "")[0] for lb in labels.values()}
+        if not transposed and len(plain) >= 2 and not any(_name_regex(p, cur_proper[0]) for p in plain if p) \
+                and all(re.fullmatch(r"[A-Za-z][A-Za-z ]{2,24}", p or "") for p in plain if p):
+            cur_proper[0] = frozenset(cur_proper[0]) | {p for p in plain if p}
         for c in t.cells:
             hdr = [h for h in (c.col_header or []) if len(re.findall(r"[A-Za-z]", h)) >= 2] or list(c.col_header or [])
             label = labels.get(c.row, c.row_label)
@@ -263,6 +417,14 @@ def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozens
                     extra = [txt for k, (_, txt) in enumerate(parts) if k != mi]
                 add(t, (t.table_id, "row", name_part), name_part, c, hdr[-1] if hdr else "",
                     " ".join(hdr[:-1] + list(c.groups) + extra), row_label=label)
+                ours_name, ours_conds = _name_of(name_part or "")
+                if own_alias and OURS_ONLY.match(ours_name) and OURS_ONLY.match(_name_of(label or "")[0]):
+                    for own_name in own_alias:
+                        key = (t.table_id, "row", own_name + "|" + (label or ""))
+                        add(t, key, own_name, c, hdr[-1] if hdr else "",
+                            " ".join(hdr[:-1] + list(c.groups) + extra), row_label=label)
+                        if key in rows:
+                            rows[key]["conds"] = ours_conds
                 # two label columns printed as one cell ("ResNet18-SPD Tiny ImageNet"): a distinctive first word
                 # (digit or inner hyphen) is the method, the rest is context
                 first, _, rest = (name_part or "").partition(" ")
@@ -360,9 +522,14 @@ def _typo_rescue(n: Number, pool, agree, text: str = "", s: int = 0, e: int = 0,
             return None                               # "from 22.71, 14.08, and 13.4": one value per listed method
         said = _metric_keys(text[max(0, s - 60):e + 30])
     if text and said:
+        # "45.6 AP" vs a "MOTA" cell
         pool = [(r, x) for r, x in pool
                 if not (_metric_keys(" ".join(x["cell"].col_header or [])) and
-                        not (_metric_keys(" ".join(x["cell"].col_header or [])) & said))]   # "45.6 AP" vs "MOTA"
+                        not (_metric_keys(" ".join(x["cell"].col_header or [])) & said))]
+        # "an IoU of 37.5%" when the row has an IoU column: not the per-class "driveable" cell next to it
+        named_metric = [(r, x) for r, x in pool if _metric_keys(" ".join(x["cell"].col_header or [])) & said]
+        if named_metric:
+            pool = named_metric
     if any(agree(n, x["cell"].value) for _, x in pool):
         return None                                   # the value is in the row: not a typo of another cell
     hits = {}
@@ -381,11 +548,19 @@ def _trace(text, value, why):
         TRACE.append((text, value, why))
 
 
+def paper_rows(tables, sents, abbr: dict | None = None) -> list[dict]:
+    """build_rows with this paper's own method names, proper nouns and abbreviations."""
+    own_raw = own_method_raw(sents)
+    return build_rows(tables, {V.norm(n) for n in own_raw}, proper_names(sents),
+                      abbreviations(sents) if abbr is None else abbr, own_raw)
+
+
 def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter]:
     """(text claims pinned to a cell, the cells they are pinned to, skipped counts)."""
     from .checker import _FROM_TO, _VARIANT
 
-    rows = build_rows(tables, own_method_names(sents), proper_names(sents))
+    abbr = abbreviations(sents)
+    rows = paper_rows(tables, sents, abbr)
     skipped = Counter()
     texts, cells = [], []
     if not rows:
@@ -418,7 +593,7 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
         # prefer the longest names ("Min-PRv1(score)" over "Min-PRv1"), and rows whose condition the sentence states
         longest = max(e - s for s, e, _ in hits)
         hits = [h for h in hits if h[1] - h[0] >= min(longest, 3)]
-        sent_words = _tokens(text)
+        sent_words = _tokens(_expand(text, abbr, long=False))
         named_tables = {m.group(1) for m in re.finditer(r"\b(?:Table|Tab\.)\s*(\d+[a-z]?)", text)}
         sent_claims = []
         n_decimal_values = sum(1 for _, _, v in find_numbers(text) if v.decimals > 0)
@@ -446,20 +621,32 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                     and not re.search(r"\bby\b[^.]{0,12}$", before):
                 relative = False                             # "improves the accuracy to 31.0%": the level reached
             # the row the number belongs to: the nearest named row before it (else the first named after it)
-            prev = [h for h in hits if h[1] <= s]
-            near = [max(prev, key=lambda h: h[1])[2]] if prev else [min(hits, key=lambda h: h[0])[2]]
-            name = near[0]["name"].lower()
-            cand_rows = [h[2] for h in hits if h[2]["name"].lower() == name]
-            stated = [r for r in cand_rows if r["conds"] and any(_tokens(c) <= sent_words for c in r["conds"])]
-            if stated:
-                cand_rows = stated
-            pool = [(r, x) for r in cand_rows for x in r["cells"]]
-            # a change ("+2.38", "+483.10%") is compared only with a change, a level only with a level
-            pool = [(r, x) for r, x in pool if (x["cell"].value.sign == "+") == relative]
-            if n.decimals == 0:                              # "50% noise", "2 runs": settings, not reported results
-                pool = [(r, x) for r, x in pool if x["cell"].value.decimals == 0]
-            elif any(x["cell"].value.decimals > 0 for _, x in pool):   # "27.66%" is a result, not the "1%" setting
-                pool = [(r, x) for r, x in pool if x["cell"].value.decimals > 0]
+            def pool_of(name):
+                rows_ = [h[2] for h in hits if h[2]["name"].lower() == name]
+                st_ = [r for r in rows_ if r["conds"] and any(_tokens(c) and _tokens(c) <= sent_words for c in r["conds"])]
+                rows_ = st_ or rows_
+                p = [(r, x) for r in rows_ for x in r["cells"]]
+                # a change ("+2.38", "+483.10%") is compared only with a change, a level only with a level
+                p = [(r, x) for r, x in p if (x["cell"].value.sign == "+") == relative]
+                if n.decimals == 0:                          # "50% noise", "2 runs": settings, not reported results
+                    p = [(r, x) for r, x in p if x["cell"].value.decimals == 0]
+                elif any(x["cell"].value.decimals > 0 for _, x in p):   # "27.66%" is a result, not the "1%" setting
+                    p = [(r, x) for r, x in p if x["cell"].value.decimals > 0]
+                return rows_, bool(st_), p
+
+            # the row the number belongs to: the nearest named row before it, else the first after it. A name whose
+            # cells are all counts ("NDX100" heading a dataset-statistics column) cannot hold "1.30": the next one does
+            order = sorted([h for h in hits if h[1] <= s], key=lambda h: -h[1]) + \
+                sorted([h for h in hits if h[1] > s], key=lambda h: h[0])
+            name = order[0][2]["name"].lower()
+            cand_rows, stated, pool = pool_of(name)
+            if n.decimals > 0 and pool and not any(x["cell"].value.decimals > 0 for _, x in pool):
+                for h in order[1:]:
+                    nm = h[2]["name"].lower()
+                    alt = pool_of(nm)
+                    if any(x["cell"].value.decimals > 0 for _, x in alt[2]):
+                        name, (cand_rows, stated, pool) = nm, alt
+                        break
             if not pool:
                 _trace(text, text[s:e], "empty_pool")
                 continue
@@ -470,7 +657,7 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                 continue
             nxt = re.match(r"\s*([A-Za-z][\w-]*)", text[e:e + 25])
             word = nxt.group(1).lower() if nxt else ""
-            if word and len(word) >= 3 and word not in UNIT_WORDS and not any(_tokens(word) & (x["col"] | x["group"])
+            if n.decimals == 0 and "%" not in (n.unit or "") and word and len(word) >= 3 and word not in UNIT_WORDS                     and not re.match(r"\s*out\s+of\b", text[e:e + 12]) and not any(_tokens(word) & (x["col"] | x["group"])
                                                                          for _, x in pool):
                 skipped["anchor:count_noun"] += 1
                 _trace(text, text[s:e], "count_noun")           # "10 iterations", "18,000 dialogues": a count, not a cell
@@ -484,7 +671,7 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                     continue                                 # "most bottom row in Table 2": not a cell of Table 1
                 if timed and not (x["col"] & TIME_WORDS):
                     continue                                 # "0.44 s" is a time, not the "Validation" accuracy
-                col = len(x["col"] & sent_words)
+                col = len(x["col"] & sent_words) + (1 if timed and x["col"] & TIME_WORDS else 0)
                 grp = len(x["group"] & sent_words)
                 cap = len(x["caption"] & sent_words)
                 in_table = [y for y in r["cells"]]
@@ -538,6 +725,10 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                         continue
                     r, x = rescued
                 cv = x["cell"].value
+                if r.get("weak") and not near_miss(n, cv, 1, 1) and not (cv.value and 0.77 <= n.value / cv.value <= 1.3):
+                    skipped["anchor:weak_name_far"] += 1          # a row found by a looser name rule ("Organ", "No X",
+                    _trace(text, text[s:e], "weak_name_far")      # "the baseline"): only a near value is a misprint
+                    continue
                 if n.decimals == 0 and SPLIT_AFTER.search(text[e:e + 45]) and not SPLIT_AFTER.search(" ".join(x["cell"].col_header)):
                     skipped["anchor:split_count"] += 1
                     _trace(text, text[s:e], "split_count")       # "18,000 dialogues for training" vs the dataset total
