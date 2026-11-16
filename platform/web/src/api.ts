@@ -1,4 +1,4 @@
-import type { Health, Job, JobResult, RefReport } from './types'
+import type { ConsReport, Health, Job, JobResult, RefReport } from './types'
 
 export interface UploadOptions { template: string; maxPages: number | null; anonymous: boolean; strict: boolean; batch: string }
 
@@ -40,4 +40,9 @@ export const api = {
     `/api/jobs/${id}/crop.png?page=${page}&x0=${b[0].toFixed(1)}&y0=${b[1].toFixed(1)}&x1=${b[2].toFixed(1)}&y1=${b[3].toFixed(1)}&color=${color}`,
   reportUrl: (id: string) => `/api/jobs/${id}/report`,
   pdfUrl: (id: string) => `/api/jobs/${id}/pdf`,
+  consistency: (id: string) => fetch(`/api/jobs/${id}/consistency`, { cache: 'no-store' }).then(json<ConsReport>),
+  rerunConsistency: (id: string) => fetch(`/api/jobs/${id}/consistency/rerun`, { method: 'POST' }).then(json<unknown>),
+  uploadModel2: (id: string, fact: File) => { const fd = new FormData(); fd.append('fact', fact)
+    return fetch(`/api/jobs/${id}/consistency/model2`, { method: 'POST', body: fd }).then(json<unknown>) },
+  model2InputUrl: (id: string) => `/api/jobs/${id}/model2/input.csv`,
 }

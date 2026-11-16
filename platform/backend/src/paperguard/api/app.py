@@ -84,7 +84,7 @@ async def lifespan(app: FastAPI):
     STATE["engine"] = _make_engine(cfg)
     tok = Path(cfg["layout"].get("checkpoint") or "") / "tokenizer.json"
     ligatures.load_vocabulary(str(tok) if tok.exists() else None)   # repairs "tra c ow" in reference titles
-    STATE["jobs"] = JobManager(cfg["data_dir"], STATE["engine"], STATE["templates"], pool, cfg.get("references"))
+    STATE["jobs"] = JobManager(cfg["data_dir"], STATE["engine"], STATE["templates"], pool, cfg.get("references"), cons_cfg=cfg.get("consistency"))
     yield
     if pool:
         pool.shutdown(cancel_futures=True)
@@ -341,6 +341,68 @@ def delete_job(jid: str):
 def delete_all_jobs():
     """Clear the job list (uploaded PDFs, results, rendered pages). Jobs still running are kept."""
     return STATE["jobs"].delete_all()
+
+
+# ---------------------------------------------------------------- Consistency (module 2)
+def _cons_done_or_409(jid):
+    job = _job_or_404(jid)
+    if job["status"] != "done":
+        raise HTTPException(409, f"Job đang ở trạng thái {job['status']}.")
+    return job
+
+
+@app.get("/api/jobs/{jid}/consistency")
+def get_consistency(jid: str):
+    _cons_done_or_409(jid)
+    rep = STATE["jobs"].consistency(jid)
+    if rep is None:
+        raise HTTPException(404, "Bài không đúng mẫu LNCS nên không kiểm tra nhất quán.")
+    return JSONResponse(rep, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/jobs/{jid}/consistency/rerun")
+def rerun_consistency(jid: str):
+    _cons_done_or_409(jid)
+    rep = STATE["jobs"].consistency(jid, rerun=True)
+    if rep is None:
+        raise HTTPException(404, "Không chạy được.")
+    return rep.get("summary") or {}
+
+
+@app.post("/api/jobs/{jid}/consistency/model2")
+async def upload_model2(jid: str, fact: UploadFile = File(...), ner: UploadFile | None = File(None)):
+    """Model 2 output for this paper (run elsewhere, e.g. Kaggle): <pid>_fact.json (+ _ner.json), then re-check."""
+    import json as _json
+
+    _cons_done_or_409(jid)
+    out = STATE["jobs"].root / jid / "model2" / "output"
+    out.mkdir(parents=True, exist_ok=True)
+    for up, suffix in ((fact, "_fact.json"), (ner, "_ner.json")):
+        if up is None:
+            continue
+        data = await up.read()
+        try:
+            _json.loads(data)
+        except ValueError:
+            raise HTTPException(400, f"{up.filename} không phải JSON.")
+        (out / f"model2{suffix}").write_bytes(data)
+    rep = STATE["jobs"].consistency(jid, rerun=True)
+    return {"source": (rep or {}).get("source"), "summary": (rep or {}).get("summary"),
+            "warnings": (rep or {}).get("warnings")}
+
+
+@app.get("/api/jobs/{jid}/model2/input.csv")
+def model2_input(jid: str):
+    """Word table to feed Model 2 for this paper (also written to data/jobs/<id>/model2/input/)."""
+    _cons_done_or_409(jid)
+    d = STATE["jobs"].root / jid / "model2" / "input"
+    files = sorted(d.glob("*_words.csv")) if d.exists() else []
+    if not files:
+        STATE["jobs"].consistency(jid, rerun=True)
+        files = sorted(d.glob("*_words.csv")) if d.exists() else []
+    if not files:
+        raise HTTPException(404, "Chưa tạo được bảng từ.")
+    return FileResponse(files[0], media_type="text/csv", filename=files[0].name)
 
 
 @app.post("/v1/layout")

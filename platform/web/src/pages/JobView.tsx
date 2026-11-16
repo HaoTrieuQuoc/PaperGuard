@@ -4,13 +4,14 @@ import type { Job, JobResult } from '../types'
 import { STAGE_VI, fmtMs } from '../labels'
 import Overview from '../components/Overview'
 import FormatTab from '../components/FormatTab'
+import ConsistencyTab from '../components/ConsistencyTab'
 import ReferencesTab from '../components/ReferencesTab'
 
 const TABS = [
   { id: 'overview', label: 'Tổng quan', ready: true },
   { id: 'format', label: 'Format', ready: true },
   { id: 'references', label: 'References', ready: true },
-  { id: 'consistency', label: 'Consistency', ready: false },
+  { id: 'consistency', label: 'Consistency', ready: true },
   { id: 'memory', label: 'Memory', ready: false },
 ]
 
@@ -263,8 +264,9 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
         <>
           {tab === 'overview' && <Overview id={id} result={result} onGo={go} />}
           {tab === 'format' && <FormatTab id={id} result={result} focus={focus} />}
+          {tab === 'consistency' && <ConsistencyTab id={id} result={result} />}
           {tab === 'references' && <ReferencesTab id={id} />}
-          {!['overview', 'format', 'references'].includes(tab) && (
+          {!['overview', 'format', 'consistency', 'references'].includes(tab) && (
             <ComingSoon name={TABS.find(t => t.id === tab)?.label ?? tab} result={result} />
           )}
         </>

@@ -27,7 +27,8 @@ def _now():
 
 
 class JobManager:
-    def __init__(self, data_dir: str, engine, templates: dict, pool=None, refs_cfg: dict | None = None):
+    def __init__(self, data_dir: str, engine, templates: dict, pool=None, refs_cfg: dict | None = None, cons_cfg: dict | None = None):
+        self.cons_cfg = cons_cfg or {}
         self.root = Path(data_dir) / "jobs"
         self.root.mkdir(parents=True, exist_ok=True)
         self.engine = engine
@@ -42,7 +43,10 @@ class JobManager:
         for d in sorted(self.root.iterdir()):
             f = d / "job.json"
             if f.exists():
-                job = json.loads(f.read_text(encoding="utf-8"))
+                try:
+                    job = json.loads(f.read_text(encoding="utf-8"))
+                except (ValueError, OSError):
+                    continue
                 if job["status"] in ("queued", "running"):     # interrupted by a restart
                     job.update(status="failed", error="Server restarted while the job was running.")
                 if job.get("summary") and "passed" not in job["summary"]:
@@ -191,6 +195,38 @@ class JobManager:
                 job["references"] = self._ref_summary(rep)
                 self._save(job)
 
+    # ------------------------------------------------------------------ consistency (module 2)
+    @staticmethod
+    def _cons_summary(rep: dict) -> dict:
+        s = rep.get("summary") or {}
+        return {"source": rep.get("source"), "contradiction": s.get("n_contradiction", 0),
+                "needs_review": s.get("n_needs_review", 0), "supported": s.get("n_supported", 0),
+                "error": rep.get("error")}
+
+    def _save_consistency(self, jid: str, rep: dict):
+        (self.root / jid / "consistency.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+
+    def consistency(self, jid: str, rerun: bool = False) -> dict | None:
+        """consistency.json; computed on demand for jobs checked before the module existed (no LayoutNet rerun)."""
+        from ..consistency import SCHEMA
+        from ..pipeline import run_consistency
+
+        f = self.root / jid / "consistency.json"
+        if f.exists() and not rerun:
+            rep = json.loads(f.read_text(encoding="utf-8"))
+            if rep.get("schema") == SCHEMA and not rep.get("error"):
+                return rep
+        res = self.result(jid)
+        if not res or (res.get("format") or {}).get("rejected"):
+            return None
+        rep = run_consistency(res["paper"], self.pdf_path(jid), None, self.root / jid, self.cons_cfg)
+        self._save_consistency(jid, rep)
+        job = self.jobs.get(jid)
+        if job:
+            job["consistency"] = self._cons_summary(rep)
+            self._save(job)
+        return rep
+
     def result_path(self, jid: str) -> Path:
         return self.root / jid / "result.json"
 
@@ -240,7 +276,15 @@ class JobManager:
                 def on_stage(name):
                     job["stage"] = name
 
-                res = run_pipeline(self.pdf_path(jid), self.engine, template, self.pool, on_stage)
+                res = run_pipeline(self.pdf_path(jid), self.engine, template, self.pool, on_stage,
+
+                                   self.cons_cfg, self.root / jid)
+
+                if res.get("consistency") is not None:
+
+                    self._save_consistency(jid, res["consistency"])
+
+                    job["consistency"] = self._cons_summary(res["consistency"])
                 res["job"] = {k: job[k] for k in ("id", "file_name", "template", "created_at")}
                 res["engine"] = self.engine.info
                 self.result_path(jid).write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
