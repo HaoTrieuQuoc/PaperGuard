@@ -40,7 +40,7 @@ NAME_SHAPE = re.compile(r"[a-z][A-Z]|[A-Z]{2,}|\d|[+@_]|^[a-z]{2,}-[a-z]{2,}$")
 # "a 5.9% and 5.8% increase": the word after the last value of a list applies to every value
 LIST_TAIL = re.compile(r"^(?:\s*(?:,|and|or)\s*[-+]?\d+(?:\.\d+)?\s*%?)+")
 RELATIVE_AFTER = re.compile(r"^\s*%?\s*(?:\w+\s+){0,2}?(?:reduction|improvement|gain|increase|decrease|drop|boost|"
-                            r"better|worse|higher|lower|faster|slower|fewer|more|less|times|fold)\b|^\s*[×x]\b", re.I)
+                            r"better|worse|higher|lower|faster|slower|fewer|more|less|times|fold)\b|^\s*[×x]\b|^\s*%?\s*[↑↓]", re.I)
 # words that may follow a reported value without making it a count ("36.66 dB", "5.43 points")
 UNIT_WORDS = {"db", "points", "point", "pts", "percent", "percentage", "absolute", "relative", "top-1", "top-5",
               "and", "or", "on", "in", "for", "with", "at", "when", "while", "which", "than", "compared", "versus",
@@ -328,6 +328,59 @@ def _cell_claim(t, c, name: str, header: str) -> dict:
     }
 
 
+def _one_digit_off(a: Number, b: Number) -> bool:
+    """Same length and decimals, exactly one digit different (92.31 / 92.81): the other common typo."""
+    da, db = re.sub(r"\D", "", a.text), re.sub(r"\D", "", b.text)
+    diff = [i for i, (x, y) in enumerate(zip(da, db)) if x != y]
+    return a.decimals == b.decimals and len(da) == len(db) >= 3 and len(diff) == 1 and diff[0] > 0   # not the leading digit
+
+
+def _metric_keys(text: str) -> set[str]:
+    return {k for k, rx in V.METRICS.items() if re.search(r"(?<![a-z0-9])(?:" + rx + r")(?![a-z0-9])", text, re.I)}
+
+
+def _typo_rescue(n: Number, pool, agree, text: str = "", s: int = 0, e: int = 0, prev_end: int | None = None):
+    """When the named row has no cell equal to the value, but exactly one cell that looks like it mistyped
+    (swapped digits, one digit off), that cell is the one the sentence reports. Decimal values with >= 3 digits,
+    written right after the row name ("LoA-Trans-B achieves a score of 90.06"), not inside a list of values, and
+    not under a metric the sentence names that is not the cell's metric."""
+    if n.decimals == 0 or len(re.sub(r"\D", "", n.text).strip("0")) < 3:     # "52.0" carries two digits
+        return None
+    if text:
+        if prev_end is None or s - prev_end > 80:
+            return None                               # "Our model achieved 42.8 AP ... outperforming CoDet"
+        used = set()
+        for _, _, m in find_numbers(CITE_BRACKETS.sub(" ", text[prev_end:s])):
+            same_row = [x for _, x in pool if agree(m, x["cell"].value)]
+            if not same_row:
+                return None                           # a value between the name and this one belongs to something else
+            used |= {id(x["cell"]) for x in same_row} # "53.2 for box AP and 46.9 ...": earlier values of this row
+        pool = [(r, x) for r, x in pool if id(x["cell"]) not in used]   # "(74.5%), TF-TAS+KD (74.7%)": 74.5 is taken
+        if re.match(r"\s*%?\s*(?:,|and\b|/)\s*[-+]?\(?\d", text[e:e + 14]) or re.search(r"\d\s*%?\s*,\s*(?:and\s+)?$", text[:s][-10:]):
+            return None                               # "from 22.71, 14.08, and 13.4": one value per listed method
+        said = _metric_keys(text[max(0, s - 60):e + 30])
+    if text and said:
+        pool = [(r, x) for r, x in pool
+                if not (_metric_keys(" ".join(x["cell"].col_header or [])) and
+                        not (_metric_keys(" ".join(x["cell"].col_header or [])) & said))]   # "45.6 AP" vs "MOTA"
+    if any(agree(n, x["cell"].value) for _, x in pool):
+        return None                                   # the value is in the row: not a typo of another cell
+    hits = {}
+    for r, x in pool:
+        v = x["cell"].value
+        if (near_miss(n, v, 1, 1) or "").startswith("đảo") or _one_digit_off(n, v):   # swapped / one digit off
+            hits.setdefault(id(x["cell"]), (r, x))
+    return next(iter(hits.values())) if len(hits) == 1 else None
+
+
+TRACE: list | None = None      # set to a list to record why each sentence value was skipped (debug / benchmarks)
+
+
+def _trace(text, value, why):
+    if TRACE is not None:
+        TRACE.append((text, value, why))
+
+
 def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter]:
     """(text claims pinned to a cell, the cells they are pinned to, skipped counts)."""
     from .checker import _FROM_TO, _VARIANT
@@ -372,18 +425,26 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
         name_spans = [(s, e) for s, e, _ in hits] + [m.span() for m in CITE_BRACKETS.finditer(text)]
         for s, e, n in find_numbers(text):
             if any(a <= s < b for a, b in name_spans) or (s > 0 and (text[s - 1].isalpha() or text[s - 1] in "-_")):
+                _trace(text, text[s:e], "inside_name")
                 continue                                     # digits inside a name: ResNet-50, R@100
             if is_year(n) or REF_BEFORE.search(text[max(0, s - 12):s]) or re.search(r"[A-Za-z]-\s*$", text[max(0, s - 4):s]):
+                _trace(text, text[s:e], "year_or_ref")
                 continue                                     # "KITTI- 360": part of a name broken at a line end
             if n.decimals == 0 and not n.unit and n.value < 10:
+                _trace(text, text[s:e], "small_int")
                 continue
             before = text[max(0, s - 60):s]
             if _FROM_TO.search(before):
                 skipped["anchor:from_to"] += 1
+                _trace(text, text[s:e], "from_to")
                 continue
             prev_hit = [h for h in hits if h[1] <= s]
             variant = bool(prev_hit) and bool(_VARIANT.search(text[max(prev_hit, key=lambda h: h[1])[1]:s]))
-            relative = n.sign == "+" or bool(RELATIVE.search(before[-40:])) or bool(RELATIVE_AFTER.match(LIST_TAIL.sub("", text[e:e + 70], count=1)[:40]))
+            rel_after = bool(RELATIVE_AFTER.match(LIST_TAIL.sub("", text[e:e + 70], count=1)[:40]))
+            relative = n.sign == "+" or bool(RELATIVE.search(before[-40:])) or rel_after
+            if relative and n.sign != "+" and not rel_after and re.search(r"\b(?:to|reach\w*)\s*$", before) \
+                    and not re.search(r"\bby\b[^.]{0,12}$", before):
+                relative = False                             # "improves the accuracy to 31.0%": the level reached
             # the row the number belongs to: the nearest named row before it (else the first named after it)
             prev = [h for h in hits if h[1] <= s]
             near = [max(prev, key=lambda h: h[1])[2]] if prev else [min(hits, key=lambda h: h[0])[2]]
@@ -400,16 +461,19 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
             elif any(x["cell"].value.decimals > 0 for _, x in pool):   # "27.66%" is a result, not the "1%" setting
                 pool = [(r, x) for r, x in pool if x["cell"].value.decimals > 0]
             if not pool:
+                _trace(text, text[s:e], "empty_pool")
                 continue
             if n.decimals == 0 and re.match(r"\s*(?:epochs?|iterations?|steps?|runs?|seeds?|layers?|heads?|samples?|shots?)\b",
                                             text[e:e + 20], re.I):
-                skipped["anchor:setting_count"] += 1        # "within only 24 epochs": a training setting
+                skipped["anchor:setting_count"] += 1
+                _trace(text, text[s:e], "setting_count")        # "within only 24 epochs": a training setting
                 continue
             nxt = re.match(r"\s*([A-Za-z][\w-]*)", text[e:e + 25])
             word = nxt.group(1).lower() if nxt else ""
             if word and len(word) >= 3 and word not in UNIT_WORDS and not any(_tokens(word) & (x["col"] | x["group"])
                                                                          for _, x in pool):
-                skipped["anchor:count_noun"] += 1           # "10 iterations", "18,000 dialogues": a count, not a cell
+                skipped["anchor:count_noun"] += 1
+                _trace(text, text[s:e], "count_noun")           # "10 iterations", "18,000 dialogues": a count, not a cell
                 continue
             # score every cell of the named row(s) by the context the sentence shares with it: column header words,
             # group (dataset/setting) words and the table caption (which often names the dataset of the table)
@@ -433,9 +497,14 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                 if not _direction_ok(x.get("label") or "", text):
                     continue                                 # "Tarn → Brittany" is not "Brittany-to-Tarn"
                 scored.append((2 * col + 2 * grp + min(cap, 2), r, x, col > 0 or cap > 0))
+            rescued = None
             if not scored:
-                skipped["anchor:no_column_named"] += 1
-                continue
+                rescued = _typo_rescue(n, pool, agree, text, s, e, max((h[1] for h in hits if h[1] <= s), default=None))
+                if rescued is None:
+                    skipped["anchor:no_column_named"] += 1
+                    _trace(text, text[s:e], "no_column_named")
+                    continue
+                scored = [(0, rescued[0], rescued[1], True)]
             top = max(sc for sc, _, _, _ in scored)
             best = [(r, x) for sc, r, x, _ in scored if sc == top]
             if len({r["table"].table_id for r, _ in best}) > 1:      # same row in two tables: the caption naming
@@ -448,7 +517,8 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                 r, x = hit[0]
                 verdict = "match"
             elif variant and not stated:                   # "OBD with the adversarial label" names the row itself
-                skipped["anchor:variant"] += 1              # "ResNet-50 with CutOut: 41.3%": not the plain row
+                skipped["anchor:variant"] += 1
+                _trace(text, text[s:e], "variant")              # "ResNet-50 with CutOut: 41.3%": not the plain row
                 continue
             elif len({id(x["cell"]) for _, x in best}) == 1:
                 r, x = best[0]
@@ -458,21 +528,33 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                                 if y["group"] - common and (y["group"] - common) <= sent_words}
                 if len(named_groups) > 1 and n_decimal_values > 1:
                     skipped["anchor:several_datasets"] += 1
+                    _trace(text, text[s:e], "several_datasets")
                     continue
                 if id(x["cell"]) not in named:               # a mismatch needs the metric or the table topic named
-                    skipped["anchor:context_too_thin"] += 1
-                    continue
+                    rescued = _typo_rescue(n, pool, agree, text, s, e, max((h[1] for h in hits if h[1] <= s), default=None))
+                    if rescued is None:
+                        skipped["anchor:context_too_thin"] += 1
+                        _trace(text, text[s:e], "context_too_thin")
+                        continue
+                    r, x = rescued
                 cv = x["cell"].value
                 if n.decimals == 0 and SPLIT_AFTER.search(text[e:e + 45]) and not SPLIT_AFTER.search(" ".join(x["cell"].col_header)):
-                    skipped["anchor:split_count"] += 1       # "18,000 dialogues for training" vs the dataset total
+                    skipped["anchor:split_count"] += 1
+                    _trace(text, text[s:e], "split_count")       # "18,000 dialogues for training" vs the dataset total
                     continue
                 if n.decimals == 0 and (n.value < 10 or len(str(int(abs(n.value)))) != len(str(int(abs(cv.value))))):
-                    skipped["anchor:integer_setting"] += 1   # "1% of the labels" vs a cell: a setting, not a misprint
+                    skipped["anchor:integer_setting"] += 1
+                    _trace(text, text[s:e], "integer_setting")   # "1% of the labels" vs a cell: a setting, not a misprint
                     continue
                 verdict = "unique" if len(scored) == 1 else "best"
             else:
-                skipped["anchor:ambiguous_cell"] += 1     # several cells fit equally: no claim either way
-                continue
+                rescued = _typo_rescue(n, pool, agree, text, s, e, max((h[1] for h in hits if h[1] <= s), default=None))
+                if rescued is None:
+                    skipped["anchor:ambiguous_cell"] += 1
+                    _trace(text, text[s:e], "ambiguous_cell")     # several cells fit equally: no claim either way
+                    continue
+                r, x = rescued
+                verdict = "typo"
             t, c = r["table"], x["cell"]
             header = next((h for h in reversed(c.col_header or []) if len(re.findall(r"[A-Za-z]", h)) >= 2),
                           c.col_header[-1] if c.col_header else "")
@@ -497,9 +579,15 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                                 + f": ô tương ứng ở {t.label}, hàng “{x.get('label') or c.row_label}”"
                                 + (f", cột “{header}”" if r.get("axis") == "col" else "")),
             }
-            if verdict == "best":
+            if rescued is not None:
+                verdict = "typo"
+                claim["_pin_reason"] = (f"Câu nêu “{r['name']}”; trong hàng này không ô nào bằng {text[s:e]}, chỉ một ô "
+                                        f"giống bản gõ nhầm của nó: {t.label}, hàng “{x.get('label') or c.row_label}”, "
+                                        f"cột “{header}”")
+            if verdict in ("best", "typo"):
                 claim["_force_b"] = True
-                claim["_pin_reason"] += " (ô khớp ngữ cảnh nhất trong nhiều ô)"
+                if verdict == "best":
+                    claim["_pin_reason"] += " (ô khớp ngữ cảnh nhất trong nhiều ô)"
             if verdict != "match" and elsewhere:
                 o = elsewhere[0]["cell"]
                 claim["_pin_reason"] += (f"; giá trị {text[s:e]} có ở ô khác (cột “{' / '.join(o.col_header)}”"
@@ -516,6 +604,7 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
             ambiguous = per_cell[id(cl["_pinned_src"])] > 1 or len(groups_named) > 1
             if cl["_verdict"] != "match" and ambiguous:
                 skipped["anchor:list_ambiguous"] += 1
+                _trace(text, text[s:e], "list_ambiguous")
                 continue
             texts.append(cl)
             cells.append(cell)

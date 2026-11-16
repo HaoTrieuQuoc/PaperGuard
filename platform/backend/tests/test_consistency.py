@@ -312,3 +312,11 @@ def test_claim_matcher_columns_direction_units_and_table_refs():
     assert not _anchor("In Table 3, WRN-50-2 reaches 49.0% against Sparse-RS.", t)[0]
     # names the PDF split apart still match
     assert anchor._name_regex("ZI P -dLBM").search("ZIP-dLBM obtains 0.31")
+
+
+def test_typo_rescue_links_a_misprint_right_after_the_row_name():
+    t = _table([("LoA-Trans-B", ["87.75", "90.60", "84.81"])], ["val", "testA", "testB"])
+    texts, cells, _ = _anchor("For example, LoA-Trans-B achieves a score of 90.06 in Pr@0.5.", t)
+    assert [c["value_text"] for c in cells] == ["90.60"] and texts[0]["_verdict"] == "typo" and texts[0]["_force_b"]
+    t = _table([("Baseline+KD", ["74.5%"])], ["Top-1 Acc."])
+    assert not _anchor("It surpasses Baseline+KD (74.5%), TF-TAS+KD (74.7%) and DisWOT (75.3%).", t)[0][1:]
