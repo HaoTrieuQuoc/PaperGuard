@@ -1,0 +1,49 @@
+# ======================================================================
+# PaperGuard Model 2 (LUKE-large) – Kaggle config.  ĐIỀN ĐƯỜNG DẪN INPUT Ở ĐÂY.
+# Mỗi thư mục được quét đệ quy: *_ner.json + *_ner.csv, *_re.json, *_fact.json
+# (cấu trúc <paper_id>/ner/<paper_id>_ner.json ... như dữ liệu hiện có).
+# Có thể để ner/re/fact cùng một thư mục gốc.
+# ======================================================================
+paths:
+  ner_dirs:
+    - /kaggle/input/CHANGE_ME_NER            # thư mục chứa <paper_id>/ner/*_ner.json + *_ner.csv
+  re_dirs:
+    - /kaggle/input/CHANGE_ME_RE             # thư mục chứa <paper_id>/re/*_re.json
+  fact_dirs:
+    - /kaggle/input/CHANGE_ME_FACT           # thư mục chứa <paper_id>/fact/*_fact.json
+  dic_dir: /kaggle/input/CHANGE_ME_DIC/DIC   # 6 file DIC + dic_supplement.json + rules.json
+  gold_dirs: []                              # (tuỳ chọn) bộ duyệt tay cùng định dạng -> gold_test
+  split_file: ""                             # (tuỳ chọn) {"train":[...],"val":[...],"test":[...]}
+  work_dir: /kaggle/working/pg_m2_work
+  output_dir: /kaggle/working/model
+  zip_path: /kaggle/working/PG_MODEL2_LUKE.zip
+
+base_model: studio-ousia/luke-large
+time_budget_hours: 11.0        # phiên Kaggle 12h; tự cắt epoch nếu không đủ thời gian
+max_papers: 0                  # 0 = tất cả; đặt 20 để chạy thử nhanh
+num_workers_prepare: 4
+num_workers_loader: 2
+save_dtype: fp16
+
+ner:
+  epochs: 4
+  batch_size: 8
+  grad_accum: 2
+  max_seq_len: 320
+  lr_encoder: 1.5e-5
+  eval_max_papers: 30
+
+re:
+  epochs: 4
+  batch_size: 4
+  grad_accum: 4
+  max_seq_len: 448
+  max_values_per_paper: 48     # số VALUE lấy mẫu mỗi paper mỗi epoch (bốc lại mỗi epoch)
+  lr_encoder: 1.2e-5
+  eval_max_papers: 30
+
+fact:
+  target_precision_complete: 0.95
+
+eval:
+  bootstrap: 1000
