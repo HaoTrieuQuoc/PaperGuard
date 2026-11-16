@@ -15,7 +15,7 @@ from statistics import median
 from .document import Word
 from .numbers import Number, parse_number
 
-MISSING_RE = re.compile(r"^(?:-|–|—|n/?a|N/?A|×|✗|✓|/)$")
+MISSING_RE = re.compile(r"^(?:-|–|—|n/?a|N/?A|×|✕|[✓✔✗✘]{1,3}|/)$")
 CELL_NUM_RE = re.compile(r"^[(\[]?[-+−]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?(?:[eE][-+−]?\d+)?\s?[kKMB]?\s?%?"
                          r"(?:\s?(?:±|\+/-)\s?\d+(?:\.\d+)?\s?%?)?[)\]]?[*†‡§¶⋆∗]*$")
 MARKS = "*†‡§¶⋆∗"
@@ -88,10 +88,49 @@ def table_regions(paper: dict) -> list[dict]:
         if cap.get("kind") != "table":
             continue
         parts = [o for o in objs if o.get("caption") == cap["id"] and o["page"] == cap["page"]]
+        if not parts and cap.get("bbox"):              # layout found the table but did not link it: nearest free one
+            free = [o for o in objs if o["page"] == cap["page"] and not o.get("caption")
+                    and (o.get("kind") or o.get("label")) == "table"]
+            cy = (cap["bbox"][1] + cap["bbox"][3]) / 2
+            if free:
+                parts = [min(free, key=lambda o: abs((o["bbox"][1] + o["bbox"][3]) / 2 - cy))]
         if not parts:
             continue
         box = _union([o["bbox"] for o in parts])
-        out.append({"caption": cap, "page": cap["page"], "bbox": box})
+        out.extend(_split_subtables({"caption": cap, "page": cap["page"], "bbox": box}, paper))
+    return out
+
+
+SUB_RE = re.compile(r"^\(([a-f])\)$")
+
+
+def _split_subtables(region: dict, paper: dict) -> list[dict]:
+    """'Table 1' holding sub-tables '(a)' and '(b)' side by side or stacked: one region per sub-table."""
+    box = region["bbox"]
+    words = [w for w in (paper.get("_words_by_page") or {}).get(region["page"], [])
+             if box[0] - 2 <= (w.bbox[0] + w.bbox[2]) / 2 <= box[2] + 2 and box[1] - 2 <= (w.bbox[1] + w.bbox[3]) / 2 <= box[3] + 2]
+    marks = sorted(((SUB_RE.match(w.text).group(1), w) for w in words if SUB_RE.match(w.text)), key=lambda m: m[0])
+    letters = [m[0] for m in marks]
+    if len(marks) < 2 or letters != [chr(ord("a") + i) for i in range(len(letters))]:
+        return [region]
+    ys = [m[1].bbox[1] for m in marks]
+    xs = [m[1].bbox[0] for m in marks]
+    out = []
+    side = max(ys) - min(ys) < 6 and all(xs[i] < xs[i + 1] for i in range(len(xs) - 1))
+    stacked = all(ys[i] < ys[i + 1] - 6 for i in range(len(ys) - 1))
+    if not (side or stacked):
+        return [region]
+    for i, (letter, w) in enumerate(marks):
+        if side:
+            x0 = box[0] if i == 0 else w.bbox[0] - 2
+            x1 = box[2] if i == len(marks) - 1 else marks[i + 1][1].bbox[0] - 2
+            sub = [x0, box[1], x1, box[3]]
+        else:
+            y0 = box[1] if i == 0 else w.bbox[1] - 1
+            y1 = box[3] if i == len(marks) - 1 else marks[i + 1][1].bbox[1] - 1
+            sub = [box[0], y0, box[2], y1]
+        cap = dict(region["caption"], number=f"{region['caption'].get('number')}{letter}")
+        out.append({"caption": cap, "page": region["page"], "bbox": sub})
     return out
 
 
@@ -154,6 +193,10 @@ def _cells(row: list[Word], gap: float, cuts: tuple = ()) -> list[Cell]:
             if g > 0.8 and any(abs(w.bbox[0] - x) <= 2.5 for x in cuts):
                 cells.append([w])                         # a column every row starts at: split even on a small gap
                 continue
+            dash_in_label = (w.text in ("-", "–") and prev.text[-1:].isalpha()) or                 (prev.text in ("-", "–") and len(cells[-1]) > 1 and w.text[:1].isalpha())
+            if dash_in_label and g <= 2 * gap:            # "Silhouette Score - Rows": one label, not a missing cell
+                cells[-1].append(w)
+                continue
             pm = prev.text.endswith(("±", "+/-")) or w.text.startswith(("±", "+/-"))
             times = prev.text in ("×", "x") or w.text in ("×", "x")          # "640 × 640" is one label
             num_edge = _numlike(prev.text) or _numlike(w.text)
@@ -186,6 +229,18 @@ def _cluster_x(cells: list[Cell], tol: float) -> list[list[Cell]]:
     return groups
 
 
+STD_RE = re.compile(r"^\(\s*[-+]?\d*\.?\d+\s*\)$")
+
+
+def _drop_std_cols(cols: list[list[Cell]]) -> list[list[Cell]]:
+    """'0.421 (0.1)': a column of bracketed spreads next to a value column is not a column of its own."""
+    def spread(g):
+        vals = [c for c in g if not c.missing]
+        return len(vals) >= 2 and all(STD_RE.match(c.text.strip()) for c in vals)
+    keep = [g for g in cols if not spread(g)]
+    return keep if keep else cols
+
+
 def _overlap(a0, a1, b0, b1):
     return max(0.0, min(a1, b1) - max(a0, b0))
 
@@ -207,6 +262,10 @@ def _merge_intervals(cells: list[Cell]) -> list[list[Cell]]:
             spans.append([c.bbox[0], c.bbox[2]])
     order = sorted(range(len(cols)), key=lambda k: spans[k][0])
     return [cols[k] for k in order]
+
+
+FLAG_MARKS = {"✓", "✔", "✗", "✘", "×", "✕", "✓✓"}
+CHECKED = ("✓", "✔")
 
 
 GROUP_HDR_RE = re.compile(r"^(?:data\s?sets?|benchmarks?|tasks?|domains?|settings?|scenarios?|categor(?:y|ies)|"
@@ -243,6 +302,13 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
         return len(nums) >= 2 or (len(nums) >= 1 and (labels or any(c.missing for c in cells)))
 
     first_data = next((i for i, cs in enumerate(grid) if is_data(cs)), None)
+    while first_data is not None:                         # "(a) L2-err. over 5 runs" over "task SGPD Euler": both header
+        nxt = first_data + 1
+        if nxt < len(grid) - 1 and not is_data(grid[nxt]) and len(grid[nxt]) >= 3                 and all(c.number is None and not c.missing for c in grid[nxt]) and is_data(grid[nxt + 1])                 and first_data <= 1 and all(c.number.value == int(c.number.value) and abs(c.number.value) <= 10
+                                            for c in grid[first_data] if c.number is not None):
+            first_data = next((i for i in range(nxt + 1, len(grid)) if is_data(grid[i])), None)
+        else:
+            break
     if first_data is None:
         t.notes.append("Bảng không có ô số.")
         return t
@@ -252,7 +318,7 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
     num_cells = [c for i in data_idx for c in grid[i] if c.number is not None or c.missing]
     widths = [c.bbox[2] - c.bbox[0] for c in num_cells]
     cols = _cluster_x(num_cells, max(6.0, 0.55 * (median(widths) if widths else 20)))
-    cols = [g for g in cols if len(g) >= 1]
+    cols = _drop_std_cols(cols)
     col_span = [(min(c.bbox[0] for c in g), max(c.bbox[2] for c in g)) for g in cols]
     col_of = {id(c): k for k, g in enumerate(cols) for c in g}
     first_num_x = min(s[0] for s in col_span)
@@ -273,7 +339,7 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
     if cuts:
         grid = [_cells(r, gap, tuple(cuts)) if i >= first_data else grid[i] for i, r in enumerate(rows)]
         num_cells = [c for i in data_idx for c in grid[i] if c.number is not None or c.missing]
-        cols = _cluster_x(num_cells, max(6.0, 0.55 * (median(widths) if widths else 20)))
+        cols = _drop_std_cols(_cluster_x(num_cells, max(6.0, 0.55 * (median(widths) if widths else 20))))
         col_span = [(min(c.bbox[0] for c in g), max(c.bbox[2] for c in g)) for g in cols]
         col_of = {id(c): k for k, g in enumerate(cols) for c in g}
         first_num_x = min(s[0] for s in col_span)
@@ -284,8 +350,9 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
     # headers shared by all the columns they cover; words left of the numbers name the label columns
     col_header: list[list[str]] = [[] for _ in cols]
     label_hdr_cells: list[Cell] = []
-    for hr in header_rows:
+    for h_i, hr in enumerate(header_rows):
         row_parts: dict[int, list[str]] = {}
+        direct: dict[int, str] = {}
         for cell in _cells(hr, gap):
             pieces: list[tuple] = []
             for w in cell.words:
@@ -303,6 +370,7 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
                     label_hdr_cells.append(Cell(text, _union([w.bbox for w in ws]), ws))
                 elif k is not None:
                     row_parts.setdefault(k, []).append(text)
+                    direct[k] = text
                 else:                                     # between columns: spanning header, or the nearest column
                     x0, x1 = min(w.bbox[0] for w in ws), max(w.bbox[2] for w in ws)
                     over = [j for j, (a0, a1) in enumerate(col_span) if _overlap(a0 - 6, a1 + 6, x0, x1) > 0]
@@ -311,6 +379,21 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
                         over = [min(range(len(col_span)), key=lambda j: abs((col_span[j][0] + col_span[j][1]) / 2 - xc))]
                     for j in over:
                         row_parts.setdefault(j, []).append(text)
+        # "Cora" centred over "2C 6C 12C" lands on the middle column only: a group label of an upper header row
+        # spans the columns between the midpoints to its neighbours, when the rows below split it further
+        if h_i < len(header_rows) - 1 and 2 <= len(direct) < len(cols) and len(row_parts) == len(direct):
+            ks = sorted(direct)
+            xc = [(col_span[k][0] + col_span[k][1]) / 2 for k in ks]
+            steps = [xc[i + 1] - xc[i] for i in range(len(xc) - 1)]
+            if steps and max(steps) <= 1.6 * min(steps):      # evenly spaced groups only
+                half = min(steps) / 2
+                for j, (a0, a1) in enumerate(col_span):
+                    if j in row_parts:
+                        continue
+                    c = (a0 + a1) / 2
+                    i = min(range(len(ks)), key=lambda i: abs(xc[i] - c))
+                    if abs(xc[i] - c) < half:
+                        row_parts[j] = [direct[ks[i]]]
         for k, parts in row_parts.items():
             col_header[k].append(" ".join(parts))
 
@@ -324,6 +407,20 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
         hs = [c.text for c in label_hdr_cells if _overlap(c.bbox[0], c.bbox[2], x0 - 3, x1 + 3) > 0]
         lheader.append(" ".join(hs).strip())
 
+    # ablation tables: columns of ✓/✗ marks say which components a row uses; they name the row, they are not data
+    flag_k = {k for k, g in enumerate(cols) if all(c.text.replace(" ", "") in FLAG_MARKS for c in g)
+              and any(c.text.startswith(CHECKED) for c in g) and col_header[k]}
+    if flag_k and len(flag_k) < len(cols):           # row names may sit over the mark columns ("Additive", "GCN")
+        first_num_x = min(s[0] for k, s in enumerate(col_span) if k not in flag_k)
+        label_cells_x = [c for i in data_idx for c in grid[i] if c.number is None and not c.missing
+                         and (c.bbox[0] + c.bbox[2]) / 2 < first_num_x]
+        lcols = _merge_intervals(label_cells_x) if label_cells_x else []
+        lspan = [(min(c.bbox[0] for c in g), max(c.bbox[2] for c in g)) for g in lcols]
+        lcol_of = {id(c): k for k, g in enumerate(lcols) for c in g}
+        lheader = [" ".join(c.text for c in label_hdr_cells if _overlap(c.bbox[0], c.bbox[2], x0 - 3, x1 + 3) > 0
+                            and not any(_overlap(c.bbox[0], c.bbox[2], *col_span[k]) > 0 for k in flag_k)).strip()
+                   for x0, x1 in lspan]
+
     rules = horizontal_rules(pdf_page, box)
 
     def segment(y):
@@ -332,10 +429,16 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
     data_rows, label_rows = [], []
     for i in data_idx:
         cs = grid[i]
-        nums = [c for c in cs if (c.number is not None or c.missing) and id(c) in col_of]
+        nums = [c for c in cs if (c.number is not None or c.missing) and id(c) in col_of and col_of[id(c)] not in flag_k]
         labels = [c for c in cs if id(c) in lcol_of]
+        flags = {}
+        for c in cs:                                    # "✓✓" printed as one word covers two mark columns
+            if flag_k and c.text.replace(" ", "") and set(c.text.replace(" ", "")) <= set("".join(FLAG_MARKS)):
+                for k in flag_k:
+                    if _overlap(c.bbox[0] - 1, c.bbox[2] + 1, *col_span[k]) > 0:
+                        flags[k] = c.text.startswith(CHECKED)
         if nums:
-            data_rows.append({"i": i, "y": centers[i], "nums": nums, "labels": labels})
+            data_rows.append({"i": i, "y": centers[i], "nums": nums, "labels": labels, "flags": flags})
         elif labels:
             label_rows.append({"i": i, "y": centers[i], "labels": labels})
     if not data_rows:
@@ -393,6 +496,12 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
                 parts[-1] = (k, hdr, parts[-1][2] + " " + c.text)
             else:
                 parts.append((k, hdr, c.text))
+        if flag_k:                                      # "OT-ODE ✓ Alignment ✓" -> "with OT-ODE, Alignment"
+            on = [col_header[k][-1] for k in sorted(flag_k) if r["flags"].get(k)]
+            off = [col_header[k][-1] for k in sorted(flag_k) if k in r["flags"] and not r["flags"][k]]
+            if on or off:
+                parts.append((-1, "components", ("with " + ", ".join(on) if on else "")
+                              + ("; " if on and off else "") + ("without " + ", ".join(off) if off else "")))
         label = " ".join(p[2] for p in parts).strip()
         row_text = " ".join(c.text for c in grid[r["i"]])
         lab_hdr = " / ".join(dict.fromkeys(h for k, h in enumerate(lheader) if h and k != group_col))
@@ -411,7 +520,7 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
 
 
 def build_tables(paper: dict, words: dict[int, list[Word]], pdf_path: str | None = None) -> list[Table]:
-    regions = table_regions(paper)
+    regions = table_regions({**paper, "_words_by_page": words})
     if not regions:
         return []
     doc = None

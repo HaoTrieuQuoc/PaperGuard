@@ -1,6 +1,6 @@
 """Model 3: controlled comparison of numeric claims (consistency.json, schema pg-model3-consistency-1.0).
 
-Claims come from the rule-based extractor or from Model 2's fact.json; the logic is the same:
+Claims come from the rule-based extractor or from FactTagger's fact.json; the logic is the same:
 
 1. Normalise: metric scale (fraction <-> %), rounding interval of each number, model/dataset/split keys.
 2. A sentence claim is first looked up in the tables (value-anchored): same metric, same model, compatible
@@ -16,6 +16,7 @@ Tier A (verdict "contradiction") only when both sides are explicit and confident
 """
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 
 from . import vocab as V
@@ -147,7 +148,7 @@ def _pair_tier(a: dict, b: dict, how: str, n_cells: int = 1) -> tuple[str, list[
     tier = "A"
     for c in (a, b):
         if c.get("needs_review"):
-            tier, _ = "B", reasons.append("Một giá trị được Model 2 đánh dấu cần xem lại")
+            tier, _ = "B", reasons.append("Một giá trị được FactTagger đánh dấu cần xem lại")
         if c.get("conf", 0) < TIER_A_MIN_CONF:
             tier = "B"
             reasons.append(f"Độ tin cậy trích xuất thấp ({c.get('conf', 0):.2f})")
@@ -174,6 +175,103 @@ def _pair_tier(a: dict, b: dict, how: str, n_cells: int = 1) -> tuple[str, list[
     return tier, list(dict.fromkeys(reasons))
 
 
+# ---------------------------------------------------------------------------------------------- context guard
+_FROM_TO = re.compile(r"\bfrom\s+[~≈]?\d[\d.,]*\s*%?\s+to\s*$", re.I)
+_VARIANT = re.compile(r"\b(with|w/o?|using|after|plus|trained\s+with|fine-?tuned)\b|\s\+\s?", re.I)
+_LABEL = re.compile(r"([A-Za-z][\w\-]*(?:[ -][\w\-]+){0,2})\s*:\s*$")
+
+
+def _context_guard(t: dict, vocab) -> str | None:
+    """Why this sentence value must not be compared with the base table row, or None.
+
+    The rule extractor binds a value to the model and dataset named in the sentence; three wordings break that:
+    "from 60.0% to 65.4%" (the second value is after a change), "ResNet-50 with CutOut: 41.3%" (a variant of the
+    row), and "IN-C: 32.2%, IN-Patch: 53.0%" read with the wrong dataset. Exact matches stay supported.
+    """
+    ev, span = t.get("evidence") or "", t.get("evidence_span")
+    if not ev or not span:
+        return None
+    before = ev[:span[0]]
+    if _FROM_TO.search(before):
+        return "giá trị sau “from … to” (điều kiện khác)"
+    mt = (t.get("model") or {}).get("text") or ""
+    i = before.lower().rfind(mt.lower()) if mt else -1
+    if i >= 0 and _VARIANT.search(before[i + len(mt):]):
+        return "mô hình có biến thể/điều kiện (with, using, +…)"
+    m = _LABEL.search(before[-40:])
+    ds = (t.get("dataset") or {}).get("text") or ""
+    if m and ds:
+        named = [k for _, _, k, _ in vocab.dataset_mentions(m.group(1))]
+        if named and (t.get("dataset") or {}).get("key") not in named:
+            return "số ghi ngay sau tên dataset khác"
+    return None
+
+
+# ---------------------------------------------------------------------------------------------- list alignment
+def _align_lists(text: list[dict], by_metric: dict, vocab) -> int:
+    """Sentences that list N values for one model and metric "on the N datasets / respectively".
+
+    The rule extractor cannot tell which dataset each value belongs to (dataset_multi), so a wrong value used to fall
+    into "unresolved". Here the values are aligned, in reading order, with a table row of that model whose cells for
+    the metric are exactly N, left to right. The row must agree on at least N-1 values (and at least 2): then the row
+    is the one the sentence describes, and each value is pinned to its cell (`_pinned`). Returns the number pinned.
+    """
+    groups = defaultdict(list)
+    for t in text:
+        if t.get("dataset") or not t.get("dataset_multi") or not t.get("model") or not t.get("metric"):
+            continue
+        if t["_num"].bound or (t.get("markers") or {}).get("aggregate"):
+            continue
+        groups[(t.get("block"), t.get("evidence"), t["model"]["key"], t["metric"]["key"])].append(t)
+    n_pinned = 0
+    for (_, _, _, mkey), ts in groups.items():
+        n = len(ts)
+        if n < 2:
+            continue
+        ts.sort(key=lambda c: (c.get("evidence_span") or [0])[0])
+        ref = ts[0].get("table_ref")
+        rows = defaultdict(list)
+        for c in by_metric.get(mkey, []):
+            tb = c.get("table") or {}
+            if ref and tb.get("table_id") != ref:
+                continue
+            if not (_model_match(ts[0], c, vocab) and _split_ok(ts[0], c) and comparable(ts[0], c)):
+                continue
+            label = "".join(str(tb.get("row_label") or "").lower().split())
+            rows[(tb.get("table_id"), label)].append(c)   # one row label; datasets may be columns or row groups
+        rows = {k: sorted(cs, key=lambda c: ((c.get("table") or {}).get("row", 0), (c.get("bbox") or [0])[0]))
+                for k, cs in rows.items() if len({(c.get("dataset") or {}).get("key") for c in cs}) == len(cs) >= 2}
+        # a sentence may list several metrics one after the other ("... 0.64, 0.82, 0.77, and MRFRs of 0.14, ...")
+        # while the extractor gave them one metric: align each run of k values with rows of k cells.
+        for k in sorted({len(cs) for cs in rows.values()}, reverse=True):
+            if n % k:
+                continue
+            for i0 in range(0, n, k):
+                chunk = ts[i0:i0 + k]
+                if any("_pinned" in t for t in chunk):
+                    continue
+                best, best_hits, best_score = None, -1, -1
+                for cs in rows.values():
+                    if len(cs) != k:
+                        continue
+                    hits = sum(1 for t, c in zip(chunk, cs) if agree(t, c))
+                    near = sum(1 for t, c in zip(chunk, cs) if not agree(t, c)
+                               and near_miss(t["_num"], c["_num"], t["_factor"], c["_factor"]))
+                    if (hits + near, hits) > (best_score, best_hits):
+                        best, best_hits, best_score = cs, hits, hits + near
+                # the row is the sentence's row when the other values agree exactly, or a typo away
+                if best is None or best_hits < 1 or best_score < max(2, k - 1):
+                    continue
+                row = (best[0].get("table") or {}).get("row_label") or best[0]["model"]["text"]
+                for t, c in zip(chunk, best):
+                    t["_pinned"] = c
+                    t["dataset"] = dict(c.get("dataset") or {}, how="list_order")
+                    t["_pin_reason"] = (f"Câu liệt kê {k} giá trị cho “{t['model']['text']}” / {t['metric']['text']} "
+                                        f"theo thứ tự các dataset; {best_hits}/{k} giá trị khớp đúng hàng “{row}”")
+                    n_pinned += 1
+    return n_pinned
+
+
 # ---------------------------------------------------------------------------------------------- main
 def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
     """claims: result claims (text + table), settings: setting claims (text). Returns the consistency report."""
@@ -182,7 +280,7 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
         c["_factor"], c["_unit"], c["_notes"] = f, unit, notes
     vocab.models_exact = set()
     text = [c for c in claims if c["record_kind"] == "text"]
-    cells = [c for c in claims if c["record_kind"] == "table"]
+    cells = [c for c in claims if c["record_kind"] == "table" and not c.get("_anchor_only")]
     all_datasets = {c["dataset"]["key"] for c in claims if c.get("dataset")}
     many_ds = len(all_datasets) > 1
     for c in claims:
@@ -204,8 +302,26 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
     supported = []                  # (text claim, cell)
     unresolved = Counter()
     key_of = {}                     # claim_id -> block key
+    n_aligned = _align_lists(text, by_metric, vocab)
+    for t in text:
+        if t.get("model") and t.get("metric") and "_pinned" not in t:
+            why = _context_guard(t, vocab)
+            if why:
+                t["_variant"] = why        # still counted as supported if it equals a cell; never paired otherwise
     for t in text:
         if not t.get("model") or not t.get("metric"):
+            continue
+        c = t.get("_pinned")
+        if c is not None:
+            key_of[t["claim_id"]] = _cell_key(c)
+            if agree(t, c) or t.get("_verdict") == "match":   # anchor.num_agree already matched it (x100 etc.)
+                supported.append((t, c))
+            else:
+                tier, reasons = _pair_tier(t, c, "unique", 1)
+                if t.get("_force_b"):
+                    tier = "B"
+                reasons.insert(0, t["_pin_reason"])
+                pairs.append((t, c, tier, reasons, "text_table"))
             continue
         cand = [c for c in by_metric.get(t["metric"]["key"], []) if _model_match(t, c, vocab) and _split_ok(t, c)
                 and comparable(t, c)]
@@ -229,12 +345,19 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
             supported.append((t, hits[0]))
             key_of[t["claim_id"]] = _cell_key(hits[0])
             continue
+        if t.get("_variant"):
+            unresolved[t["_variant"]] += 1
+            continue
         if t["_num"].bound in (">=", "<="):
             unresolved["cận không thỏa (bỏ qua)"] += 1
             continue
         keys = {_cell_key(c) for c in cand_ds}
         if t["_num"].bound or (t.get("markers") or {}).get("aggregate"):
             unresolved["cận/giá trị tổng hợp, không so trực tiếp"] += 1
+            continue
+        n_cols = len({((c.get("table") or {}).get("table_id"), (c.get("table") or {}).get("col_header")) for c in cand_ds})
+        if n_cols > 1 and len(keys) == 1:                 # Cora 2C / 6C / 12C: one key, several budget columns
+            unresolved["có nhiều cột (khác thiết lập), câu không nêu cột"] += 1
             continue
         if tds and len(keys) == 1:
             # the sentence names model, metric and dataset and there is exactly one such cell: it must be that cell
@@ -254,7 +377,7 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
             continue
         near = [(c, near_miss(t["_num"], c["_num"], t["_factor"], c["_factor"])) for c in cand_ds]
         near = [(c, why) for c, why in near if why]
-        if len(near) == 1:
+        if len(near) == 1 and n_cols == 1:
             c, why = near[0]
             tier, reasons = _pair_tier(t, c, "near", len(cand_ds))
             reasons.insert(0, f"Không khớp ô nào trong {len(cand_ds)} ô của “{t['model']['text']}” / "
@@ -271,8 +394,8 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
     # sentence vs sentence: same explicit key
     groups = defaultdict(list)
     for t in text:
-        if not t.get("model") or not t.get("metric") or t["claim_id"] in key_of and False:
-            continue
+        if not t.get("model") or not t.get("metric") or t.get("_variant") or t.get("source") == "anchor":
+            continue                        # anchor claims are compared with their cell only
         ds = (t.get("dataset") or {}).get("key") or ("" if not many_ds else None)
         if ds is None or t.get("dataset_multi"):
             continue
@@ -324,7 +447,7 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
     blocks = _blocks(supported, pairs)
     n_text = sum(1 for t in text if t.get("model") and t.get("metric"))
     summary = {
-        "n_values_model2": meta.get("n_values"),
+        "n_values_facttagger": meta.get("n_values"),
         "n_values": meta.get("n_values"),
         "n_claims_checked": n_text,
         "n_table_cells": len(cells),
@@ -335,6 +458,7 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
         "n_needs_review": sum(1 for f in findings if f["verdict"] == "needs_review"),
         "by_severity": dict(Counter(f["severity"] for f in findings)),
         "n_blocks_consistent": sum(1 for b in blocks if b["consistent"]),
+        "n_list_aligned": n_aligned,
         "unresolved": dict(unresolved),
         "skipped": meta.get("skipped", {}),
     }
@@ -528,7 +652,7 @@ def _blocks(supported: list, pairs: list) -> list[dict]:
         b["claims"][c["claim_id"]] = c
     for a, bb, tier, reasons, kind in pairs:
         if kind.endswith("_ok"):
-            k = ("text", a["model"]["key"], a["metric"]["key"])
+            k = ("text", (a.get("model") or {}).get("key"), a["metric"]["key"])   # settings have no model
             blk = out.setdefault(k, {"key": {"model": a["model"]["text"] if a.get("model") else None,
                                              "metric": a["metric"]["text"],
                                              "dataset": (a.get("dataset") or {}).get("text"), "split": None},

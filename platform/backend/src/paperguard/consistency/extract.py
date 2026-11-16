@@ -1,8 +1,8 @@
 """Rule-based fact extraction (source "rules"): numeric claims from sentences and table cells, each with the
 metric / model / dataset / split it is about and the evidence (page + box) of every part.
 
-This is the fallback used while Model 2 (LUKE NER + RE) is not installed, and the table reader also complements
-Model 2. Every claim says how sure the extraction is (`conf`) and why (`caveats`); the checker only lets
+This is the fallback used while FactTagger (LUKE NER + RE) is not installed, and the table reader also complements
+FactTagger. Every claim says how sure the extraction is (`conf`) and why (`caveats`); the checker only lets
 well-founded claims raise a "contradiction", the rest can at most ask for a review.
 """
 from __future__ import annotations
@@ -423,7 +423,10 @@ def text_claims(sentences: list[Sentence], vocab: PaperVocab) -> tuple[list[dict
             before_txt = clean[max(0, s - 45):s]
             after_txt = clean[e:e + 30]
             relative = n.sign == "+" or n.unit in ("pp",) or bool(V.RELATIVE_BEFORE.search(before_txt)) \
-                or bool(V.RELATIVE_AFTER.match(after_txt))
+                or bool(V.RELATIVE_AFTER.match(V.LIST_TAIL.sub("", clean[e:e + 70], count=1)[:30])) or bool(V.RELATIVE_RANGE.search(clean[max(0, s - 90):s]))
+            if not relative and per_num and per_num[-1][3] and re.search(r"\band\s*$", clean[max(0, s - 40):s]) \
+                    and not re.search(r"[.;]\s", clean[per_num[-1][1]:s]):
+                relative = True                           # "drops by 5.1% on JD and 0.1% on DailyDialog"
             met, mhow = (resp_metric[idx], "respectively") if resp_metric else _nearest(metrics, s, e, clean)
             st, _ = _nearest(sets, s, e, clean, before=40, after=14, glue=14)
             per_num.append((s, e, n, relative, met, mhow, st))

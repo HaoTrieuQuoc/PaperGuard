@@ -34,7 +34,7 @@ class Word:
     page: int
     block: int                     # PDF block index on the page (same numbering as the parser)
     line: int
-    order: int                     # index on the page (Model 2 word key = (page, order))
+    order: int                     # index on the page (FactTagger word key = (page, order))
     label: str = "body_text"       # LayoutNet label of the PaperIR block holding the word
     ir_block: str | None = None
 
@@ -66,7 +66,7 @@ def words_from_pages(pages: list[dict]) -> dict[int, list[Word]]:
     """ParsedDocument.pages (the run's own parse) -> words per page."""
     out = {}
     for p in pages:
-        out[p["page"]] = [Word(unicodedata.normalize("NFKC", t), list(b), p["page"], int(bl), int(ln), i)
+        out[p["page"]] = [Word(_clean_word(t), list(b), p["page"], int(bl), int(ln), i)
                           for i, (t, b, bl, ln) in enumerate(zip(p["words"], p["bboxes"], p["block_ids"], p["line_ids"]))]
     return out
 
@@ -80,7 +80,7 @@ def words_from_pdf(pdf_path: str) -> dict[int, list[Word]]:
     with fitz.open(pdf_path) as doc:
         for pno in range(doc.page_count):
             ws = extract_words(doc[pno])
-            out[pno + 1] = [Word(unicodedata.normalize("NFKC", w["text"]), [round(v, 2) for v in w["bbox"]], pno + 1,
+            out[pno + 1] = [Word(_clean_word(w["text"]), [round(v, 2) for v in w["bbox"]], pno + 1,
                                  w["block"], w["line"], i) for i, w in enumerate(ws)]
     return out
 
@@ -112,6 +112,11 @@ def attach_labels(paper: dict, words: dict[int, list[Word]]) -> dict[str, list[W
             else:
                 w.label = "ignore"
     return by_block
+
+
+def _clean_word(t: str) -> str:
+    """NFKC, and the soft hyphen some PDFs use for a real hyphen ("micro­F1") becomes "-"."""
+    return unicodedata.normalize("NFKC", t).replace("­", "-")
 
 
 def section_of_blocks(paper: dict) -> dict[str, tuple[str, str]]:
@@ -178,6 +183,15 @@ def split_sentences(text: str) -> list[tuple[int, int]]:
 
 
 TEXT_LABELS = ("abstract_block", "body_text")
+# LayoutNet sometimes labels a stand-alone result sentence (e.g. a highlight line between Keywords and the
+# Introduction) as ignore/keywords/author; such a block is still read when it is a full sentence with a number.
+LOOSE_LABELS = ("ignore", "keywords_block", "author_block")
+_SENTENCE_LIKE = re.compile(r"^[A-Z(\[].{25,}\d.*[.!]\s*$", re.S)
+
+
+def _sentence_like(b: dict) -> bool:
+    t = (b.get("text") or "").strip()
+    return len(t.split()) >= 6 and bool(_SENTENCE_LIKE.match(t)) and not re.search(r"https?://|@\w+\.|^\d+\s", t)
 
 
 def sentences(paper: dict, by_block: dict[str, list[Word]]) -> list[Sentence]:
@@ -185,7 +199,7 @@ def sentences(paper: dict, by_block: dict[str, list[Word]]) -> list[Sentence]:
     # a paragraph cut by a page or column break is two blocks: glue them when the first stops mid-sentence
     groups: list[list[dict]] = []
     for b in paper["blocks"]:
-        if b["label"] not in TEXT_LABELS or b["id"] not in by_block:
+        if b["id"] not in by_block or not (b["label"] in TEXT_LABELS or b["label"] in LOOSE_LABELS and _sentence_like(b)):
             continue
         if secs.get(b["id"], ("other", ""))[0] in ("references", "back"):
             continue

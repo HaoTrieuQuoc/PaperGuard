@@ -194,6 +194,9 @@ RELATIVE_BEFORE = re.compile(
     r"(?:\bby|\bimprov\w*|\bgains?|\bincreas\w*|\bdecreas\w*|\bdrops?|\bdropped|\bboost\w*|\boutperform\w*|"
     r"\bmargin\s+of|\bmargins?|\breduc\w*\s+by|\bhigher\s+by|\blower\s+by|\bup\s+to|\bdifference\s+of|[+↑↓Δ])\s*(?:of\s+)?(?:about\s+|around\s+|approximately\s+|nearly\s+|only\s+|over\s+|roughly\s+)?$",
     re.I)
+# "the accuracy drops between 9.6% (Pubmed) and 22.5% (Cora)": both ends of the range are changes
+RELATIVE_RANGE = re.compile(r"\b(?:drops?|dropped|decreas\w*|increas\w*|improv\w*|gains?|degrad\w*|reduc\w*)\s+"
+                            r"(?:of\s+|by\s+)?(?:between|from)\b(?:[^.;]|\.\d){0,50}$", re.I)
 RELATIVE_AFTER = re.compile(r"^\s*(?:%\s*)?(?:higher|lower|better|worse|more|less|improvement|gain|increase|"
                             r"decrease|drop|reduction|points?|pp\b|relative|absolute|over|than|faster|slower)\b", re.I)
 BOUND_BEFORE = [
@@ -204,3 +207,6 @@ BOUND_BEFORE = [
 ]
 AGGREGATE_BEFORE = re.compile(r"\b(?:average|averaged|mean|avg\.?|median|best|maximum|max|highest|top|peak|overall|"
                               r"lowest|minimum|min|worst)\b[^.,;]{0,25}$", re.I)
+
+# "a 5.9% and 5.8% increase": the word after the last value of a list applies to every value
+LIST_TAIL = re.compile(r"^(?:\s*(?:,|and|or)\s*[-+]?\d+(?:\.\d+)?\s*%?)+")
