@@ -1,19 +1,19 @@
-"""Bridge to Model 2 (PG_M2_LUKE, LUKE-large NER + RE/FACT).
+"""Bridge to FactTagger (PG_M2_LUKE, LUKE-large NER + RE/FACT).
 
 Two directions:
 
-* `export_word_table` writes the word table Model 2 takes as input for one paper
-  (`<job>/model2/input/<paper_id>_words.csv`), straight from PaperGuard's own parse + LayoutNet labels, so Model 2
+* `export_word_table` writes the word table FactTagger takes as input for one paper
+  (`<job>/facttagger/input/<paper_id>_words.csv`), straight from PaperGuard's own parse + LayoutNet labels, so FactTagger
   can be run on Kaggle or locally without re-parsing the PDF.
-* `load` + `to_claims` read Model 2's output (`<paper_id>_fact.json`, optionally `<paper_id>_ner.json`) and turn
+* `load` + `to_claims` read FactTagger's output (`<paper_id>_fact.json`, optionally `<paper_id>_ner.json`) and turn
   its facts into the claims the checker compares.
 
-Model 2's exact field names are taken from the project notes (MODEL2_CONTRACT.md, code 2.2.0) and read tolerantly:
+FactTagger's exact field names are taken from the project notes (MODEL2_CONTRACT.md, code 2.2.0) and read tolerantly:
 every field is looked up under a few spellings, and anything missing becomes a warning in consistency.json instead
 of an error. Check `WORD_TABLE_COLUMNS` and `_FIELD` against MODEL2_CONTRACT.md once the package is downloaded.
 
 Hybrid rule: facts whose VALUE sits inside a table are left to the rule-based table reader (it knows the row,
-column, header and caption, which Model 2's output does not carry); Model 2 supplies the sentence facts.
+column, header and caption, which FactTagger's output does not carry); FactTagger supplies the sentence facts.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from . import vocab as V
 from .document import Word
 from .numbers import parse_number
 
-# word table columns (Model 2 input); key = (page, order) like Model 2's entity word_orders
+# word table columns (FactTagger input); key = (page, order) like FactTagger's entity word_orders
 WORD_TABLE_COLUMNS = ["paper_id", "page", "order", "text", "x0", "y0", "x1", "y1", "pdf_x0", "pdf_y0", "pdf_x1",
                       "pdf_y1", "source_block", "source_line", "layout_label", "region"]
 
@@ -72,8 +72,8 @@ def _get(d: dict | None, *keys, default=None):
     return default
 
 
-def find_output(model2_dir: str | Path) -> tuple[Path | None, Path | None]:
-    d = Path(model2_dir)
+def find_output(facttagger_dir: str | Path) -> tuple[Path | None, Path | None]:
+    d = Path(facttagger_dir)
     if not d.exists():
         return None, None
     facts = sorted(d.rglob("*_fact.json")) or sorted(d.rglob("fact.json"))
@@ -81,8 +81,8 @@ def find_output(model2_dir: str | Path) -> tuple[Path | None, Path | None]:
     return (facts[0] if facts else None), (ners[0] if ners else None)
 
 
-def load(model2_dir: str | Path) -> dict | None:
-    fact_p, ner_p = find_output(model2_dir)
+def load(facttagger_dir: str | Path) -> dict | None:
+    fact_p, ner_p = find_output(facttagger_dir)
     if not fact_p:
         return None
     warnings = []
@@ -101,7 +101,7 @@ def load(model2_dir: str | Path) -> dict | None:
             warnings.append(f"Không đọc được {ner_p.name}: {e}")
     schema = _get(data, "schema", "schema_version") if isinstance(data, dict) else None
     if schema and not str(schema).startswith("pg-model2"):
-        warnings.append(f"Schema Model 2 lạ: {schema} (vẫn đọc thử).")
+        warnings.append(f"Schema FactTagger lạ: {schema} (vẫn đọc thử).")
     if not facts:
         warnings.append(f"{fact_p.name} không có fact nào.")
     return {"facts": facts, "ner": ner, "schema": schema, "producer": _get(data, "producer", "model", "version")
@@ -147,7 +147,7 @@ def _word_at(words: dict[int, list[Word]], page: int, box) -> Word | None:
 
 
 def to_claims(m2: dict, paper: dict, words, by_block, vocab):
-    """Model 2 facts -> (result claims, setting claims, skipped, n_values)."""
+    """FactTagger facts -> (result claims, setting claims, skipped, n_values)."""
     from .document import section_of_blocks
 
     sizes = {p["page"]: (p["width"], p["height"]) for p in paper["pages"]}
@@ -168,27 +168,27 @@ def to_claims(m2: dict, paper: dict, words, by_block, vocab):
         page = int(_get(val, "page", default=_get(f, "page", default=0)) or 0)
         num = parse_number(str(vtext))
         if num is None:
-            skipped["model2:not_a_number"] += 1
+            skipped["facttagger:not_a_number"] += 1
             continue
         box = _pdf_box(val, ner, sizes, page) or _pdf_box(f, ner, sizes, page)
         w = _word_at(words, page, box)
         if w is not None and w.label in ("table",):
-            skipped["model2:table_value(dùng bảng theo luật)"] += 1
+            skipped["facttagger:table_value(dùng bảng theo luật)"] += 1
             continue
         if role in ("relative_change",):
-            skipped["model2:relative_change"] += 1
+            skipped["facttagger:relative_change"] += 1
             continue
         kind, title = secs.get(w.ir_block, ("other", "")) if w is not None and w.ir_block else ("other", "")
         loc = f.get("location") or {}
         if kind == "other" and loc.get("section"):
             title = loc["section"]
         if loc.get("record_kind") == "table":
-            skipped["model2:table_value(dùng bảng theo luật)"] += 1
+            skipped["facttagger:table_value(dùng bảng theo luật)"] += 1
             continue
         if w is not None and w.label == "abstract_block":
-            kind, title = "abstract", "Abstract"        # LNCS run-in "Abstract." heading (Model 2 misses it)
+            kind, title = "abstract", "Abstract"        # LNCS run-in "Abstract." heading (FactTagger misses it)
         if kind in ("related_work", "references"):
-            skipped["model2:related_work"] += 1
+            skipped["facttagger:related_work"] += 1
             continue
         slots = {k: _slot(f, k) for k in ("MODEL", "DATASET", "METRIC", "SPLIT")}
         conf_vals = [float(_get(s, "conf", "score", default=1.0)) for s in slots.values() if s]
@@ -197,11 +197,11 @@ def to_claims(m2: dict, paper: dict, words, by_block, vocab):
         evidence = _get(f, "evidence", "sentence", "context", default="") or ""
         if isinstance(evidence, dict):
             evidence = _get(evidence, "text", "sentence", default="")
-        base = {"record_kind": "text", "source": "model2", "page": page, "bbox": box,
+        base = {"record_kind": "text", "source": "facttagger", "page": page, "bbox": box,
                 "boxes": [(page, [round(v, 2) for v in box])] if box else [],
                 "value_text": str(vtext), "_num": num, "percent_context": False,
                 "section_kind": kind, "section_title": title, "evidence": str(evidence),
-                "markers": {"bound": None, "aggregate": None}, "caveats": ["Fact từ Model 2"],
+                "markers": {"bound": None, "aggregate": None}, "caveats": ["Fact từ FactTagger"],
                 "fact_id": _get(f, "fact_id", "id"), "value_id": _get(f, "value_id", "entity_id"),
                 "status": status, "needs_review": bool(_get(f, "needs_review", default=False)),
                 "conf": round(conf, 3), "conditions": list(_get(f, "conditions", default=[]) or [])}
@@ -210,18 +210,18 @@ def to_claims(m2: dict, paper: dict, words, by_block, vocab):
             if m and m.get("text"):
                 sm = V.setting_mentions(m["text"])
                 key = sm[0][2] if sm else V.norm(m["text"])
-                c = dict(base, metric={"key": "setting:" + key, "text": m["text"], "how": "model2"}, model=None,
+                c = dict(base, metric={"key": "setting:" + key, "text": m["text"], "how": "facttagger"}, model=None,
                          dataset=None, split=None, role="setting", dataset_multi=False)
                 settings.append(c)
             continue
         if role not in ("absolute_result", "result"):
-            skipped[f"model2:role:{role}"] += 1
+            skipped[f"facttagger:role:{role}"] += 1
             continue
         # same bar as the rule extractor: value + METRIC is enough to keep the fact; a missing MODEL is looked up in
         # the sentence (paper's model names, "our method"); a missing DATASET/SPLIT is left to the checker
         if status not in ("complete", "complete_inherited", "incomplete") or not (m and m.get("text")):
-            skipped[f"model2:status:{status}" if status not in ("complete", "complete_inherited", "incomplete")
-                    else "model2:no_metric"] += 1
+            skipped[f"facttagger:status:{status}" if status not in ("complete", "complete_inherited", "incomplete")
+                    else "facttagger:no_metric"] += 1
             continue
         mm = vocab.metric_mentions((m.get("canonical") or m.get("text", ""))) if m else []
         mod, ds, sp = slots["MODEL"], slots["DATASET"], slots["SPLIT"]
@@ -242,7 +242,7 @@ def to_claims(m2: dict, paper: dict, words, by_block, vocab):
                 return None
             spage = int(_get(s, "page", default=page) or page)
             return {"key": key, "text": s.get("text"), "how": "inherited" if _get(s, "source") == "inherited"
-                    else "model2", "page": spage, "bbox": _pdf_box(s, ner, sizes, spage), "conf": _get(s, "conf"),
+                    else "facttagger", "page": spage, "bbox": _pdf_box(s, ner, sizes, spage), "conf": _get(s, "conf"),
                     **(extra or {})}
         ours = vocab.is_ours(mkey) or bool(mod and V.OURS_LABEL_RE.search(mod.get("text", "")))
         c = dict(base)
@@ -258,11 +258,11 @@ def to_claims(m2: dict, paper: dict, words, by_block, vocab):
             c["caveats"] = c["caveats"] + ["Một phần thông tin kế thừa từ bảng/caption/mục"]
         if status == "incomplete":
             c["needs_review"] = True                       # never a Tier-A contradiction on its own
-            c["caveats"] = c["caveats"] + ["Model 2: fact chưa đủ slot"]
+            c["caveats"] = c["caveats"] + ["FactTagger: fact chưa đủ slot"]
             if model_from_text:
-                c["caveats"] = c["caveats"] + ["Mô hình lấy từ câu (Model 2 không gắn)"]
+                c["caveats"] = c["caveats"] + ["Mô hình lấy từ câu (FactTagger không gắn)"]
                 c["model"]["how"] = "sentence"
         if c["model"] is None:
-            skipped["model2:no_model(chỉ dùng cho số tổng hợp)"] += 1
+            skipped["facttagger:no_model(chỉ dùng cho số tổng hợp)"] += 1
         results.append(c)
     return results, settings, skipped, n_values

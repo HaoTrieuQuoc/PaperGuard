@@ -369,13 +369,13 @@ def rerun_consistency(jid: str):
     return rep.get("summary") or {}
 
 
-@app.post("/api/jobs/{jid}/consistency/model2")
-async def upload_model2(jid: str, fact: UploadFile = File(...), ner: UploadFile | None = File(None)):
-    """Model 2 output for this paper (run elsewhere, e.g. Kaggle): <pid>_fact.json (+ _ner.json), then re-check."""
+@app.post("/api/jobs/{jid}/consistency/facttagger")
+async def upload_facttagger(jid: str, fact: UploadFile = File(...), ner: UploadFile | None = File(None)):
+    """FactTagger output for this paper (run elsewhere, e.g. Kaggle): <pid>_fact.json (+ _ner.json), then re-check."""
     import json as _json
 
     _cons_done_or_409(jid)
-    out = STATE["jobs"].root / jid / "model2" / "output"
+    out = STATE["jobs"].root / jid / "facttagger" / "output"
     out.mkdir(parents=True, exist_ok=True)
     for up, suffix in ((fact, "_fact.json"), (ner, "_ner.json")):
         if up is None:
@@ -385,17 +385,17 @@ async def upload_model2(jid: str, fact: UploadFile = File(...), ner: UploadFile 
             _json.loads(data)
         except ValueError:
             raise HTTPException(400, f"{up.filename} không phải JSON.")
-        (out / f"model2{suffix}").write_bytes(data)
+        (out / f"facttagger{suffix}").write_bytes(data)
     rep = STATE["jobs"].consistency(jid, rerun=True)
     return {"source": (rep or {}).get("source"), "summary": (rep or {}).get("summary"),
             "warnings": (rep or {}).get("warnings")}
 
 
-@app.get("/api/jobs/{jid}/model2/input.csv")
-def model2_input(jid: str):
-    """Word table to feed Model 2 for this paper (also written to data/jobs/<id>/model2/input/)."""
+@app.get("/api/jobs/{jid}/facttagger/input.csv")
+def facttagger_input(jid: str):
+    """Word table to feed FactTagger for this paper (also written to data/jobs/<id>/facttagger/input/)."""
     _cons_done_or_409(jid)
-    d = STATE["jobs"].root / jid / "model2" / "input"
+    d = STATE["jobs"].root / jid / "facttagger" / "input"
     files = sorted(d.glob("*_words.csv")) if d.exists() else []
     if not files:
         STATE["jobs"].consistency(jid, rerun=True)

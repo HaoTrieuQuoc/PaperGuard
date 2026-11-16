@@ -47,7 +47,10 @@ def run_pipeline(pdf_path: str | Path, engine, template: dict, pool=None, on_sta
     cons = None
     ccfg = consistency_cfg or {}
     if ccfg.get("enabled", True) and not report.get("rejected"):
-        cons = run_consistency(paper_ir_to_json(ir), pdf_path, doc.pages, work_dir, ccfg)
+        # FactTagger runs in the background after the job (api/jobs.py) unless facttagger.background is false,
+        # so a paper is ready as fast as LayoutNet allows; the rule-based result is shown meanwhile.
+        bg = bool((ccfg.get("facttagger") or {}).get("background", True))
+        cons = run_consistency(paper_ir_to_json(ir), pdf_path, doc.pages, work_dir, ccfg, use_facttagger=not bg)
     timings["consistency_ms"] = round((time.perf_counter() - t) * 1000, 1)
 
     t = time.perf_counter()                       # offline part of Check References (no network)
@@ -60,45 +63,46 @@ def run_pipeline(pdf_path: str | Path, engine, template: dict, pool=None, on_sta
             "timings": timings}
 
 
-def run_consistency(paper: dict, pdf_path, pages=None, work_dir=None, cfg: dict | None = None) -> dict:
-    """Module ② on one paper. Writes the Model 2 input word table into <job>/model2/input/ and, when configured,
-    runs Model 2 (cfg.model2_command) so its fact.json in <job>/model2/output/ is used. Never raises."""
+def run_consistency(paper: dict, pdf_path, pages=None, work_dir=None, cfg: dict | None = None,
+                    use_facttagger: bool = True) -> dict:
+    """Module ② on one paper. Writes the FactTagger input word table into <job>/facttagger/input/ and, when configured,
+    runs FactTagger (cfg.facttagger_command) so its fact.json in <job>/facttagger/output/ is used. Never raises."""
     import shlex
     import subprocess
     import traceback
 
     from .consistency import check_paper
     from .consistency.document import attach_labels, words_from_pages, words_from_pdf
-    from .consistency.model2 import export_word_table
+    from .consistency.facttagger import export_word_table
 
     cfg = cfg or {}
     try:
-        m2dir = None
+        ftdir = None
         if work_dir:
-            m2dir = Path(work_dir) / "model2"
-            out_dir = m2dir / "output"
-            if cfg.get("export_model2_input", True):
+            ftdir = Path(work_dir) / "facttagger"
+            out_dir = ftdir / "output"
+            if cfg.get("export_facttagger_input", True):
                 words = words_from_pages(pages) if pages is not None else words_from_pdf(str(pdf_path))
                 attach_labels(paper, words)
                 pid = Path(paper.get("file_name") or "paper").stem
-                csv_p = m2dir / "input" / f"{pid}_words.csv"
+                csv_p = ftdir / "input" / f"{pid}_words.csv"
                 export_word_table(paper, words, csv_p, pid)
-                if not any(out_dir.rglob("*_fact.json")):
+                if use_facttagger and not any(out_dir.rglob("*_fact.json")):
                     try:
-                        from .consistency.model2_engine import get_engine
+                        from .consistency.facttagger_engine import get_engine
                         eng = get_engine(cfg)
                         if eng is not None:
                             out_dir.mkdir(parents=True, exist_ok=True)
                             eng.predict(str(csv_p), str(out_dir), pid)
                     except Exception:
-                        traceback.print_exc()          # Model 2 lỗi thì vẫn chạy bằng luật
-                cmd = cfg.get("model2_command")
-                if cmd and not any(out_dir.rglob("*_fact.json")):
+                        traceback.print_exc()          # FactTagger lỗi thì vẫn chạy bằng luật
+                cmd = cfg.get("facttagger_command")
+                if use_facttagger and cmd and not any(out_dir.rglob("*_fact.json")):
                     out_dir.mkdir(parents=True, exist_ok=True)
                     full = cmd.format(words_csv=str(csv_p), pdf=str(pdf_path), out_dir=str(out_dir), paper_id=pid)
-                    subprocess.run(shlex.split(full, posix=os.name != "nt"), timeout=int(cfg.get("model2_timeout_s", 600)),
+                    subprocess.run(shlex.split(full, posix=os.name != "nt"), timeout=int(cfg.get("facttagger_timeout_s", 600)),
                                    check=False, capture_output=True)
-        return check_paper(paper, pdf_path=str(pdf_path), pages=pages, model2_dir=m2dir / "output" if m2dir else None,
+        return check_paper(paper, pdf_path=str(pdf_path), pages=pages, facttagger_dir=ftdir / "output" if ftdir else None,
                            source=cfg.get("source", "auto"))
     except Exception as e:                        # the check must never break the job
         return {"schema": "pg-model3-consistency-1.0", "error": f"{type(e).__name__}: {e}",
