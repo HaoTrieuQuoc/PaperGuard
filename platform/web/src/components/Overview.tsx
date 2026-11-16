@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import type { JobResult, RefCounts, RefReport } from '../types'
+import type { ConsReport, JobResult, RefCounts, RefReport } from '../types'
 import { LABEL_COLORS, LABEL_DESC, LABEL_ORDER, STAGE_VI } from '../labels'
 import { buildIssues } from '../issues'
 
@@ -25,6 +25,23 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   const core = format.summary.core
   const [showTech, setShowTech] = useState(false)
   const [refReport, setRefReport] = useState<RefReport | null>(null)
+  const [consReport, setConsReport] = useState<ConsReport | null>(null)
+  const [consFailed, setConsFailed] = useState(false)
+
+  useEffect(() => {
+    let stop = false
+    setConsReport(null); setConsFailed(false)
+    if (format.rejected) return
+    let timer: number | undefined
+    const load = () => api.consistency(id).then(r => {
+      if (stop) return
+      setConsReport(r)
+      const st = r.facttagger?.status
+      if (st === 'queued' || st === 'running') timer = window.setTimeout(load, 3000)
+    }).catch(() => { if (!stop) setConsFailed(true) })
+    load()
+    return () => { stop = true; window.clearTimeout(timer) }
+  }, [id, format.rejected])
 
   // Unified navigation helper supporting both onGo and onSelectTab/onSelectIssue
   const navigate = (tab: string, rule?: string) => {
@@ -248,6 +265,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         .sheet-mod:hover { box-shadow: var(--shadow-md); }
         .sheet-grid > .sheet-mod:nth-child(2) { --mod: #0D9488; }
         .sheet-mod.soon-mod { --mod: var(--faint); }
+        .sheet-mod.cons-mod { --mod: var(--warning); }
         .sheet-mod.rejected-mod {
           border-color: var(--error);
           background: var(--error-soft);
@@ -543,15 +561,18 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
           )}
 
           {/* Module 3: Consistency Check */}
-          <div className="sheet-mod soon-mod">
+          <div className="sheet-mod cons-mod">
             <div className="mod-header">
               <span className="mod-title">③ Đối chiếu số liệu (Consistency)</span>
-              <span className="soon-tag">sắp có</span>
+              {!rejected && consReport?.summary && (
+                <button className="mod-link" onClick={() => navigate('consistency')}>Chi tiết →</button>
+              )}
             </div>
-            <div className="soon-box">
-              <span className="badge-dot queued" />
-              <span>Đối soát số liệu văn bản &amp; biểu đồ (Đang hoàn thiện)</span>
-            </div>
+            {rejected ? (
+              <p>Không đối chiếu số liệu do bài sai cấu trúc mẫu LNCS.</p>
+            ) : (
+              <ConsSummary rep={consReport} failed={consFailed} onGo={() => navigate('consistency')} />
+            )}
           </div>
         </div>
       </section>
@@ -748,6 +769,34 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
 }
 
 /** Check References summary card with clear separation of verified vs citations */
+function ConsSummary({ rep, failed, onGo }: { rep: ConsReport | null; failed: boolean; onGo: () => void }) {
+  if (failed || rep?.error || (rep && !rep.summary)) {
+    return <div className="ref-box"><p className="muted small">Chưa đối chiếu được số liệu{rep?.error ? `: ${rep.error}` : '.'}</p></div>
+  }
+  if (!rep?.summary) {
+    return <div className="ref-box"><p className="muted small">Đang đối chiếu số liệu giữa Abstract, thân bài và bảng…</p></div>
+  }
+  const s = rep.summary
+  const src = rep.source === 'rules' ? 'luật trích xuất' : rep.source === 'facttagger' ? 'FactTagger' : 'FactTagger + luật'
+  if (s.n_claims_checked === 0 && !rep.findings.length) {
+    return (
+      <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
+        <p className="muted small">Không có số liệu kết quả nào trong câu văn để đối chiếu với bảng (nguồn: {src}).</p>
+      </div>
+    )
+  }
+  return (
+    <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
+      <ul className="ref-legend-list">
+        <li><i style={{ background: 'var(--error)' }} /><b>{s.n_contradiction}</b> mâu thuẫn số liệu</li>
+        <li><i style={{ background: 'var(--warning)' }} /><b>{s.n_needs_review}</b> cần giảng viên xem lại</li>
+        <li><i style={{ background: 'var(--ok)' }} /><b>{s.n_supported}</b>/{s.n_claims_checked} số trong câu khớp với bảng</li>
+        <li className="muted small">Nguồn: {src}{rep.facttagger?.status === 'queued' || rep.facttagger?.status === 'running' ? ' · FactTagger đang phân tích…' : ''}</li>
+      </ul>
+    </div>
+  )
+}
+
 function RefSummary({ rep, onGo }: { rep: RefReport | null; onGo: () => void }) {
   if (!rep) {
     return (

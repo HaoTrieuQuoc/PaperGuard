@@ -115,7 +115,6 @@ export default function App() {
                 href={`#/jobs/${jobId}/consistency`}
               >
                 <span>Consistency</span>
-                <span className="soon-chip">Sắp có</span>
               </a>
               <a
                 className={`nav-item sub ${currentTab === 'memory' ? 'active' : ''}`}

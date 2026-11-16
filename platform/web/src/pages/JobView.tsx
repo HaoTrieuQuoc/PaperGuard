@@ -82,6 +82,8 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
       ? (r.attention ?? ((r.PARTIAL ?? 0) + (r.MISMATCH ?? 0) + (r.NOT_FOUND ?? 0) + (r.unresolved ?? 0)))
       : null
 
+  const c = job.consistency
+  const consCount = c && !c.error ? c.contradiction + c.needs_review : null
   const titleText = result?.paper.front.title?.text ?? job.summary?.title ?? job.file_name
   const authorsText = result?.paper.front.authors?.text ?? (job.summary?.authors?.length ? job.summary.authors.join(', ') : null)
   const rejected = result?.format.rejected ?? job.summary?.rejected
@@ -242,6 +244,12 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
                   {t.id === 'references' && refCount != null && refCount > 0 && (
                     <span className="count warn" title={`${refCount} tài liệu tham khảo cần chú ý`}>
                       {refCount}
+                    </span>
+                  )}
+
+                  {t.id === 'consistency' && consCount != null && consCount > 0 && (
+                    <span className={`count ${c?.contradiction ? 'bad' : 'warn'}`} title={`${consCount} chỗ số liệu không khớp`}>
+                      {consCount}
                     </span>
                   )}
 

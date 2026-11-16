@@ -138,6 +138,7 @@ export interface Job {
   overrides: Record<string, Record<string, unknown>>
   references?: { status: string | null; attention?: number | null; counts?: RefCounts; unresolved?: number }
     & Partial<Record<RefStatus, number>>
+  consistency?: { source: string | null; contradiction: number; needs_review: number; supported: number; error?: string | null }
   batch?: string
   status: 'queued' | 'running' | 'done' | 'failed'
   stage: string | null
@@ -182,7 +183,8 @@ export interface ConsFinding {
   claims: ConsClaim[]; reasons: string[]; page: number
 }
 export interface ConsReport {
-  source: 'rules' | 'model2' | 'model2+rules'; error?: string; warnings: string[]
+  source: 'rules' | 'facttagger' | 'facttagger+rules'; error?: string; warnings: string[]
+  facttagger?: { status: 'queued' | 'running' | 'done' | 'failed'; ms?: number }
   summary: { n_claims_checked: number; n_table_cells: number; n_supported: number; n_contradiction: number
              n_needs_review: number; unresolved: Record<string, number>; skipped: Record<string, number> } | null
   findings: ConsFinding[]
