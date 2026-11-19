@@ -161,6 +161,23 @@ def near_miss(a: Number, b: Number, fa: float, fb: float) -> str | None:
     return None
 
 
+def one_digit_off(a: Number, b: Number) -> bool:
+    """Same length and decimals, exactly one digit different (92.31 / 92.81), not the leading digit: the other common
+    typo besides a small last-digit change and swapped digits."""
+    da, db = re.sub(r"\D", "", a.text), re.sub(r"\D", "", b.text)
+    diff = [i for i, (x, y) in enumerate(zip(da, db)) if x != y]
+    return a.decimals == b.decimals and len(da) == len(db) >= 3 and len(diff) == 1 and diff[0] > 0
+
+
+def typo_reason(a: Number, b: Number, fa: float = 1, fb: float = 1) -> str | None:
+    """near_miss, plus one digit off (on the same scale). In the TTG study (research/ttg/runs/rerank_ctx) adding the
+    one-digit case raised injected misprints caught on the right cell from 0.47 to 0.53 on excluded_v2."""
+    why = near_miss(a, b, fa, fb)
+    if why or fa != fb or a.value * fa == b.value * fb:
+        return why
+    return "sai một chữ số" if one_digit_off(a, b) else None
+
+
 def fmt(v: float, decimals: int) -> str:
     if decimals <= 0:
         return f"{v:.0f}"

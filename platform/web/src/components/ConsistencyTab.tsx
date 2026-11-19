@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import type { ConsClaim, ConsFinding, ConsReport, JobResult, Severity, Verdict } from '../types'
 import PageViewer, { type Pin } from './PageViewer'
+import TableGrid from './TableGrid'
 
 /** Module ② Consistency: numbers that disagree between Abstract, text and tables. The lecturer decides. */
 const SEV: Record<ConsFinding['severity'], Severity> = { high: 'error', medium: 'warning', low: 'info' }
@@ -12,12 +13,13 @@ const VERDICTS: { v: Verdict; label: string }[] = [
 export default function ConsistencyTab({ id, result }: { id: string; result: JobResult }) {
   const [rep, setRep] = useState<ConsReport | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [view, setView] = useState<'issues' | 'ok'>('issues')
+  const [view, setView] = useState<'issues' | 'ok' | 'tables'>('issues')
   const [sel, setSel] = useState(0)
   const [claim, setClaim] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [reviews, setReviews] = useState<Record<string, Verdict>>({})
   const [busy, setBusy] = useState(false)
+  const [focus, setFocus] = useState<{ table_id: string; row: number; col: number } | null>(null)
 
   const load = () => api.consistency(id).then(r => { setRep(r); setErr(null) }).catch(e => setErr(String(e.message ?? e)))
   useEffect(() => { load() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,6 +79,7 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
           <div className="seg3" role="tablist">
             <button className={view === 'issues' ? 'on' : ''} onClick={() => setView('issues')}>Không khớp <em>{findings.length}</em></button>
             <button className={view === 'ok' ? 'on' : ''} onClick={() => setView('ok')}>Đã khớp <em>{rep.supported.length}</em></button>
+            <button className={view === 'tables' ? 'on' : ''} onClick={() => setView('tables')}>Bảng <em>{rep.tables.length}</em></button>
           </div>
         </header>
         <div className="side-body">
@@ -107,6 +110,10 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
                           <button onClick={() => { setClaim(c.claim_id); setPage(c.page) }}>
                             <b>{c.display}</b> · {c.location_label}
                             <span className="muted small"><br />{highlight(c)}</span>
+                            {c.table?.table_id != null && c.table.row != null && (
+                              <span className="small"><br /><a className="cell-link" onClick={e => { e.stopPropagation()
+                                setFocus({ table_id: c.table!.table_id, row: c.table!.row, col: c.table!.col }); setView('tables') }}>
+                                ▦ Xem ô R{c.table.row}·C{c.table.col} trong bảng</a></span>)}
                             {c.caveats.length > 0 && <span className="small"><br />{c.caveats.map(k => <i key={k} className="chip">{k}</i>)}</span>}
                           </button>
                         </li>))}
@@ -122,6 +129,7 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
           {view === 'ok' && <ul className="cons-ok">{rep.supported.map((r, i) => (
             <li key={i}><button onClick={() => setPage(r.text.page)}>✓ <b>{r.value}</b> {r.metric} · {r.model}
               <span className="muted small"><br />{r.text.location_label} ↔ {r.cell.location_label}</span></button></li>))}</ul>}
+          {view === 'tables' && <TableGrid tables={rep.tables} onPage={setPage} focus={focus} />}
           <details className="cons-more">
             <summary>Chi tiết kỹ thuật & FactTagger</summary>
             <p className="muted small">Bảng đọc được: {rep.tables.map(t => `${t.label} (${t.cells_used} ô)`).join(', ') || 'không có'}.

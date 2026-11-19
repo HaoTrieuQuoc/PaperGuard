@@ -33,9 +33,9 @@ CAP = {}
 _orig_anchor = anchor.anchor_claims
 
 
-def _spy(tables, sents, agree):
+def _spy(tables, sents, agree, *args, **kw):
     CAP["tables"], CAP["sents"] = tables, sents
-    return _orig_anchor(tables, sents, agree)
+    return _orig_anchor(tables, sents, agree, *args, **kw)
 
 
 anchor.anchor_claims = _spy

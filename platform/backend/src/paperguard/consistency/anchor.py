@@ -19,7 +19,7 @@ import re
 from collections import Counter, defaultdict
 
 from . import vocab as V
-from .numbers import Number, find_numbers, is_year, near_miss
+from .numbers import Number, find_numbers, is_year, near_miss, one_digit_off
 
 STOP = {
     "the", "of", "and", "on", "in", "for", "with", "to", "a", "an", "by", "at", "is", "are", "as", "or", "vs",
@@ -29,6 +29,12 @@ STOP = {
 }
 GENERIC_NAMES = {"ours", "our", "baseline", "proposed", "average", "mean", "total", "all", "overall", "full",
                  "default", "none", "random", "oracle", "upper bound", "lower bound", "gain", "improvement"}
+# pg-consistency-2.0 Phase 2b switches (kept for ablation runs)
+SEMANTICS = True          # table_semantics roles: configuration rows, metric/dataset columns, aggregate columns
+VARIANT_PINS = True       # Phase 5: a mismatch is pinned only to the variant row the sentence names
+CANDIDATE_FIXES = False   # "Tab. 4a" names Table 4; a name broken at a line end ("MNv4- Conv-M"). Off: +1 caught on
+                          # Test_Matcher v2 but +3 false findings on clean synthetic papers (49 -> 52), see
+                          # docs/consistency_redesign/IMPLEMENTATION_LOG.md
 TOKEN_RE = re.compile(r"[a-z0-9@]+(?:[-+.'][a-z0-9@]+)*")
 REF_BEFORE = re.compile(r"(?:Table|Tab\.|Fig\.|Figure|Eq\.|Section|Sec\.|§|Theorem|Lemma|\[)\s*$", re.I)
 RELATIVE = re.compile(r"\b(?:by|gain(?:s|ed)?\s+of|improv\w*|increase\w*|decrease\w*|reduc\w*|drop\w*|"
@@ -285,7 +291,7 @@ def _name_regex(name: str, proper: set | frozenset = frozenset()) -> re.Pattern 
     parts = [re.escape(p) for p in re.split(r"[\s\-‐–]+", name) if p]
     if not parts:
         return None
-    body = r"[\s\-‐–]?".join(parts)
+    body = (r"[\s\-‐–]{0,2}" if CANDIDATE_FIXES else r"[\s\-‐–]?").join(parts)
     return re.compile(r"(?<![\w-])" + body + r"(?![\w])", re.I)
 
 
@@ -354,18 +360,38 @@ def _direction_ok(label: str, sentence: str) -> bool:
     return not (ia and ib) or ia.start() < ib.start()
 
 
+def _config_regex(cfg: str) -> re.Pattern | None:
+    """A training configuration ("L+C+O", "C,L,O365") as the sentence prints it: the exact parts, in order, any spaces
+    around the joiners, case-sensitive. A single short part ("L") or a plain word ("Single") is not looked for: in a
+    sentence it is an ordinary word, not the row."""
+    cfg = (cfg or "").strip()
+    if len(cfg) < 2 or re.fullmatch(r"[A-Za-z]+", cfg):
+        return None
+    parts = re.split(r"\s*([+,&])\s*", cfg)
+    body = "".join(r"\s*" + re.escape(p) + r"\s*" if p in "+,&" else re.escape(p) for p in parts)
+    return re.compile(r"(?<![\w+])" + body + r"(?![\w+])")
+
+
 ABLATION_RE = re.compile(r"^\s*(?:no|w/o|without|[-−–]|remove|removing)\s+(?P<rest>[A-Za-z].{2,40})$", re.I)
 OURS_ONLY = re.compile(r"^\s*(?:ours|our\s+(?:method|model|approach|framework)|(?:the\s+)?proposed(?:\s+(?:method|model|approach))?)\s*$", re.I)
 
 
 def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozenset = frozenset(),
-               abbr: dict | None = None, own_raw: set | frozenset = frozenset()) -> list[dict]:
+               abbr: dict | None = None, own_raw: set | frozenset = frozenset(), sem: dict | None = None) -> list[dict]:
     """Entities with their numeric cells. An entity is a method named by a row label, or, in a transposed table, by
     a column header. For each cell: `metric` = the words of the column line closest to the cell (or the row label
     when the entity is a column), `group` = the upper header lines and group labels (dataset / setting).
     `abbr` (abbreviations of the paper) adds the other spelling of names and header words; `own_raw` (the names the
-    paper gives its method) also names a row labelled just "Ours" / "Proposed"."""
+    paper gives its method) also names a row labelled just "Ours" / "Proposed".
+    `sem` (table_id -> schema.TableRecord, table_semantics.annotate): a training-configuration row is found only by
+    its configuration as printed ("L+C+O"), never as a method name; a column the semantics read as a metric, dataset,
+    aggregate or category is never taken for a method column."""
+    from .table_semantics import MARKERS, column_tokens
     rows: dict[tuple, dict] = {}
+    sem = sem or {}
+    srows = {(tid, r.row): r for tid, rec in sem.items() for r in rec.rows}
+    scols = {(tid, c.col): c for tid, rec in sem.items() for c in rec.columns}
+    stoks = {k: column_tokens(c) for k, c in scols.items()}
     cur_proper = [frozenset()]
     abbr = abbr or {}
 
@@ -373,14 +399,29 @@ def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozens
         name, conds = _name_of(label or "")
         if key[1] == "row" and re.fullmatch(r"\s*(?:" + _METRIC_ANY.pattern + r")\s*[↑↓]?\s*", name, re.I):
             return                                     # a row labelled "MSE" / "PSNR ↑": metrics in rows, not a method
-        rx = _alias_regex(name, cur_proper[0], abbr)
+        ri, ci = srows.get((t.table_id, c.row)), scols.get((t.table_id, c.col))
+        role = None
+        if key[1] == "col" and ci is not None and ci.role in ("metric", "aggregate_metric", "evaluation_dataset",
+                                                              "condition"):
+            return                                     # "PA-MPJPE" under "3DPW": a measure, not a method column
+        if key[1] == "row" and ri is not None and ri.role == "training_configuration":
+            role = "training_configuration"
+            if ri.training_configuration.method == "ablation":
+                rx = _alias_regex(name, cur_proper[0], abbr)     # "w/o X" <- "without X": the ablation row itself
+            else:
+                rx = _config_regex(ri.training_configuration.value)
+        else:
+            rx = _alias_regex(name, cur_proper[0], abbr)
         if rx is None:
             return
         weak = bool(ABLATION_RE.match(name or "")) or bool(re.fullmatch(r"(?i)baselines?", (name or "").strip()))             or (name in cur_proper[0] and name not in proper and _name_regex(name) is None)
         r = rows.setdefault(key, {"table": t, "name": name, "conds": conds, "rx": rx, "cells": [], "axis": key[1],
-                                  "weak": weak})
+                                  "weak": weak, "role": role,
+                                  "model": ri.model if (role and ri is not None) else None})
         r["cells"].append({"cell": c, "col": _synonyms(_tokens(_expand(metric_text, abbr))), "group": _tokens(_expand(group_text, abbr)),
-                           "caption": _tokens(t.caption), "label": row_label or label})
+                           "caption": _tokens(t.caption), "label": row_label or label,
+                           "sem_col": ci if key[1] == "row" else None, "sem_row": ri,
+                           "sem_tokens": stoks.get((t.table_id, c.col), set()) if key[1] == "row" else set()})
 
     for t in tables:
         labels = _row_labels(t)
@@ -411,6 +452,10 @@ def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozens
             if not transposed:                               # in a transposed table the row label is a dataset
                 name_part, extra = label, []
                 parts = [(h or "", txt) for h, txt in (c.label_parts or []) if txt]
+                if sem:                                      # "• | L+C": a legend marker is not the row's name
+                    parts = [p for p in parts if not re.fullmatch(r"[\s" + re.escape(MARKERS) + r"]+", p[1])]
+                    if len(parts) == 1:
+                        name_part = parts[0][1]
                 if len(parts) >= 2:                          # "Model | Dataset" label columns: the method is one part
                     mi = next((k for k, (h, _) in enumerate(parts) if METHOD_HDR_RE.match(h.strip())), 0)
                     name_part = parts[mi][1]
@@ -448,7 +493,9 @@ def build_rows(tables, own: set | frozenset = frozenset(), proper: set | frozens
                 r = rows.setdefault(key, {"table": t, "name": "Ours", "conds": conds, "rx": OURS_SENT, "cells": [],
                                           "axis": "ours", "label": label})
                 r["cells"].append({"cell": c, "col": _tokens(hdr[-1] if hdr else ""),
-                                   "group": _tokens(" ".join(hdr[:-1] + list(c.groups))), "caption": _tokens(t.caption)})
+                                   "group": _tokens(" ".join(hdr[:-1] + list(c.groups))), "caption": _tokens(t.caption),
+                                   "sem_col": scols.get((t.table_id, c.col)), "sem_row": srows.get((t.table_id, c.row)),
+                                   "sem_tokens": stoks.get((t.table_id, c.col), set())})
     return [r for r in rows.values() if len(r["cells"]) >= 1]
 
 
@@ -490,11 +537,7 @@ def _cell_claim(t, c, name: str, header: str) -> dict:
     }
 
 
-def _one_digit_off(a: Number, b: Number) -> bool:
-    """Same length and decimals, exactly one digit different (92.31 / 92.81): the other common typo."""
-    da, db = re.sub(r"\D", "", a.text), re.sub(r"\D", "", b.text)
-    diff = [i for i, (x, y) in enumerate(zip(da, db)) if x != y]
-    return a.decimals == b.decimals and len(da) == len(db) >= 3 and len(diff) == 1 and diff[0] > 0   # not the leading digit
+_one_digit_off = one_digit_off       # kept for claim_frames and older callers
 
 
 def _metric_keys(text: str) -> set[str]:
@@ -548,19 +591,101 @@ def _trace(text, value, why):
         TRACE.append((text, value, why))
 
 
-def paper_rows(tables, sents, abbr: dict | None = None) -> list[dict]:
+def table_records(tables, vocab=None) -> dict:
+    """table_id -> schema.TableRecord (empty when SEMANTICS is off)."""
+    if not SEMANTICS:
+        return {}
+    from .table_semantics import annotate
+    return {t.table_id: annotate(t, vocab) for t in tables}
+
+
+def paper_rows(tables, sents, abbr: dict | None = None, sem: dict | None = None) -> list[dict]:
     """build_rows with this paper's own method names, proper nouns and abbreviations."""
     own_raw = own_method_raw(sents)
     return build_rows(tables, {V.norm(n) for n in own_raw}, proper_names(sents),
-                      abbreviations(sents) if abbr is None else abbr, own_raw)
+                      abbreviations(sents) if abbr is None else abbr, own_raw, sem)
 
 
-def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter]:
+VARIANT_BEFORE = re.compile(r"\b(?:integrat\w*|incorporat\w*|plug\w*|insert\w*|appl(?:y|ies|ied|ying)|add(?:s|ed|ing)?|"
+                            r"equip\w*|combin\w*)\s+(?:[\w-]+\s+){0,4}?(?:into|to|in|on|with)\s+(?:the\s+)?$", re.I)
+AGG_CUE = re.compile(r"\b(?:mean|average|averaged|avg|overall|across\s+(?:all\s+)?(?:the\s+)?(?:datasets|benchmarks))\b",
+                     re.I)
+
+
+def _short_metric_named(metric: str, text: str, s: int) -> bool:
+    """A one- or two-letter metric ("B", "H", "U") is named only as printed, case-sensitive, in the clause before the
+    value ("the best B of 79.6%")."""
+    if not metric or len(metric) > 2 or not metric.isupper():
+        return False
+    clause = re.split(r"[;:]|,\s+(?:and|while|but)\b", text[max(0, s - 40):s])[-1]
+    return bool(re.search(r"(?<![\w\-/.])" + re.escape(metric) + r"(?![\w\-/])", clause))
+
+
+def _semantic_column(x, sent_words, text, s, table_ds_named) -> tuple[int, str | None]:
+    """+1 when the sentence names the cell's column through its semantics, -1 when the column must not be used,
+    0 otherwise; with the reason."""
+    ci = x.get("sem_col")
+    if ci is None:
+        return 0, None
+    if ci.role == "aggregate_metric":
+        # "COCO ... 51.9" next to an "mAP" column: an aggregate is not a dataset's own result
+        cue = AGG_CUE.search(text[max(0, s - 80):s + 30])
+        if table_ds_named and not cue:
+            return -1, "aggregate_not_named"
+        mt = _tokens(str(ci.metric.value)) if ci.metric.known else set()
+        if cue and (not mt or mt <= sent_words):
+            return 1, "aggregate_named"                      # "the mean AP across datasets is 47.4"
+        return 0, None
+    if ci.role == "metric" and ci.metric.known:
+        if any(_tokens(a) and _tokens(a) <= sent_words for a in ci.aliases):
+            return 1, "metric_alias"
+        if _short_metric_named(str(ci.metric.value), text, s):
+            return 1, "short_metric"
+    if ci.role == "evaluation_dataset" and ci.dataset.known and _tokens(str(ci.dataset.value)) \
+            and _tokens(str(ci.dataset.value)) <= sent_words:
+        return 1, "evaluation_dataset"
+    return 0, None
+
+
+def _variant_doubt(x, table_rows, sent_words) -> str | None:
+    """Before a MISMATCH is pinned to a row: is it the right variant of its method? (Phase 5)
+    The rows of the same method in the table (table_semantics identity: same base name, other descriptors) are its
+    variant family. `variant_sibling_named`: the sentence states a sibling's descriptor and not this row's.
+    `variant_not_named`: this row has descriptors, the sentence states none of them, and siblings exist.
+    A plain row (no descriptor) of a family stays usable: it is the method itself."""
+    from .table_semantics import identity_tokens
+    ri = x.get("sem_row")
+    if ri is None:
+        return None
+    base, desc = identity_tokens(ri)
+    if not base:
+        return None
+    sibs = [identity_tokens(rj)[1] for rj in table_rows
+            if rj.row != ri.row and identity_tokens(rj)[0] == base and identity_tokens(rj)[1] != desc]
+    if not sibs:
+        return None
+    if desc & sent_words:
+        return None
+    if any((d - desc) & sent_words for d in sibs):
+        return "variant_sibling_named"
+    if desc:
+        return "variant_not_named"
+    return None
+
+
+def anchor_claims(tables, sents, agree, vocab=None) -> tuple[list[dict], list[dict], Counter]:
     """(text claims pinned to a cell, the cells they are pinned to, skipped counts)."""
     from .checker import _FROM_TO, _VARIANT
 
+    from .table_semantics import expand_conditions
     abbr = abbreviations(sents)
-    rows = paper_rows(tables, sents, abbr)
+    sem = table_records(tables, vocab)
+    rows = paper_rows(tables, sents, abbr, sem)
+    sem_by_table = {tid: rec.rows for tid, rec in sem.items()}
+    from . import cell_facts as CFacts
+    facts = CFacts.build_facts(tables, sem)
+    ds_tokens = {tid: [_tokens(str(c.dataset.value)) for c in rec.columns
+                       if c.role == "evaluation_dataset" and c.dataset.known] for tid, rec in sem.items()}
     skipped = Counter()
     texts, cells = [], []
     if not rows:
@@ -615,6 +740,10 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                 continue
             prev_hit = [h for h in hits if h[1] <= s]
             variant = bool(prev_hit) and bool(_VARIANT.search(text[max(prev_hit, key=lambda h: h[1])[1]:s]))
+            if SEMANTICS and prev_hit and not variant:
+                h0 = max(prev_hit, key=lambda h: h[1])
+                # "By integrating Plain-Det into Sparse RCNN ..., 46.1%": the named row with something added to it
+                variant = bool(VARIANT_BEFORE.search(text[max(0, h0[0] - 60):h0[0]]))
             rel_after = bool(RELATIVE_AFTER.match(LIST_TAIL.sub("", text[e:e + 70], count=1)[:40]))
             relative = n.sign == "+" or bool(RELATIVE.search(before[-40:])) or rel_after
             if relative and n.sign != "+" and not rel_after and re.search(r"\b(?:to|reach\w*)\s*$", before) \
@@ -667,11 +796,22 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
             scored = []
             timed = re.match(r"\s*(?:ms|s|sec|secs|seconds?|min|mins|minutes?|h|hrs?|hours?)\b", text[e:e + 12], re.I)
             for r, x in pool:
-                if named_tables and r["table"].number is not None and str(r["table"].number) not in named_tables:
+                if named_tables and r["table"].number is not None and str(r["table"].number) not in named_tables \
+                        and not (CANDIDATE_FIXES and str(r["table"].number) in {re.match(r"\d+", n).group(0)
+                                                                              for n in named_tables}):
                     continue                                 # "most bottom row in Table 2": not a cell of Table 1
                 if timed and not (x["col"] & TIME_WORDS):
                     continue                                 # "0.44 s" is a time, not the "Validation" accuracy
                 col = len(x["col"] & sent_words) + (1 if timed and x["col"] & TIME_WORDS else 0)
+                sem_hit, sem_why = _semantic_column(x, sent_words, text, s,
+                                                    any(d and d <= sent_words for d in ds_tokens.get(r["table"].table_id, [])))
+                if sem_hit < 0:
+                    _trace(text, text[s:e], "sem:" + sem_why)
+                    continue
+                x.pop("_sem_why", None)
+                if sem_hit > 0 and col == 0:
+                    col = 1
+                    x["_sem_why"] = sem_why
                 grp = len(x["group"] & sent_words)
                 cap = len(x["caption"] & sent_words)
                 in_table = [y for y in r["cells"]]
@@ -746,12 +886,29 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
                     continue
                 r, x = rescued
                 verdict = "typo"
+            if VARIANT_PINS and verdict != "match":
+                doubt = _variant_doubt(x, sem_by_table.get(r["table"].table_id, []),
+                                       _tokens(_expand(expand_conditions(text), abbr, long=False)))
+                if doubt:
+                    skipped["anchor:" + doubt] += 1
+                    _trace(text, text[s:e], doubt)               # a mismatch needs the right variant row
+                    continue
+            fact = facts.get((r["table"].table_id, x["cell"].row, x["cell"].col))
+            if verdict != "match" and fact is not None:
+                fw = _tokens(_expand(expand_conditions(text), abbr, long=False))
+                why = CFacts.gate(fact, facts, fw, n, agree, typo=verdict == "typo" or rescued is not None)
+                if why:
+                    skipped["anchor:" + why] += 1
+                    _trace(text, text[s:e], why)                 # the cell is not the one compatible fact
+                    continue
             t, c = r["table"], x["cell"]
             header = next((h for h in reversed(c.col_header or []) if len(re.findall(r"[A-Za-z]", h)) >= 2),
                           c.col_header[-1] if c.col_header else "")
             cell = _cell_claim(t, c, r["name"], header)
             if x.get("label"):
                 cell["table"]["row_label"] = x["label"]
+            if fact is not None:
+                cell["cell_fact"] = fact.to_dict()
             boxes = sent.boxes(s, e)
             page, bbox = boxes[0] if boxes else (sent.page, None)
             claim = {
@@ -786,6 +943,12 @@ def anchor_claims(tables, sents, agree) -> tuple[list[dict], list[dict], Counter
             if verdict != "match" and near_miss(n, c.value, 1, 1):
                 claim["_pin_reason"] += "; hai số chỉ lệch kiểu gõ nhầm"
             claim["_verdict"] = verdict
+            claim["_pin_method"] = ("semantic:" + x["_sem_why"]) if x.get("_sem_why") else \
+                ("config_row" if r.get("role") == "training_configuration" else "token")
+            if r.get("role") == "training_configuration":
+                claim["_pin_reason"] += " (hàng là cấu hình huấn luyện, không phải tên model)"
+            if fact is not None:
+                claim["_pin_reason"] += f". Ô so sánh: {fact.ref()}"
             sent_claims.append((claim, cell))
         # a sentence that lists several values for one row ("68.0 and 74.0 mAP at 24 and 48 epochs", "96.06%, 46.12%
         # and 50.55% in MNIST, CIFAR-10 and ...") cannot be read value by value: keep its matches, drop its mismatches

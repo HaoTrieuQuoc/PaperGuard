@@ -129,6 +129,17 @@ def in_table_area(sent, s: int, e: int, tables) -> bool:
     return False
 
 
+def page_prior(p_null: float, ps: list[float], tables: list, page: int, w: float) -> tuple[float, list[float]]:
+    """Re-weight the cell probabilities by exp(-w * min(|page of the table - page of the sentence|, 4)) and
+    renormalise with the NULL probability. Papers print a table where they discuss it."""
+    if page is None:
+        return p_null, ps
+    q = [p * math.exp(-w * min(abs(t.page - page), 4)) if getattr(t, "page", None) is not None else p * math.exp(-2 * w)
+         for p, t in zip(ps, tables)]
+    z = p_null + sum(q)
+    return (p_null / z, [x / z for x in q]) if z > 0 else (p_null, ps)
+
+
 class Linker:
     """Lazy wrapper around the fine-tuned cross-encoder. score(query, [cell texts]) -> (p_null, [p_cell])."""
 
@@ -151,6 +162,8 @@ class Linker:
         self.max_len = int(cfg.get("max_len", 256))
         self.p_link = float(cfg.get("p_link", 0.85))
         self.margin = float(cfg.get("margin", 0.5))
+        # page prior (research/ttg/runs/rerank_ctx): 0 = off. Calibrate with the model's thresholds before turning on.
+        self.page_weight = float(cfg.get("page_weight", 0.0))
 
     def score(self, query: str, cells: list[str]) -> tuple[float, list[float]]:
         torch = self.torch
@@ -173,7 +186,7 @@ def linker_claims(tables, sents, agree, lk: "Linker", covered: set) -> tuple[lis
     from collections import Counter
 
     from . import anchor
-    from .numbers import near_miss
+    from .numbers import typo_reason
     skipped = Counter()
     texts, cells = [], []
     if not tables:
@@ -191,6 +204,8 @@ def linker_claims(tables, sents, agree, lk: "Linker", covered: set) -> tuple[lis
             if not cands:
                 continue
             p_null, ps = lk.score(query_text(text, s, e), [cell_text(t, c, expand) for t, c in cands])
+            if getattr(lk, "page_weight", 0.0):
+                p_null, ps = page_prior(p_null, ps, [t for t, _ in cands], sent.page, lk.page_weight)
             k = max(range(len(ps)), key=lambda i: ps[i])
             p = ps[k]
             second = max([p_null] + [q for i, q in enumerate(ps) if i != k])
@@ -226,7 +241,7 @@ def linker_claims(tables, sents, agree, lk: "Linker", covered: set) -> tuple[lis
             page, bbox = boxes[0] if boxes else (sent.page, None)
             reason = (f"Mô hình nối câu–bảng (linker) chọn {t.label}, hàng “{c.row_label}”, cột “{header}”"
                       + (f" / “{' / '.join(c.groups)}”" if c.groups else "") + f" với xác suất {p:.2f}")
-            if verdict != "match" and near_miss(n, c.value, 1, 1):
+            if verdict != "match" and typo_reason(n, c.value):
                 reason += "; hai số chỉ lệch kiểu gõ nhầm"
             claim = {
                 "record_kind": "text", "source": "linker", "page": page, "bbox": bbox, "boxes": boxes,

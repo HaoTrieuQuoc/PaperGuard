@@ -175,6 +175,8 @@ export interface ConsClaim {
   page: number; bbox_pdf: [number, number, number, number] | null; section_kind: string; record_kind: 'text' | 'table' | 'computed'
   location_label: string; metric: string | null; model: string | null; dataset: string | null; caveats: string[]
   evidence: string; evidence_span: [number, number] | null; highlights: ConsHighlight[]; confidence: number | null
+  table?: { table_id: string; row: number; col: number } | null
+  cell_fact?: { cell_id: string; table_id: string; row: number; col: number; ref: string } | null
 }
 export interface ConsFinding {
   finding_id: string; rule_id: string; verdict: 'contradiction' | 'needs_review'; severity: 'high' | 'medium' | 'low'
@@ -189,6 +191,14 @@ export interface ConsReport {
              n_needs_review: number; unresolved: Record<string, number>; skipped: Record<string, number> } | null
   findings: ConsFinding[]
   supported: { text: ConsClaim; cell: ConsClaim; value: string; metric: string; model: string }[]
-  tables: { label: string; page: number; rows: number; cols: number; cells_used: number; notes: string[] }[]
+  tables: { table_id: string; label: string; page: number; caption: string; rows: number; cols: number; cells_used: number
+            notes: string[]; grid?: ConsGrid }[]
 }
 export type Verdict = 'true_issue' | 'false_alarm' | 'unsure'
+
+export interface ConsGridCell { text: string; value: number | null; used: boolean }
+export interface ConsGrid {
+  columns: { col: number; header: string[]; role: string | null; metric: string | null; dataset: string | null }[]
+  rows: { row: number; label: string; groups: string[]; role: string | null; model: string | null; variant: string | null
+          condition: string | null; cells: (ConsGridCell | null)[] }[]
+}

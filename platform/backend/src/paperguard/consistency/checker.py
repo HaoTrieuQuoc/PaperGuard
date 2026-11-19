@@ -21,11 +21,12 @@ from collections import Counter, defaultdict
 
 from . import vocab as V
 from .document import SECTION_VI, SUMMARY_KINDS
-from .numbers import Number, fmt, magnitude_label, near_miss, overlap, satisfies_bound
+from .numbers import Number, fmt, magnitude_label, overlap, satisfies_bound, typo_reason
 
 SCHEMA = "pg-model3-consistency-1.0"
 PRODUCER = "paperguard.consistency 1.0.0"
 TIER_A_MIN_CONF = 0.6
+PAGE_PRIOR = True        # several tables hold the sentence's key: keep the table printed on (or next to) its page
 SEVERITY_TO_PLATFORM = {"high": "error", "medium": "warning", "low": "info"}
 
 
@@ -110,6 +111,8 @@ def location_label(c: dict) -> str:
     if c["record_kind"] == "table":
         t = c["table"]
         bits = [f"tr. {c['page']}"]
+        if t.get("row") is not None and t.get("col") is not None:
+            bits.append(f"R{t['row']}·C{t['col']}")
         if t.get("row_label"):
             bits.append(f"hàng “{t['row_label'][:60]}”")
         col = t.get("col_header") or ""
@@ -141,6 +144,22 @@ def _caveats(c: dict) -> list[str]:
     if (c.get("markers") or {}).get("aggregate"):
         out.append(f"Giá trị tổng hợp ({c['markers']['aggregate']})")
     return list(dict.fromkeys(out))
+
+
+def _nearest_table(t: dict, cand: list[dict]) -> list[dict]:
+    """Cells of the one table printed closest to the sentence (same or next page), when the candidates span several
+    tables and that table is strictly the closest. In the TTG study (research/ttg/runs/rerank_ctx) the page distance
+    raised the right-table rate of the learned ranker from 0.62 to 0.82; papers print a table where they discuss it."""
+    page = t.get("page")
+    pages = {}
+    for c in cand:
+        pages.setdefault((c.get("table") or {}).get("table_id"), c.get("page"))
+    if not PAGE_PRIOR or page is None or len(pages) < 2 or None in pages.values():
+        return cand
+    dist = sorted((abs(p - page), tid) for tid, p in pages.items())
+    if dist[0][0] > 1 or dist[1][0] == dist[0][0]:
+        return cand
+    return [c for c in cand if (c.get("table") or {}).get("table_id") == dist[0][1]]
 
 
 def _pair_tier(a: dict, b: dict, how: str, n_cells: int = 1) -> tuple[str, list[str]]:
@@ -256,7 +275,7 @@ def _align_lists(text: list[dict], by_metric: dict, vocab) -> int:
                         continue
                     hits = sum(1 for t, c in zip(chunk, cs) if agree(t, c))
                     near = sum(1 for t, c in zip(chunk, cs) if not agree(t, c)
-                               and near_miss(t["_num"], c["_num"], t["_factor"], c["_factor"]))
+                               and typo_reason(t["_num"], c["_num"], t["_factor"], c["_factor"]))
                     if (hits + near, hits) > (best_score, best_hits):
                         best, best_hits, best_score = cs, hits, hits + near
                 # the row is the sentence's row when the other values agree exactly, or a typo away
@@ -330,6 +349,8 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
         ref = t.get("table_ref")
         if ref and any((c.get("table") or {}).get("table_id") == ref for c in cand):
             cand = [c for c in cand if c["table"]["table_id"] == ref]   # the paragraph discusses this table
+        elif not ref:
+            cand = _nearest_table(t, cand) if not any(agree(t, c) for c in cand) else cand
         tds = (t.get("dataset") or {}).get("key")
         if tds:
             same_ds = [c for c in cand if (c.get("dataset") or {}).get("key") == tds]
@@ -375,7 +396,7 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
             pairs.append((t, c, tier, reasons, "text_table"))
             key_of[t["claim_id"]] = _cell_key(c)
             continue
-        near = [(c, near_miss(t["_num"], c["_num"], t["_factor"], c["_factor"])) for c in cand_ds]
+        near = [(c, typo_reason(t["_num"], c["_num"], t["_factor"], c["_factor"])) for c in cand_ds]
         near = [(c, why) for c, why in near if why]
         if len(near) == 1 and n_cols == 1:
             c, why = near[0]
@@ -394,7 +415,7 @@ def check(claims: list[dict], settings: list[dict], vocab, meta: dict) -> dict:
     # sentence vs sentence: same explicit key
     groups = defaultdict(list)
     for t in text:
-        if not t.get("model") or not t.get("metric") or t.get("_variant") or t.get("source") in ("anchor", "linker"):
+        if not t.get("model") or not t.get("metric") or t.get("_variant") or t.get("source") in ("anchor", "linker", "ttg"):
             continue                        # anchor claims are compared with their cell only
         ds = (t.get("dataset") or {}).get("key") or ("" if not many_ds else None)
         if ds is None or t.get("dataset_multi"):
@@ -635,7 +656,7 @@ def _claim_out(c: dict, cluster: int, outlier: bool) -> dict:
         "markers": {"bound": n.bound, "aggregate": (c.get("markers") or {}).get("aggregate")},
         "needs_review": bool(c.get("needs_review")), "status": c.get("status"), "confidence": c.get("conf"),
         "caveats": _caveats(c), "evidence": ev[:600], "evidence_span": span if span and span[1] <= 600 else None,
-        "highlights": hl,
+        "highlights": hl, "cell_fact": c.get("cell_fact"),
     }
 
 

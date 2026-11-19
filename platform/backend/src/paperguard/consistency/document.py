@@ -166,6 +166,12 @@ def _join(words: list[Word]):
     return "".join(parts), spans
 
 
+SEG_FIX = False    # Phase 4: "vs ." / "e.g ." (space before the period, a PDF artifact). Off: on Test_Matcher v2
+                   # the joined sentences add a false alarm (TM2-011) and +1 clean synthetic finding (48 -> 49)
+SEG_PAREN = False  # Phase 4: no split inside an open "( ... )". Off: the joined sentences expose wrong anchor pins on
+                   # clean papers (+2 findings on the synthetic clean set), see IMPLEMENTATION_LOG.md
+
+
 def split_sentences(text: str) -> list[tuple[int, int]]:
     out, start = [], 0
     for m in re.finditer(r"[.!?](?=\s+[\"“(\[]?[A-Z0-9])", text):
@@ -173,6 +179,13 @@ def split_sentences(text: str) -> list[tuple[int, int]]:
         head = text[start:end]
         if ABBREV.search(head) or re.search(r"\d\.$", head) and re.match(r"\s+\d", text[end:]):
             continue
+        if SEG_FIX:
+            # "(63.19% vs . 44.75% of ...)": the PDF text puts a space before the period of an abbreviation
+            if ABBREV.search(re.sub(r"\s+\.$", ".", head)):
+                continue
+            # a period inside an open parenthesis ("(MAE 88.5 vs. our 1p-frac w/ Aug. 89.0)") ends no sentence
+            if SEG_PAREN and head.count("(") > head.count(")") and re.search(r"\)", text[end:end + 200]):
+                continue
         out.append((start, end))
         start = end
         while start < len(text) and text[start] == " ":
