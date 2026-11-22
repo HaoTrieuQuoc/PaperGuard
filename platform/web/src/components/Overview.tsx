@@ -556,13 +556,13 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
           {/* Module 3: Consistency Check */}
           <div className="sheet-mod cons-mod">
             <div className="mod-header">
-              <span className="mod-title">③ Đối chiếu số liệu (Consistency)</span>
-              {!rejected && consReport?.summary && (
+              <span className="mod-title">③ Kiểm tra trường (Consistency)</span>
+              {!rejected && consReport?.available && (
                 <button className="mod-link" onClick={() => navigate('consistency')}>Chi tiết →</button>
               )}
             </div>
             {rejected ? (
-              <p>Không đối chiếu số liệu do bài sai cấu trúc mẫu LNCS.</p>
+              <p>Không kiểm tra do bài sai cấu trúc mẫu LNCS.</p>
             ) : (
               <ConsSummary rep={consReport} failed={consFailed} onGo={() => navigate('consistency')} />
             )}
@@ -763,28 +763,19 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
 
 /** Check References summary card with clear separation of verified vs citations */
 function ConsSummary({ rep, failed, onGo }: { rep: ConsReport | null; failed: boolean; onGo: () => void }) {
-  if (failed || rep?.error || (rep && !rep.summary)) {
-    return <div className="ref-box"><p className="muted small">Chưa đối chiếu được số liệu{rep?.error ? `: ${rep.error}` : '.'}</p></div>
+  if (failed || rep?.error || (rep && !rep.available)) {
+    return <div className="ref-box"><p className="muted small">Chưa kiểm tra được{rep?.error || rep?.reason ? `: ${rep.error || rep.reason}` : '.'}</p></div>
   }
-  if (!rep?.summary) {
-    return <div className="ref-box"><p className="muted small">Đang đối chiếu số liệu giữa Abstract, thân bài và bảng…</p></div>
-  }
-  const s = rep.summary
-  const src = 'luật trích xuất'
-  if (s.n_claims_checked === 0 && !rep.findings.length) {
-    return (
-      <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
-        <p className="muted small">Không có số liệu kết quả nào trong câu văn để đối chiếu với bảng (nguồn: {src}).</p>
-      </div>
-    )
-  }
+  if (!rep) return <div className="ref-box"><p className="muted small">Đang chạy Model 1 và Model 2…</p></div>
+  const inc = rep.findings.filter(f => f.label === 'INCOMPATIBLE').length
+  const unu = rep.findings.length - inc
+  const named = rep.card ? (['MODEL', 'DATASET', 'METRIC'] as const).filter(k => rep.card![k] !== 'NOT_MENTIONED').length : 0
   return (
     <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
       <ul className="ref-legend-list">
-        <li><i style={{ background: 'var(--error)' }} /><b>{s.n_contradiction}</b> mâu thuẫn số liệu</li>
-        <li><i style={{ background: 'var(--warning)' }} /><b>{s.n_needs_review}</b> cần giảng viên xem lại</li>
-        <li><i style={{ background: 'var(--ok)' }} /><b>{s.n_supported}</b>/{s.n_claims_checked} số trong câu khớp với bảng</li>
-        <li className="muted small">Nguồn: {src}</li>
+        <li><i style={{ background: 'var(--error)' }} /><b>{inc}</b> cặp trường không hợp lệ</li>
+        <li><i style={{ background: 'var(--warning)' }} /><b>{unu}</b> cặp trường bất thường</li>
+        <li><i style={{ background: 'var(--ok)' }} /><b>{rep.n_pairs ?? 0}</b> cặp đã kiểm tra · {named}/3 trường mô hình, dataset, metric có trong bài</li>
       </ul>
     </div>
   )

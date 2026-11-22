@@ -362,14 +362,8 @@ def get_consistency(jid: str):
 
 @app.get("/api/jobs/{jid}/fields")
 def get_fields(jid: str):
-    """Consistency v2: field card + field-compatibility findings (Model 1 + Model 2)."""
-    _cons_done_or_409(jid)
-    rep = STATE["jobs"].consistency(jid)
-    if rep is None:
-        raise HTTPException(404, "Bài không đúng mẫu LNCS nên không kiểm tra nhất quán.")
-    if not (rep.get("fields") or {}).get("available"):     # job checked before v2 existed: compute it now
-        rep = STATE["jobs"].consistency(jid, rerun=True) or rep
-    return JSONResponse(rep.get("fields") or {"available": False}, headers={"Cache-Control": "no-store"})
+    """Same report as /consistency (kept for older clients): field card + Model 2 findings."""
+    return get_consistency(jid)
 
 
 @app.post("/api/jobs/{jid}/consistency/rerun")
@@ -378,7 +372,7 @@ def rerun_consistency(jid: str):
     rep = STATE["jobs"].consistency(jid, rerun=True)
     if rep is None:
         raise HTTPException(404, "Không chạy được.")
-    return rep.get("summary") or {}
+    return {"available": rep.get("available"), "findings": len(rep.get("findings") or [])}
 
 
 @app.post("/v1/layout")

@@ -198,10 +198,11 @@ class JobManager:
     # ------------------------------------------------------------------ consistency (module 2)
     @staticmethod
     def _cons_summary(rep: dict) -> dict:
-        s = rep.get("summary") or {}
-        return {"source": rep.get("source"), "contradiction": s.get("n_contradiction", 0),
-                "needs_review": s.get("n_needs_review", 0), "supported": s.get("n_supported", 0),
-                "fields": len((rep.get("fields") or {}).get("findings") or []), "error": rep.get("error")}
+        f = rep.get("findings") or []
+        return {"available": bool(rep.get("available")), "findings": len(f),
+                "incompatible": sum(x.get("label") == "INCOMPATIBLE" for x in f),
+                "unusual": sum(x.get("label") == "UNUSUAL" for x in f), "error": rep.get("error") or
+                (None if rep.get("available") else rep.get("reason"))}
 
     def _save_consistency(self, jid: str, rep: dict):
         (self.root / jid / "consistency.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")

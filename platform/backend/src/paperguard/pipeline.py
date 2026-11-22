@@ -61,17 +61,15 @@ def run_pipeline(pdf_path: str | Path, engine, template: dict, pool=None, on_sta
 
 
 def run_consistency(paper: dict, pdf_path, pages=None, work_dir=None, cfg: dict | None = None) -> dict:
-    """Module ② on one paper: rule-based number consistency + consistency v2 fields (cached in <job>/fields.json).
+    """Module ② on one paper: Model 1 field tagger + Model 2 compatibility checker (cached in <job>/fields.json).
     Never raises."""
     import traceback
 
-    from .consistency import check_paper
+    from .consistency import SCHEMA, check_paper
 
-    cfg = cfg or {}
     try:
-        fcfg = cfg.get("fields") or {}
-        return check_paper(paper, pdf_path=str(pdf_path), pages=pages, use_fields=bool(fcfg.get("enabled", True)),
+        return check_paper(paper, pdf_path=str(pdf_path), pages=pages,
                            fields_cache=Path(work_dir) / "fields.json" if work_dir else None)
     except Exception as e:                        # the check must never break the job
-        return {"schema": "pg-model3-consistency-1.0", "error": f"{type(e).__name__}: {e}",
-                "trace": traceback.format_exc(limit=4), "findings": [], "summary": None}
+        return {"schema": SCHEMA, "available": False, "error": f"{type(e).__name__}: {e}",
+                "trace": traceback.format_exc(limit=4), "card": None, "findings": []}

@@ -79,31 +79,17 @@ def _paper(abstract: str, body: str, concl: str, rows):
 ROWS = [("ResNet-18", "88.10", "86.40"), ("PG-Net (ours)", "92.30", "90.70")]
 
 
-def test_consistent_paper_has_no_findings():
-    paper, pdf = _paper("Our method achieves an accuracy of 92.3% on CIFAR-10.",
+def test_check_paper_runs_only_the_two_models():
+    paper, pdf = _paper("Our method achieves an accuracy of 134.2% on CIFAR-10.",
                         "We propose PG-Net, a network for images.", "PG-Net reaches 92.3% accuracy on CIFAR-10.", ROWS)
     rep = check_paper(paper, pdf_path=pdf)
-    assert rep["summary"]["n_supported"] >= 2
-    assert rep["findings"] == []
+    assert rep["schema"] == "pg-consistency-2.0"
+    assert "summary" not in rep and "supported" not in rep            # the old number check is gone
+    if rep["available"]:
+        assert set(rep["card"]) >= {"MODEL", "DATASET", "METRIC"}
+        assert all(f["label"] in ("UNUSUAL", "INCOMPATIBLE") for f in rep["findings"])
 
 
-def test_injected_mismatch_is_a_contradiction():
-    paper, pdf = _paper("Our method achieves an accuracy of 94.1% on CIFAR-10.",
-                        "We propose PG-Net, a network for images.", "PG-Net reaches 92.3% accuracy on CIFAR-10.", ROWS)
-    rep = check_paper(paper, pdf_path=pdf)
-    f = [x for x in rep["findings"] if x["verdict"] == "contradiction"]
-    assert f and f[0]["severity"] == "high"
-    outl = [c for c in f[0]["claims"] if c["is_outlier"]]
-    assert outl and outl[0]["section_kind"] == "abstract" and outl[0]["page"] == 1 and outl[0]["highlights"]
-
-
-def test_fraction_vs_percent_agree():
-    paper, pdf = _paper("Our method achieves an accuracy of 0.923 on CIFAR-10.",
-                        "We propose PG-Net, a network for images.", "Nothing else.", ROWS)
-    assert check_paper(paper, pdf_path=pdf)["findings"] == []
-
-
-# ---------------------------------------------------------------- list alignment ("0.64, 0.82 and 0.77 on the three datasets")
 def _claim(kind, value, model, metric, k, dataset=None, row=0, x=0.0):
     from paperguard.consistency.numbers import parse_number
     c = {"record_kind": kind, "source": "rules", "page": 10, "bbox": [x, 100.0 + row, x + 20, 108.0 + row],

@@ -186,15 +186,3 @@ ROOT = Path(__file__).resolve().parents[3]
 PID = "978-3-031-72652-1_13"
 IR = Path(os.environ.get("PAPERGUARD_IR_DIR", "C:/tmp/m2v3/distant/ir")) / f"{PID}.json"
 PDF = ROOT / "research" / "datasets" / "LNCS_Springer" / f"{PID}.pdf"
-
-
-@pytest.mark.skipif(not (IR.exists() and PDF.exists()), reason="LNCS corpus / IR not on this machine")
-def test_real_plain_det_paragraph():
-    import paperguard.consistency as C
-    ir = json.load(open(IR, encoding="utf-8"))
-    rep = C.check_paper(ir, pdf_path=str(PDF))
-    sup = [(s["text"]["value_text"], s["cell"]["value_text"]) for s in rep["supported"]
-           if "improved from 37.2" in (s["text"].get("evidence") or "")]
-    assert sorted(sup) == [("37.2%", "37.2"), ("46.0%", "46.0"), ("51.8%", "51.8"), ("51.9%", "51.9")]
-    assert not any("45.6" in json.dumps(f, ensure_ascii=False) and "51.9" in json.dumps(f, ensure_ascii=False)
-                   for f in rep["findings"])

@@ -1,7 +1,7 @@
 """Phase 4: variant-aware experiment identity, cross-text comparison, row-role refinement, sentence splitting."""
 import pytest
 
-from paperguard.consistency import anchor, claim_frames as CF, crosstext
+from paperguard.consistency import anchor, claim_frames as CF
 from paperguard.consistency.document import split_sentences
 from paperguard.consistency.numbers import parse_number
 from paperguard.consistency.table_semantics import annotate, identity_tokens
@@ -139,44 +139,6 @@ def test_switch_variants_off_restores_phase3():
         CF.VARIANTS = old
 
 
-# ------------------------------------------------------------------------------------------------- 4C cross-text
-METH = [("ResNet-50", ["41.2", "30.5"]), ("DeiT-S", ["45.3", "38.0"])]
-
-
-def crosstext_outcomes(*texts):
-    t = table(METH, ["COCO", "LVIS"], "Table 2: Detection AP on COCO and LVIS.")
-    frames, _, _, _ = CF.frame_claims([t], [Sent(x, f"b{i}") for i, x in enumerate(texts)], anchor.num_agree)
-    return crosstext.check(frames)
-
-
-def test_same_experiment_typo_is_inconsistent():
-    f, out = crosstext_outcomes("DeiT-S reaches 47.3 AP on COCO.", "On COCO, DeiT-S obtains an AP of 47.8.")
-    assert [o["outcome"] for o in out] == ["inconsistent"] and len(f) == 1
-    assert f[0]["rule_id"] == "C-TXT-01" and f[0]["verdict"] == "needs_review"
-    assert "split not reported on either side" in out[0]["reasons"]
-
-
-def test_same_experiment_equal_is_consistent():
-    _, out = crosstext_outcomes("DeiT-S reaches 47.3 AP on COCO.", "On COCO, DeiT-S obtains an AP of 47.3.")
-    assert [o["outcome"] for o in out] == ["consistent"]
-
-
-def test_different_dataset_is_not_comparable():
-    f, out = crosstext_outcomes("DeiT-S reaches 47.3 AP on COCO.", "On LVIS, DeiT-S obtains an AP of 47.8.")
-    assert [o["outcome"] for o in out] == ["not_comparable"] and f == []
-
-
-def test_missing_dataset_is_unresolved_not_equal():
-    f, out = crosstext_outcomes("DeiT-S reaches 47.3 AP on COCO.", "DeiT-S obtains an AP of 47.8.")
-    assert [o["outcome"] for o in out] == ["unresolved"] and f == []
-
-
-def test_different_method_is_not_comparable():
-    f, out = crosstext_outcomes("DeiT-S reaches 47.3 AP on COCO.", "On COCO, ResNet-50 obtains an AP of 47.8.")
-    assert [o["outcome"] for o in out] == ["not_comparable"] and f == []
-
-
-# ------------------------------------------------------------------------------------------------- segmentation
 def test_paren_rule_when_enabled():
     from paperguard.consistency import document as D
     old = D.SEG_PAREN

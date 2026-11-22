@@ -24,7 +24,7 @@ export const STATUS_VI: Record<string, string> = {
 }
 
 export const STAGE_VI: Record<string, string> = {
-  parse: 'Đọc file PDF', layout: 'Nhận diện bố cục trang', structure: 'Ghép thành cấu trúc bài', format: 'Đối chiếu với chuẩn LNCS', consistency: 'Đối chiếu số liệu',
+  parse: 'Đọc file PDF', layout: 'Nhận diện bố cục trang', structure: 'Ghép thành cấu trúc bài', format: 'Đối chiếu với chuẩn LNCS', consistency: 'Kiểm tra trường (Model 1 + Model 2)',
 }
 
 export const SECTION_VI: Record<string, string> = {

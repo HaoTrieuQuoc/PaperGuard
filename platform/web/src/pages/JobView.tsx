@@ -83,7 +83,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
       : null
 
   const c = job.consistency
-  const consCount = c && !c.error ? c.contradiction + c.needs_review : null
+  const consCount = c && !c.error && c.findings != null ? c.findings : null
   const titleText = result?.paper.front.title?.text ?? job.summary?.title ?? job.file_name
   const authorsText = result?.paper.front.authors?.text ?? (job.summary?.authors?.length ? job.summary.authors.join(', ') : null)
   const rejected = result?.format.rejected ?? job.summary?.rejected
@@ -248,7 +248,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
                   )}
 
                   {t.id === 'consistency' && consCount != null && consCount > 0 && (
-                    <span className={`count ${c?.contradiction ? 'bad' : 'warn'}`} title={`${consCount} chỗ số liệu không khớp`}>
+                    <span className={`count ${c?.incompatible ? 'bad' : 'warn'}`} title={`${consCount} cặp trường không hợp nhau`}>
                       {consCount}
                     </span>
                   )}
@@ -316,7 +316,7 @@ function Progress({ job }: { job: Job }) {
 function ComingSoon({ name, result }: { name: string; result: JobResult }) {
   const p = result.paper
   const info: Record<string, string> = {
-    Consistency: `PaperGuard đối chiếu số liệu giữa Abstract, thân bài và bảng, và Model 1 + Model 2 kiểm tra các trường (dataset, metric, giá trị, siêu tham số) có hợp nhau không. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục và ${p.captions.filter(c => c.kind === 'table').length} bảng để sẵn sàng phân tích.`,
+    Consistency: `Model 1 nhận diện các trường (mô hình, dataset, metric, siêu tham số, giá trị) trong từng câu và Model 2 kiểm tra các cặp trường có hợp nhau không. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục để phân tích.`,
     References: `Đối chiếu mọi trích dẫn trong thân bài với ${p.references.entries.length} mục tài liệu tham khảo, đồng thời tra cứu tự động trên Crossref, OpenAlex và Semantic Scholar để phát hiện tài liệu ảo hoặc sai lệch số trang.`,
     Memory: `Hệ thống sẽ phân đoạn bài báo theo đề mục, tạo semantic embedding và đối chiếu với kho bài đã chấm (pgvector/Qdrant) để phát hiện bài đã đăng trên arXiv, bài từng xuất bản tại hội nghị khác, hoặc tỷ lệ tự trích dẫn bất thường.`,
   }

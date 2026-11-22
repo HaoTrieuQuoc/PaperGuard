@@ -138,7 +138,7 @@ export interface Job {
   overrides: Record<string, Record<string, unknown>>
   references?: { status: string | null; attention?: number | null; counts?: RefCounts; unresolved?: number }
     & Partial<Record<RefStatus, number>>
-  consistency?: { source: string | null; contradiction: number; needs_review: number; supported: number; error?: string | null }
+  consistency?: { available: boolean; findings: number; incompatible: number; unusual: number; error?: string | null }
   batch?: string
   status: 'queued' | 'running' | 'done' | 'failed'
   stage: string | null
@@ -169,35 +169,21 @@ export interface Health {
 }
 
 // ---------------------------------------------------------------- Consistency (module 2)
-export interface ConsHighlight { page: number; bbox_pdf: [number, number, number, number] | null; role: string; text: string | null; source: string }
-export interface ConsClaim {
-  claim_id: string; source: string; value_text: string; display: string; cluster: number; is_outlier: boolean
-  page: number; bbox_pdf: [number, number, number, number] | null; section_kind: string; record_kind: 'text' | 'table' | 'computed'
-  location_label: string; metric: string | null; model: string | null; dataset: string | null; caveats: string[]
-  evidence: string; evidence_span: [number, number] | null; highlights: ConsHighlight[]; confidence: number | null
-  table?: { table_id: string; row: number; col: number } | null
-  cell_fact?: { cell_id: string; table_id: string; row: number; col: number; ref: string } | null
+/** Consistency v2 (Model 1 field tagger + Model 2 compatibility checker), consistency.json schema pg-consistency-2.0 */
+export type FieldName = 'MODEL' | 'DATASET' | 'METRIC' | 'OPTIMIZER' | 'STAGE' | 'HPARAM_NAME' | 'HPARAM_VALUE' | 'VALUE'
+export type PairType = 'METRIC-VALUE' | 'HPARAM' | 'OPTIMIZER-HPARAM' | 'DATASET-METRIC'
+export type CompatLabel = 'COMPATIBLE' | 'UNUSUAL' | 'INCOMPATIBLE' | 'UNKNOWN'
+export interface FieldFinding {
+  id: string; type: PairType; label: 'UNUSUAL' | 'INCOMPATIBLE'; by: 'rule' | 'model' | 'paper'
+  a: string; b: string; message: string; sentence: string; page: number; section: string
+  boxes: [number, [number, number, number, number]][]
 }
-export interface ConsFinding {
-  finding_id: string; rule_id: string; verdict: 'contradiction' | 'needs_review'; severity: 'high' | 'medium' | 'low'
-  confidence: number; tier: 'A' | 'B'; fingerprint: string; title: string; message: string
-  values: { cluster: number; display: string; n_claims: number }[]; difference: { label: string }
-  claims: ConsClaim[]; reasons: string[]; page: number
+export interface FieldReport {
+  schema: string; available: boolean; reason?: string | null
+  card: Record<FieldName, string[] | 'NOT_MENTIONED'> | null
+  n_sentences?: number; n_pairs?: number; labels?: Partial<Record<CompatLabel, number>>
+  by_type?: Record<PairType, Partial<Record<CompatLabel, number>>>
+  findings: FieldFinding[]; elapsed_ms?: number
 }
-export interface ConsReport {
-  source: 'rules'; error?: string; warnings: string[]
-  summary: { n_claims_checked: number; n_table_cells: number; n_supported: number; n_contradiction: number
-             n_needs_review: number; unresolved: Record<string, number>; skipped: Record<string, number> } | null
-  findings: ConsFinding[]
-  supported: { text: ConsClaim; cell: ConsClaim; value: string; metric: string; model: string }[]
-  tables: { table_id: string; label: string; page: number; caption: string; rows: number; cols: number; cells_used: number
-            notes: string[]; grid?: ConsGrid }[]
-}
-export type Verdict = 'true_issue' | 'false_alarm' | 'unsure'
+export type ConsReport = FieldReport & { paper_id?: string; error?: string | null }
 
-export interface ConsGridCell { text: string; value: number | null; used: boolean }
-export interface ConsGrid {
-  columns: { col: number; header: string[]; role: string | null; metric: string | null; dataset: string | null }[]
-  rows: { row: number; label: string; groups: string[]; role: string | null; model: string | null; variant: string | null
-          condition: string | null; cells: (ConsGridCell | null)[] }[]
-}
