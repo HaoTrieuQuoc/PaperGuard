@@ -1,0 +1,185 @@
+# dev paper 4: 978-3-031-72624-8_4 | OccWorld: Learning a 3D Occupancy World Model for Autonomous Driving
+0	Understanding how the 3D scene evolves is vital for making decisions in autonomous driving.
+1	Most existing methods achieve this by predicting the movements of object boxes, which cannot capture more fine-grained scene information.
+2	In this paper, we explore a new framework of learning a world model, [OccWorld|MODEL], in the 3D Occupancy space to simultaneously predict the movement of the ego car and the evolution of the surrounding scenes.
+3	We propose to learn a world model based on 3D occupancy rather than 3D bounding boxes and segmentation maps for three reasons: 1) expressiveness. 3D occupancy can describe the more fine-grained 3D structure of the scene; 2) efficiency. 3D occupancy is more economical to obtain (e.g., from sparse LiDAR points). 3) versatility. 3D occupancy can adapt to both vision and LiDAR.
+4	To facilitate the modeling of the world evolution, we learn a reconstruction-based scene tokenizer on the 3D occupancy to obtain discrete scene tokens to describe the surrounding scenes.
+5	We then adopt a GPT-like spatial-temporal generative transformer to generate subsequent scene and ego tokens to decode the future occupancy and ego trajectory.
+6	Extensive experiments on the widely used [nuScenes|DATASET] benchmark demonstrate the ability of [OccWorld|MODEL] to effectively model the evolution of the driving scenes.
+7	[OccWorld|MODEL] also produces competitive planning results without using instance and map supervision.
+9	Autonomous driving has been widely explored in recent years and demonstrated promising results in various scenarios [CITE].
+10	While LiDAR-based models typically show strong performance and robustness in 3D perception due to its capture of structural information [CITE], the more hardware-economical vision-centric solutions have dramatically caught up with the increased perception ability of deep networks [CITE].
+11	Forecasting future scene evolutions is important to the safety of autonomous driving vehicles.
+12	Most existing methods follow a conventional pipeline of perception, prediction, and planning [CITE].
+13	Perception aims to obtain a semantic understanding of the surrounding scene such as 3D object detection [CITE] and semantic map construction [CITE].
+14	The subsequent prediction module captures the motion of other traffic participants [CITE], and the planning module then makes decisions based on previous outputs [CITE].
+15	However, this serial design usually requires ground-truth labels at each stage of training, yet the instance-level bounding boxes and high-definition maps are difficult to annotate.
+16	Furthermore, they usually only predict the motion of object bounding boxes, failing to capture more fine-grained information about the 3D scene.
+17	In this paper, we explore a new paradigm to simultaneously predict the evolution of the surrounding scene and plan the future trajectory of the self-driving vehicle.
+18	We propose [OccWorld|MODEL], a world model in the 3D semantic occupancy space, to model the development of the driving scenes.
+19	We adopt 3D semantic occupancy as the scene representation over the conventional 3D bounding boxes and segmentation maps, which can describe the more fine-grained 3D structure of the scene.
+20	Moreover, 3D occupancy can be effectively learned from sparse LiDAR points [CITE], and thus is a potentially more economical way to describe the surrounding scenes.
+21	Given the 3D semantic occupancy representation of the current scene, [OccWorld|MODEL] aims to predict how it evolves as the self-driving vehicle advances.
+22	To achieve this, we first employ a vector-quantized variational autoencoder (VQVAE) [CITE] to refine high-level concepts and obtain discrete scene tokens in a self-supervised manner.
+23	We then tailor the generative [pre-training|STAGE] transformers (GPT) [CITE] architecture and propose a spatial-temporal generative transformer to predict the subsequent scene tokens and ego tokens to forecast the future occupancy and ego trajectory, respectively.
+24	We first perform spatial mixing to aggregate scene tokens and obtain multi-scale tokens to represent scenes at multiple levels.
+25	We then apply temporal attention to tokens at different levels to predict tokens for the next frame and use a U-net structure to integrate them.
+26	Finally, we use the trained VQVAE decoder to transform scene tokens to the occupancy space and learn a trajectory decoder to obtain ego planning results.
+27	To demonstrate the effectiveness of [OccWorld|MODEL], we formulate a challenging task of 4D occupancy forecasting, which aims to predict the 3D occupancy of the following frames given a few past frames.
+28	Our [OccWorld|MODEL] can effectively forecast future evolutions including moving agents and static elements as shown in Figure ?, and achieves an average [IoU|METRIC] of [26.63|VALUE] and [mIoU|METRIC] of [17.13|VALUE] for 3s future given 2s history, [OccWorld|MODEL] can also produce planning trajectories with an [L2 error|METRIC] of [1.16|VALUE] without using any instance and map annotations.
+29	Using self-supervised learned 3D occupancy from camera inputs [CITE], our method achieves non-trivial 4D occupancy forecasting and planning results, demonstrating the potential for interpretable end-to-end autonomous driving without additional human-annotated labels.
+30	3D Occupancy Prediction: 3D occupancy prediction aims to predict whether each voxel in the 3D space is occupied and its semantic label if occupied [CITE].
+31	Early methods exploited LiDAR as inputs to complete the 3D occupancy of the entire 3D scene [CITE].
+32	Recent methods began to explore the more challenging vision-based 3D occupancy prediction [CITE] or applying vision backbones to efficiently perform LiDAR-based 3D occupancy prediction [CITE]. 3D occupancy provides more comprehensive descriptions of the surrounding scene and includes both dynamic and static elements [CITE].
+33	It can also be efficiently learned from sparse accumulated multiple LiDAR scans [CITE], [LiDAR|MODEL] [CITE], or video sequences [CITE].
+34	However, existing methods only focus on obtaining the 3D semantic occupancy and ignore its temporal evolution, which is vital to the safety of autonomous driving.
+35	In this paper, we explore the task of 4D occupancy forecasting and propose a 3D occupancy world model to achieve this.
+36	World Models for Autonomous Driving: World models have a long history in control engineering and artificial intelligence [CITE], which are usually defined as producing the next scene observation given action and past observations [CITE].
+37	The development of deep neural networks [CITE] promoted the use of deep generative models [CITE] as world models.
+38	Based on large [pre-trained|STAGE] image generative models like [StableDiffusion|MODEL] [CITE], recent methods [CITE] can generate realistic driving sequences of diverse scenarios.
+39	However, they produce future observations in the 2D image space, lacking understanding of the 3D surrounding scene.
+40	Some other methods explore forecasting point clouds using unannotated LiDAR scans [CITE], which ignore the semantic information and cannot be applied to vision-based or fusion-based autonomous driving.
+41	Considering this, we explore a world model in the 3D occupancy space to more comprehensively model the 3D scene evolution.
+42	End-to-End Autonomous Driving: The ultimate goal of autonomous driving is to obtain controlling signals based on observations of the surrounding scenes.
+43	Recent methods follow this concept to output planning results for the ego car given sensor inputs [CITE].
+44	Most of them follow a conventional pipeline of perception [CITE], prediction [CITE], and planning [CITE].
+45	They usually first perform BEV perception to extract relevant information (e.g., 3D agent boxes, semantic maps, tracklets) and then exploit them to infer future trajectories of agents and the ego vehicle.
+46	The following methods incorporated more data [CITE] or extracted more intermediate features [CITE] to provide more information for the planner, which achieved remarkable performance.
+47	Most methods only model object motions and cannot capture the fine-grained structural and semantic information of the surroundings [CITE].
+48	Differently, we propose a world model to predict the evolution of both the surrounding dynamic and static elements.
+49	Autonomous driving aims to automatically steer a vehicle to fully prevent or partially reduce actions from human drivers [CITE].
+50	Formally, the objective of autonomous driving is to obtain the control commands cT (e.g., throttle, steer, break) for the present time stamp T given the sensor inputs { sT, sT-1, …, sT-t } from the current and past t frames.
+51	As the mapping from trajectories to control signals is highly dependent on the vehicle specifications and status, the literature usually assumes a given satisfactory controller and thus focuses on trajectory planning for the ego vehicle.
+52	An autonomous driving model A then takes input as the sensor inputs and ego trajectory from the past T frames and predicts the ego trajectory of future f frames:
+53	where pt denotes the 3D ego position at the t-th time.
+54	The conventional pipeline of autonomous driving usually follows a design of perception, prediction, and planning [CITE].
+55	The perception module per perceives the surrounding scenes and extracts high-level information z from the input sensor data s.
+56	The prediction module pre then integrates the high-level information z to predict the future trajectory ti of each agent in the scene.
+57	The planning module pla finally processes the perception and prediction results { z, { ti } } to plan the motion of the ego vehicle.
+58	The conventional pipeline can be formulated as:
+59	Despite the promising performance of this framework [CITE], it usually requires ground-truth labels for supervision at each stage, which can be laborious to annotate.
+60	It only considers object-level movement and fails to model more fine-grained evolutions.
+61	Motivated by this, we explore a new world-model-based autonomous driving paradigm to comprehensively model the evolution of the surrounding scenes and the ego movements.
+62	Inspired by the recent success of generative [pre-training|STAGE] transformers (GPT) [CITE] in natural language processing (NLP), we propose an auto-regressive generative modeling framework for autonomous driving scenarios.
+63	We define a world model w to act on scene representations y and be able to predict future scenes.
+64	Formally, we formulate the function of a world model w as follows:
+65	Having obtained the predicted scene yT+1 and the ego position pT+1, we can add them to the input and further predict the next frame in an auto-regressive manner, as shown in Figure 1. The world model w captures the joint distribution of the evolution of the surrounding scene and the ego vehicle, considering their high-order interactions.
+66	As the world model w operates on the scene representation y, its choice is vital to the performance of the world model.
+67	We select y based on three principles: 1) expressiveness.
+68	It should be able to comprehensively contain the 3D structural and semantic information of the 3D scene; 2) efficiency.
+69	It should be economical to learn (e.g., from weak supervision or self-supervision); 3) versatility.
+70	It should be able to adapt to both vision and LiDAR modalities.
+71	Considering all the aforementioned principles, we propose to adopt 3D occupancy as the 3D scene representation y RH × W × D. 3D occupancy partitions the 3D space surrounding the ego car into H × W × D voxels and assigns each voxel with a label l denoting whether it is occupied and which material it is occupied with. 3D occupancy provides a dense representation of the 3D scene and can describe both the 3D structural and semantic information of the scene.
+72	It can be effectively learned from sparse LiDAR annotations [CITE] or potentially from self-supervision of temporal frames [CITE]. 3D occupancy is also modality-agnostic and can be obtained from monocular camera [CITE], surrounding cameras [CITE], or [LiDAR|MODEL] [CITE].
+73	Despite its comprehensiveness, 3D occupancy only provides a low-level understanding of the scene, making it difficult to directly model its evolution.
+74	We therefore propose a self-supervised way to tokenize the scene into high-level tokens from 3D occupancy.
+75	We [train|STAGE] a vector-quantized autoencoder ([VQ-VAE|MODEL]) [CITE] on y to obtain discrete tokens z to better represent the scene, as shown in Figure 2.
+76	For efficiency, we first transform the 3D occupancy y RH × W × D to a BEV representation y RH × W × DC' by assigning each category with a learnable class embedding RC' and concatenating them in the height dimension.
+77	We then adopt a lightweight encoder composed of 2D convolution layers to obtain down-sampled features z RHd × Wd × C of the scene, where d is the down-sampling factor.
+78	To obtain a more compact representation, we simultaneously learn a codebook C RN × D containing N codes.
+79	Each code c RC in the codebook encodes a high-level concept of the scene, e.g., whether the corresponding position is occupied by a car.
+80	We quantized each spatial feature zij in z by classifying it to the nearest code N(zij, C):
+81	where || · ||2 denotes the [L2|METRIC] norm.
+82	We then integrate the quantized features { zij } to obtain the final scene representation z RH × W × C.
+83	To reconstruct y from the learned scene representation z, we use a decoder of 2D deconvolution layers to progressively upsample z to its original BEV resolution H × W × C".
+84	We then perform a split in the channel dimension to reconstruct the height dimension H × W × D × C"D and apply a softmax layer on each spatial feature to classify them into occupied semantics or unoccupied H × W × D.
+85	The scene tokenizer transforms 3D occupancy into a more compact discrete space to encode higher-level concepts.
+86	This refined compact space facilitates the modeling of scene evolution for the subsequent world model.
+87	The core of autonomous driving lies in the prediction of how the surrounding world evolves and planning the movement of the ego vehicle accordingly.
+88	While conventional methods usually perform the two tasks separately [CITE], we propose to learn a world model w to jointly model the distributions of scene evolution and ego trajectory.
+89	As defined in (3), a world model w takes as inputs the past scenes and ego positions and predicts their outcome after driving a certain time interval.
+90	Based on expressiveness, efficiency, and versatility, we adopt 3D occupancy y as the scene representation and use a self-supervised tokenizer to obtain high-level scene tokens T = { zi }.
+91	To integrate the ego movement, we further aggregate T with an ego token z0 RC to encode the spatial position of the ego vehicle.
+92	The proposed [OccWorld|MODEL] w then functions on the world tokens T, which can be formulated as:
+93	where T is the current time stamp, and t is the number of history frames available.
+94	Inspired by the remarkable sequential prediction performance of [GPT|MODEL] [CITE], we adopt a GPT-like autoregressive transformer architecture to instantiate (5).
+95	However, the migration of GPT from natural language processing to the autonomous driving scenario is not trivial.
+96	GPTs predict a single token each time, while the world model w in autonomous driving is required to predict a set of tokens T as the next future.
+97	Due to the vast number of world tokens, directly leveraging the GPT architecture to predict each token TT+1 is both inefficient and ineffective.
+98	Both the spatial relations of world tokens within each time stamp and the temporal relations of tokens across different time stamps should be considered to comprehensively model the world evolution.
+99	Therefore, we propose a spatial-temporal generative transformer architecture to effectively process past world tokens and make predictions of the next future, as shown in Figure 3.
+100	We apply spatial aggregation (e.g., self-attention [CITE]) to world tokens T to enable interactions between scene tokens as well as ego tokens.
+101	We then merge the scene tokens in each 2 × 2 window with a stride of 2 and thus down-sample the scene tokens by a factor of 4. We repeat this procedure for K times to obtain world tokens of hierarchical scales {T0, …, TK } to describe the 3D scene at different levels.
+102	We use several sub-world models w = {w0, …, wK } to predict the future at different spatial scales.
+103	For each sub-world model wi, we impose temporal attention on the tokens { zTj,i, …, zT-tj,i } at each position j to obtain the predicted corresponding token zT+1j,i of the next frame:
+104	where TA denotes masked temporal attention which blocks the effect of future tokens to previous tokens. ztj,i Tti represents the j-th world token of the i-th scale at time stamp t.
+105	We finally employ a U-net structure to aggregate predicted tokens at different scales to ensure spatial consistency.
+106	Our spatial-temporal generative transformer can model the world evolution in driving sequences considering the joint distributions of world tokens within each time and across time.
+107	The temporal attention predicts the evolution of a fixed position in the surrounding area, while the spatial aggregation makes each token aware of the global scene.
+108	We present the overall training framework of our [OccWorld|MODEL] model for autonomous driving.
+109	Having obtained the forecasted world tokens, we reuse the scene decoder d to decode the predicted 3D occupancy yT+1 = d(zT+1) and additionally learn an ego decoder dego to produce the ego displacement pT+1 = dego(zT+10) w.r.t the current frame.
+110	We adopt a two-stage training strategy to effectively [train|STAGE] our [OccWorld|MODEL].
+111	For the [first stage|STAGE], we [train|STAGE] the scene tokenizer e and decoder d using 3D occupancy loss [CITE]:
+112	where Lsoft and Llovasz is the softmax and lovasz-softmax loss [CITE], respectively, and λ1 is a balance factor.
+113	For the [second stage|STAGE], we adopt the learned scene tokenizer e to obtain scene tokens z for all the frames and constrain the discrepancy between predicted tokens z and z.
+114	We then apply the softmax loss to enforce the correct classification of z to the correct codes in the codebook C as z.
+115	For the ego token, we simultaneously learn the ego decoder dego and apply [L2|METRIC] loss on the predicted displacement p = dego(z0) and the ground-truth one p.
+116	The overall objective for the [second stage|STAGE] can be formulated as follows:
+117	where T and M0 are the numbers of frames and spatial tokens of the original scale, respectively.
+118	C(·) denotes the index of the corresponding code in the codebook C. LL2 measures the [L2|METRIC] discrepancy between two trajectories.
+119	For efficient training, we use tokens obtained by the scene tokenizer e as inputs but apply masked temporal attention [CITE] to block the effect of future tokens.
+120	During [inference|STAGE], we progressively predict world tokens of the next frame using predicted tokens of past frames.
+121	Our [OccWorld|MODEL] can be applied to various types of 3D occupancy to adapt to different settings (e.g., end-to-end autonomous driving).
+122	The scene representation model r can be an oracle providing ground-truth occupancy, or a perception model taking images or LiDAR as inputs.
+123	Different from the conventional perception, predicting, and planning pipeline, [OccWorld|MODEL] models the joint evolution of the surrounding scene and the ego movement to capture high-order interactions between the ego vehicle and the environment.
+124	Combined with machine-annotated [CITE], [LiDAR-collected|MODEL] [CITE], or self-supervised [CITE] 3D occupancy, [OccWorld|MODEL] has the potential to scale up to large-scale training, paving the way for large driving models.
+125	In this paper, we explore a world-model-based framework for autonomous driving and propose [OccWorld|MODEL] to model the joint evolutions of ego trajectory and scene evolutions.
+126	We conduct two tasks to evaluate our [OccWorld|MODEL]: 4D occupancy forecasting on the Occ3D dataset [CITE] and motion planning on the [nuScenes|DATASET] dataset [CITE].
+127	We present the dataset and evaluation metric details in the supplementary material.
+128	4D occupancy forecasting. 3D occupancy prediction aims to reconstruct the semantic occupancy for each voxel in the surrounding space, which cannot capture the temporal evolution of the 3D occupancy.
+129	In this paper, we explore the task of 4D occupancy forecasting, which aims to forecast the future 3D occupancy given a few historical occupancy inputs.
+130	We use [mIoU|METRIC] and [IoU|METRIC] as the evaluation metric.
+131	Motion planning.
+132	The objective of motion planning is to produce safe future trajectories for the self-driving vehicle given ground-truth surrounding information or perception results.
+133	The planned trajectory is represented by a series of 2D waypoints in the BEV plane (ground plane).
+134	We use [L2|METRIC] error and collision rate as the evaluation metric.
+135	We followed existing works [CITE] and used a 2-second historical context to forecast the subsequent 3 seconds.
+136	The scene tokenizer employs a down-sampling factor of 4, featuring a codebook comprising 512 nodes and a 128-dimensional feature representation.
+137	The spatial-temporal generative transformer comprises 3 scales, each incorporating 6 layers of spatial-wise temporal attention for scene tokens with 2 layers of spatial cross-attention and temporal cross-attention for ego planning tokens.
+138	During [training|STAGE], we applied mask operations to all temporal attention mechanisms to prevent the influence of future information on forecasting.
+139	For [inference|STAGE], we employ autoregressive prediction to foresee 3 seconds into the future based on a 2-second historical context.
+140	We adopted the [AdamW|OPTIMIZER] optimizer [CITE] and a [Cosine|HPARAM_VALUE] Annealing scheduler [CITE] for [training|STAGE].
+141	We set an [initial learning rate|HPARAM_NAME] of [1 × 10-3|HPARAM_VALUE] and the [weight decay|HPARAM_NAME] at [0.01|HPARAM_VALUE] and.
+142	We use a [batch size|HPARAM_NAME] of [1|HPARAM_VALUE] per GPU on 8 NVIDIA GeForce RTX 4090 GPUs.
+143	4D occupancy forecasting.
+144	We evaluated the 4D occupancy forecasting performance of our [OccWorld|MODEL] in several settings: [OccWorld-O|MODEL] (using ground-truth 3D occupancy), [OccWorld-D|MODEL] (using predicted results of [TPVFormer|MODEL] [CITE] [trained|STAGE] with dense ground-truth 3D occupancy), [OccWorld-T|MODEL] (using predicted results of [TPVFormer|MODEL] [CITE] [trained|STAGE] with sparse semantic LiDAR), and [OccWorld-S|MODEL] (using predicted results of [TPVFormer|MODEL] [CITE] trained in a self-supervised manner).
+145	[Copy&Paste|MODEL] denotes copying the current ground-truth occupancy as future observations.
+146	The 0s results represent the reconstruction [accuracy|METRIC].
+147	We compare the performance of the aforementioned settings in Table 1. We observe that [OccWorld-O|MODEL] can generate non-trivial future 3D occupancy with much better results than [Copy&Paste|MODEL], showing that our model learns the underlying scene evolution.
+148	[OccWorld-D|MODEL], [OccWorld-T|MODEL], and [OccWorld-S|MODEL] can be seen as end-to-end vision-based 4D occupancy forecasting methods as they take surrounding images as input.
+149	This task is very challenging since it requires both 3D structure reconstruction and forecasting.
+150	It is especially difficult for the self-supervised [OccWorld-S|MODEL], which exploits no 3D occupancy information even during [training|STAGE].
+151	Still, our [OccWorld|MODEL] generates future 3D occupancy with non-trivial [mIoU|METRIC] and [IoU|METRIC] on the end-to-end setting.
+152	Visualizations.
+153	We visualize the output results of the proposed [OccWorld|MODEL] in Figure 4. We see that our models can successfully forecast the movements of cars and can complete unseen map elements in the inputs such as drivable areas.
+154	The planning trajectory is also more accurate with better 4D occupancy forecasting.
+155	Motion planning.
+156	We compare the motion planning performance of the proposed [OccWorld|MODEL] with state-of-the-art end-to-end autonomous driving methods, as shown in Table 2. We also evaluate our model under different settings as those in the 4D occupancy forecasting task.
+157	We see that [UniAD|MODEL] achieves the best overall performance, which exploits various types of auxiliary supervision to improve its planning quality.
+158	Despite the strong performance, the additional annotations in the 3D space are very difficult to obtain, making it difficult to scale to large-scale driving data.
+159	As an alternative, [OccWorld|MODEL] demonstrates competitive performance by employing 3D occupancy as the scene representation which can be efficiently obtained by accumulating LiDAR scans [CITE].
+160	We observe that using ground-truth 3D occupancy as inputs, our [OccWorld-O|MODEL] outperforms the previous perception-prediction-planning-based method [OccNet|MODEL] [CITE] by a large margin without using maps and bounding boxes as supervision, demonstrating the superiority of the world-model paradigm for autonomous driving.
+161	Our end-to-end models [OccWorld-D|MODEL] and [OccWorld-T|MODEL] also demonstrate competitive performance using only 3D occupancy as supervision and [OccWorld-S|MODEL] delivers non-trivial results with no supervision other than the future trajectory, showing the potential for interpretable end-to-end autonomous driving.
+162	Though our model demonstrates very competitive [L2|METRIC] error, it slightly falls behind on the collision rate.
+163	This is because it is more difficult to learn safe trajectories without the guidance of freespace or bounding box.
+164	Still, [OccWorld-O|MODEL] demonstrates comparable collision rates with [OccNet|MODEL] which exploits map and box supervision, showing that [OccWorld|MODEL] can learn the concept of freespace with 3D occupancy.
+165	We also observe that [OccWorld|MODEL] shows excellent short-term planning performance (1s), but worsens quickly when planning longer futures.
+166	For example, [OccWorld-O|MODEL] achieves the best [L2 error|METRIC] at 1s among all the methods but reaches [1.99|VALUE] at 3s compared to [1.65|VALUE] of [UniAD|MODEL].
+167	This might result from the diverse future generations of world models, which might deviate from the ground-truth trajectory.
+168	Analysis of the scene tokenizer.
+169	We analyze the effect of different hyperparameters for the scene tokenizer in Table 3. The setting denotes latent spatial resolution, latent channel dimension, and the codebook size.
+170	We see that using a larger codebook than 512 leads to overfitting and using a smaller codebook, spatial resolution, or channel dimension might not be enough to capture the scene distribution.
+171	The reconstruction [accuracy|METRIC] greatly improves with a larger spatial resolution, yet leads to poor forecasting and planning performance.
+172	This is because the tokens cannot learn high-level concepts and are difficult to forecast the future.
+173	Analysis of the spatial-temporal generative transformer.
+174	We conducted an ablation study on both 4D occupancy forecasting and motion planning to analyze the design of the proposed spatial-temporal generative transformer, as shown in Table 4. w/o spatial attn denotes discarding spatial aggregation and directly applying temporal attention to the input tokens. w/o temporal attn represents that we replace the temporal attention with a simple convolution to output the next scene using the current world tokens. w/o ego represents that we discard the ego token. w/o ego temporal represents that we replace the temporal attention of the ego token with a simple MLP.
+175	We observe that using spatial aggregation to model spatial dependencies and using temporal attention to integrate history information is vital to the performance of both 4D occupancy forecasting and motion planning tasks.
+176	Also, only performing the 4D occupancy forecasting task without predicting motion reduces the performance.
+177	This verifies the effectiveness of joint modeling of scene evolutions and ego trajectories.
+178	Finally, discarding the ego temporal attention leads to poor planning and surprisingly worse 3D forecast occupancy performance.
+179	We think this is because integrating a wrongly predicted ego trajectory will mislead the forecasting.
+180	In this paper, we have presented a 3D occupancy world model ([OccWorld|MODEL]) to model the joint evolutions of ego movements and surrounding scenes.
+181	We have employed a 3D occupancy scene tokenizer to extract high-level concepts and used a spatial-temporal generative transformer for future prediction in an auto-regressive manner.
+182	Both quantitive and visualization results have shown that [OccWorld|MODEL] can effectively predict future scene evolutions in the comprehensive 3D semantic occupancy space.
+183	We believe that [OccWorld|MODEL] has paved the way for interpretable end-to-end autonomous driving without additional supervision signals.
+184	ieeenatfullname

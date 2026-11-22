@@ -1,0 +1,217 @@
+# test paper 29: 978-3-031-73235-5_17 | HIMO: A New Benchmark for Full-Body Human Interacting with Multiple Objects
+0	Generating human-object interactions (HOIs) is critical with the tremendous advances of digital avatars.
+1	Existing datasets are typically limited to humans interacting with a single object while neglecting the ubiquitous manipulation of multiple objects.
+2	Thus, we propose [HIMO|DATASET], a large-scale MoCap dataset of full-body human interacting with multiple objects, containing 3.3K 4D HOI sequences and 4.08M 3D HOI frames.
+3	We also annotate [HIMO|DATASET] with detailed textual descriptions and temporal segments, benchmarking two novel tasks of HOI synthesis conditioned on either the whole text prompt or the segmented text prompts as fine-grained timeline control.
+4	[To|MODEL] address these novel tasks, we propose a dual-branch conditional diffusion model with a mutual interaction module for HOI synthesis.
+5	Besides, an auto-regressive generation pipeline is also designed to obtain smooth transitions between HOI segments.
+6	Experimental results demonstrate the generalization ability to unseen object geometries and temporal compositions.
+7	Our data, codes, and models will be publicly available for research purposes.
+8	Human-Object Interaction Multiple Objects Text-driven HOI Synthesis Temporal Segmentation
+9	Humans constantly interact with objects as daily routines.
+10	As a key component for human-centric vision tasks, the ability to synthesize human-object interactions (HOIs) is fundamental with numerous applications in video games, AR/VR, robotics, and embodied AI.
+11	However, most of the previous datasets and models [CITE] are limited to interacting with a single object, yet neglect the ubiquitous functionality combination of multiple objects.
+12	Intuitively, the multiple objects setting is more practical and allows for broader applications, such as manipulating multiple objects for robotics [CITE].
+13	The scarcity of such datasets mainly results in the underdevelopment of the synthesis of human interacting with multiple objects, as listed in Table 1. [GRAB|MODEL] [CITE] builds the dataset of 4D full-body grasping of daily objects ("4D" refers to 3D geometry and temporal streams, "full-body" emphasizes the body movements and dexterous finger motion), followed by several 4D HOI datasets with RGB modality [CITE], interacting with articulated [CITE] or sittable [CITE] objects.
+14	For text-driven HOI generation, [CITE] manually label the textual descriptions for the [BEHAVE|MODEL] [CITE] and [CHAIRS|DATASET] [CITE] datasets, and [Li|MODEL] [CITE] collect a dataset of human interacting with daily objects with textual annotations.
+15	Despite the significant development, all these datasets focus on single-object interactions.
+16	Thus, a dataset of full-body humans interacting with multiple objects incorporated with detailed textual descriptions is highly desired.
+17	Capturing 4D HOIs is challenging due to the subtle finger motions, severe occlusions, and precise tracking of various objects.
+18	Compared with a single object, interacting with multiple objects is more complicated regarding the spatial movements between human-object and object-object, and the temporal schedule of several atomic HOI intervals.
+19	For example, the process of a person interacting with a teapot and teacup could be: "Lift the teapot" → "Pour tea to the teacup" → "Drink tea", as shown in Figure 1. [To|MODEL] facilitate the synthesis of Human Interacting with Multiple Objects, we build a large-scale dataset called [HIMO|DATASET].
+20	We adopt the optical MoCap system to obtain precise body movements and track the motion of objects attached by reflective markers.
+21	For the dexterous finger motions, we employ wearable inertial gloves to avoid occlusions.
+22	In total, 3.3K 4D HOI sequences with 34 subjects performing the combinations of 53 daily objects are presented, resulting in 4.08M 3D HOI frames.
+23	Various subjects, object combinations, and interaction patterns also ensure the diversity of [HIMO|DATASET].
+24	[To|MODEL] facilitate the study of text-driven HOI synthesis [CITE], we annotate the HOI sequences with fine-grained textual descriptions.
+25	Different from existing datasets, we additionally segment the long interaction sequences temporally and align the corresponding texts semantically, which allows for fine-grained timeline control, and a flexible schedule of multiple atomic HOI sequences.
+26	Revisiting the example of pouring water, after training based on our datasets, novel HOI compositions such as "Drink water" → "Lift the teapot" → "Add more tea to the teacup" could be synthesized benefited from our fine-grained temporal segments.
+27	Although temporal segmentation is widely adopted in video action domain [CITE], we are the first to introduce the annotations to 4D HOIs.
+28	Our [HIMO|DATASET] dataset enables two novel generative tasks: 1) Text-driven HOI synthesis with multiple objects (denoted as [HIMO-Gen|MODEL]); 2) [HIMO-Gen|MODEL] conditioned on segmented texts as timeline control (denoted as [HIMO-SegGen|MODEL]).
+29	Concretely, instead of single text as the condition for [HIMO-Gen|MODEL], [HIMO-SegGen|MODEL] requires a series of multiple consecutive texts as guidance.
+30	For [HIMO-Gen|MODEL], we generate the synchronized human motion and object motions conditioned on the language descriptions and the initial states of the human and the objects.
+31	Inspired by previous works on modeling human-human interaction generation [CITE] and human interacting with single object [CITE], it is straightforward to design a dual-branch conditional diffusion model to generate the human and object motion, respectively.
+32	However, this naive solution suffers from the following challenges.
+33	First, the generated human motion and object motions could be spatio-temporally misaligned.
+34	Second, implausible contacts between human-object and object-object are commonly encountered.
+35	[To|MODEL] guarantee the coordination between human motion and object motions, we further design a mutual interaction module implemented as a stack of multiple mutual-attention layers.
+36	We also add an object-pairwise loss based on the relative distance between the geometry of objects to generate plausible object movements.
+37	Experiments show that our method can synthesize realistic and coordinated HOIs.
+38	Furthermore, for the task of [HIMO-SegGen|MODEL], each segmented HOI clip paired with the corresponding text can be viewed as a sample to [train|STAGE] the [HIMO-Gen|MODEL] model, while the key of [HIMO-SegGen|MODEL] lies in the smoothness between the generated clips.
+39	We introduce a simple yet effective scheme to auto-regressively generate one HOI clip at a time, conditioning the next clip generation with the last few frames of the previous clip.
+40	Experiment results show that conditioning on 10 frames achieves the best performance.
+41	Besides, we also show the generalization ability of our model to unseen objects and novel HOI compositions.
+42	Overall, our contributions can be summarized as follows: We collect a large-scale dataset of full-body human interacting with multiple daily objects called [HIMO|DATASET], with precise and diverse 4D-HOI sequences.
+43	We annotate the detailed textual descriptions for each long HOI sequence, together with the temporal segmentation labels, facilitating two novel downstream tasks of [HIMO-Gen|MODEL] and [HIMO-SegGen|MODEL].
+44	We propose a dual-branch conditional diffusion model with a mutual interaction module to fuse the human and object features.
+45	We also propose a pipeline to auto-regressively generate the composite HOI sequences.
+46	Many human-object interactions together with the hand-object interaction datasets have been proposed to facilitate the development of modeling HOIs.
+47	Several works [CITE] focusing on hand-object interaction have been proposed.
+48	Though effective, modeling hand-object interactions falls significantly short of comprehending the nature of human-object interaction, since the interaction process involves more than just hand participation.
+49	Full-body interactions [CITE] may enhance our understanding of HOIs.
+50	[GRAB|MODEL] [CITE], [InterCap|MODEL] [CITE] and [ARCTIC|MODEL] [CITE] broaden the range of 4D-HOIs to full-body interactions.
+51	However, all of these full-body datasets only involve one single object, while the combination of several different objects is common in our daily lives.
+52	The [KIT|DATASET] Whole-body dataset [CITE] contains motion in which subjects manipulate several objects simultaneously.
+53	However, the human body is represented as a humanoid model instead of a more realistic [SMPL-X|MODEL] model.
+54	We address the deficiency by introducing a full-body 4D-HOI dataset that involves full-body interaction with multiple objects.
+55	Comparisons with the existing HOI datasets are listed in Table 1.
+56	Text-driven human motion generation aims at generating human motions based on textual descriptions.
+57	Benefiting from large-scale motion-text dataset like [KIT-ML|MODEL] [CITE], [BABEL|MODEL] [CITE] and [HumanML3D|MODEL] [CITE], numerous works [CITE] have emerged.
+58	[TEMOS|MODEL] [CITE] proposes a transformer-based VAE to encode motion and an additional [DistillBert|MODEL] [CITE] to encode texts.
+59	[MDM|MODEL] [CITE] adopts the diffusion model [CITE] for motion generation.
+60	[MLDM|MODEL] [CITE] denoises the low-dimensional latent code of motion instead of the raw motion sequences.
+61	[T2M-GPT|MODEL] [CITE] utilizes [VQ-VAE|MODEL] [CITE] to compress motion sequences into a learned codebook and then generate human motion in an auto-regressive fashion.
+62	[GMD|MODEL] [CITE] further adds keyframe conditions to synthesize controllable human motion.
+63	In this work, we base our model on the widely adopted [MDM|MODEL] [CITE] framework.
+64	Generating plausible and realistic human-object interaction sequences has attracted much attention in recent years [CITE].
+65	[GRAB|MODEL] [CITE] generates plausible hand poses grasping a given object.
+66	[GOAL|MODEL] [CITE] and [SAGA|MODEL] [CITE] extend it to full-body grasping motion generation.
+67	However, these methods convert the task into the generation of the final pose of a human interacting with the static object.
+68	Recent works like [InterDiff|MODEL] [CITE] tackle the problem of synthesizing comprehensive full-body interactions with dynamic objects, which leverages a diffusion model [CITE] to predict future HOI with realistic contacts.
+69	[IMoS|MODEL] [CITE] synthesizes vivid HOIs conditioned on an intent label, such as: "use", "lift" and "pass".
+70	Notice that none of the aforementioned methods can generate full-body HOI involving multiple objects.
+71	Human motion composition [CITE] with text timeline control aims to generate arbitrary long human motion sequences with smooth and realistic transitions, which can be separated as two categories.
+72	First, several auto-regressive methods [CITE] are developed relying on the availability of motion transition annotations.
+73	These methods iteratively generate the subsequent motion based on the already generated motion.
+74	Second, a few diffusion-based methods [CITE] are proposed to modify the sampling process of diffusion models with overlaps of a predefined transition duration.
+75	In our setting of [HIMO-SegGen|MODEL], we also need to generate composite HOI sequences with smooth transitions.
+76	Thus, we adopt a simple yet effective auto-regressive pipeline to iteratively synthesize the HOI sequences.
+77	We present [HIMO|DATASET], a large-scale 4D-HOI dataset of full-body human interacting with multiple objects, comprising accurate and diverse full-body human motion, object motions and mutual contacts.
+78	Next, we will introduce the data acquisition process in 3.1 and then describe the [SMPL-X|MODEL] fitting process and the annotation of textual descriptions and the temporal segments in 3.2.
+79	Hybrid Capture System.
+80	[To|MODEL] obtain the accurate movement of the human body against occlusions, we follow [CITE] to adopt the optical MoCap scheme instead of multi-view RGB camera system [CITE], which guarantees much lower error [CITE].
+81	We believe that high-quality moving sequences are more important than natural images for HOI motion data.
+82	An overview of our capturing setup can be seen in Figure 2(a,c).
+83	We deploy [Optitrack|MODEL] [CITE] MoCap system with 20 PrimeX-22 infrared cameras to capture the body motion, where each subject wearing MoCap suits with 41 reflective markers.
+84	Each camera can capture 2K frames at 120fps.
+85	[To|MODEL] capture the dexterous finger movements, we select the inertial Noitom Perception Neuron Studio (PNS) gloves [CITE], which can precisely record the subtle finger poses in real-time.
+86	The inertial gloves can still work well under severe occlusions of human-object and object-object.
+87	We frequently re-calibrate the PNS gloves to ensure the capture quality.
+88	Spatially, the locating boards attached to the back of the hands provide the rotation information of the wrists, thus the human body movement can be integrated with the finger movements.
+89	Temporally, we utilize the Tentacle Sync device to provide timecodes for Optitrack and PNS gloves to synchronize them.
+90	Apart from the hybrid MoCap system for full-body motion capture, we also set up a Kinect camera to record the RGB videos from the front view with the resolution of 1080×768.
+91	Capturing Objects.
+92	We choose 53 common household objects in various scenes including the dining rooms, kitchens, living rooms and studies from [ContactDB|MODEL] [CITE] and [Sketchfab|MODEL] [CITE].
+93	We further reshape them into appropriate sizes and 3D print them, so that the 3D object geometry is aligned with the real printed objects.
+94	[To|MODEL] precisely track the object motion, we attach several (3-6) reflective markers on their surface with strong glue, as shown in Figure 2(b), to track the rigid body composed of the attached markers.
+95	The coordinate system of the subject and the objects are naturally aligned.
+96	One critical rule of attaching the markers to objects is to mitigate the side effects of manipulating the objects.
+97	Empirical results show that 12.5 mm diameter spherical markers achieve more robust tracking performance than smaller markers.
+98	Since the Optitrack system tracks the 6-DoF poses of the centroid of the attached markers rather than the centroid of the object, thus we employ a post-calibration process to compensate for the bias between them.
+99	The object category definition is listed in the supplementary.
+100	Recording Process.
+101	Each subject is asked to manipulate the pre-defined combinations of 2 or 3 objects, such as "pour tea from a teapot to a teacup" and "cut an apple on a knifeboard with a knife".
+102	Initially, the objects are randomly placed on a table with the height of 74 cm and the subject keeps the rest pose.
+103	For each sequence, the subject is required to involve all the provided objects into the manipulation and perform 3 times of each interaction task with different operating patterns for variability.
+104	Casual operations yet may not be relevant to the prescribed action are welcome to enhance the complexity of each interaction sequence, such as "shaking the goblet before drinking from it" or "cleaning the knifeboard before cutting food on it".
+105	Finally, 34 subjects participated in the collection of [HIMO|DATASET], resulting in 3,376 HOI sequences, 9.44 hours and 4.08M frames, where 2,486 of them interacting with 2 objects and the other 890 sequences interacting with 3 objects.
+106	More details of the setting of the interaction categories can be found in the supplementary materials.
+107	Fitting [SMPL-X|MODEL] [Parameters|METRIC].
+108	The expressive [SMPL-X|MODEL] [CITE] parametric model is widely adopted by recent works [CITE] for its generality and flexible body part editing ability.
+109	We also adopt the [SMPL-X|MODEL] model to represent the human body with finger articulations.
+110	Formally, the [SMPL-X|MODEL] parameters consist of global orient g R3, body pose θb R21× 3, finger poses θh R30× 3, root translation t R3 and shape parameter β [R10|METRIC]. An optimization algorithm is adopted to obtain the [SMPL-X|MODEL] parameters for each HOI sequence based on our full-body MoCap data.
+111	We initialize the subjects' shape β based on their height and weight following [CITE].
+112	The joint energy term Ej optimizes body joints to our MoCap data as:
+113	where N is the frame number of the sequence, J is the number of human joints, Pnj and Pnj represent our MoCap joint position and the joint position regressed from the [SMPL-X|MODEL] model, respectively.
+114	The smoothing term Es smooths the motion between frames and mitigates pose jittering as:
+115	Finally, a regularization term Er is adopted to regularize the [SMPL-X|MODEL] pose parameters from deviating as:
+116	In total, the whole optimization objective can be summed as follows:
+117	where [α|HPARAM_NAME]=[1|HPARAM_VALUE],[λ|HPARAM_NAME]=[0.1|HPARAM_VALUE],[γ|HPARAM_NAME]=[0.01|HPARAM_VALUE].
+118	Textual Annotations.
+119	Text-driven motion generation thrives greatly thanks to the emergence of text-motion datasets [CITE].
+120	[To|MODEL] empower the research on text-driven HOI synthesis with multiple objects, i.e., [HIMO-Gen|MODEL], we elaborately annotate fine-grained textual descriptions of each motion sequence.
+121	Different from simple HOI manipulations with a single object and a single prompt, our [HIMO|DATASET] dataset includes complex transitions among objects and temporal arrangements among different objects.
+122	Thus, the annotators are asked to describe the entire interaction procedure, emphasizing the detailed manipulation order, i.e., "First…, then…, finally…", the interaction pattern, i.e., "picking up", "rotating" and "pouring", and the involved human body parts, i.e., the left hand or right hand.
+123	We exploit an annotation tool based on [CITE] to enable the annotators to rotate and resize the view to observe the subtle HOIs patterns.
+124	More visualization results of the text-HOI pairs are presented in Figure 3.
+125	Temporal Segment Annotations.
+126	As aforementioned, the temporal segments of the long HOI sequences allow for fine-grained timeline control of decomposing the complex operation process into several simple ones.
+127	The granularity of the sequence splitting is small, as shown in Figure 1. For example, the sequence of "pouring tea from the teapot to the teacup" can be split into "lifting the teapot", "pouring tea into the teacup" and "putting the teacup down".
+128	Similarly, we implement an annotation tool by [CITE] to better view the interaction details.
+129	The HOI sequence and its corresponding texts are simultaneously split into equal segments.
+130	Statistically, each sequence contains 2.60 segments on average.
+131	In this section, we benchmark two novel tasks of [HIMO-Gen|MODEL] in 4.1 and [HIMO-SegGen|MODEL] in 4.2. For [HIMO-Gen|MODEL], we propose a dual-branch diffusion-based framework to synthesize the motion of human and objects separately, with meticulously designed mutual interaction module and optimization objectives.
+132	For [HIMO-SegGen|MODEL], we apply an auto-regressive generation scheme.
+133	Data Representation.
+134	We denote the human motion as H RT× Dh and the multiple object motions as O = {Oi}i=0No RT× Do, where T represents the frame number of the HOI sequence, No is the number of the objects, Dh and Do represent the dimension of the human and object motion, respectively.
+135	We adopt the [SMPL-X|MODEL] [CITE] parametric model to represent the human movements.
+136	The pose state of human at frame i is denoted as Hi, which consists of the global joint positions PiR52×3, global joint rotation QiR52×6 represented by the continuous 6D rotation format [CITE] and translation tiR3. We also denote the object motion at frame i as Oi (We omit the subscript of the i-th object/geometry for better expression), which comprises of the relative rotation RiR6 with respect to the input object's frame and its global translation TiR3. [To|MODEL] encode the object geometries G={Gi}i=0No, we follow prior works [CITE] to adopt the Basis Point Set (BPS) representation [CITE].
+137	We sample 1,024 points from the surface of the object meshes, and then for each sampled point, we calculate the directional vector with its nearest neighbor from the basis points set, resulting in GR1024×3 for each object.
+138	Problem Formulation.
+139	Given the textual description L, the initial states of H0 and O0 as the first frame human motion and object motions and the object geometries G. Our model aims to generate the spatio-temporally aligned human motion H together with the object motions O with plausible contacts.
+140	Dual-branch Diffusion Models.
+141	Our proposed framework is demonstrated in Figure 4, which consists of two parallel diffusion-based branches for human and object motion generation and a mutual interaction module for feature fusion.
+142	Given a textual description L like "drinks tea with his both hands", we utilize the [CLIP|MODEL] [CITE] as text encoder followed by a linear layer to obtain the semantic embeddings and then concatenate them with the features of the sampling timestep t extracted by an MLP process.
+143	Take the human motion generation branch as an example, the initial state H0 including the initial position and the human pose serves as the conditions.
+144	Following [CITE], we adopt the masked representation by zero padding H0 to T frames.
+145	The masked representations are then concatenated with the noised human motion representation Ht, where t is the timestep of the forward diffusion process.
+146	For the object motion generation branch, the object geometry G is embedded by a linear layer and concatenated with the masked representation of the initial pose of objects and the noised representation of object motions.
+147	We separately feed the obtained human and object representations into a linear layer to obtain the motion embeddings and then pass them into the denoising mutual interaction module with positional encodings.
+148	After that, two linear layers are adopted to obtain the denoised motion representations of human and objects, respectively.
+149	Mutual Interaction Module.
+150	[To|MODEL] model the interaction between human and objects, we fuse the features of the two branches via a mutual interaction module as depicted in Figure 4(c).
+151	The two branches share the same Transformer architecture with enc blocks without sharing weights.
+152	Each Transformer block is comprised of two attention layers and one feed-forward layer.
+153	The first self-attention layer embeds the aggregated human/object features H(i) and O(i) into embeddings eh(i) or eo(i).
+154	The second attention layer functions as a mutual attention layer, where the key-value pair of the human branch Transformer is provided by the object hidden embedding eo(i), and vice versa, which can be formulated as:
+155	where the subscript h and o denote the human branch and the object branch, respectively, Wh and Wo denote the trainable parameters of the two branches.
+156	Losses Formulation.
+157	[To|MODEL] model the spatial relation between objects, we designed a novel object-pairwise loss.
+158	Our insight is that the relative distance between the interacted objects changes constantly with certain patterns, and explicitly adding constraints on the relative distance between the interacted objects is beneficial.
+159	For example, when cutting an apple with a knife, the knife gradually approaches and stays on the surface of the apple for a while, then moves away.
+160	We adopt the [L2|METRIC] loss as Ldis to keep the consistency between the generated results and the ground truth.
+161	Besides, we also adopt the widely adopted geometric loss in the field of human motion, including joint position loss Lpos and the joint velocity loss Lvel.
+162	[To|MODEL] ensure the authenticity of our synthesized motion, we additionally utilized the interpenetration loss Lpen between human and objects.
+163	Here, we summarize our ultimate optimization objective as:
+164	and we empirically set λvel=λpos=[λpen|HPARAM_NAME]=[1|HPARAM_VALUE], and [λdis|HPARAM_NAME]=[0.1|HPARAM_VALUE]. More details of the formulations of the losses will be illustrated in the supplementary materials.
+165	Problem Formulation.
+166	The only difference with [HIMO-Gen|MODEL] lies in the input text prompts, where [HIMO-Gen|MODEL] takes one single text description L as a condition, yet [HIMO-SegGen|MODEL] is conditioned on a series of several atomic text prompts as L={l1, l2, …, lm}.
+167	The key of [HIMO-SegGen|MODEL] is to ensure smooth and realistic transitions between the generated HOI clips.
+168	Generation Pipeline.
+169	Our generation pipeline is demonstrated in Figure 5, which is simple yet effective.
+170	We segment the long HOI sequences into smaller motion-text pairs so that the natural transitions of consecutive HOIs are reserved.
+171	We first [train|STAGE] the [HIMO-Gen|MODEL] model to empower the ability to generate more fine-granularity HOIs.
+172	Different from the vanilla [HIMO-Gen|MODEL] model which is only conditioned on the initial state of the first frame, we modify it to conditioned generation on the past few frames.
+173	During the [inference|STAGE] time, we take the last few frames of the previous generation result as the condition for the next generation, to iteratively obtain the composite HOI results.
+174	In this section, we elaborate on the dataset and implementation details, the baseline methods and the evaluation metrics.
+175	Then we present extensive experimental results with ablation studies to show the effectiveness of our benchmark.
+176	Dataset Details.
+177	We follow [CITE] to split our dataset into train, test, and validation sets with the ratio of [0.8|VALUE], 0.15, and 0.05. The maximum motion length is set to 300 for [HIMO-Gen|MODEL] and 100 for [HIMO-SegGen|MODEL].
+178	The maximum text length is set to 40 and 15, respectively.
+179	[To|MODEL] mitigate the influence of the order of several objects, we randomly shuffle the objects when loading the data.
+180	Implementation Details.
+181	For both [HIMO-Gen|MODEL] and [HIMO-SegGen|MODEL], the denoising network consists of enc=8 layers of mutual interaction modules with 4 attention heads.
+182	We [train|STAGE] the network using [Adam|OPTIMIZER] [CITE] optimizer with a [learning rate|HPARAM_NAME] of [0.0001|HPARAM_VALUE] and [weight decay|HPARAM_NAME] of [0.99|HPARAM_VALUE]. The training of [HIMO-Gen|MODEL] and [HIMO-SegGen|MODEL] takes about 9 and 12 hours on a single A100 GPU with a [batch size|HPARAM_NAME] of [128|HPARAM_VALUE].
+183	Baseline Methods.
+184	We adopt the prominent text-to-motion methods [MDM|MODEL] [CITE], [priorMDM|MODEL] [CITE] and recent intent-driven HOI synthesis method [IMoS|MODEL] [CITE] as our baselines.
+185	[To|MODEL] be specific, we re-implement each model to support the condition input of object geometry and the initial states of human and objects.
+186	More details of the baselines are provided in the supplementary materials.
+187	Evaluation Metrics.
+188	Following [CITE], we [train|STAGE] a motion feature extractor and a text feature extractor in a contrastive manner for evaluation.
+189	Since we are evaluating the generation quality of HOIs, the motion features here include both human and object motion.
+190	Then we evaluate over the set of metrics proposed by [CITE]: R-precision and [MM-Dist|METRIC] determine the relevance between the generated motion and the input prompts, [FID|METRIC] measures the dissimilarity of the generated and ground-truth motion in latent feature space, Diversity measures the variability of the generated motions, and MultiModality shows the mean-variance of generated motion conditioned on a single text prompt.
+191	Quantitative Comparisons.
+192	Quantitative results on the 2-objects and 3-objects partitions of [HIMO|DATASET] are demonstrated in Table 2 and Table 3. In the 2-objects setting, our method [HIMO-Gen|MODEL] outperforms the baseline methods on all metrics, which indicates our method has better generation quality over baseline methods.
+193	The quantitative results of [HIMO-SegGen|MODEL] outperform [HIMO-Gen|MODEL] in [MM-Dist|METRIC] and [MModality|METRIC], which may be attributed to its fine-grained control of generated motion since [HIMO-SegGen|MODEL] takes more concise descriptions as input conditions.
+194	In the 3-objects setting of [HIMO|DATASET], our method also outperforms baselines on the [R-precision|METRIC] and [MM-Dist|METRIC] metrics, which further shows the effectiveness of our method.
+195	Qualitative Results.
+196	Qualitative results of our method are depicted in Figure 6, which show that our method can synthesize plausible human-object interaction sequences.
+197	More generation results of [HIMO-SegGen|MODEL] and visual comparisons will be presented in the supplementary materials.
+198	Generalization Experiments.
+199	We find that our trained model can also apply to unseen object meshes.
+200	Besides, with our elaborate annotate temporal segments, our trained [HIMO-SegGen|MODEL] model can generate novel HOI compositions.
+201	Due to the space limit, more results are listed in the supplementary materials.
+202	We conduct extensive ablation studies on [HIMO-Gen|MODEL] and [HIMO-SegGen|MODEL], as depicted in Table 4 and Table 5. For [HIMO-Gen|MODEL], we experiment with three settings: 1) Replacing the mutual interaction module with the original transformer layer (w/o IM); 2) Removing the object-pairwise loss (w/o Ldis); 3) Generating human motion conditioned on the generated objects motion as [CITE].
+203	From Table 4, we can derive that the removal of the mutual interaction module results in a huge drop of R-precision, which verifies the effectiveness of the feature fusion between human and objects.
+204	The object-pairwise loss helps a lot in constraining the generated motions.
+205	Consecutive generation scheme brings huge performance drop to generate the human and object motions simultaneously.
+206	For [HIMO-SegGen|MODEL], we experiment on the conditioned past 1, 5, 10 and 20 frames.
+207	Given the results in Table 5, "10-frames" achieves the best performance in R-precision, [FID|METRIC] and [MM-Dist|METRIC].
+208	More past frames ("20 frames") provide no additional performance gain, which may result from less attention to the predicted frames.
+209	In this paper, we propose [HIMO|DATASET], a dataset of full-body human interacting with multiple household objects.
+210	We collect a large amount of 4D HOI sequences with precise and diverse human motions, object motions and mutual contacts.
+211	Based on that, we annotate the detailed textual descriptions for each HOI sequence to enable the text-driven HOI synthesis.
+212	We also equip it with elaborative temporal segments to decompose the long sequences into several atomic HOI steps, which facilitates the HOI synthesis driven by consecutive text prompts.
+213	Extensive experiments show plausible results, verifying that the [HIMO|DATASET] dataset is promising for downstream HOI generation tasks.
+214	Limitations: Our work has the following limitations: 1) Large objects: Our [HIMO|DATASET] dataset is built mainly based on small household objects, without human interacting with large objects such as chairs and suitcases. 2) RGB modality: Though we set up a Kinect camera to capture the monocular RGB sequences, the human and object appearances are unnatural since humans are wearing tight MoCap suits and objects are attached with reflective markers. 3) Facial expressions: We neglect the facial expressions since our dataset mainly focuses on the manipulation of multiple objects, i.e., the body movements, finger gestures and the object motions, which have little correlation with facial expressions.
+215	This work was supported in part by NSFC (62201342, 62101325), and Shanghai Municipal Science and Technology Major Project (2021SHZDZX0102).The authors would like to appreciate the High Performance Computing Center at Eastern Institute of Technology, Ningbo for the GPU support.

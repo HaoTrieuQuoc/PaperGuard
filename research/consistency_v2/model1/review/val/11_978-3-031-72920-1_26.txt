@@ -1,0 +1,187 @@
+# val paper 11: 978-3-031-72920-1_26 | Parrot: Pareto-optimal Multi-Reward Reinforcement Learning Framework for Text-to-Image Generation
+0	Recent works have demonstrated that using reinforcement learning (RL) with multiple quality rewards can improve the quality of generated images in text-to-image ([T2I|MODEL]) generation.
+1	However, manually adjusting reward weights poses challenges and may cause over-optimization in certain metrics.
+2	To solve this, we propose [Parrot|MODEL], which addresses the issue through multi-objective optimization and introduces an effective multi-reward optimization strategy to approximate Pareto optimal.
+3	Utilizing batch-wise Pareto optimal selection, [Parrot|MODEL] automatically identifies the optimal trade-off among different rewards.
+4	We use the novel multi-reward optimization algorithm to jointly optimize the [T2I|MODEL] model and a prompt expansion network, resulting in significant improvement of image quality and also allow to control the trade-off of different rewards using a reward related prompt during [inference|STAGE].
+5	Furthermore, we introduce original prompt-centered guidance at [inference|STAGE] time, ensuring fidelity to user input after prompt expansion.
+6	Extensive experiments and a user study validate the superiority of [Parrot|MODEL] over several baselines across various quality criteria, including aesthetics, human preference, text-image alignment, and image sentiment.
+7	Despite significant advancements in text-to-image ([T2I|MODEL]) generation [CITE], recent work like [Imagen|MODEL] [CITE] and [Stable Diffusion|MODEL] [CITE], still struggle to produce high quality images.
+8	Images in the first row in Fig. ? illustrates such quality issues in [Stable Diffusion|MODEL] [CITE], including poor composition ( bad cropping), misalignment with input prompts ( missing objects), or overall lack of aesthetic appeal.
+9	Assessing the quality of generated images can involve various metrics such as aesthetics [CITE], human preference [CITE], text-image alignment [CITE], and emotional appeal [CITE].
+10	Enhancing [T2I|MODEL] generation across multiple quality metrics remains a challenging task.
+11	Recent works [CITE] have demonstrated that incorporating quality signals as reward functions in [fine-tuning|STAGE] [T2I|MODEL] with reinforcement learning (RL) can improve image quality.
+12	For instance, [Promptist|MODEL] [CITE] fine-tunes prompt expansion model using RL with the sum of aesthetics and text-image alignment scores.
+13	However, the simple weighted sum approach may not effectively handle trade-offs among multiple quality metrics.
+14	As the number of rewards increases, manually adjusting reward weights becomes impractical.
+15	Moreover, optimizing one quality metric may inadvertently compromise others, as the model might prioritize aesthetics over relevance to the input prompt.
+16	Additionally, the trade-off for different reward is not controllable after training.
+17	To address these challenges, we propose [Parrot|MODEL], a Pareto-optimal multi-reward reinforcement learning algorithm to improve text-to-image generation.
+18	Unlike previous approaches that treat [T2I|MODEL] reward optimization as a single objective optimization problem, [Parrot|MODEL] tackles this challenge through multi-objective optimization and introduces an effective multi-reward optimization strategy to achieve Pareto optimal approximation.
+19	Intuitively, each generated sample in a batch embodies a distinctive trade-off among various quality rewards, with some samples exhibiting superior trade-offs compared to others.
+20	Instead of updating gradients using all batch samples, [Parrot|MODEL] uses non-dominated points [CITE] which have better trade-offs.
+21	Consequently, [Parrot|MODEL] automatically learns from the optimal trade-off among different rewards.
+22	Moreover, [Parrot|MODEL] learns reward-specific preference prompts, which can be utilized individually or in combination to control the trade-off among different rewards during [inference|STAGE] time.
+23	Unlike prior work, which either solely fine-tunes the [T2I|MODEL] model [CITE] or only tunes the prompt expansion network while freezing the [T2I|MODEL] model [CITE], we employ the [Parrot|MODEL] multi-reward optimization algorithm to jointly optimize both the [T2I|MODEL] model and the prompt expansion network.
+24	This collaborative optimization unlocks the full potential of [Parrot|MODEL] by encouraging both more details from added context from the prompt expansion model, and the overall quality improvement on the [T2I|MODEL] generation.
+25	During [inference|STAGE], we further introduce original prompt-centered guidance to ensure the output image is relevant to input prompts after prompt expansion.
+26	In summary, our contributions can be listed as follows: We propose [Parrot|MODEL], a novel multi-reward optimization algorithm for [T2I|MODEL] RL [fine-tuning|STAGE].
+27	Leveraging batch-wise Pareto-optimal selection, it effectively optimizes multiple [T2I|MODEL] rewards, enabling collaborative improvement in aesthetics, human preference, image sentiment, and text-image alignment and also allowing to control the trade-off of different rewards using a reward related prompt during [inference|STAGE].
+28	We show the advantage of jointly optimizing both the prompt expansion network and the [T2I|MODEL] model, which has never been explored before.
+29	We introduce original prompt-centered guidance during [inference|STAGE] time after prompt expansion, ensuring better alignment with the original prompt while enriching image details.
+30	Extensive results and a user study validate that [Parrot|MODEL] outperforms several baseline methods across various quality criteria.
+31	2I Generation: The goal of [T2I|MODEL] generation is to create an image given an input text prompt.
+32	Several [T2I|MODEL] generative models have been proposed and have demonstrated promising results [CITE].
+33	[Stable Diffusion|MODEL] [CITE] shows impressive generation performance in [T2I|MODEL] generation, leveraging latent text representations from LLMs.
+34	Despite substantial progress, the images generated by those models still exhibit quality issues, such as bad cropping or misalignment with the input texts.
+35	for [T2I|MODEL] [Fine-tuning|STAGE]: Starting by Fan et al. [CITE] to explore RL [fine-tuning|STAGE] for [T2I|MODEL] models, following works [CITE] have explored RL [fine-tuning|STAGE] technique for [T2I|MODEL] diffusion model, showcasing superior performance for human preference learning.
+36	[DPOK|MODEL] [CITE] improves quality through RL using [ImageReward|MODEL] [CITE] score as a reward with a few prompts.
+37	In addition to [fine-tuning|STAGE] the [T2I|MODEL] model directly using RL, [Promptist|MODEL] [CITE] fine-tunes the prompt expansion model by using a simple sum of aesthetic and text-image alignment scores as reward.
+38	[DRaFT|MODEL] [CITE] proposed not only differentiable rewards for efficient [fine-tuning|STAGE] but also effectiveness of using linear summation of multi-rewards.
+39	These methods treat [T2I|MODEL] RL as a single-objective optimization problem, while [Parrot|MODEL] employs multi-objective optimization.
+40	Additionally, prior approaches either [fine-tune|STAGE] the [T2I|MODEL] model or the prompt expansion model while freezing the other.
+41	In contrast, [Parrot|MODEL] proposes joint optimization of the prompt expansion model and the [T2I|MODEL] model using multi-reward RL to foster better collaboration.
+42	-objective Optimization: Multi-objective optimization problem involves optimizing multiple objective functions simultaneously.
+43	The scalarization technique [CITE] formulates multi-objective problem into single-objective problems with the weighted sum of each score, which requires pre-defined weights for each objective.
+44	Rame et al. [CITE] proposed weighted averaging method to find Pareto frontier, leveraging multiple [fine-tuned|STAGE] models.
+45	[Lin|MODEL] [CITE] proposes to learn a set model to map trade-off preference vectors to their corresponding Pareto solutions.
+46	Inspired by this, [Parrot|MODEL] introduces a language-based preference vector constructed from task identifiers for each reward, then encoded by the text-encoder.
+47	In the context of multi-reward RL for [T2I|MODEL] diffusion models, [Promptist|MODEL] [CITE] uses a simple weighted sum of two reward scores.
+48	This approach requires manual tuning of the weights, which makes it time-consuming and hard to scale when the number of rewards increases.
+49	Image Quality: The quality assessment of images generated by [T2I|MODEL] models involves multiple dimensions, and various metrics have been proposed.
+50	In this paper, we consider using four types of quality metrics as rewards: aesthetics, human preference, text-image alignment, and image sentiment.
+51	Aesthetics captures the overall visual appealingness of the image, and it is learned using human ratings for aesthetics in real images [CITE].
+52	Human preferences, rooted the concept of learning from human feedback [CITE], involves gathering preferences at scale by having raters to compare generated images [CITE].
+53	Text-image alignment measures the extent to which the generated image aligns with the input prompt, [CLIP|MODEL] [CITE] score is often employed, measuring the cosine distance of between contrastive image embedding and text embedding.
+54	[Image|MODEL] sentiment is important for ensuring the generated image evokes positive emotions in the viewer.
+55	[Serra|MODEL] [CITE] predict average polarity of sentiments an image elicits and learn estimates for positive, neutral, and negative scores.
+56	In [Parrot|MODEL], we use its positive score as a reward for positive emotions.
+57	Probabilistic Models: Diffusion probabilistic models [CITE] generate the image by gradually denoising a noisy image.
+58	Specifically, given a real image x0 from the data distribution x0 ~ q( x0), the forward process q( xt| x0, c) of diffusion probabilistic models produce a noisy image xt, which induces a distribution p( x0, c) conditioned on text prompt c.
+59	In classifier-free guidance [CITE], denoising model predicts noise εθ with a linear combination of the unconditional score estimates εθ( xt, t) and the conditional score estimates εθ( xt, t, c) as follows:
+60	where t denotes diffusion time step, the null indicates a null text and w represents the [guidance scale|HPARAM_NAME] of classifier-free guidance where w ≥ 1. Note that εθ is typically parameterized by the [UNet|MODEL] [CITE].
+61	-based [T2I|MODEL] Diffusion Model [Fine-tuning|STAGE]: Given a reward signal from generated images, the goal of RL-tuning for [T2I|MODEL] diffusion models is to optimize the policy defined as one denoising step of [T2I|MODEL] diffusion models.
+62	In particular, Black et al. [CITE] apply policy gradient algorithm, which regards the denoising process of diffusion models as a Markov decision process (MDP) by performing multiple denoising steps iteratively.
+63	Subsequently, a black box reward model r(·, ·) predicts a single scalar value from sampled image x0. Given text condition c ~ p(c) and image x0, objective function J can be defined to maximize the expected reward as follows:
+64	where the [pre-trained|STAGE] diffusion model pθ produces a sample distribution pθ( x0 | c) using text condition c.
+65	Modifying this equation, Fan et al. [CITE] demonstrate that the gradient of objective function Jθ can be calculated through gradient ascent algorithm without using the gradient of reward model as follows:
+66	where T denotes the total time step of the diffusion sampling.
+67	With parameters θ, the expectation value can be taken over the trajectories of diffusion sampling.
+68	Fig. 1 shows the overview of [Parrot|MODEL], which consists of the prompt expansion network (PEN) pφ and the [T2I|MODEL] diffusion model pθ.
+69	The PEN is first initialized from a supervised [fine-tuning|STAGE] checkpoint on demonstrations of prompt expansion pairs, and the [T2I|MODEL] model is initialized from [pretrained|STAGE] diffusion model.
+70	Given the original prompt c, the PEN generates an expanded prompt c, and the [T2I|MODEL] model generates images based on this expanded prompt.
+71	During the multi-reward RL [fine-tuning|STAGE], a batch of N images is sampled, and multiple quality rewards are calculated for each image, encompassing aspects like text-image alignment, aesthetics, human preference, and image sentiment.
+72	Based on these reward scores, [Parrot|MODEL] identifies the batch-wise Pareto-optimal set using a non-dominated sorting algorithm.
+73	This optimal set of images is then used for joint optimization of the PEN and [T2I|MODEL] model parameters through RL policy gradient update.
+74	During [inference|STAGE], [Parrot|MODEL] leverages both the original prompt and its expansion, striking a balance between maintaining faithfulness to the original prompt and incorporating additional details for higher quality.
+75	Li et al. [CITE] has demonstrated that using batchwise Pareto-set learning and selecting good samples in a batch can approximate Pareto-optimality across multiple objectives.
+76	Backed up by this theory, we propose to select non-dominated points in a batch for policy gradient update in RL to achieve Pareto-optimality.
+77	Algorithm ? outlines the procedure of [Parrot|MODEL].
+78	Rather than updating the gradients using all images, [Parrot|MODEL] focuses on high-quality samples, considering multiple quality rewards in each mini-batch.
+79	In the multi-reward RL, each sample generated by the [T2I|MODEL] model presents distinct trade-offs for different rewards.
+80	Among these samples, a subset with varied optimal trade-offs across multiple objectives, also known as the Pareto set, exists.
+81	For a Pareto-optimal sample, none of its objective values can be further improved without damaging others.
+82	In other words, the Pareto-optimal set is not dominated by any data points, also known as the non-dominated set.
+83	To achieve a Pareto-optimal solution with text-to-image generation diffusion model, [Parrot|MODEL] selectively uses data points from the non-dominated set using non-dominated sorting algorithm.
+84	This naturally encourages the [T2I|MODEL] model to produce Pareto-optimal samples with respect to the multi-reward objectives.
+85	-specific Preference: Inspired by the use of preference information in multi-objective optimization [CITE], [Parrot|MODEL] incorporates the preference information through reward-specific identifiers.
+86	This enables [Parrot|MODEL] to automatically determine the importance for each reward objective.
+87	Concretely, we enrich the expanded prompt c by prepending reward-specific identifier "<reward k>" for k-th reward.
+88	Based on this reward-specific prompt, N images are generated and are used for maximizing the corresponding k-th reward model during gradient update.
+89	At [inference|STAGE] time, a concatenation of all the reward identifiers "<reward 1>,...,<reward K>" is used for image generation.
+90	[Parrot|MODEL]: Pareto-optimal Multi-Reward RL Algorithm [Parrot|MODEL]: Pareto-optimal Multi-Reward RL Input: Prompt c, [Batch size|HPARAM_NAME] N, Total iteration E, the number of rewards: K, Prompt expansion network pφ, [T2I|MODEL] diffusion model: pθ, Total diffusion time step T, Non-dominated set: P
+91	e=1 to E Sample text prompt c ~ p(c) k=1 to K Expand text prompt c ~ pφ(c |c) Prepend reward-specific tokens "<reward k>" to c Sample a set of images { x01,..., x0N} ~ pθ(x0|c) A set of reward vector R={[R1|METRIC], ... ,RN} P NDSet{ x01,..., x0N} Jφ += -rk( x0j, c) × pφ(c | c) Update the gradient pθ from Eq. (4) Update the gradient pφ NDSet{ x01,..., x0N} P i=1 to N dominance True j=1 to N x0j dominates x0i dominance False dominance is True Add i to P return P Output: [Fine-tuned|STAGE] diffusion model pθ, prompt expansion network pφ
+92	-dominated Sorting: [Parrot|MODEL] constructs Pareto set with non-dominated points based on trade-offs among multiple rewards.
+93	These non-dominated points are superior to the remaining solutions and are not dominated by each other.
+94	Formally, the dominance relationship is defined as follows: the image x0a dominates the image x0b, denoted as x0b < x0a, if and only if Ri( x0b) ≤ Ri( x0a) for all i 1, 2,..., m, and there exists j 1, 2, ..., m such that Rj( x0b) < Rj( x0a).
+95	For example, given the i-th generated image x0i in a mini-batch, when no point in the mini-batch dominates x0i, it is referred to as a non-dominated point.
+96	Gradient Update: We assign a reward value of zero to the data points not included in non-dominated sets and only update the gradient of these non-dominated data points as follows:
+97	where i indicates the index of images in mini-batches, and P denotes batch-wise a set of non-dominated points.
+98	K and T are the total number of reward models and total diffusion time steps, respectively.
+99	The same text prompt is used when updating the diffusion model in each batch.
+100	While prompt expansion enhances details and often improves generation quality, there is a concern that the added context may dilute the main content of the original input.
+101	To mitigate this during the [inference|STAGE], we introduce original prompt-centered guidance.
+102	When sampling conditioned on the original prompt, the diffusion model εθ typically predicts noises by combining the unconditioned score estimate and the prompt-conditioned estimate.
+103	Instead of relying solely on the expanded prompt from PEN, we propose using a linear combination of two guidances for [T2I|MODEL] generation: one from the user input and the other from the expanded prompt.
+104	The strength of the original prompt is controlled by guidance scales w1 and w2. The noise εθ is estimated, derived from Eq. (1), as follows:
+105	where null denotes a null text.
+106	: The PEN is first supervised [fine-tuned|STAGE] on a large-scale text dataset named the [Promptist|MODEL] [CITE], which has 360K constructed prompt pairs for original prompt and prompt expansion demonstration.
+107	The original instruction "Rephrase" is included per pair in Promptist.
+108	We modify the instruction into "Input: <original prompt>.
+109	This is a text input for image generation.
+110	Expand prompt for improving image quality.
+112	Subsequently, we use the RL tuning prompts (1200K) from Promptist for RL training of the PEN and [T2I|MODEL] model.
+113	2I Model: Our [T2I|MODEL] model is based on the JAX version of [Stable Diffusion 1.5|MODEL] [CITE] [pre-trained|STAGE] with the [LAION-5B|DATASET] [CITE] dataset.
+114	We conduct experiments on a machine equipped with 16 NVIDIA RTX A100 GPUs.
+115	[DDIM|MODEL] [CITE] with 50 denoising steps is used, and the classifier-free guidance weight is set to [5.0|VALUE] with the resolution 512×512. Instead of updating all layers, we specifically update the cross-attention layer in the Denoising [U-Net|MODEL].
+116	For optimization, we employ the [Adam|OPTIMIZER] [CITE] optimizer with a [learning rate|HPARAM_NAME] of [1×10-5|HPARAM_VALUE].
+117	Expansion Network: For prompt expansion, we use [PaLM|MODEL] 2-L-IT [CITE], one of the PaLM2 variations, which is a multi-layer Transformer [CITE] decoder with casual language modeling.
+118	We optimize [LoRA|MODEL] [CITE] weights for RL-based [fine-tuning|STAGE].
+119	The output token length of the PEN is set to 77 to match the maximum number of token length for [Stable Diffusion|MODEL].
+120	For original prompt-centered guidance, we set both w1 and w2 to 5 in Eq. (5).
+121	Models: We incorporate four quality signals as rewards: Aesthetics, Human preference, Text-Image Alignment, Image Sentiment.
+122	For aesthetics, we use the [VILA-R|MODEL] [CITE] [pre-trained|STAGE] with the AVA [CITE] dataset.
+123	For human preference, we [train|STAGE] a [ViT-B/16|MODEL] [CITE] using the Pick-a-Pic [CITE] dataset, which contains 500K examples for human feedback in [T2I|MODEL] generation.
+124	The [ViT-B/16|MODEL] image encoder consists of 12 transformer layers, and the image resolution is 224×224 with a [patch size|HPARAM_NAME] of [16|HPARAM_VALUE]×16. For text-image alignment, we use [CLIP|MODEL] [CITE] with the image encoder [ViT-B/32|MODEL]. For image sentiment, we use the [pre-trained|STAGE] model from [CITE], which outputs three labels: positive, neutral, negative.
+125	We use the positive score ranging from 0 to 1 as the sentiment reward.
+126	with Baselines: Fig. 2 shows the visual comparison of [Parrot|MODEL] and multiple baselines.
+127	We include results from [Stable Diffusion 1.5|MODEL], [DPOK|MODEL] [CITE] with a weighted sum of rewards, [Promptist|MODEL] [CITE], and [Parrot|MODEL].
+128	[DPOK|MODEL] exclusively fine-tunes the [T2I|MODEL] model, while Promptist focuses on [fine-tuning|STAGE] only the prompt expansion network.
+129	[Parrot|MODEL] shows visually better images, particularly in aspects like color combination, cropping, perspective, and fine details in the image.
+130	This improvement can be attributed to [Parrot|MODEL]'s [T2I|MODEL] model being [fine-tuned|STAGE] together with the prompt expansion model that incorporates aesthetic keywords during [training|STAGE].
+131	[Parrot|MODEL] generates results that are more closely aligned with the input prompt, as well as more visually pleasing.
+132	sum vs. [Parrot|MODEL]: Fig. 3 shows the training curve comparison of [Parrot|MODEL] and using a linear combination of the reward scores.
+133	Each subgraph represents a reward.
+134	WS1 and WS2 denote two different weights with multiple reward scores.
+135	WS1 places greater emphasis on the aesthetic score, while WS2 adopts balanced weights across aesthetics, human preference, text-image alignment, and image sentiment.
+136	Employing the weighted sum of multiple rewards leads to a decrease in the image sentiment score, despite notable enhancements in aesthetics and human preference.
+137	In contrast, [Parrot|MODEL] consistently exhibits improvement across all metrics.
+138	with Baselines: Table 1 presents our results of the quality score across four quality rewards: text-image alignment score, aesthetic score, human preference score, and emotion score.
+139	The first group shows methods without prompt expansion, and the second group compares methods with expansion.
+140	The prompt expansion and [T2I|MODEL] generation are performed on the [PartiPrompts|MODEL] [CITE].
+141	Using a set of 1632 prompts, we generate 32 images for each text input and calculate the average for each metric.
+142	w/o PE indicates the generation of images solely based on original prompt without expansion.
+143	Note that w/o PE is not the same as [Parrot T2I Model Tuning Only|MODEL].
+144	The former takes a model [trained|STAGE] with PEN and removes it during [inference|STAGE], which results in a notable disparity between prompts used in [training|STAGE] and testing.
+145	The latter [trains|STAGE] with the multi-objective RL using only the [T2I|MODEL] model, and it shows substantial improvement upon [DPOK|MODEL] [CITE] (weighted sum) with balanced weights of {0.25, 0.25, 0.25, 0.25}.
+146	This shows that the proposed RL method is indeed effective in multi-objective optimization.
+147	For Promptist [CITE], we generate prompt expansion from their model.
+148	[Parrot with HP Only|MODEL] shows solely using a human prefernce reward leads to decline in others.
+149	[Parrot PEN Tuning Only|MODEL] shows suboptimal aesthetics and human preference.
+150	[Parrot|MODEL] w/o Joint Optimization shows suboptimal results than [Parrot|MODEL] which demonstrates the necessity of jointly optimizing PEN and [T2I|MODEL] models.
+151	Our method outperforms both compared methods in aesthetics, human preference and sentiment scores.
+152	The text-image alignment score is measured with the original prompt before expansion for fair comparison.
+153	As a result, the group without prompt expansion generally shows a higher text-image alignment score.
+154	[Parrot|MODEL] shows better text-image alignment in each subgroup.
+155	Study: We conduct a user study using [MTurk|MODEL] [CITE] with generated images from 100 random prompts in the [PartiPrompts|MODEL] [CITE].
+156	Five models are compared: [Stable Diffusion|MODEL] v1.5, [DPOK|MODEL] [CITE] with an equal weighted sum, [Promptist|MODEL] [CITE], [Parrot|MODEL] without prompt expansion, and [Parrot|MODEL].
+157	Each rater is presented with the original prompt (before expansion) and a set of five generated images, with the image order being randomized.
+158	Raters are then tasked with selecting the best image from the group, guided by questions outlined in Table 2. Each question pertains to a specific quality aspect: aesthetics, human preference, text-image alignment, and image sentiment.
+159	For each prompt, 20 rounds of random sampling are conducted and sent to different raters.
+160	The user study results, illustrated in Fig. 5, show that [Parrot|MODEL] outperforms other baselines across all dimensions.
+161	of non-dominated points: Using [batch size|HPARAM_NAME] of [256|HPARAM_VALUE], we observe that in a batch around 20% to 30% are non-dominated points and the proportion of non-dominated points in single batch slightly increase as training proceeds.
+162	of Pareto-optimal Multi-reward RL: To show the efficacy of Pareto-optimal Multi-reward RL, we conduct an ablation study by removing one reward model at a time.
+163	Fig. 5 shows quantitative results using one hundred random text prompts from the [Promptist|MODEL] [CITE].
+164	We observe that our training scheme improves multiple target objectives.
+165	To verify whether [Parrot|MODEL] achieved better trade-off for different reward scores, we generate 1000 images from common animal dataset [CITE], where each text prompt consists of the name of a common animal.
+166	As shown in Fig. 6, using only text-image alignment with reward-specific preference "<reward 3>" generates images with higher text-image alignment score, while using only aesthetic model with reward-specific preference "<reward 1>" yields images with higher aesthetic score.
+167	In the case of using two reward-specific preferences "<reward 1>, <reward 3>", we observe that scores are balanced and show that better results across multiple rewards than [Parrot|MODEL] without Pareto optimal selection.
+168	Fig 7 shows the visual comparison between [Parrot|MODEL], [Parrot|MODEL] with a single reward, and [Parrot|MODEL] without selecting the batch-wise Pareto-optimal solution.
+169	Using a single reward model tends to result in degradation of other rewards, especially text-image alignment.
+170	In the third column, results of the first row miss the text a tophat in input prompt, even though the [Stable Diffusion|MODEL] result includes that attribute.
+171	On the other hand, [Parrot|MODEL] results capture all prompts, improving other quality signals, such as aesthetics, image sentiment and human preference.
+172	of Original Prompt Centered Guidance: Fig 8 shows the effect of the proposed original prompt-centered guidance.
+173	As evident from the figure, using only the expanded prompt as input often results in the main content being overwhelmed by the added context.
+174	For instance, given the original prompt "A shiba inu", the result from the expanded prompt shows a zoomed-out image and the intended main subject (shiba inu) becomes small.
+175	The proposed original prompt-centered guidance effectively addresses this issue, generating an image that faithfully captures the input prompt while incorporating visually more pleasing details.
+176	We propose [Parrot|MODEL], a novel multi-reward optimization algorithm aimed to improve text-to-image generation by effectively optimizing multiple quality rewards using RL.
+177	With batch-wise Pareto-optimal selection, [Parrot|MODEL] adaptively balance the optimization of multiple quality rewards.
+178	By applying [Parrot|MODEL] to jointly [finetune|STAGE] both the [T2I|MODEL] model and the prompt expansion model, we achieve the generation of higher-quality images with richer details.
+179	Additionally, our original prompt centered guidance technique ensures that the generated image maintains fidelity to the user prompt after prompt expansion during [inference|STAGE].
+180	Results from the user study indicate that [Parrot|MODEL] significantly improves the quality of generated images across multiple criteria, including text-image alignment, human preference, aesthetics, and image sentiment.
+181	While [Parrot|MODEL] has shown effectiveness in enhancing generated image quality, its efficacy is limited by the quality metrics it relies on.
+182	Therefore, advancements of the generated image quality metrics will directly enhance the capabilities of [Parrot|MODEL].
+183	Additionally, [Parrot|MODEL] is adaptable to a broader range of rewards that quantify generated image quality.
+184	Impact: [Parrot|MODEL] could potentially raise ethical concerns related to the generation of immoral content.
+185	This concern stems from the user's ability to influence [T2I|MODEL] generation, allowing for the creation of visual content that may be deemed inappropriate.
+186	The risk may be tied to the potential biases in reward models inherited from various datasets.

@@ -1,0 +1,209 @@
+# dev paper 23: 978-3-031-72633-0_6 | VISA: Reasoning Video Object Segmentation via Large Language Models
+0	Existing Video Object Segmentation (VOS) relies on explicit user instructions, such as categories, masks, or short phrases, restricting their ability to perform complex video segmentation requiring reasoning with world knowledge.
+1	In this paper, we introduce a new task, Reasoning Video Object Segmentation ([ReasonVOS|MODEL]).
+2	This task aims to generate a sequence of segmentation masks in response to implicit text queries that require complex reasoning abilities based on world knowledge and video contexts, which is crucial for structured environment understanding and object-centric interactions, pivotal in the development of embodied AI.
+3	To tackle [ReasonVOS|MODEL], we introduce [VISA|MODEL] (Video-based large language Instructed Segmentation Assistant), to leverage the world knowledge reasoning capabilities of multi-modal LLMs while possessing the ability to segment and track objects in videos with a mask decoder.
+4	Moreover, we establish a comprehensive benchmark consisting of 35,074 instruction-mask sequence pairs from 1,042 diverse videos, which incorporates complex world knowledge reasoning into segmentation tasks for [instruction-tuning|STAGE] and evaluation purposes of [ReasonVOS|MODEL] models.
+5	Experiments conducted on 8 datasets demonstrate the effectiveness of [VISA|MODEL] in tackling complex reasoning segmentation and vanilla referring segmentation in both video and image domains.
+6	The code and dataset are available at [URL] .
+7	Existing video object segmentation relies on explicit queries, such as pre-defined categories [CITE], masks of certain frames [CITE], or explicit short phrases describing intuitive features [CITE].
+8	Such systems lack the capacity to reason and infer users’ intentions based on implicit instructions.
+9	For instance, it is more intuitive for the users to give instructions like "Find my favorite cup" instead of "Find the red cup located second to the left on the table".
+10	To accomplish the first instruction, the model needs to understand that "favorite" means "most frequently used" to some degree, and callback the history temporal information to localize the cup.
+11	In this work, we propose Reasoning Video Object Segmentation ([ReasonVOS|MODEL]), which aims to generate a binary mask sequence given complex and implicit text instruction in videos.
+12	Notably, the text instruction is not limited to a straightforward reference (e.g., the running car), but a more complex description including reasoning of world knowledge (e.g., the car powered by electricity).
+13	This task requires the integration of reasoning ability with long-term video understanding to accurately localize target objects in videos, which is a crucial ability for Embodied AI systems that enable robots to fulfill effective interaction with objects in dynamic environments given user instructions.
+14	To tackle Reasoning Segmentation in images, recent work [LISA|MODEL] [CITE] leverages the language generation prowess of multi-modal LLMs, complemented by a mask decoder for generating segmentation results.
+15	However, the Reasoning Segmentation in videos demands temporal information for comprehensive video understanding and spatial details for producing high-quality segmentation mask sequences.
+16	Therefore, the multi-modal LLMs need to simultaneously process multiple frames with a substantial number of tokens for each frame.
+17	Considering the numerous visual tokens to be processed simultaneously, it is computationally intractable to directly broadcast an image reasoning segmentation model to the video domain.
+18	To this end, we introduce [VISA|MODEL] (Video-based large language Instructed Segmentation Assistant), designed to efficiently encode long-term video features while preserving spatial details to enable reasoning in video object segmentation.
+19	Specifically, we start by designing a Text-guided Frame Sampler (TFS) to select frames that are most relevant to the task based on textual instructions, focusing the model on the most significant moments for object identification.
+20	TFS reduces the requirement of visual token numbers to be handled, enabling [VISA|MODEL] to process long-term videos.
+21	These selected frames, along with the text queries, are tokenized and processed concurrently by a multi-modal Large Language Model (LLM), enabling sophisticated reasoning over video content and facilitating the generation of precise textual outputs.
+22	To equip [VISA|MODEL] with robust segmentation capabilities, we incorporate a special token <Seg> in the output text, inspired by the approach in [LISA|MODEL] [CITE].
+23	The hidden embedding of <Seg> is leveraged to produce segmentation masks of selected frames using a [SAM|MODEL] [CITE] decoder.
+24	The segmentation process is completed by deriving the masks for the remaining frames with an object tracker [CITE].
+25	As illustrated in Fig. 1, [VISA|MODEL] demonstrates remarkable proficiency in handling complex segmentation tasks that require: (a) reasoning based on world knowledge; (b) [inference|STAGE] of future events; and (c) a comprehensive understanding of video content.
+26	To evaluate the effectiveness of the proposed [VISA|MODEL], we create a benchmark dataset named [ReVOS|DATASET].
+27	This dataset comprises 35,074 pairs of instruction-mask sequences derived from 1,042 diverse videos.
+28	In contrast to traditional referring video segmentation datasets, such as [Ref-YouTube-VOS|MODEL] [CITE] and [MeViS|MODEL] [CITE], which primarily contain explicit short phrases, [ReVOS|DATASET] includes text instructions that necessitate a sophisticated understanding of both video content and general world knowledge.
+29	We carry out comprehensive experiments on the [ReVOS|DATASET] dataset as well as on seven existing segmentation datasets.
+30	The results in Fig. 2 demonstrate that [VISA|MODEL] not only facilitates advanced reasoning segmentation in both video and image domains but also achieves competitive performance on referring segmentation tasks.
+31	Our main contributions could be summarized as follows: (i) We introduce a new task [ReasonVOS|MODEL] (Reasoning Video Object Segmentation), which aims to segment and track objects in videos given implicit texts.
+32	[ReasonVOS|MODEL] emphasizes the requirements of reasoning, summary, and [inference|STAGE] ability based on video content and world knowledge, crucial for an intelligent perception system to interact with dynamic environments.
+33	(ii) We propose [VISA|MODEL] (Video-based large language Instructed Segmentation Assistant), which efficiently integrates long-term video features and complex text queries to enable the reasoning video object segmentation ability.
+34	(iii) We collect a large-scale dataset [ReVOS|DATASET], comprising 1,042 videos and 35,074 object descriptions for [instruction tuning|STAGE] and evaluation purposes of [ReasonVOS|MODEL] models.
+35	The experiments on [ReVOS|DATASET] and existing datasets show that our proposed [VISA|MODEL] performs robustly in reasoning segmentation tasks of both image and video domains.
+36	Video Object Segmentation.
+37	Video Object Segmentation (VOS) is designed to segment and track objects in videos based on specific references, including categories [CITE], segmentation masks [CITE], or explicit text descriptions [CITE].
+38	VOS plays a critical role in structured video representation learning and Embodied AI.
+39	Category-based VOS methods (or Video Instance Segmentation), such as [Mask2Former|MODEL] [CITE], [SeqFormer|MODEL] [CITE], and [VisTR|MODEL] [CITE], segment and associate objects in videos given a pre-defined category list.
+40	Mask-based VOS methods (or semi-supervised VOS), such as [STM|MODEL] [CITE] and [XMem|MODEL] [CITE], segment and track objects in videos based on the segmentation mask given in certain frames.
+41	The utility of the aforementioned approaches is constrained by their reliance on structured and straightforward input, resulting in limited generalizability in real-world scenarios that necessitate complex reasoning and flexible input formulation.
+42	In contrast, the text-based VOS ([Referring VOS|DATASET]) [CITE], aims to segment objects in videos given text description.
+43	However, the text descriptions in [Referring VOS|DATASET] fall into short phrases indicating the explicit object information, such as action, localization, and appearance.
+44	This system lacks the ability to handle complex sentences that involve common sense reasoning or [inference|STAGE] based on video content.
+45	In this work, we introduce [ReasonVOS|MODEL], extending the short phrases to complex sentences requiring reasoning and the [inference|STAGE] of world knowledge alongside video content.
+46	This advancement significantly enhances the practical utility of VOS across various tasks.
+47	Multi-Modal Large Language Model.
+48	Inspired by the impressive reasoning capabilities of Large Language Models (LLMs), researchers are investigating methods to transpose these abilities into the vision domain, leading to the development of multi-modal LLMs [CITE].
+49	[Flamingo|MODEL] [CITE] utilizes a cross-attention structure to attend to visual contexts, facilitating visual in-context learning.
+50	Meanwhile, models like [BLIP-2|MODEL] [CITE] and [mPLUG-OWL|MODEL] [CITE] propose the encoding of image features using a visual encoder, which are subsequently integrated into the LLM along with text embeddings.
+51	[Otter|MODEL] [CITE] further incorporates robust few-shot capabilities through in-context [instruction tuning|STAGE] on the proposed MIMIC-IT dataset.
+52	[LLaVA|MODEL] [CITE] and [MiniGPT-4|MODEL] [CITE] first conduct image-text feature alignment followed by [instruction tuning|STAGE] and also investigate image retrieval for LLMs.
+53	Recent studies have delved into the confluence of multi-modal Large Language Models (LLMs) and vision tasks.
+54	[VisionLLM|MODEL] [CITE] provides a versatile interface for engaging with various vision-centric tasks through [instruction tuning|STAGE] but fails to fully exploit LLMs for complex reasoning.
+55	[Kosmos-2|MODEL] [CITE] builds a large-scale dataset of grounded image-text pairs, thereby injecting grounding capabilities into LLMs.
+56	[DetGPT|MODEL] [CITE] connects the multi-modal LLMs and open-vocabulary detectors, facilitating detection tasks based on user instructions.
+57	[GPT4RoI|MODEL] [CITE] innovates by incorporating spatial boxes as input and [training|STAGE] the model on region-text pairings.
+58	[LISA|MODEL] [CITE] efficiently enables segmentation capabilities of multi-modal LLMs in the image domain by introducing a special <Seg> token.
+59	All the above-mentioned methods focus on downstream tasks in the image domain.
+60	The concurrent work [TrackGPT|MODEL] [CITE], made the first attempt to tackle reasoning segmentation in videos.
+61	However, [TrackGPT|MODEL] processes single frames at one time and segments the objects frame-by-frame without any temporal correspondence, which falls in complex scenarios requiring long-term video understanding.
+62	On the contrary, our proposed [VISA|MODEL] handles multiple frames at one time to obtain long-term awareness.
+63	Video Multi-Modal Large Language Model.
+64	To support video understanding in LLMs, [Video-LLaMA|MODEL] [CITE] attempts to utilize [BLIP-2|MODEL] for video embedding extraction, while [Video-ChatGPT|MODEL] [CITE] proposes spatial and temporal pooling for video features.
+65	However, given the substantial number of tokens required for each frame, LLMs encounter significant challenges when processing extensive video sequences.
+66	It prevents previous work [CITE] from representing long video sequences that exceed a duration of one hour in LLMs.
+67	To solve the issue, [LLaMA-VID|MODEL] [CITE] proposes to efficiently encode each frame with only 2 tokens, which supports long video understanding in existing LLMs.
+68	Those works either use pooling or projection to abstract each frame into a few visual tokens, which is inadequate to provide detailed spatial information for segmentation.
+69	In this work, we first select significant frames for identifying the target objects and simultaneously process the selected frames with a large number of visual tokens, avoiding the spatial pooling or projection and thus benefiting the segmentation tasks.
+70	In this section, we start by defining the task of interest, termed [ReasonVOS|MODEL].
+71	Specifically, given a high-level query text instruction xt for which reasoning with world knowledge is required, and an input video xv, we aim to build a model θ(·) that outputs a binary mask sequence M representing the described object in the input video:
+72	where the input video xv = {ft}t=1T RT × H × W × 3 contains T frames, and each frame ft has a size of H × W. The output binary mask sequence M = {mt}t=1T RT × H × W has the same frame number and size.
+73	[ReasonVOS|MODEL] shares a similar formulation of input and output with the [Referring VOS|DATASET] [CITE] but is far more challenging.
+74	The principal difference stems from the complexity of the query text in [ReasonVOS|MODEL].
+75	Unlike simple phrases in [Referring VOS|DATASET] that directly describe the appearance, action, or localization characteristics (e.g., "the running car"), the query texts in [ReasonVOS|MODEL] involve more complex expressions that require world knowledge and common sense (e.g., "the car powered by electricity") or expressions that require complex understanding and [inference|STAGE] about video content and upcoming events (e.g., "Which car is most likely to win the race?").
+77	As shown in Fig. 3, [VISA|MODEL] consists of three main components, namely Text-guided Frame Sampler, multi-modal Large Language Model (LLM), and Object Tracker.
+78	Specifically, (a) the input video xv is fed to the Text-guided Frame Sampler (TFS), which outputs a target frame ftgt for segmentation and Tr corresponding reference frames xr to gain long-term information, guided by the text instructions xt.
+79	(b) Then the selected frames are fed into the multi-modal LLM, generating text output including a special token <Seg> for segmentation of the target frame ftgt.
+80	(c) Finally, an Object Tracker is utilized to generate the segmentation masks of all frames M via bi-directional mask propagation.
+81	Text-guided Frame Sampler.
+82	Given input video xv comprising T frames where each frame is represented by L visual tokens, the total number of tokens to be processed by the multi-modal LLM is T × L. For segmentation purposes, L should be large enough to maintain spatial details, instead of pooling into a few tokens such as in [Video-ChatGPT|MODEL] [CITE].
+83	Consequently, it is computationally intractable to directly feed such numerous visual tokens to the multi-modal LLM.
+84	As shown in Fig. 3, the text query "Which person will take the baton?" could be answered within the last few frames of the video, while the rest frames are irrelevant to the question.
+85	Inspired by this, we adopt [LLaMA-VID|MODEL] [CITE], a multi-modal LLM that abstracts each input frame into two visual tokens and enables long video processes, to serve as a Text-guided Frame Sampler (TFS).
+86	TFS generates the most distinguishing frame ftgt and corresponding reference frames xr for identifying the described object.
+87	Specifically, a task-specific template is designed: "<Video> To find {description}, which percentage mark of the video should I check?
+88	Please respond with a number between 0% and 100%." We extract the percentage values pi in the top K responses and use the average value to obtain the target frame ftgt = fT/K pi.
+89	K is set to 10 in this work.
+90	Based on ftgt, Tr frames are sampled as reference frames xr to obtain long-term temporal correspondence and help with the segmentation of the described object in frame ftgt.
+91	We adopt multiple reference sampling strategies in this work, such as Local sampling and Global sampling.
+92	The details and ablation studies of different reference sampling strategies are shown in Ablation Study Sec. 4.4.
+93	Multi-Modal Large Language Model.
+94	Each frame in xr and ftgt are encoded via [ViT|MODEL] [CITE] and tokenized into L visual embeddings by [Spatial Merging|MODEL] [CITE], yielding visual tokens <xr> and <ftgt>.
+95	Then, the concatenated visual and text tokens are fed to a Multi-Modal LLM to generate the text output containing a special token <Seg>.
+96	The task-specific template is designed as: "USER: <ftgt> <xr> Can you segment the {description}?
+97	ASSISTANT: Yes, it is <Seg>.", where {description} will be replaced by the text description, and the text will be tokenized before being fed to multi-modal LLMs.
+98	We extract the last-layer embedding corresponding to the <Seg> token and apply an MLP projection layer to generate hseg, which serves as the prompt embedding in [SAM|MODEL] decoder [CITE].
+99	Simultaneously, the vision backbone Ev extracts the visual features of target frame ftgt, which is utilized along with the prompt embedding hseg to produce the segmentation mask mtgt:
+100	Finally, an Object Tracking method [CITE] is adopted to propagate mtgt bidirectionally to all rest frames and obtain the mask sequence M:
+102	Following [LISA|MODEL] [CITE], our model is trained end-to-end using the standard text generation loss Ltxt and the segmentation mask loss Lmask.
+103	The overall objective L is the weighted sum of Ltxt and Lmask:
+104	Specifically, Ltxt is the auto-regressive cross-entropy loss for text generation, and Lmask is the combination of per-pixel binary cross-entropy (BCE) loss and [DICE|METRIC] loss [CITE], with corresponding loss weights λbce and λdice.
+105	Given the ground-truth targets (ytxt, mtgt) and the predictions (ytxt, mtgt), Ltxt and Lmask can be formulated as:
+106	For the quantitative evaluation of [ReasonVOS|MODEL], it is essential to establish a benchmark characterized by implicit object descriptions and high-quality mask sequences.
+107	To this end, we collect [ReVOS|DATASET], a dataset containing complex text instructions and corresponding high-quality masks in videos for both [instruction tuning|STAGE] and evaluation of [ReasonVOS|MODEL].
+108	To guarantee reliable assessment, we collect a diverse set of videos from [LV-VIS|MODEL] [CITE], [MOSE|MODEL] [CITE], [OVIS|MODEL] [CITE], [TAO|MODEL] [CITE] and [UVO|MODEL] [CITE].
+109	Subsequently, we annotate the objects in the videos with complex text instructions and match these instructions with the corresponding target mask sequences.
+110	Dataset Statistics Overall, our dataset comprises a total of 35,074 object-instruction pairs from 1,042 videos.
+111	All the videos are divided into a training ([instruction tuning|STAGE]) set and a validation set containing 626 videos and 416 videos respectively.
+112	The text instructions consist of (1) 14,678 implicit descriptions requiring world knowledge and video content reasoning and [inference|STAGE] to evaluate the [ReasonVOS|MODEL]; (2) 20,071 explicit descriptions to evaluate the generalization ability in traditional [Referring VOS|DATASET] task; (3) 325 descriptions of nonexistent objects for the hallucination evaluation.
+113	Check [URL] for more detailed dataset information.
+114	Evaluation Metrics We follow most previous works on [Referring VOS|DATASET] [CITE] to adopt J&F as the main evaluation metric, which is the average of region similarity J and contour [accuracy|METRIC] F. As for the evaluation of hallucination, we adopt the robustness score R introduced in [R2VOS|MODEL] [CITE].
+115	Training Dataset.
+116	Our training data consists of vanilla [Referring VOS|DATASET] datasets, Video Question-Answering datasets, [Image|MODEL] datasets, and the [ReVOS|DATASET] dataset.
+117	The details are as follows: (1) [Referring VOS|DATASET] datasets.
+118	We use [Ref-YouTube-VOS|MODEL] [CITE], [MeViS|MODEL] [CITE], and [Ref-DAVIS17|MODEL] [CITE] during [training|STAGE] to learn the projections between objects in videos and text expressions.
+119	Those [Referring VOS|DATASET] datasets provide input videos, explicit short descriptions, and corresponding object masks.
+120	(2) Video Question-Answering datasets.
+121	To achieve better reasoning and question-answering ability in videos of the multi-modal LLM, we include the video instruction data from [Video-ChatGPT|MODEL] [CITE].
+122	The answer template "It's <Seg>" is replaced by the original annotated answers in those datasets, and the corresponding segmentation loss is ignored during [training|STAGE].
+123	(3) [Image|MODEL] datasets.
+124	Images could be regarded as one-frame videos.
+125	Thereby, we adopt all the vanilla datasets used by [LISA|MODEL] [CITE] in our work to achieve more stable training.
+126	(4) [ReVOS|DATASET] dataset.
+127	The above-mentioned training datasets contain no [ReasonVOS|MODEL] samples.
+128	Therefore, we include the [ReVOS|DATASET] dataset during [training|STAGE] to achieve more comprehensive reasoning and object segmentation ability in videos.
+129	The implementation details are shown in Supplementary Material.
+130	Evaluation Dataset We evaluate [VISA|MODEL] on both Video datasets and [Image|MODEL] datasets.
+131	(1) Video datasets.
+132	We use the [ReVOS|DATASET] dataset to evaluate the performance of [ReasonVOS|MODEL]; we use [Ref-YouTube-VOS|MODEL] [CITE], [MeViS|MODEL] [CITE], and [Ref-DAVIS17|MODEL] [CITE] to evaluate the performance of vanilla [Referring VOS|DATASET].
+133	(2) [Image|MODEL] datasets.
+134	We use [ReasonSeg|MODEL] [CITE], [refCOCO|DATASET] [CITE], [refCOCO|DATASET]+ [CITE], and [refCOCOg|DATASET] [CITE] to evaluate the generalization ability of [VISA|MODEL] on image-level segmentation tasks.
+135	We adopt the decoder in [SAM|MODEL] [CITE] as the segmentation decoder.
+136	We choose Chat-UniVi-7B and [Chat-UniVi-13B|MODEL] [CITE] as the [pre-trained|STAGE] Multi-Modal LLM.
+137	The number of visual tokens L per frame is set to 112, the same as the number in Chat-UniVi.
+138	We utilize [XMem|MODEL] [CITE], a semi-supervised Video Object Segmentation method as the Object Tracker.
+139	The Text-guided Frame Sampler, Visual Backbone, and Object Tracker are all frozen during the training.
+140	Only the multi-modal LLM and [SAM|MODEL] decoders are trainable.
+141	We leverage [LoRA|MODEL] [CITE] to perform efficient [fine-tuning|STAGE] of the multi-modal LLM.
+142	During [training|STAGE], we randomly sample a target frame ftgt and 8-12 reference frames xt per video instead of using the Text-guided Frame Sampler, to achieve more comprehensive training.
+143	During [inference|STAGE], we use the Text-guided Frame Sampler to obtain ftgt and 12 reference frames xt with the Global-Local sampling strategy.
+144	We use 8 NVIDIA 80G A100 GPUs for [training|STAGE].
+145	The training scripts are based on the deepspeed [CITE] engine.
+146	We train [VISA|MODEL] for [10|HPARAM_VALUE] [epochs|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [128|HPARAM_VALUE]. Specifically, the [batch size|HPARAM_NAME] per device is set to [1|HPARAM_VALUE], and the gradient accumulation step is set to 16, leading to 128 samples on 8 GPUs in total.
+147	We employ the [AdamW|OPTIMIZER] [CITE] optimizer with a [cosine|HPARAM_VALUE] schedule.
+148	The [learning rate|HPARAM_NAME] is set to [2e-5|HPARAM_VALUE]. All input frames are resized to 224 × 224 before feeding into the LLM, while the frame for the segmentation branch is resized to 1024 × 1024. The weights of the text generation loss λtxt and the mask loss λmask are set to 1.0 and 1.0, respectively.
+149	The weights of the binary cross-entropy loss λbce and the dice loss λdice are set to 2.0 and 0.5, respectively.
+150	Check [URL] for more implementation details.
+152	The results comparison on [ReVOS|DATASET] are shown in Tab. 1. Compared with traditional methods (even with extremely large visual backbones), our proposed [VISA|MODEL](IT)-7B generally achieves over 20 J&F improvements in terms of reasoning.
+153	Those traditional works are limited to short explicit references and have no capability of reasoning and understanding the implicit text queries.
+154	[VISA(IT)-7B|MODEL] outperforms the single frame method [LISA-7B|MODEL] [CITE] by [6.0|VALUE] [J&F|METRIC] in terms of overall performance, which indicates the ability of [VISA|MODEL] to conduct video-level segmentation.
+155	Recent work [TrackGPT|MODEL] [CITE] incorporates tracking with LLMs, yet the multi-modal LLMs in [TrackGPT|MODEL] only process a single frame at one time, leading to poor temporal information gathering.
+156	As a consequence, [VISA(IT)-7B|MODEL] outperforms [TrackGPT|MODEL](IT)-7B by [3.3|VALUE] [J&F|METRIC] overall.
+157	Moreover, as we include plenty of negative samples (text queries of nonexistent objects) in the [ReVOS|DATASET] training set, the hallucination of VITA is much lower than in existing methods.
+158	As shown, the robustness scores R of [VISA|MODEL] are much higher than existing methods.
+159	VQA+RerferringVOS could serve as a baseline model, but can not solve [ReasonVOS|MODEL] well.
+160	As suggested in Tab. 1, we use [LLaMA-VID|MODEL], a Video-VQA method, to transfer the complex questions (e.g., scared dog) into low-level descriptions (e.g., dog on left), and then employ [LMPM|MODEL], a RVOS method, to segment the described objects.
+161	As shown below, [LLaMA-VID|MODEL] + [LMPM|MODEL] performs worse than [LMPM|MODEL] on [ReVOS|DATASET] reasoning set.
+162	That is because the existing video-VQA methods take only a few visual tokens per frame, which is too vague to localize the described objects and brings mistakes when converting complex questions into low-level expressions.
+163	Note that [VISA|MODEL] with [LLaVA-7B|MODEL] [CITE] and [Chat-UniVi-7B|MODEL] [CITE] achieve similar performance.
+164	Chat-UniVi could process a flexible number of visual tokens via spatial merging, thus we chose it in this work.
+165	We visualize the results of [VISA|MODEL] on the [ReVOS|DATASET] dataset in Fig. 4.
+167	To demonstrate that [VISA|MODEL] generalizes well in the vanilla [Referring VOS|DATASET] task, we compare [VISA|MODEL] with the existing methods in Tab. 2. As shown, [VISA|MODEL] achieves the SOTA results over three widely used [Referring VOS|DATASET] datasets.
+168	[Image|MODEL] Datasets.
+169	Images could be regarded as single-frame videos.
+170	Therefore, [VISA|MODEL] could be directly applied to image datasets without any modification.
+171	As shown in Tab. 3, [VISA|MODEL] achieves comparable performance with [LISA|MODEL] on three referring image segmentation datasets, while significantly outperforming traditional methods by over [20%|VALUE] on the [ReasonSeg|DATASET] [CITE] dataset.
+172	The results indicate that [VISA|MODEL] has a strong generalization ability on vanilla referring image segmentation and reasoning image segmentation.
+173	Training Datasets In Tab. 4, we show the contribution of each type of dataset during [training|STAGE].
+174	As shown, without [Referring VOS|DATASET] datasets, the performance drops by [3.3%|VALUE] [J&F|METRIC] and [3.1%|VALUE] [J&F|METRIC] in terms of referring and reasoning segmentation, respectively.
+175	That is because [Referring VOS|DATASET] datasets provide text expressions and mask sequence pairs in videos, aligning the video domain and linguistic domain, thus generally helping with the vanilla referring segmentation and reasoning segmentation tasks in videos.
+176	Without [Image|MODEL] datasets, the performance of [VISA|MODEL] significantly drops by [16.7%|VALUE] and 9.5%.
+177	Generally, image datasets have much larger scales than video datasets, leading to more robust feature alignment and stronger generalization ability.
+178	The models tend to be overfitting during [training|STAGE] without image datasets.
+179	By [instruction tuning|STAGE] on [ReVOS|DATASET], [VISA|MODEL] further gains [3.8%|VALUE] [J&F|METRIC] performance improvements of reasoning segmentation, while the performance of referring segmentation barely changes, which shows the effectiveness of our collected [ReVOS|DATASET] dataset to improve the complex video reasoning ability.
+180	Target Frame ftgt.
+181	We visualize the heatmaps of the target frame ftgt in Fig. 5. As shown in the figure, the frames related to given text expressions are highlighted.
+182	We show the ablation of ftgt in Tab. 5. f0 means we directly segment the object in the first frame and propagate to the rest frames, while ftgt means we use TFS to obtain the target frame ftgt and segment ftgt in consequence.
+183	As shown, the performance with ftgt generally outperforms f0 by around 2% under different settings, which indicates the effectiveness of TFS in obtaining the significant moments related to described objects.
+184	Reference Sampling Strategies.
+185	In Tab. 5, Global means we uniformly sample frames through the whole video as reference frames xr, while Local means we sample contiguous frames centered by ftgt as reference frames.
+186	Global-Local means the combination of Tr/2 frames from Global and Tr/2 frames from Local.
+187	As shown, Global-Local sampling slightly outperforms the separate ones, thus we adopt it in [VISA|MODEL].
+188	As the number Tr of reference frames xr increases, the performance gradually improves.
+189	To keep feasible training and [inference|STAGE], we adopt [Tr|HPARAM_NAME]=[12|HPARAM_VALUE] in [VISA|MODEL].
+190	Overall, with ftgt and Global-Local sampling, [VISA|MODEL] achieves [4.3%|VALUE] [J&F|METRIC] improvements on the [ReVOS|DATASET] dataset.
+191	Number L of visual tokens.
+192	The performance comparison under different numbers L of visual tokens per frame is shown in Tab 6. For [L|HPARAM_NAME]=[256|HPARAM_VALUE], we adopt [LLaVA-7B|MODEL] [CITE] as the backbone, which takes 256 visual tokens for the input image.
+193	For [L|HPARAM_NAME]=[112|HPARAM_VALUE] and [L|HPARAM_NAME]=[52|HPARAM_VALUE], we use [Chat-UniVi-7B|MODEL] [CITE] as the backbone, and utilize the [Spatial Merging|MODEL] [CITE] to project visual tokens to corresponding numbers.
+194	As shown, [VISA|MODEL] with 256 tokens and 112 tokens per frame achieves comparable performance on [ReVOS|DATASET].
+195	When L is set to 52, the performance of [VISA|MODEL] significantly drops.
+196	Therefore, we adopt [L|HPARAM_NAME]=[112|HPARAM_VALUE] in this work.
+197	Small Objects Limited by the number of visual tokens per frame (for instance, 256 in [LISA|MODEL] [CITE], and 112 in [VISA|MODEL]), the current methods have a poor ability to capture very small objects.
+198	As shown in Fig. 4 (d), the small paddles are not segmented.
+199	A multi-modal LLM with more input visual tokens could relieve this issue, but will lead to more computational burden and complex training process.
+200	Temporal Information Gathering In this work, we intuitively adopt a Text-guided Frame Sampler to select a feasible number of important frames for the multi-modal LLM.
+201	The performance highly relies on the [accuracy|METRIC] of located frames.
+202	Some objects may only appear in a few frames, which is hard to locate.
+203	As shown in Fig. 4 (e), the person with a fire tank only appears in one frame, while [VISA|MODEL] falls to locate this frame and segment another person in consequence.
+204	Moreover, the text description could require extremely long temporal correspondence, but [VISA|MODEL] could only handle a few selected frames at the same time.
+205	To this end, a more effective way to gather long-term temporal information while maintaining spatial details is required.
+206	We leave those issues to our future work.
+207	In this work, we propose a new task, [ReasonVOS|MODEL], which aims to generate object mask sequences in response to text queries that require complex reasoning and [inference|STAGE] abilities within video contexts.
+208	To tackle [ReasonVOS|MODEL], we design [VISA|MODEL] (Video-based large language Instructed Segmentation Assistant), to leverage the world knowledge and reasoning capabilities of multi-modal LLMs while possessing the ability to segment and track objects in videos.
+209	Moreover, we collect a large-scale dataset [ReVOS|DATASET], containing 35,074 expression-mask pairs from 1,042 videos for the [instruction tuning|STAGE] and evaluation of [ReasonVOS|MODEL] methods.
+210	Experiments on eight various datasets show that our proposed [VISA|MODEL] not only enables the reasoning segmentation ability in videos but also generally provides SOTA performance on traditional video and image segmentation tasks.
+211	This project is supported by National Natural Science Foundation of China under Grant 92370114 and European Union (ERC, EVA, 950086).

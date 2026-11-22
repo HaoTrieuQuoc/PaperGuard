@@ -1,0 +1,202 @@
+# dev paper 34: 978-3-031-72640-8_9 | Omni-Recon: Harnessing Image-based Rendering for General-Purpose Neural Radiance Fields
+0	Recent breakthroughs in [Neural Radiance Fields|MODEL] ([NeRFs|MODEL]) have sparked significant demand for their integration into real-world 3D applications.
+1	However, the varied functionalities required by different 3D applications often necessitate diverse [NeRF|MODEL] models with various pipelines, leading to tedious [NeRF|MODEL] [training|STAGE] for each target task and cumbersome trial-and-error experiments.
+2	Drawing inspiration from the generalization capability and adaptability of emerging foundation models, our work aims to develop one general-purpose [NeRF|MODEL] for handling diverse 3D tasks.
+3	We achieve this by proposing a framework called [Omni-Recon|MODEL], which is capable of (1) generalizable 3D reconstruction and zero-shot multitask scene understanding, and (2) adaptability to diverse downstream 3D applications such as real-time rendering and scene editing.
+4	Our key insight is that an image-based rendering pipeline, with accurate geometry and appearance estimation, can lift 2D image features into their 3D counterparts, thus extending widely explored 2D tasks to the 3D world in a generalizable manner.
+5	Specifically, our [Omni-Recon|MODEL] features a general-purpose [NeRF|MODEL] model using image-based rendering with two decoupled branches: one complex transformer-based branch that progressively fuses geometry and appearance features for accurate geometry estimation, and one lightweight branch for predicting blending weights of source views.
+6	This design achieves state-of-the-art (SOTA) generalizable 3D surface reconstruction quality with blending weights reusable across diverse tasks for zero-shot multitask scene understanding.
+7	In addition, it can enable real-time rendering after baking the complex geometry branch into meshes, swift adaptation to achieve SOTA generalizable 3D understanding performance, and seamless integration with 2D diffusion models for text-guided 3D editing.
+8	Our code is available at: [URL] .
+9	[Neural Radiance Fields|MODEL] ([NeRFs|MODEL]) [CITE] have garnered significant attention and hold promise to become crucial enablers for emerging 3D applications.
+10	However, deploying [NeRFs|MODEL] in real-world scenarios still requires substantial effort, as different 3D applications often demand distinct [NeRF|MODEL] models with varied pipelines, leading to tedious [NeRF|MODEL] [training|STAGE] for each target task and cumbersome trial-and-error experiments.
+11	For instance, while both cross-scene generalization and real-time rendering are desirable in the real world, generalizable [NeRFs|MODEL] for instant reconstruction [CITE] and real-time [NeRFs|MODEL] using mesh-based rasterization [CITE] typically feature diverse pipelines, making it hard to simultaneously satisfy the two requirements.
+12	Additionally, understanding new scene properties [CITE] necessitates training new [NeRF|MODEL] models, which is not scalable given the increasing number of scene properties of interest.
+13	In parallel, the emergence of foundation models has driven transformative progress in real-world artificial intelligence applications.
+14	Inspired by this exciting trend, there has been a growing interest in integrating [NeRFs|MODEL] into this realm by developing general-purpose [NeRFs|MODEL] for handling various 3D tasks.
+15	Specifically, similar to the generalization capability and adaptability of foundation models, we expect general-purpose [NeRFs|MODEL] to possess three essential capabilities, including (1) generalizable 3D reconstruction for instant surface reconstruction and novel view synthesis, (2) zero-shot multitask scene understanding of various scene properties, e.g., semantics and edges, and (3) adaptability to diverse downstream tasks such as real-time rendering and scene editing.
+16	Achieving these capabilities is promising to enable users to effortlessly start from these general-purpose [NeRFs|MODEL] when facing a new 3D application, significantly reducing the need for [training|STAGE] and experimenting with various [NeRF|MODEL] pipelines.
+17	Despite the promise, existing [NeRF|MODEL] pipelines have not yet realized the mentioned capabilities.
+18	Firstly, per-scene optimized [NeRFs|MODEL] [CITE] rely on costly per-scene training, thus precluding generalization capabilities.
+19	Secondly, although generalizable [NeRF|MODEL] designs [CITE] can achieve cross-scene generalization, their huge computational complexity limits their suitability for application scenarios where real-time rendering is crucial.
+20	Some generalizable surface reconstruction methods [CITE] can support mesh extraction, but an expensive volumetric rendering process, independent of the extracted mesh, is still necessary for rendering novel views, leaving the demand for real-time rendering unmet.
+21	Furthermore, their potential for zero-shot scene understanding and scene editing remains unexplored.
+22	Given the significant potential and associated challenges, our work aims to advance the integration of [NeRFs|MODEL] into the realm of foundation models by developing general-purpose [NeRFs|MODEL].
+23	To achieve this goal, we propose a framework called [Omni-Recon|MODEL], which is an image-based rendering pipeline that realizes all the mentioned capabilities.
+24	The key insight leveraged by our [Omni-Recon|MODEL] is that an image-based rendering pipeline, when equipped with accurate geometry and appearance estimation, can lift 2D image features into their 3D counterparts, thus extending widely explored 2D tasks to the 3D world in a generalizable manner.
+25	Specifically, our contributions are summarized as follows:
+26	We introduce [Omni-Recon|MODEL], a general-purpose [NeRF|MODEL] pipeline, which possesses both decent generalization capabilities, including generalizable 3D reconstruction and zero-shot multitask scene understanding, and adaptability to diverse downstream 3D applications.
+27	Our [Omni-Recon|MODEL] features a general-purpose [NeRF|MODEL] model backbone using image-based rendering with two decoupled branches: one complex transformer-based geometry branch that progressively fuses geometry and appearance features to accurately predict a signed distance function (SDF), and one lightweight appearance branch for predicting blending weights of source views from the target scene.
+28	The advantages of this design include: (1) ensuring accurate geometry estimation for high-quality 3D reconstruction, and (2) enabling real-time rendering after baking the complex geometry branch into meshes and using the lightweight appearance branch as a shader.
+29	We intriguingly find that a properly trained image-based rendering pipeline can directly lift 2D monocular priors to 3D novel views by reusing the blending weights predicted by the appearance branch and leverage this to enable generalizable, zero-shot, and multitask scene understanding.
+30	We demonstrate the adaptability of [Omni-Recon|MODEL] by extending it to diverse downstream tasks, including: (1) a Nvdiffrast-based [CITE] real-time rendering pipeline using the extracted mesh, (2) parameter-efficient tuning (PET) of [Omni-Recon|MODEL] on downstream generalizable scene understanding tasks, and (3) a new text-guided scene editing scheme by iteratively editing and reconstructing the source images from a 3D scene using 2D diffusion models.
+31	Extensive experiments demonstrate that our [Omni-Recon|MODEL] can achieve state-of-the-art (SOTA) generalizable 3D surface reconstruction and scene understanding performance.
+32	Additionally, it can support real-time rendering of a new scene after rapid adaptation, along with easy-to-use 3D scene editing.
+33	Our [Omni-Recon|MODEL] underscores the potentially wide usage of image-based rendering pipelines in diverse real-world 3D applications, which may have been overlooked by previous works.
+34	We believe that the insights we provide could ignite future innovations in more advanced generalizable rendering pipelines.
+35	[Neural Radiance Fields|MODEL].
+36	[NeRFs|MODEL] [CITE], which represent the target scene as a continuous volume with density and view-dependent color, have garnered increasing attention thanks to their SOTA rendering quality when compared to prior approaches using explicit neural representations [CITE].
+37	Subsequent works further improve [NeRFs|MODEL] from various angles, such as enhancing their rendering quality [CITE], training [NeRFs|MODEL] with sparse views [CITE], extending [NeRFs|MODEL] to large-scale scenes [CITE], or applying [NeRFs|MODEL] to other tasks, such as generative modeling [CITE], dynamic scenes [CITE], or scene understanding [CITE].
+38	Generalizable [NeRFs|MODEL].
+39	Vanilla [NeRFs|MODEL] rely on per-scene optimization, which limits their ability to perform instant reconstruction.
+40	To address this limitation, generalizable [NeRF|MODEL] designs [CITE] achieve cross-scene generalization by conditioning vanilla [NeRFs|MODEL] on the source views from the target new scene.
+41	Specifically, [CITE] take the extracted scene features from the source views as inputs to reconstruct the radiance field via a one-shot forward pass.
+42	Subsequent works further improve cross-scene generalization capabilities by enhancing scene geometry estimation [CITE] and by introducing attention mechanisms and mixture-of-experts into [NeRF|MODEL] backbone design [CITE].
+43	Despite the promise of generalizable [NeRFs|MODEL], they still fall short in terms of rendering efficiency due to their huge computational complexity, which entails costly [inference|STAGE] for each sampled point along the ray.
+44	While some generalizable surface reconstruction methods [CITE] can support mesh extraction, a costly volumetric rendering process, independent of the extracted mesh, is still necessary for rendering novel views.
+45	This poses a hindrance to their deployment in 3D applications that require real-time rendering.
+46	Furthermore, their potential for zero-shot scene understanding and scene editing remains unexplored.
+47	Efficient scene representations.
+48	Various scene representations have been proposed to accelerate [NeRFs|MODEL]' training and [inference|STAGE] process.
+49	To speed up [NeRF|MODEL] training, [CITE] integrate explicit neural representations with volumetric rendering.
+50	In parallel, to speed up [NeRF|MODEL] [inference|STAGE]/rendering, [CITE] attempt to reduce the complexity of the multi-layer perceptron (MLP) model in [NeRF|MODEL].
+51	In addition, [CITE] explore the free space in a target 3D scene to improve the sampling efficiency and thus reduce unnecessary MLP [inference|STAGE].
+52	Motivated by the insight of deferred rendering [CITE], [CITE] pre-compute scene features offline and thus require less computation at run-time.
+53	In particular, [CITE] represents [NeRF|MODEL] as a set of textured polygons, where the textures can be pre-computed and thus the [NeRF|MODEL] pipeline can be efficiently executed in modern graphics hardware.
+54	However, these efficient scene representations still necessitate costly per-scene optimization, lacking generalization capabilities.
+55	To develop general-purpose [NeRFs|MODEL] for diverse 3D tasks, in this section, we design a general-purpose [NeRF|MODEL] backbone and demonstrate its SOTA generalizable 3D reconstruction capability.
+56	We will leverage this backbone to enable zero-shot multitask scene understanding in Sec. ? and adapt it to diverse downstream 3D tasks, including real-time rendering, PET for 3D scene understanding, and text-guided scene editing in Sec. ?.
+57	Design principles.
+58	Our design is driven by the following principles: (1) Similar to foundation models, the ability to instantly reconstruct a new scene with generalizable capabilities is essential.
+59	Therefore, we leverage image-based rendering [CITE], which lifts 2D image features into their 3D counterparts, as our backbone design and uncover their decent capabilities in diverse 3D applications, which may have been overlooked by previous works.
+60	(2) Considering a wide range of 3D applications that require real-time rendering, it is highly desirable that our backbone design can be seamlessly converted into efficient 3D representations, particularly meshes, to enable real-time rendering.
+61	Our backbone design.
+62	As shown in Fig. 1, the backbone model in [Omni-Recon|MODEL] leverages image-based rendering with two decoupled branches: one complex transformer-based geometry branch that progressively fuses geometry and appearance features to accurately predict an SDF, and one lightweight appearance branch for estimating blending weights of source views.
+63	Specifically, the progressive feature fusion in the geometry branch empowers accurate geometry estimation for high-quality 3D reconstruction, and the decoupling between geometry and appearance enables real-time rendering after baking the complex geometry branch into meshes, with the lightweight appearance branch serving as a shader.
+64	Additionally, the nature of image-based rendering, when equipped with accurate geometry and appearance estimation, can enable a wide range of downstream 3D applications, as shown in Sec. ? and Sec. ?.
+65	Following generalizable [NeRFs|MODEL] [CITE], our [NeRF|MODEL] backbone is conditioned on source views from the target scene.
+66	This is achieved by estimating the geometry and appearance based on the extracted features of the source views from the target scene, which is elaborated as follows.
+67	Acquire geometry features.
+68	Given N source views {Ii}i=1N RH × W × 3 from the target scene, we utilize a CNN encoder [CITE] to extract source features {Fi}i=1N RH × W × C from the source views.
+69	Next, we construct a 3D feature volume V RM × M × M × C, which serves similar roles as cost volumes for multiview stereo [CITE], to aggregate geometry information from different source views, following [CITE].
+70	Specifically, we divide the bounding volume of the scene into M3 voxels and project each voxel center onto N source views, where the mean and variance of N source features are computed and concatenated as the corresponding voxel feature.
+71	We then leverage a 3D [U-Net|MODEL] [CITE] to further enhance the feature volume to acquire the final geometry feature volume V.
+72	Acquire appearance features.
+73	For each sampled 3D point p(t) = o + t d along the ray emitted from the target pixel on the novel view with camera origin o and direction d, we project it on the source views to acquire the projected colors {ci}i=1N and appearance features {fi}i=1N using bilinear interpolation.
+74	Geometry and appearance estimation.
+75	For more accurate reconstruction of the scene geometry and mitigation of the intrinsic color-density ambiguity [CITE], we estimate the per-point SDF and model the density as a function of SDF, following [CITE].
+76	For appearance, we estimate the per-point radiance through color blending, i.e., predicting the blending weights of the projected colors on the source views to compose the per-point color, following [CITE].
+77	The geometry and appearance are modeled using separate branches and can be formulated as:
+78	where s is the SDF, {ωi}i=1N are the blending weights, and Msdf and Mcolor are the geometry and appearance branches, respectively.
+79	The per-point radiance can be derived as the weighted sum c = i=1N ωi ci across N source views.
+80	For SDF-based volumetric rendering, we adopt the formulation in [NeuS|MODEL] [CITE].
+81	Specifically, the color is accumulated along the K sampled points along each ray:
+82	where Tj=n=1j-1(1-αn) is the accumulated transmittance and ρ(t) is the density determined by the estimated SDF, following the definition in [NeuS|MODEL] [CITE].
+83	Complexities of the two branches.
+84	When predicting the radiance of a sampled 3D point, the colors of valid projections on the source views are already close to the radiance of this 3D point.
+85	In light of this, we employ a lightweight Mcolor, consisting of three MLP layers, for efficient blending weight prediction.
+86	In contrast, the geometry branch should be allocated with sufficient complexity for accurately estimating the occlusion effects among different sampled points along the same ray as well as that among the sampled points and the source views.
+87	We introduce the design of the geometry branch in the next subsection.
+89	Our geometry branch leverages transformer modules [CITE] to progressively fuse geometry and appearance features, thus properly handling the two occlusion effects mentioned above.
+90	Specifically, for the K sampled 3D points along the ray, we acquire their geometry features {vk}k=1K from the geometry feature volume V, which are sequentially processed through B blocks ([B|HPARAM_NAME]=[2|HPARAM_VALUE] in our design), each consisting of a geometry transformer, an appearance transformer, and an occlusion transformer, to produce the per-point SDF.
+91	The geometry transformer.
+92	The geometry transformer fuses the geometry features into its inputs by using {vk}k=1K as the key and value in a cross-attention scheme [CITE] and performs attention across the sampled points along the same ray to model their occlusion effects.
+93	This process can be formulated as follows:
+94	where x is the input to the geometry transformer, which is exactly the geometry features themselves for the geometry transformer in the first block, and q, k, and v are the query, key, and value of the attention scheme [CITE], respectively.
+95	The appearance transformer.
+96	The appearance transformer integrates the appearance features {fi}i=1N into the outputs of the geometry transformer, considering the potential occlusions among the sampled points and the source views that may cause invalid projections.
+97	This integration is achieved using subtraction attention [CITE], which is more effective for geometric relationship reasoning [CITE], with {fi}i=1N as the key and value.
+98	Specifically, subtraction attention computes the attention scores between the input query features and each source view in the key features, which are then used to aggregate different source views in the value features into new output features with the same dimension as the input query features.
+99	This process can be formulated as follows:
+100	where x is the output of Msdfgeo.
+101	The detailed formulation of subtraction attention is provided in the supplementary materials.
+102	The occlusion transformer.
+103	We further integrate an occlusion transformer that performs self-attention across sampled points along the same ray to model their occlusion effects explicitly:
+104	where x is the output of Msdfappr.
+105	We apply another MLP on top of the output features of the last Msdfocc module to predict the per-point SDF s in Eq. (1).
+106	Our [NeRF|MODEL] backbone is [trained|STAGE] using two objectives: (1) a photometric loss Lrgb between the rendered images and the ground-truth images, and (2) a depth loss Ldepth between the rendered depth [D|HPARAM_NAME]=[j|HPARAM_NAME]=[1K|HPARAM_VALUE] Tj αj t and the ground-truth depth.
+107	The overall objective can be formulated as follows:
+108	where Lrgb = 1R r=1R Cr - Cr 22 with R denoting the number of rendered pixels, Ldepth = 1R r=1R Dr - Dr 22, and β is set as 1.
+110	We assess the backbone of [Omni-Recon|MODEL] by evaluating its generalizable 3D reconstruction capability.
+111	Datasets: Following [CITE], we adopt the DTU dataset [CITE], which comprises 124 different scenes and 7 distinct lighting conditions.
+112	For [testing|STAGE], 15 scenes are utilized, while the remaining scenes are allocated for [training|STAGE], following the dataset split in [CITE].
+113	Training settings: During [training|STAGE], we employ [N|HPARAM_NAME] = [4|HPARAM_VALUE] source views with a resolution of 640×512. The ray number per batch and [batch size|HPARAM_NAME] are set to [1024|HPARAM_VALUE] and 2, respectively, following [CITE].
+114	Mesh extraction: We utilize TSDF fusion [CITE] to reconstruct scene meshes from predicted source view depths, following [CITE].
+115	More detailed model/training settings can be found in the supplementary materials.
+117	We primarily benchmark against SOTA generalizable neural implicit reconstruction methods [CITE], along with generalizable neural rendering methods [CITE], per-scene optimization methods [CITE], and multi-view stereo methods [CITE].
+118	We directly report their official results in [CITE].
+119	[Sparse|MODEL] view reconstruction.
+120	We benchmark the performance of sparse view reconstruction using three views from each testing scene in DTU, following the setting in [CITE].
+121	As shown in Tab. 1, we can observe that (1) Our [Omni-Recon|MODEL] can achieve new SOTA reconstruction performance, with the lowest [Chamfer distance|METRIC] averaged over all scenes.
+122	Additionally, as visualized in Fig. 2 (Row 1), our reconstructed mesh can exhibit smooth surfaces and correctly maintain the structure, e.g., the hole in the mouth.
+123	(2) Our method achieves the best reconstruction performance in 10 out of 15 scenes, indicating its general effectiveness across diverse scenes.
+124	Generalization to more diverse scenes.
+125	To demonstrate the generalization capability on more diverse scenes with larger domain shifts compared to the training scenes, we further benchmark the mesh reconstruction quality on the [NeRF-Synthetic|MODEL] dataset [CITE] and [NSVF-Synthetic|MODEL] [CITE] under a full-view reconstruction setting, i.e., the depth of each source view from each scene's training set is estimated and fused into a mesh using TSDF fusion [CITE].
+126	As visualized in Fig. 2 (Rows 2-4), we observe that our [Omni-Recon|MODEL] can deliver notably higher-quality meshes with better-maintained structures, fewer holes, and smoother surfaces compared to the strongest baselines [ReTR|MODEL] [CITE] and [VolRecon|MODEL] [CITE].
+127	The decent generalization capability of our method is attributed to the proper decoupling and fusion of geometry and appearance features in our backbone.
+128	More visualizations and ablation studies, such as the contributions of each backbone component, are provided in the supplementary materials.
+129	Rendering quality.
+130	We further benchmark the performance of generalizable novel view rendering on the test scenes from DTU.
+131	As shown in Tab. 2, our method achieves the highest [PSNR|MODEL], e.g., a +0.73 and +1.74 [PSNR|MODEL] improvement over [ReTR|MODEL] and [VolRecon|MODEL], respectively.
+132	As will be demonstrated in Sec. ?, this [PSNR|MODEL] can be notably boosted with super-fast Nvdiffrast-based [finetuning|STAGE] [CITE].
+133	To enable the understanding of various 3D scene properties, one approach is to jointly [train|STAGE] the [NeRF|MODEL] backbone on all target tasks.
+134	However, this approach is not scalable due to the diversity of scene properties, such as semantic segmentation, edge detection, and keypoint prediction, making it costly to cover new properties of interest.
+135	Therefore, it is highly desirable to enable zero-shot scene understanding for new tasks that were not seen during [training|STAGE].
+136	Our hypothesis.
+137	We hypothesize that with accurate geometry and appearance estimation, the blending weights initially learned for radiance can be repurposed for other scene understanding tasks.
+138	In essence, just as blending source colors yields radiance for each sampled 3D point, blending the properties of source views using the same weights can yield other properties.
+139	This hypothesis stems from the observation that scene appearance is closely related to other scene properties and thus regions with similar appearance are likely to share similar scene properties, such as semantics and edges.
+140	As such, the blending weights learned for appearance can also indicate the weighting for other scene properties.
+142	Motivated by this hypothesis, our [Omni-Recon|MODEL] employs a predict-then-blend strategy to enable zero-shot multitask scene understanding by lifting 2D monocular priors to 3D novel views.
+143	Specifically, considering the prevalence of 2D monocular vision models, our method first utilizes [pretrained|STAGE] 2D models to generate predictions (e.g., logits in semantic segmentation) on each source view, denoted as {Pi}i=1N.
+144	Then, the property of each sampled point can be obtained by blending their projected predictions on source views {pi}i=1N, reusing the RGB blending weights, i.e., p = i=1N ωi pi .
+145	The final pixel-wise prediction can be derived using volumetric rendering similar to RGB reconstruction in Eq. (2).
+147	To evaluate the zero-shot scene understanding capabilities of our model, we adopt two indoor 3D scene datasets: [Replica|DATASET] [CITE] and [ScanNet|DATASET] [CITE], following the dataset splits in [CITE] and [CITE], respectively.
+148	Specifically, we focus on four scene understanding tasks: semantic segmentation, edge detection, and two keypoint detection tasks defined in [CITE].
+149	For these tasks, the 2D monocular priors are provided by [CITE], [CITE], and [CITE], respectively.
+150	We employ [mIoU|METRIC] for the semantic segmentation task and 1 error for the other three tasks as default metrics.
+152	An intuitive way to achieve zero-shot 3D scene understanding is to leverage existing 2D monocular models to predict the scene properties on top of the rendered images, a process referred to as a render-then-predict pipeline.
+153	We benchmark this strategy against our proposed predict-then-blend strategy.
+154	Zero-shot scene understanding benchmark.
+155	As shown in Tab. 3 and Fig. 3, we observe that (1) Our predict-then-blend strategy achieves decent scene understanding performance on unseen scenes and unseen tasks, which echoes our hypothesis in Sec. ? that 2D monocular priors can be elevated to 3D novel views through blending weight reuse, thanks to the high correlation between scene appearance and other properties; (2) Compared to the render-then-predict scheme, our method achieves notably higher quantitative [accuracy|METRIC], e.g., a [19.79%|VALUE] higher [mIoU|METRIC] on [ScanNet|DATASET], and consistently better visual effects across all tasks.
+156	We attribute this improvement to two aspects: (1) Our predict-then-blend strategy can avoid feeding noisy inputs caused by rendering errors to the 2D monocular models, thus reducing reliance on the robustness of monocular models and ensuring more accurate monocular priors; (2) The multiview information gathered by our strategy can contribute to a more accurate understanding of objects with limited observations under a monocular setting.
+157	More experiments on other vision models like [CLIP-LSeg|MODEL] [CITE] are in the supplementary materials.
+158	In addition to the generalization capabilities, we further demonstrate the adaptability of our [Omni-Recon|MODEL] by extending it to three different types of downstream 3D applications.
+159	These demonstrations highlight the potentially broad utility of image-based rendering pipelines, which may have been overlooked by previous works, and can be generalized to a wider range of real-world 3D applications.
+160	To rapidly enable real-time rendering using [Omni-Recon|MODEL]'s [pretrained|STAGE] backbone, we build a real-time rendering pipeline based on [Nvdiffrast|MODEL] [CITE].
+161	This involves baking the complex geometry branch into meshes using TSDF fusion [CITE] as discussed in Sec. ?, and using the lightweight appearance branch as a shader.
+162	Our real-time rendering pipeline.
+163	As illustrated in Fig. 1 (bottom left), for any novel view of a new scene, we first transform its camera pose to clip space as required by [Nvdiffrast|MODEL] [CITE].
+164	Then, we perform a rasterization process to obtain the intersection point of each camera ray with the extracted mesh.
+165	Next, these intersection points are input into the shader to predict the color by blending their projected colors on the source views as described in Sec. ?.
+166	Thanks to the blending scheme, where valid projections can provide strong appearance clues, the rendering quality is often satisfactory even without [finetuning|STAGE].
+167	Joint mesh and shader [finetuning|STAGE].
+168	To further enhance the rendering quality, we can jointly [finetune|STAGE] the mesh and the shader in a gradient-based manner using differentiable rendering enabled by [Nvdiffrast|MODEL] [CITE].
+169	Specifically, we [finetune|STAGE] the location of each vertex in the mesh and the parameters of the lightweight shader.
+170	Additionally, we periodically prune redundant mesh faces that cannot intersect with any camera rays in one training epoch.
+171	More details are provided in the supplementary materials.
+172	We explore the possibility of [finetuning|STAGE] [Omni-Recon|MODEL] for various downstream 3D tasks, utilizing a series of 3D scene understanding tasks as demonstrations.
+173	Specifically, we conduct [PET|MODEL] [CITE] on top of [Omni-Recon|MODEL]'s [pretrained|STAGE] backbone by incorporating low-rank adapters [CITE] into the linear layers within the transformer modules introduced in Sec. ?, and only tuning these adapters while keeping the [pretrained|STAGE] backbone frozen.
+174	It is worth noting that when evaluating the performance of the tuned model, we assess it on new scenes that have never been encountered during both training and tuning, representing a generalizable scene understanding scenario [CITE].
+175	We target text-guided 3D scene editing, which involves editing a 3D scene based on textual instructions.
+176	To achieve this, our [Omni-Recon|MODEL] capitalizes on the nature of image-based rendering, allowing edits made to 2D source views to be propagated to 3D novel views.
+177	Specifically, leveraging the availability of powerful 2D diffusion models, we use publicly available ones to edit the 2D source views.
+178	However, doing so naively may result in inconsistent source views, as the same textual instruction may lead to different visualizations, thus degrading reconstruction quality.
+179	Inspired by [CITE], which iteratively edits the training images and retrains a new [NeRF|MODEL] to achieve scene editing, we address the inconsistent editing issue by proposing an iterative editing and reconstruction pipeline.
+180	The iterative editing and reconstruction pipeline.
+181	To ensure consistent 3D editing, we iterate between source view editing and reconstruction as follows: First, we edit each source view using the diffusion model [InstructPix2Pix|MODEL] [CITE], which is guided by both textual instructions and the original image to maintain image fidelity.
+182	While the edited source views can faithfully follow the textual instructions, they may exhibit inconsistencies in the edited region.
+183	Next, we reconstruct each source view by conditioning on their nearby source views, as described in Sec. ?.
+184	This process improves the 3D consistency among source views at the expense of reduced image fidelity and less adherence to instructions.
+185	We then iterate through the editing and reconstruction steps to progressively enhance image fidelity, 3D consistency, and adherence to instructions.
+186	The resulting source views are finally used to reconstruct the entire scene.
+187	Real-time rendering.
+188	We evaluate our real-time rendering pipeline in Sec. ? in terms of both rendering quality and rendering speed, measured on an NVIDIA A5000 GPU, using the DTU dataset.
+189	Specifically, we [finetune|STAGE] the scene meshes, extracted by TSDF fusion as mentioned in Sec. ?, and the shader in no more than 5 minutes and record the rendering quality at different time steps.
+190	Observations and analysis: As shown in Tab. 4, we can observe that (1) Without any [finetuning|STAGE], the rendering pipeline already exhibits certain rendering capabilities, despite the model backbone being [trained|STAGE] using volumetric rendering with more than one sampled point; (2) Our rendering pipeline can be swiftly [finetuned|STAGE] to significantly boost the [PSNR|MODEL].
+191	For instance, with just a 10-second [finetuning|STAGE], our rendering pipeline can match the average rendering quality of the strongest baseline, [ReTR|MODEL] [CITE]; With 1-minute/2-minute [finetuning|STAGE], it can surpass [ReTR|MODEL] by a +2.75 and +3.36 [PSNR|MODEL] improvement on average, respectively; (3) Our rendering pipeline enables real-time rendering with [71.3|VALUE] [FPS|METRIC], i.e., a >[2458×|VALUE] speed-up over the baselines.
+192	Here, the assumption is that the feature extraction of each source view from a target scene can be done in a one-time effort and does not account for throughput.
+193	If we still consider this feature extraction latency for each rendering, the resulting [40.82|VALUE] [FPS|METRIC] still meets the real-time requirement.
+194	These experiments indicate that given a new scene, our [Omni-Recon|MODEL] is promising to enable both instant and accurate reconstruction and real-time rendering.
+195	PET for 3D Understanding.
+196	To evaluate the adaptability of our [Omni-Recon|MODEL], we apply PET to it for various scene understanding tasks on [ScanNet|DATASET] [CITE].
+197	Specifically, we [finetune|STAGE] a [LoRA|MODEL] adaptor [CITE] for each task on a set of training scenes and evaluate on non-overlapping test scenes, representing a generalizable 3D understanding setting, following the dataset split described in [CITE].
+198	We benchmark against the SOTA generalizable semantic segmentation work, [SRay|MODEL] [CITE].
+199	Observations and analysis: As shown in Tab. 5, we can observe that (1) After PET, our model outperforms [SRay|MODEL] in terms of generalizable semantic segmentation with a [+5.20%|VALUE] [mIoU|METRIC] and a [+7.34%|VALUE] [accuracy|METRIC] improvement; (2) Despite having limited trainable parameters, PET can enhance the scene understanding performance across tasks, especially on challenging cases visualized in Fig. 4, indicating the adaptability of [Omni-Recon|MODEL] to diverse downstream tasks.
+200	Text-guided scene editing.
+201	We visualize the edited examples in Fig. 5, showcasing the ability to ensure both instruction-following and 3D consistency.
+202	Motivated by the significant demand for supporting various functionalities required by different 3D applications through a unified [NeRF|MODEL] model, our work aims to develop a general-purpose [NeRF|MODEL] capable of handling a broad spectrum of 3D tasks.
+203	We propose a framework called [Omni-Recon|MODEL], which features a general-purpose [NeRF|MODEL] model using image-based rendering with two separate branches, and demonstrate its integration with various 3D tasks.
+204	Specifically, our [Omni-Recon|MODEL] can achieve SOTA generalizable 3D reconstruction quality, enable zero-shot multitask scene understanding, achieve SOTA scene understanding performance and real-time rendering after rapid adaptation, and support scene editing.
+205	[Omni-Recon|MODEL] underscores the potential of image-based rendering pipelines in diverse real-world 3D applications, which may have been underestimated by prior studies, thus sparking advancements in future rendering pipelines.
+206	The work is supported by the National Science Foundation (NSF) through the SCH program (Award number: 1838873) and [CoCoSys|DATASET], one of the seven centers in JUMP 2.0, a Semiconductor Research Corporation (SRC) program sponsored by DARPA.

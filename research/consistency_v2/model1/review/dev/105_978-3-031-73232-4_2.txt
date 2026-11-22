@@ -1,0 +1,208 @@
+# dev paper 105: 978-3-031-73232-4_2 | Octopus: Embodied Vision-Language Programmer from Environmental Feedback
+0	Large vision-language models (VLMs) have achieved substantial progress in multimodal perception and reasoning.
+1	When integrated into an embodied agent, existing embodied VLM works either output detailed action sequences at the manipulation level or only provide plans at an abstract level, leaving a gap between high-level planning and real-world manipulation.
+2	To bridge this gap, we introduce [Octopus|MODEL], an embodied vision-language programmer that uses executable code generation as a medium to connect planning and manipulation.
+3	[Octopus|MODEL] is designed to 1) proficiently comprehend an agent's visual and textual task objectives, 2) formulate intricate action sequences, and 3) generate executable code.
+4	To facilitate [Octopus|MODEL] model development, we introduce OctoVerse: a suite of environments tailored for benchmarking vision-based code generators on a wide spectrum of tasks, ranging from mundane daily chores in simulators to sophisticated interactions in complex video games such as Grand Theft Auto (GTA) and Minecraft.
+5	To train [Octopus|MODEL], we leverage [GPT-4|MODEL] to control an explorative agent that generates training data, i.e., action blueprints and corresponding executable code.
+6	We also collect feedback that enables an enhanced training scheme called Reinforcement Learning with Environmental Feedback (RLEF).
+7	Through a series of experiments, we demonstrate [Octopus|MODEL]'s functionality and present compelling results, showing that the proposed RLEF refines the agent's decision-making.
+8	By open-sourcing our simulation environments, dataset, and model architecture, we aspire to ignite further innovation and foster collaborative applications within the broader embodied AI community.
+9	The project page is available at [URL] .
+10	The rise of large language models (LLMs) [CITE] led to a surge in vision-language models (VLMs) [CITE], enabling tasks such as image/video-based descriptions [CITE], reasoning [CITE], and conversations [CITE].
+11	In the realm of embodied AI, notable efforts [CITE]
+12	have trained agents to process visual input and relay motor control commands.
+13	Another approach to interacting with the environment focuses on task execution through code invocations, mirroring the human System-I stimulation [CITE] (automatic, intuitive actions) with predefined code, and leaving the System-II processes [CITE] (planning and reasoning) for large models.
+14	For example, referring to Fig. 1, planning a car ride with a pet might entail a subconscious checklist (e.g., getOutOf() the house, open() the car door), each action could be implemented using specific techniques [CITE] such as imitation learning [CITE].
+15	This programmatic paradigm has been, although not in vision, leveraged by works [CITE]
+16	using LLMs to craft programs and trigger APIs.
+17	Game-centric models like [Voyager|MODEL] [CITE] have similarly employed [GPT|MODEL] for function calls within game engines, though they often parse data directly from their environments.
+18	However, when incorporating visual perception, the programming paradigms are largely unexplored.
+19	Primary initiatives [CITE] can only output plans, which anchor their strategies only in initial environmental states or employ dynamic scene graphs for LLM inputs, respectively.
+20	Despite their innovations, the over-reliance on [pre-trained|STAGE] vision models to convert vision content into language can occasionally hinder the LLM's planning performance.
+21	The conversion from plans into real-world actions is still missing.
+22	While [EmbodiedGPT|MODEL] [CITE] addresses the problem by integrating vision-language modeling for planning and then transitioning to manipulation using policy mapping, the capability of embodied vision-language models to generate executable programs remains largely uncharted.
+23	Our exploration aims to bridge this gap.
+24	An embodied vision-language programmer should integrate visual perspective with textual objectives to devise action plans and executable code (Fig. 1).
+25	However, existing simulator environments often lack the carefully designed functions necessary to support such models effectively.
+26	These functions should balance usefulness and complexity to avoid hindering the development of genuine embodied vision-language programmers.
+27	For example, the explore_until() function in Minecraft, which can lead the player directly to specific blocks without relying on vision information, may not be suitable for [training|STAGE] these models.
+28	To meet the requirement, we carefully design and develop OctoVerse, a suite of environments consisting of diverse simulators, including (i) OctoGibson, built upon the photorealistic [OmniGibson|MODEL] [CITE], (ii) OctoMC, developed on the infinitely creative, pixel-style Minecraft platform [CITE], and (iii) OctoGTA, adapted from the highly interactive and immersive Grand Theft Auto V (GTA-V) [CITE].
+29	These environments enable the training and benchmarking of our embodied vision-language programming model in a wide range of scenarios, from daily household tasks to complex urban navigation and open-world exploration, while the function calls are tailored to be vision-dependent.
+30	Using the OctoVerse environment, we train [Octopus|MODEL] by leveraging [GPT-4|MODEL] to collect data.
+31	We provide [GPT-4|MODEL] with system messages, environmental cues, and objectives, enabling it to formulate action strategies and code.
+32	Simultaneously, the agent captures visual perspectives, forming the image-code pair for [Octopus|MODEL] training.
+33	During data collection, the agent receives simulator feedback, distinguishing successful moves from unsuccessful ones.
+34	We incorporate this feedback using Reinforcement Learning with Environmental Feedback (RLEF) and [fine-tune|STAGE] [Octopus|MODEL] using Proximal Policy Optimization ([PPO|MODEL]) [CITE].
+35	Empirically, [Octopus|MODEL] demonstrates strong adaptability in various scenarios, outperforming existing models in task planning, code generation, and execution.
+36	The integration of RLEF further enhances [Octopus|MODEL]'s performance, showcasing the effectiveness of this training approach.
+37	In sum, our key contributions include: A Novel Vision-Language Programming Benchmark: Three diverse embodied environments with designed tasks: (i) OctoGibson, which is developed upon [OmniGibson|MODEL] [CITE], (ii) OctoMC that developed on [Minecraft|MODEL] [CITE], and (iii) OctoGTA, which is adapted from [GTA-V|MODEL] [CITE].
+38	A New Vision-Language Programming Model: An embodied vision-language planner and programmer [trained|STAGE] with Reinforcement Learning with Environmental Feedback (RLEF), demonstrates compelling results.
+39	Insights on Vision-Language Programming: We extensively explore [Octopus|MODEL] and share useful insights facilitating future research on visual planning and programming.
+40	Embodied AI has advanced significantly with the development of diverse simulation environments, enabling research tasks such as visual exploration [CITE], navigation [CITE], and question-answering [CITE].
+41	Several simulators, including [AI2-THOR|MODEL] [CITE], [VirtualHome|MODEL] [CITE], [Habitat-Sim|MODEL] [CITE], [SAPIEN|MODEL] [CITE], and [Omnigibson|MODEL] [CITE], provide realistic representations of the world for investigating embodied AI challenges.
+42	[OmniGibson|MODEL] [CITE] stands out for its high-fidelity simulation of diverse indoor and outdoor environments.
+43	OctoGibson environment further enhances OmniGibson with carefully designed function calls and formulated tasks, making it well-suited for vision-language programming.
+44	Game-related simulators like [Arade|MODEL] [CITE], [CHALET|MODEL] [CITE], and [VRKitchen|MODEL] [CITE] also contribute significantly to embodied AI.
+45	[Minecraft|MODEL] [CITE] has gained attention in reinforcement learning and game agents [CITE] but lacks the necessary structure for vision-language programming.
+46	OctoMC addresses this by providing designed function calls and formulated tasks.
+47	In contrast to Minecraft's voxel-based representations that limit transferability to real-world environments, [GTA-V|MODEL] [CITE] offers a highly realistic environment.
+48	In this work, we introduce OctoGTA as a new setting, leveraging GTA-V's rich, open-world environment with incorporated tasks and function calls, extending this platform for embodied AI study.
+49	The recent wave of research focuses on merging LLMs with embodied AI tasks [CITE].
+50	For instance, VoxPoser addresses robotic manipulation problems through unsupervised methods [CITE].
+51	A group of projects, namely [SayCan|MODEL] [CITE], [Palm-E|MODEL] [CITE], [RT-2|MODEL] [CITE], and [EmbodiedGPT|MODEL] [CITE], effectively integrate visual or linguistic cues with robot manipulation data.
+52	Outside the domain of robotic manipulation, initiatives like [Voyager|MODEL] [CITE] and [Smallville|MODEL] [CITE] harness the capabilities of [GPT|MODEL] to interface with game functions, relying on preset functions to manage intricate manipulations.
+53	In a parallel vein, [VisProg|MODEL] [CITE] leverages [GPT-3|MODEL] language prompts to craft Python programs, opening the door to a multitude of fascinating applications.
+54	While the proposed [Octopus|MODEL] model also formulates plans and code, its distinguishing feature is the seamless integration of visual input in program and code generation.
+55	This also stands in contrast to other embodied planners like [TAPA|MODEL] [CITE] and [SayPlan|MODEL] [CITE], which deploy separate vision modules to translate visual data into linguistic inputs for LLMs.
+56	[Octopus|MODEL] excels as a cohesive vision-language model, delivering not just plans but also code.
+57	More discussion on additional related works (Vision Language Model, and Feedback in Large Language Models) is included in the supplementary materials.
+58	In this section, we introduce three simulator environments designed to train and evaluate the [Octopus|MODEL] model.
+59	For each environment, we will describe their overall information, the special design considerations that ensure the tasks are well-formulated and the callable functions are vision-dependent.
+61	We built the environment on the foundation of [OmniGibson|MODEL] [CITE], an existing simulation framework that supports 1,000 daily activities across 50 scenes, featuring over 5,000 meticulously annotated objects.
+62	We incorporated 16 functions that the robot can execute, such as moveBot() and easyGrasp().
+63	Within this environment, we meticulously crafted 476 tasks, each with a well-defined initial state and a definitive termination state, allowing for a straightforward assessment of task completion.
+64	Among these tasks, 367 are routine tasks—simple and direct actions like "place a glass in a trash can," marked as Follow.
+65	Conversely, the remaining 109 are reasoning tasks that necessitate deeper comprehension.
+66	An example is "buy a chocolate," where the agent needs to know to pick a chocolate bar from the shelf and then place it, along with money, on the checkout counter, denoted as Reason tasks.
+67	To ensure our tasks are vision-aware, we deliberately constrain the usage of certain functions, such as moveBot(object), which moves the agent in front of the given object.
+68	To avoid making the task too easy and vision-agnostic, we limit the given parameter to a predefined set of large objects, such as tables and cupboards, rather than small items like cups and glasses.
+69	In this case, if the robot wants to pick up a cup, it needs to recognize whether the cup is on the table or in the cupboard.
+70	A simple moveBot(object) call with an inappropriate parameter would cause a runtime error.
+71	The full list of the functions is in the Appendix.
+72	OctoMC The OctoMC environment is built on [Minecraft|MODEL] [CITE], a popular platform for reinforcement learning and game agents.
+73	We integrated 6 functional actions and crafted 40 tasks, each designed to facilitate comprehensive observations and executions by the agent.
+74	These tasks are distributed across 10 different biomes, including indoor, outdoor, and underground settings, under varying weather conditions.
+75	However, existing Minecraft environments often lack vision-formulated tasks and the necessary structure for vision-language programming.
+76	For example, in [Voyager|MODEL] [CITE], the exploreUntil() function allows the player to navigate directly to specific blocks without relying on vision information.
+77	This function works by randomly exploring the environment within a certain range until the desired object is found, at which point it returns a true value, enabling the agent to interact with the located object, such as gold blocks or trees.
+78	While effective, this approach is entirely automated and does not utilize visual information, making it unsuitable for our vision-based objectives.
+79	To address this limitation, we crafted a vision-dependent exploration function, teleport(yaw, distance), which operates within the robot's perceptual range.
+80	This function ensures that the agent's operations are vision-dependent and require active perception and navigation within the environment.
+81	For instance, to locate a tree block, the agent must actively navigate towards the direction of the forest, relying on visual cues to guide its exploration.
+82	OctoGTA The OctoGTA environment is built on [GTA-V|MODEL] [CITE] with the help of the active GTA modding community.
+83	We integrated 19 functions and methodically crafted 25 tasks, such as "help NPC drive their boat back to shore" and "mediate a fight between two NPCs," spanning across 5 groups (shown in Fig. 2 (b)).
+84	Each task is assigned to 5 different locations within the game world.
+85	We have implemented a set of functions that enable the agent to interact with the game world in a visually-aware manner.
+86	Similar to the design in Minecraft, we get rid of functions like walkTo(location) that might trivialize the task of reaching a particular building or landmark.
+87	Instead, we provide functions such as goForward(distance) and turnPlayer(degree) (Fig. 2 (b)).
+88	For tasks like mediating a fight between two NPCs, the essential function stopFight() only works when the player is within 5 meters of the fighting NPCs.
+89	These design choices ensure that the agent's operations are vision-dependent and require active perception and navigation within the environment.
+90	In this section, we present the procedure for [training|STAGE] [Octopus|MODEL].
+91	Starting from collecting training data within the OctoVerse environment, [Octopus|MODEL] builds upon a VLM architecture of [Otter|MODEL] [CITE] and includes specialized RLEF modules to handle vision-language programming tasks.
+92	Fig. 4 illustrates the entire [Octopus|MODEL] training pipeline.
+93	We use the automatic training data collection pipeline described here for OctoGibson and OctoMC, with the latter using customized prompts inspired by [Voyager|MODEL] [CITE].
+94	For OctoGTA, we rely on human labor to hand-craft the training dataset due to the difficulty of obtaining textual environment messages in the GTA environment.
+95	In the following parts, we use OctoGibson as the primary example to illustrate the data collection pipeline.
+96	Note that the primary task in organizing training data is to form a succinct pairing: "vision input + current/historical states → next step plan + executable code".
+97	Environment Info Collection As shown in Fig. 4 (a) and Fig. 3, we format an environment message for each state, encompassing attributes like Observed Objects, Observed Relations, Inventory, and more.
+98	Specifically, the simulator can provide us with an exact scene graph at each state, shaping the content for the first two parts.
+99	The inventory info is also accessible.
+100	The task, e.g., "cooking bacon" in Fig. 3, is represented by the Task Goal.
+101	Automation with [GPT-4|MODEL] After preparing the environment message, we crafted a structured system message to ensure that the robot not only understands its input but also maintains a consistent output format.
+102	A detailed examination of this prompt can be found in the appendix.
+103	Experiments have shown that a well-articulated prompt enables [GPT-4|MODEL] to effectively generate executable code.
+104	It is important to note that the combined length of the system and environment messages can be extremely long, which may cause standard [GPT-4|MODEL] 8K models to struggle with producing meaningful outputs.
+105	To address this issue, we employ the more robust [GPT-4|MODEL] 32K model.
+106	As illustrated in Fig. 3, when [GPT-4|MODEL] receives a consistent system and environment message, it generates comprehensive outputs that include current scenario analysis, planning, and actionable code, supporting the training process in Section 4.3.
+107	Error Management Notably, [GPT-4|MODEL] collects training data under the main task of guiding the agent to complete tasks.
+108	However, [GPT-4|MODEL] is not infallible.
+109	Errors can manifest in multiple ways, ranging from syntax errors to physical challenges in the simulator.
+110	For instance, in Fig. 3, between states #5 and #6, the action failed due to the long distance between the agent (holding bacon) and the pan.
+111	Such setbacks reset the task to its previous state.
+112	If a main task remains incomplete after [10|HPARAM_VALUE] [steps|HPARAM_NAME], it is deemed unsuccessful, and we terminate this task for budget concerns.
+113	However, all data pairs without syntax errors, regardless of the task's completion status, are valuable for refining instructions and improving the model's performance.
+114	Environmental Feedback [GPT-4|MODEL]'s continual trial-and-error approach while guiding the agent toward task completion serves a dual purpose: collecting vision-output pairs and generating a rich set of feedback data.
+115	The automatic annotation of this feedback focuses on two levels: step-level and task-level judgments.
+116	Step-level judgment assesses the alignment of post-execution states with their target states.
+117	For instance, in Fig. 3, steps color-coded in green lead to positive feedback.
+118	One can visualize the action sequence for task completion as a tree, where each node indicates a step (subtask), encapsulating an action code.
+119	Accompanying each step is a binary value that denotes success or failure, giving preference to the successful branch over its counterpart.
+120	Task-level judgment, on the other hand, gauges the successful execution of the overall task.
+121	If the task is not completed as intended, every state within that task is labeled as negative, regardless of the status of the subtasks.
+122	This collated feedback data serves as a foundation for our Reinforcement Learning with Environmental Feedback (RLEF) methodology, which we discuss in greater detail in Section 4.4.
+123	The [Octopus|MODEL] architecture (shown in Fig. 4 (c)) is heavily inspired by the [Otter|MODEL] model [CITE], integrates the [MPT-7B Language Decoder|MODEL][CITE] and [CLIP VIT-L/14 Vision Encoder|MODEL][CITE].
+124	Adopting design principles from [Flamingo|MODEL] [CITE], [Octopus|MODEL] employs the [Perceiver Resampler|MODEL] and Cross-Gated Attention modules to enhance vision-language synergy.
+125	This architecture enables [Octopus|MODEL] to excel in tasks requiring understanding of both visual and textual data.
+126	The [Octopus|MODEL] is also compatible with other VLMs such as [LLaVA|MODEL] [CITE].
+127	We [train|STAGE] the [Octopus|MODEL] model on our collected dataset from OctoVerse DE = {(Xv, Ti, Tr)} using token-level supervised [fine-tuning|STAGE] (SFT) [CITE].
+128	The [Perceiver Resampler|MODEL] transforms images Xv into visual tokens that condition subsequent layers via Cross-Gated Attention modules.
+129	The training objective is next-token prediction, modeling the likelihood of a targeted response Tr as:
+130	Note that Ti denotes the instruction tokens and Tr, < l denotes the response tokens before the current predicted token tl.
+131	During [inference|STAGE], tokens are converted into natural language via the language decoder's text tokenizer.
+132	Visual observations Xv={x0F, …, x7F, x0B, x1B} consist of 8 first-person view (FPV) images and two bird's-eye view (BEV) images for OctoGibson and OctoGTA.
+133	OctoMC only takes 4 FPV images.
+134	The FPV captures the agent's direct observations, while the BEV provides a holistic understanding of the environment.
+135	The eight FPV images are captured every 45 degrees, ensuring a complete 360-degree perspective.
+136	In OctoVerse, task progression can be visualized as a tree (Fig. 4 (d)), where each node represents a sub-task with a binary value indicating success (1) or failure (0).
+137	If a node (or sub-task) has a value of 1, it is a step in the correct direction toward our end goal.
+138	Tree-based Task Representation According to the environmental feedback part in Sec. 4.1, environmental reward datasets DR = (X*v, T*i, Tir, Tjr, c) are organized, where Tir and Tjr are responses sharing the same parent task T*i, and c indicates the preferred response leading to task completion.
+139	This ensures the reward mechanism favors the successfully executed branch.
+140	Note that even if a parental node does not have multiple responses, we can still assign feedback according to the rule in Sec. 4.1.
+141	Reward Model Configuration A single-modal [CodeLLaMA-7B|MODEL] model with an additional value head is [fine-tuned|STAGE] on DR as the reward model rφ.
+142	This text-based model assesses state transitions (T*i → Ti,jr) to determine high-reward transitions, assisting the agent in task execution and completion.
+143	The rationale for using [CodeLLaMA|MODEL] as the reward model is that evaluating rewards can be purely dependent on the textual output.
+144	Furthermore, [CodeLLaMA|MODEL]'s strong programming skills make it well-suited for assessing the quality and effectiveness of the generated code in the context of task completion.
+145	Policy Model Development The supervised [fine-tuned|STAGE] model serves as the initial policy model πINIT with fixed parameters.
+146	A duplicate model, πRLθ, is initialized and [trained|STAGE] using Proximal Policy Optimization ([PPO|MODEL]) [CITE] to maximize response rewards.
+147	The loss function is:
+148	where β acts as a hyper-parameter to regulate the magnitude of the Kullback–Leibler ([KL|MODEL]) penalty.
+149	Experimental Setup We first set up the OctoGibson to evaluate the performance of [Octopus|MODEL] and other related models.
+150	Specifically, we are utilizing the metrics of goal task completion score to check whether the task is completed in the simulator and the plan score from human evaluation.
+151	We have 60 evaluation tasks, with 45 from the seen environment, and 15 that are unseen during [training|STAGE].
+152	We also have 45 routine tasks and 15 require reasoning.
+153	Please note that models like [Octopus|MODEL] might not always accurately identify specific object names as they appear in the simulator (e.g., "water_bottle_189").
+154	To address this, we implement a post-processing step for the generated code, substituting generic object references with their exact names from the simulator with simple string similarity matching.
+155	If multiple objects, we select the one closest to the agent.
+156	For Blind LLMs, we provide them with all the environment information in a textual format.
+157	Referring to Figure 3, we hope the Blind LLMs could perform as [GPT-4|MODEL] but internalize the system message.
+158	For [TAPA|MODEL] utilizes the open-vocabulary detection (OVD) technique [CITE] to recognize objects within images and parse them into textual environmental messages, we still provide it with ground-truth environmental messages as an oracle setting.
+159	[CodeLLaMA|MODEL] Improves Coding but not Planning.
+160	The first two rows in Table 3 highlight the suboptimal task completion rate of the blind LLMs.
+161	Among them, [CodeLLaMA|MODEL] boasts [pre-training|STAGE] on a large programming dataset, resulting in a notable enhancement in code execution from our observation, with [92%|VALUE] of the written code being successfully executed compared to [LLaMA|MODEL]'s [24%|VALUE].
+162	However, its prowess in planning remains limited.
+163	In contrast, the proposed [Octopus|MODEL] MPT-7B model displays superior planning and task completion metrics while maintaining commendable coding abilities ([72%|VALUE] of the written code can be executed).
+164	We surmise that the coding requirements within the OctoGibson environment might not be exceedingly intricate, rendering an advanced programming language model, like [CodeLLaMA|MODEL], less crucial, albeit beneficial.
+165	For more insight, although not shown in the table, our efforts to replace the [MPT|MODEL] model with [CodeLLaMA|MODEL] encountered challenges of generating non-sense outputs, suggesting that more refined code, or image-code paired data might be necessary for a successful [Octopus-CodeLLaMA|MODEL] integration.
+166	Blind LLMs Struggle with Extended Input Content.
+167	Our observations indicate that the step-level [TAPA|MODEL] model, when supplied with a ground-truth object list, achieves a notable enhancement in planning.
+168	The primary distinction between it and the blind [CodeLLaMA|MODEL] lies in the input length; the latter deals with protracted, pairwise relation content, complicating the language model's ability to extract crucial data from the environment message.
+169	This scenario highlights the inherent limitation of blind LLMs: relying on language alone to convey the entirety of environmental data can result in less informative input.
+170	[Octopus|MODEL] Demonstrates Superior Task Generalization.Table 3 underscores [Octopus|MODEL]'s strong performance, evidencing its consistent edge over standalone language models in task completion.
+171	Its adeptness in adapting to previously unencountered environments underlines the inherent advantages of vision-language models.
+172	A more detailed ablation analysis is provided later.
+173	RLEF Enhances [Octopus|MODEL]'s Planning Strategy.Table 3 shows [Octopus|MODEL]'s strong reasoning capabilities after the RLEF [finetuning|STAGE].
+174	An example can be observed in Fig. 5(b-c), where, after refinement via RLEF, [Octopus|MODEL] astutely navigates to the cabinet housing the carboy instead of attempting a direct yet distant capture.
+175	Quantitatively, [Octopus|MODEL] exhibits enhanced adaptability to previously unseen reasoning tasks, reinforcing its prowess in logical task resolution.
+176	When juxtaposed with other strategies, such as the embodied queries employed by [EmbodiedGPT|MODEL], RLEF emerges as the more efficacious approach.
+177	Tunning Different Components Fig. 6 (a) demonstrates that solely adjusting the connector (marked "fire" in Fig. 4 (a)) leads to success for merely 4 out of 60 tasks.
+178	Conversely, [finetuning|STAGE] both the connector and language decoder nudges the [success rate|METRIC] slightly higher, with 5 tasks being accomplished.
+179	7B v.s. 3B Model Size We embarked on experiments centered on model size to discern the influence of the total parameter count on the efficacy of vision-language models.
+180	As illustrated in Fig. 6 (b), downsizing the model manifests in a noticeable performance drop.
+181	The congruency of results across both the SFT and RLEF models underscores the importance of an apt model size when sculpting vision-language models.
+182	Significance of Visual Inputs in Task PerformanceIn our standard configuration, the vision component processes a sequence of image inputs, consisting of eight circularly captured first-person view (FPV) images, complemented by two bird's-eye view (BEV) images.
+183	With the intent to investigate the impact of visual inputs on task performance, we initiated an ablation study.
+184	In a modified setup, the sequence of these visual inputs was deliberately randomized, aiming to attenuate the strength of the visual signals.
+185	As illustrated in Fig. 6 (c), this intentional disruption in visual input consistency led to a pronounced decline in task performance.
+186	This result highlights the crucial role that clear and structured visual inputs play in the [Octopus|MODEL] model, emphasizing that it significantly leverages visual cues for effective planning and task execution.
+187	Results on OctoMC According to the OctoMC part in Sec. 3, we designed 40 tasks, each task is operated on 2 locations so a total of 80 tasks.
+188	We set aside 10 tasks as unseen tasks and 10 tasks as seen tasks, getting 60 training tasks and 30 testing tasks in OctoMC.
+189	Similar to OctoGibson, the training data for OctoMC is collected using [GPT-4|MODEL]. The agent, guided by [GPT-4|MODEL], explores the Minecraft environment and generates action plans and corresponding code based on the provided system messages, environmental cues, and objectives.
+190	Table 4 shows that the SFT model [trained|STAGE] on OctoMC can complete most tasks in both seen and unseen scenarios, demonstrating better performance compared to OctoGTA.
+191	However, upon analyzing the failure cases, we find that the model sometimes struggles with tasks requiring precise spatial reasoning.
+192	For instance, when tasked with killing a pig, the agent may have difficulty finding the creature with the exact angle and distance.
+193	While it shows that the agent relies on visual information to navigate and interact with the environment, it also means that even with correct planning, imprecise actions can lead to failure.
+194	Results on OctoGTA According to the OctoGTA part in Sec. 3, we designed 25 tasks.
+195	We set aside 5 tasks in the boat-related group (e.g., boat retrieval and shore return) as unseen tasks for [testing|STAGE] only, using 2 different locations.
+196	We replicate the remaining 20 tasks for both training (8 different locations) and testing (2 locations).
+197	As a result, we have 160 training tasks and 50 testing tasks in OctoGTA.
+198	Unlike the training procedure for OctoGibson and OctoMC, the training data for OctoGTA is entirely created by the authors, as it is challenging to gather textual environmental messages in the GTA environment.
+199	Table 4 shows that, despite having only 160 training tasks, the SFT model can complete some tasks in both seen and unseen scenarios, and RLEF also outperforms.
+200	However, upon careful examination of the failure cases, we find that the model struggles with tasks that are not straightforward.
+201	For instance, when a wall separates the player from the car, the player still finds it difficult to decide to climb the wall, even if similar cases exist in the training data.
+202	Similar to OctoMC, as illustrated in Sec. 3, when approaching certain locations, the code involves functions like turnPlayer() and goForward() rather than a simple walkTo(location).
+203	Consequently, even with correct planning, imprecise actual actions can still lead to task failure.
+204	This paper introduces [Octopus|MODEL], an embodied vision-language programmer designed to bridge the gap between high-level planning and real-world manipulation with programming.
+205	By open-sourcing our OctoVerse environments, dataset, and [Octopus|MODEL] architecture, we aim to foster collaboration and innovation within the research community, paving the way for future developments in embodied vision-language programming.
+206	This research/project is supported by the National Research Foundation, Singapore under its AI Singapore Programme (AISG Award No: AISG2-PhD-2022-01-029).
+207	Besides, this study is supported by the Ministry of Education, Singapore, under its MOE AcRF Tier 2 (MOET2EP20221- 0012), NTU NAP, and under the RIE2020 Industry Alignment Fund – Industry Collaboration Projects (IAF-ICP) Funding Initiative, as well as cash and in-kind contribution from the industry partner(s).

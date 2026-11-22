@@ -1,0 +1,233 @@
+# dev paper 50: 978-3-031-72658-3_13 | MMBench: Is Your Multi-modal Model an All-around Player?
+0	Large vision-language models (VLMs) have recently achieved remarkable progress, exhibiting impressive multimodal perception and reasoning abilities.
+1	However, effectively evaluating these large VLMs remains a major challenge, hindering future development in this domain.
+2	Traditional benchmarks like [VQAv2|DATASET] or [COCO Caption|DATASET] provide quantitative performance measurements but lack fine-grained ability assessment and robust evaluation metrics.
+3	Meanwhile, subjective benchmarks, such as OwlEval, offer comprehensive evaluations of a model's abilities by incorporating human labor, which is not scalable and may display significant bias.
+4	In response to these challenges, we propose [MMBench|MODEL], a bilingual benchmark for assessing the multi-modal capabilities of VLMs.
+5	[MMBench|MODEL] methodically develops a comprehensive evaluation pipeline, primarily comprised of the following key features: 1. [MMBench|MODEL] is meticulously curated with well-designed quality control schemes, surpassing existing similar benchmarks in terms of the number and variety of evaluation questions and abilities; 2. [MMBench|MODEL] introduces a rigorous CircularEval strategy and incorporates large language models to convert free-form predictions into pre-defined choices, which helps to yield accurate evaluation results for models with limited instruction-following capabilities. 3. [MMBench|MODEL] incorporates multiple-choice questions in both English and Chinese versions, enabling an apples-to-apples comparison of VLMs' performance under a bilingual context.
+6	To summarize, [MMBench|MODEL] is a systematically designed objective benchmark for a robust and holistic evaluation of vision-language models.
+7	We hope [MMBench|MODEL] will assist the research community in better evaluating their models and facilitate future progress in this area.
+8	The evalutation code of [MMBench|MODEL] has been integrated into [VLMEvalKit|MODEL] [CITE].
+9	Recently, notable progress has been achieved within the realm of large language models (LLMs).
+10	For instance, the latest LLMs, such as OpenAI's [ChatGPT|MODEL] and [GPT-4|MODEL] [CITE], have demonstrated remarkable reasoning capabilities that are comparable to, and in some cases, even surpass human capabilities.
+11	Drawing inspiration from these promising advancements in LLMs, large vision-language models (LVLMs) have also experienced a revolutionary transformation.
+12	Notable works, such as [GPT-4v|MODEL] [CITE], [Gemini-Pro-V|MODEL] [CITE] and [LLaVA|MODEL] [CITE], have demonstrated enhanced capabilities in image content recognition and reasoning within the domain of vision-language models, exhibiting superior performance compared to earlier works.
+13	Nevertheless, a large proportion of the early studies [CITE] tend to emphasize showcasing qualitative examples rather than undertaking comprehensive and quantitative experiments to thoroughly assess their model performance.
+14	The lack of quantitative assessment poses a considerable challenge for comparing various models.
+15	Recent studies have primarily explored two approaches to conduct quantitative evaluations.
+16	The first approach involves utilizing existing public datasets [CITE] for objective evaluation, while the second approach employs human annotators [CITE] to perform subjective evaluations.
+17	However, it is worth noting that both approaches exhibit some inherent limitations.
+18	A multitude of public datasets, such as [VQAv2|DATASET] [CITE], [COCO Caption|DATASET] [CITE], [GQA|DATASET] [CITE], and [OK-VQA|MODEL] [CITE], have long served as valuable resources for the quantitative evaluation of VLMs.
+19	These datasets offer objective metrics, including [accuracy|METRIC], [BLEU|METRIC], [CIDEr|METRIC], .
+20	However, when employed to evaluate more advanced LVLMs, these benchmarks encounter the following challenges. 1. False Negative Issues: Most existing evaluation metrics require an exact match between the prediction and the reference target, leading to potential limitations.
+21	For instance, in the [VQA|DATASET] task, even if the prediction is "bicycle" while the reference answer is "bike", the existing metric would assign a negative score to the prediction, resulting in a considerable number of false-negative samples. 2. Lacking Finegrained Analysis: Current public datasets predominantly focus on evaluating a model's performance on specific tasks, offering limited insights into the fine-grained capabilities of these models.
+22	Thus, they provide insufficient feedback regarding potential directions for future improvements.
+23	Given the aforementioned challenges, recent studies, such as [OwlEval|MODEL] [CITE] and [LVLM-eHub|MODEL] [CITE] propose human-involved subjective evaluation strategies, aiming to address existing methods' limitations by incorporating human judgment and perception in the evaluation process.
+24	OwlEval artificially constructs 82 open-ended questions based on images from public datasets and employs human annotators to assess the quality of VLM predictions.
+25	Similarly, inspired by [FastChat|MODEL] [CITE], LVLM-eHub develops an online platform where two models are prompted to answer the same question related to an image.
+26	A participant then compares the answers provided by two models.
+27	Subjective evaluation strategies offer numerous benefits.
+28	These include accurate matching, where humans can precisely correlate a prediction with the target, even when expressed in different words, and comprehensive assessment, where humans are inclined to juxtapose two predictions considering multiple facets.
+29	The ultimate score is computed as the mean score across diverse abilities, facilitating a holistic evaluation of the model's capabilities.
+30	While subjective evaluation allows for a more comprehensive assessment of a VLM, it also introduces new challenges.
+31	Firstly, human evaluations are inherently biased.
+32	Consequently, it becomes challenging to reproduce the results presented in a work with a different group of annotators.
+33	Also, existing subjective evaluation strategies face scalability issues.
+34	Employing annotators for model evaluation after each experiment is an expensive endeavor.
+35	Moreover, evaluation datasets of small sizes can result in statistical instability.
+36	To ensure a robust evaluation, collecting more data becomes necessary, which in turn demands a significant amount of human labor.
+37	In light of the challenges faced by conventional objective and subjective benchmarks, we propose [MMBench|MODEL], a systematically designed objective evaluation benchmark to robustly evaluate different abilities of large vision-language models.
+38	Currently, [MMBench|MODEL] contains over 3000 multiple-choice questions covering 20 different ability dimensions, such as object localization and social reasoning, for evaluating vision-language models.
+39	Each ability dimension encompasses over 125 questions, with the quantity of questions per ability maintained at a roughly equal level.
+40	The distribution facilitates a balanced and thorough assessment of these abilities.
+41	Since some existing VLMs have limited instruction-following capability and cannot directly output choice labels (A, B, C, etc.) for [MMBench|MODEL] questions, the evaluation based on exact matching may not yield accurate and reasonable conclusions.
+42	In order to reduce the number of false-negative samples during answer matching, we employ [GPT-4|MODEL] to match a model's prediction to candidates choices in a multi-choice question and then output the label for the matched choice.
+43	We conduct a comparison between [GPT-4-based|MODEL] choice matching and human evaluations, and discovered that [GPT-4|MODEL] can accurately match human assessments in [91.5%|VALUE] of cases, demonstrating its good alignment and robustness as a choice extractor.
+44	To make the evaluation more robust, we propose a novel evaluation strategy, named CircularEval (details in 4.3).
+45	We comprehensively evaluate 21 well-known vision-language models (across different model architectures and scales) on [MMBench|MODEL] and report their performance on different ability dimensions.
+46	The performance ranking offers a direct comparison between various models and provides valuable feedback for future optimization.
+47	In summary, our main contributions are three-fold:
+48	Systematically-constructed Dataset: To thoroughly evaluate the capacity of a VLM, we carefully curated a dataset comprising a total of 3,217 meticulously selected questions, covering a diverse spectrum of 20 fine-grained skills.
+49	Robust Evaluation: We introduce a novel circular evaluation strategy (CircularEval) to improve the robustness of our evaluation process.
+50	After that, [GPT-4|MODEL] is employed to match the model's prediction with given choices, which can successfully extract choices even from predictions of a VLM with poor instruction-following capability.
+51	Analysis and Observations: We perform a comprehensive evaluation of a series of well-known vision-language models using [MMBench|MODEL], and the evaluation results can provide insights to the research community for future improvement.
+52	Large-scale VLMs have shown promising potential in multimodal tasks such as complex scene understanding and visual question answering.
+53	Though qualitative results so far are encouraging, quantitative evaluation is of great necessity to systematically evaluate and compare the abilities of different VLMs.
+54	Recent works have evaluated their models on numerous existing public multi-modality datasets.
+55	[COCO Caption|DATASET] [CITE], [Nocaps|MODEL] [CITE], and [Flickr30k|DATASET] [CITE] provide human-generated image captions and the corresponding task is to describe the image content in the form of text.
+56	[Visual|MODEL] question answering datasets, such as [GQA|DATASET] [CITE], [OK-VQA|MODEL] [CITE], [VQAv2|DATASET] [CITE], and [Vizwiz|MODEL] [CITE], contain question-answer pairs related to the given image, used to measure the model's ability on visual perception and reasoning.
+57	Some datasets provide more challenging question-answering scenarios by incorporating additional tasks.
+58	For example, [TextVQA|MODEL] [CITE] proposes questions about text shown in the image, thus involving the OCR task in question-answering.
+59	[ScienceQA|MODEL] [CITE] focuses on scientific topics, requiring the model to integrate commonsense into reasoning.
+60	[Youcook2|MODEL] [CITE] replaces images with video clips, introducing additional temporal information.
+61	However, the aforementioned datasets are designed on specific domains, and can only evaluate the model's performance on one or several tasks.
+62	Besides, different data formats and evaluation metrics across datasets make it more difficult to comprehensively assess a model's capability.
+63	Ye et al. [CITE] constructed OwlEval, an evaluation set encompassing a variety of visual-related tasks, albeit of a limited size.
+64	Fu et al. [CITE] introduced MME, which assesses a VLM's capabilities from various perspectives at a small scale.
+65	Diverging from prior works, in this paper, we present a novel multimodal benchmark, [MMBench|MODEL].
+66	We also devise a suite of evaluation standards aimed at ensuring the stability and [accuracy|METRIC] of the evaluation results.
+67	Building upon the success of Large Language Models (LLMs) such as [GPTs|MODEL] [CITE], [LLaMA|MODEL] [CITE], and [Vicuna|MODEL] [CITE], recent advancements have been made in multimodal models.
+68	[Flamingo|MODEL] [CITE], an early attempt at integrating LLMs into vision-language [pretraining|STAGE], has made significant strides.
+69	To condition effectively on visual features, it incorporates several gated cross-attention dense blocks within [pretrained|STAGE] language encoder layers.
+70	[OpenFlamingo|MODEL] [CITE] offers an open-source version of this model.
+71	[BLIP-2|MODEL] [CITE] introduces a Querying Transformer (Q-former) to bridge the modality gap between the frozen image encoder and the large language encoder.
+72	Subsequently, [InstructBLIP|MODEL] [CITE] extends [BLIP-2|MODEL] [CITE] with vision-language [instruction tuning|STAGE], achieving superior performance.
+73	[MiniGPT-4|MODEL] [CITE] attributes the prowess of [GPT-4|MODEL] [CITE] to advanced LLMs and proposes the use of a single projection layer to align the visual representation with the language model.
+74	[LLaVA|MODEL] [CITE] also utilizes [GPT-4|MODEL] to generate instruction-following data for vision-language tuning.
+75	The learning paradigm and the multimodal [instruction tuning|STAGE] corpus proposed by [LLaVA|MODEL] are widely adopted by subsequent works [CITE].
+76	During the [instruction tuning|STAGE], Low-Rank Adaptation ([LoRA|MODEL] [CITE]) has been adopted by recent works [CITE] on language models to achieve better performance on multimodal understanding.
+77	In the realm of proprietary models, the APIs of multiple powerful VLMs have also been made publicly available to prosper downstream applications, including [GPT-4v|MODEL] [CITE], [Gemini-Pro-V|MODEL] [CITE], and [Qwen-VL-Max|MODEL] [CITE].
+78	After conducting a thorough evaluation of these models on the proposed [MMBench|MODEL], we offer insights for future multimodal research.
+79	Three characteristics differentiate [MMBench|MODEL] from existing benchmarks for multi-modality understanding: i) [MMBench|MODEL] adopts images / problems from various sources to evaluate diversified abilities in a hierarchical taxonomy; ii) [MMBench|MODEL] performs rigorous quality control to ensure the correctness and validity of testing samples; iii) [MMBench|MODEL] is a bilingual multi-modal benchmark and enables an apple-to-apple comparison of VLM performance under English and Chinese contexts.
+80	Below we will delve into more details of the construction of [MMBench|MODEL].
+81	Human possess remarkable perception and reasoning capabilities.
+82	These abilities have been crucial in human evolution and serve as a foundation for complex cognitive processes.
+83	Perception refers to gathering information from sensory inputs, while reasoning involves drawing conclusions based on this information.
+84	Together, they form the basis of most tasks in the real world, including recognizing objects, solving problems, and making decisions [CITE].
+85	In pursuit of genuine general artificial intelligence (AGI), vision-language models (VLMs) are also expected to exhibit strong perception and reasoning abilities.
+86	Therefore, we adopt Perception and Reasoning as level-1 (L-1) abilities in our taxonomy.
+87	After that, we incorporate more fine-grained ability dimensions into the taxonomy, and categorize them into six [L-2|METRIC] and twenty L-3 ability dimensions.
+88	We display the ability taxonomy in Figure 2 and you can find detailed definitions of each fine-grained ability in the Appendix.
+89	Question Collection.
+90	In [MMBench|MODEL], we collect vision-language QAs in the format of multiple-choice problems for each L-3 ability.
+91	A problem Pi corresponds to a quadruple (Qi, Ci, Ii, Ai).
+92	Qi denotes the question, Ci represents a set with n (2≤ n≤ 4) choices c1, c2, ..., cn, Ii corresponds to the image associated with the question, and Ai is the correct answer.
+93	The data –- including images, choices, and questions –- are manually collected from multiple sources by a group of volunteers.
+94	For each L-3 ability, we first set an example by compiling 10~ 20 multiple-choice questions.
+95	Then we enlist the volunteers, all of whom are undergraduate or graduate students from various disciplines, to expand the problem set.
+96	The expansion is based on the ability definition and potential data sources, which include both public datasets and the Internet.
+97	According to the statistics, more than 80% of questions in [MMBench|MODEL] are collected from the Internet.
+98	For the remaining 20% samples, the images are gathered from the validation set of public datasets (if they exist) while the questions are self-constructed, which is not supposed to be used for [training|STAGE].
+99	In the Appendix, we list data sources used in collection and provide visualization of samples corresponding to each L-3 ability.
+100	Quality Control.
+101	Raw data collected from volunteers may include wrong or unqualified samples.
+102	During investigation, we find that there exist two major patterns for such samples: i) the answer to the question can be inferred with text-only inputs, which makes it inappropriate for evaluating the multimodal understanding capability of VLMs; ii) the sample is simply wrong, either with a flawed question, choices, or an incorrect answer.
+103	We design two strategies to filter those low-quality samples, which is visualized in Figure 3(a).
+104	We adopt `majority voting' to detect text-only samples: data samples are inferred with state-of-the-art LLMs ([GPT-4|MODEL] [CITE], [Gemini-Pro|MODEL] [CITE], etc.).
+105	If more than half of the LLMs can answer the question correctly with text-only inputs, the question will be manually verified and then removed if it is unqualified.
+106	To detect wrong samples, we also implement an automatic filtering mechanism.
+107	We select several state-of-the-art VLMs (including both open-source and proprietary ones), to answer all questions in [MMBench|MODEL] .
+108	If all VLMs fail to answer the question correctly, we consider this question potentially problematic.
+109	Such questions will be manually checked and excluded if they are actually wrong.
+110	The quality control paradigm helps us to construct high-quality datasets and can also be used to clean other existing benchmarks.
+112	We further convert the curated [MMBench|MODEL] into a Chinese version.
+113	During the process, all content in questions and choices are translated to Chinese based on [GPT-4|MODEL], except for proper nouns, symbols, and code.
+114	All those translations are verified by humans to ensure the validity.
+115	MMBench-CN enables an apple-to-apple comparison of VLM performance under English and Chinese contexts.
+116	An example in MMBench-CN is illustrated in Figure 3(b).
+117	Data Statistics.
+118	In the present study, we have gathered a total of 3,217 data samples spanning across 20 distinct L-3 abilities.
+119	We depict the problem counts of all the 3 levels of abilities in Figure 2. To ensure a balanced and comprehensive evaluation for each ability, we try to maintain an even distribution among problems associated with different abilities during data collection, with at least 125 samples for each L-3 category.
+121	We follow the standard practice in previous works [CITE] to split [MMBench|MODEL] into dev and test subsets at a ratio of 4:6. For the dev subset, we make all data samples publicly available along with the ground truth answers for all questions.
+122	For the test subset, only the data samples are released, while the ground truth answers remain confidential.
+123	To obtain the test subset evaluation results, one needs to submit the predictions to [MMBench|MODEL] evaluation server.
+124	In [MMBench|MODEL], we propose a new strategy that yields robust evaluation results with affordable costs.
+125	To deal with the free-form outputs of VLMs, we propose utilizing state-of-the-art LLMs as a helper for choice extraction.
+126	We conduct extensive experiments to study the LLM-involved evaluation procedure.
+127	The results well support the effectiveness of [GPT-4|MODEL] as a choice extractor.
+128	We further adopt a new evaluation strategy named CircularEval, which feeds a question to a VLM multiple times (with shuffled choices) and checks if a VLM succeeds in all attempts.
+129	With CircularEval, we deliver a rigorous evaluation and more effectively display the performance gap between VLMs.
+130	In our initial attempts to evaluate on [MMBench|MODEL] questions, we observed that the instruction-following capabilities of VLMs can vary significantly.
+131	Though problems are presented as clear multiple-choice questions with well-formatted options, many VLMs still output the answers in free-form text, especially for VLMs that have not been [trained|STAGE] with multiple-choice questions or proprietary VLMs for general purposes ([GPT-4v|MODEL], [Qwen-VL-Max|MODEL], etc.).
+132	Extracting choices from free-form predictions is straight-forward for human beings, but might be difficult with rule-based matching.
+133	To this end, we design a universal evaluation strategy for all VLMs with different instruction-following capabilities:
+134	Step 1. Matching Prediction.
+135	Initially, we attempt to extract choices from VLM predictions using heuristic matching.
+136	We aim to extract the choice label (e.g., A, B, C, D) from the VLM's output.
+137	If successful, we use this as the prediction.
+138	If not, we attempt to extract the choice label using an LLM.
+139	Step 2. Matching LLM's output.
+140	If step 1 fails, we try to extract the choice with LLMs ([gpt-4-0125|MODEL] by default).
+141	We first provide [ChatGPT|MODEL] with the question, choices, and model prediction.
+142	Then, we request it to align the prediction with one of the given choices, and subsequently produce the label of the corresponding option.
+143	If the LLM finds that the model prediction is significantly different from all choices, we ask it to return a pseudo choice `Z'.
+144	In experiments, we find that for almost all cases we encountered, the LLM can output a valid choice according to the instruction.
+145	For each sample, we compare the model's label prediction (after [GPT|MODEL]'s similarity readout) with the actual ground truth label.
+146	If the prediction matches the label, the test sample is considered correct.
+147	Instruction following (IF) capabilities of VLMs vary a lot.
+148	We conduct pilot experiments to study the effectiveness of LLMs as the choice extractor.
+149	As a first step, we perform single-pass [inference|STAGE] on all [MMBench|MODEL] questions with VLMs in our evaluation core set (defined in 5.2).
+150	While there exist VLMs that perfectly follow the multiple-choice format and achieve high success rates (>99%) in heuristic matching, all proprietary models and a significant proportion of open-source VLMs failed to generate well-formatted outputs.
+151	In Table 1, we list the success rates of different VLMs in heuristic matching.
+152	Among all VLMs, [VisualGLM|MODEL] achieves the lowest [matching success rate|METRIC], which is merely [65%|VALUE].
+153	For those VLMs, incorporating LLMs as the choice extractor leads to significant change in the final [accuracy|METRIC].
+154	Another noteworthy thing is that the IF capability and the overall multimodal understanding capability is not necessarily correlated.
+155	For example, [OpenFlamingo v2|MODEL] [CITE] demonstrates top IF capability among all VLMs, while also achieving one of the worst performances on [MMBench|MODEL] (Table 4).
+156	Quality and stability of LLM Choice Extractors.
+157	For VLM predictions that cannot be parsed by heuristic matching, we adopt [GPT-4|MODEL] as the choice extractor.
+158	To validate its efficacy, we first build a subset of the [inference|STAGE] records.
+159	Each item in the set is a pair of questions and VLM predictions, which cannot be parsed by step-1 matching.
+160	We sample 10% of those hard examples (~ 420 samples), and ask volunteers to perform manual choice extraction on these data samples.
+161	Such annotations enable us to validate the choice extraction of LLMs, by measuring their alignment rates with humans.
+162	Table 2 reports the alignment rates (extracted choices are exactly the same) between LLMs and humans.
+163	We find that a great number of LLMs can complete the task well and achieve decent alignment rate with human.
+164	Among proprietary LLMs, [GPT-4|MODEL] achieves the highest level of [alignment rate|METRIC], which is [91.5%|VALUE], while GPT-3.5-Turbo and Qwen-Max achieve around [85%|VALUE].
+165	Open-source LLMs achieve more diversified performance on the choice matching task.
+166	[InternLM2-7B|MODEL] [CITE] achieves an [87%|VALUE] [alignment rate|METRIC] and significantly outperforms other open-source LLMs and GPT-3.5-Turbo.
+167	In the following experiments, we adopt [gpt-4-0125|MODEL] as the choice extractor due to its superior alignment capability.
+168	Meanwhile, we also note that the slight difference in top-performing LLMs' alignment rates has little effect on the quantitative performance of VLMs.
+169	In [MMBench|MODEL], the problems are presented as multiple-choice questions.
+170	Such formulation poses an evaluation challenge: random guessing will lead to ~[25%|VALUE] [Top-1|METRIC] [accuracy|METRIC] for 4-choice questions, potentially reducing the discernible performance differences among VLMs.
+171	Besides, we noticed that VLMs may prefer to predict a certain choice among all given choices (Figure 4), which further amplifies the bias in evaluation.
+172	To this end, we introduce a more robust evaluation strategy termed Circular Evaluation (or CircularEval).
+173	Under this setting, each question is fed to a VLM N times (N is the number of choices).
+174	Each time, circular shifting is applied to the choices and the answer to generate a new prompt for VLMs (example in Figure 5).
+175	A VLM is considered successful in solving a question only if it correctly predicts the answer in all circular passes.
+176	In practice, once a VLM fails on a circular passes, there is no need to infer the remaining passes, which makes the actual cost of CircularEval less than N× under practical scenarios.
+177	CircularEval can achieve a good trade-off between robustness and cost.
+178	For the main results, we evaluate various models belonging to three major categories on [MMBench|MODEL]: (a) [Text-Only GPT-4|MODEL] [CITE]; (b) Open-Source VLMs including model variants of [OpenFlamingo|MODEL] [CITE], [MiniGPT4|MODEL] [CITE], [InstructBLIP|MODEL] [CITE], [LLaVA|MODEL] [CITE], [IDEFICS|MODEL] [CITE], [CogVLM|MODEL] [CITE], [Qwen-VL|MODEL] [CITE], [Yi-VL|MODEL] [CITE], [mPLUG-Owl|MODEL] [CITE], [InternLM-XComposer|MODEL] [CITE], and [MiniCPM-V|MODEL] [CITE]; (c) Proprietary VLMs including [Qwen-VL|MODEL]-[Plus/Max] [CITE], [Gemini-Pro-V|MODEL] [CITE], and [GPT-4v|MODEL] [CITE].
+179	For a fair comparison, we adopt the zero-shot setting to infer [MMBench|MODEL] questions with all VLMs, based on the same prompt.
+180	For all VLMs, open-ended generation is adopted to obtain the prediction, and `[gpt-4-0125|MODEL]' is used as the choice extractor.
+181	In the Appendix, we provide detailed information regarding the architecture and the parameter size for all Open-Source VLMs evaluated in this paper, as well as additional results for more VLMs under various settings.
+182	We conduct all the evaluation with [VLMEvalKit|MODEL] [CITE].
+183	CircularEval vs. VanillaEval.
+184	Before delving deeper into concrete evaluation results, we first compare our CircularEval (infer a question over multiple passes, consistency as a must) with VanillaEval (infer a question only once).
+185	In Table 3, we present the results with two evaluation strategies on MMBench-dev.
+186	For most VLMs, switching from VanillaEval to CircularEval leads to a significant drop in model [accuracy|METRIC].
+187	In general, comparisons under CircularEval can reveal a more significant performance gap between different VLMs.
+188	[LLaVA-v1.5-13B|MODEL] outperforms its [7B|VALUE] counterpart by [2.1%|VALUE] [Top-1 accuracy|METRIC] under VanillaEval, while a much larger performance gap ([4.7%|VALUE] [Top-1|METRIC]) is observed under CircularEval.
+189	As a special case, the performance of [OpenFlamingo v2|MODEL] drops from [36.7%|VALUE] to only [2.6%|VALUE] when we move from VanillaEval to CircularEval.
+190	CircularEval is such a challenging setting that it even makes state-of-the-art proprietary VLMs ([GPT-4v|MODEL], [Qwen-VL-Max|MODEL], etc.) suffer from ~[10%|VALUE] [Top-1|METRIC] [accuracy|METRIC] drops.
+191	In the following experiments, we adopt the more rigorous and well-defined CircularEval as our default evaluation paradigm.
+192	We exhaustively evaluate all VLMs on all existing leaf abilities of [MMBench|MODEL].
+193	In Table 4, we report the models' overall performance and the performance in six [L-2|METRIC] abilities on the test split, namely Coarse Perception (CP), Fine-grained Perception (single-instance, [FP-S|METRIC]; cross-instance, FP-C), Attribute Reasoning ([AR|METRIC]), Logic Reasoning (LR), and Relation Reasoning (RR).
+194	The results offer valuable insights into the individual strengths and limitations of each VLM in multi-modal understanding.
+195	Performance on MMBench-test.
+196	We first conduct a sanity check by inferring [MMBench|MODEL] questions with [GPT-4|MODEL], using text-only inputs.
+197	After conducting the rigorous quality control paradigm in 3.2, [GPT-4|MODEL] demonstrates a random-level overall [accuracy|METRIC].
+198	Among open-source VLMs, [InternLM-XComposer2|MODEL] [CITE] achieves the best performance and surpass other open-source or proprietary models by a large margin, the overall score, demonstrating its superior ability in multimodal understanding.
+199	After that, models adopting the architecture of [LLaVA|MODEL] [CITE] ([LLaVA|MODEL] series and [Yi-VL|MODEL] series) also showcase strong overall performance, which is just inferior to the state-of-the-art closed-source [GPT-4v|MODEL] and [Qwen-VL-Max|MODEL].
+200	With a small parameter size (≤ [3B|VALUE]), [MiniCPM-V|MODEL] achieves over [60%|VALUE] [Top-1 accuracy|METRIC], highlighting the potential of small-scale VLMs.
+201	Models including [MiniGPT|MODEL], [IDEFICS|MODEL], [VisualGLM|MODEL], and [InstructBLIP|MODEL] demonstrate significantly inferior performance compared to other VLMs, while [OpenFlamingo v2|MODEL] shows random-level performance due to the lack of [instruction tuning|STAGE].
+202	LLM plays a vital role.
+203	From the evaluation results, we find that the large language model (LLM) adopted plays a vital role in the VLM performance.
+204	For instance, all [LLaVA|MODEL] series VLMs (v1.5-7B, v1.5-13B, InternLM2-20B) adopt the same vision backbone and are [trained|STAGE] with the same multimodal corpus, while switching the LLM from [Vicuna-v1.5|MODEL] [CITE] to the more powerful [InternLM2-20B|MODEL] [CITE] leads to steady improvement across all [L-2|METRIC] capabilities (especially significant for reasoning tasks).
+205	The scaling also holds for variants with different sizes from the same LLM family.
+206	By adopting the 13B variant of [Vicuna|MODEL] rather than the 7B variant, VLMs in the [MiniGPT|MODEL], [InstructBLIP|MODEL], and [LLaVA v1.5|MODEL] series outperform their 7B counterparts by [8.3%|VALUE], [1.5%|VALUE], and [3.5%|VALUE] overall [Top-1 accuracies|METRIC] on the [MMBench-test|DATASET] split, respectively.
+207	Performance on MMBench-CN.
+208	In Figure 6, we compare the performance of different VLMs on [MMBench|MODEL] and MMBench-CN.
+209	Most VLMs display a lower performance on MMBench-CN compared to the results on [MMBench|MODEL], except [OpenFlamingo v2|MODEL], [VisualGLM|MODEL], and [Qwen-VL-Plus|MODEL].
+210	The difference may be attributed to the unbalanced English and Chinese corpora used in the [pretraining|STAGE] and [instruction-tuning|STAGE] of VLMs and their corresponding LLMs.
+211	We notice that most top-performing VLMs on [MMBench|MODEL] also display outstanding performance under the bilingual context.
+212	The largest EN-CN performance gap for models that achieve [70|VALUE]+% [Top-1|METRIC] [accuracy|METRIC] on [MMBench|MODEL] is a mere [2%|VALUE], For [InternLM-XComposer2|MODEL], the [accuracy|METRIC] only drops by less than [1%|VALUE] when evaluated on MMBench-CN.
+213	Such an advantage can be attributed to utilizing LLMs with better bilingual capabilities or tuning the VLM with more balanced cross-language multimodal corpora.
+214	In this section, we present more fine-grained analysis based on the evaluation results.
+215	Content Moderation of Proprietary VLMs.
+216	When we take an in-depth look at the predictions of proprietary VLMs, we notice that all of them apply explicit content moderation.
+217	[GPT-4v|MODEL], Gemini-Pro-V, and [Qwen-VL-Max|MODEL] reject answering in 1.8%, 1.6%, and 0.1% of cases across all CircularEval passes in [MMBench|MODEL], respectively. 74% of questions rejected by [GPT-4v|MODEL] are related to celebrity recognition (Table 6), while no obvious rejection pattern is observed for Gemini-Pro-V. Under CircularEval, such moderation has a negative impact on the evaluated [accuracy|METRIC].
+218	To estimate an upper-bound performance, we assume that VLMs can perfectly answer all rejected questions and re-calculate the [accuracy|METRIC].
+219	Table 5 shows that the content moderation policy affects the [MMBench-test|DATASET] [accuracy|METRIC] by up to [2.4%|VALUE], which is not a significant change.
+220	Proprietary vs. Open-Source: What is the gap?
+221	Compared to the varied performance of open-source VLMs, most proprietary models demonstrate competitive performance on [MMBench|MODEL].
+222	This raises a question we care about: are proprietary models generally more powerful, or do each kind of model display unique strengths and weaknesses across different types of ability?
+223	To answer this question, we perform a fine-grained comparison of three proprietary VLMs and [LLaVA-InternLM2-20B|MODEL], the top-performing model [trained|STAGE] on open-source datasets only, and visualize the result in Figure 7. We observe that proprietary models significantly outperform the open-source ones under two major scenarios: i) Structuralized image-text understanding, which requires VLMs to understand complex codes, tables, diagrams, or layouts. ii) Tasks requiring external knowledge to solve, which correspond to abilities including celebrity recognition, physical property reasoning, natural relation reasoning, etc. Meanwhile, proprietary VLMs do not display advantages on tasks corresponding to other perception or reasoning capabilities.
+224	Hard cases in [MMBench|MODEL].
+225	For most VLMs, the fine-grained accuracies vary a lot across different ability categories.
+226	To provide insights for future VLM optimization, we find the maximum [accuracy|METRIC] (Amax) across all evaluated VLMs on each L-3 capability.
+227	Samples belonging to L-3 capabilities with the lowest Amax are visualized in Figure 8. Generally, we find that all existing VLMs have the following limitations: 1. Poor at recognizing the low-level features on visual inputs, i.e., they cannot accurately recognize and compare the brightness, sharpness, contrast ratio, or artifacts of images. 2. Difficulty in understanding structuralized visual inputs like tables, diagrams, or layouts, even for relatively simple cases like Figure 8(b); 3. Perform badly on recognizing or reasoning about the inter-object spatial relationships, either in 2D or 3D space.
+228	We introduce [MMBench|MODEL], a multi-modality benchmark that performs objective evaluation for VLMs with over 3,000 multiple-choice questions covering 20 ability dimensions.
+229	To produce robust and reliable evaluation results, we introduce a new evaluation strategy named CircularEval.
+230	The strategy is much stricter than the vanilla 1-pass evaluation and can yield reliable evaluation results at an affordable cost.
+231	Considering the limited instruction following ability of some VLMs, to yield more accurate evaluation results, we additionally adopt LLMs to extract choices from the model's predictions.
+232	We comprehensively evaluate over 20 mainstream VLMs on [MMBench|MODEL], covering different architectures and parameter sizes.
+233	The evaluation results provide valuable insights for future improvements.

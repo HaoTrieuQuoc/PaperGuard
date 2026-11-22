@@ -1,0 +1,171 @@
+# dev paper 52: 978-3-031-72658-3_19 | DreamScene360: Unconstrained Text-to-3D Scene Generation with Panoramic Gaussian Splatting
+0	The increasing demand for virtual reality applications has highlighted the significance of crafting immersive 3D assets.
+1	We present a text-to-3D 360° scene generation pipeline that facilitates the creation of comprehensive 360° scenes for in-the-wild environments in a matter of minutes.
+2	Our approach utilizes the generative power of a 2D diffusion model and prompt self-refinement to create a high-quality and globally coherent panoramic image.
+3	This image acts as a preliminary "flat" (2D) scene representation.
+4	Subsequently, it is lifted into 3D Gaussians, employing splatting techniques to enable real-time exploration.
+5	To produce consistent 3D geometry, our pipeline constructs a spatially coherent structure by aligning the 2D monocular depth into a globally optimized point cloud.
+6	This point cloud serves as the initial state for the centroids of 3D Gaussians.
+7	In order to address invisible issues inherent in single-view inputs, we impose semantic and geometric constraints on both synthesized and input camera views as regularizations.
+8	These guide the optimization of Gaussians, aiding in the reconstruction of unseen regions.
+9	In summary, our method offers a globally consistent 3D scene within a 360° perspective, providing an enhanced immersive experience over existing techniques.
+10	Project website at: [URL] .
+11	The vast potential applications of text-to-3D to VR/MR platforms, industrial design, and gaming sectors have significantly propelled research efforts aimed at developing a reliable method for immersive scene content creation at scale.
+12	Recent developments in the 2D domain have seen the successful generation or editing of high-quality and adaptable images/videos using large-scale [pre-trained|STAGE] diffusion models [CITE] on large-scale datasets, allowing users to generate customized content on demand.
+13	Moving beyond 2D, the generation of 3D content, particularly 3D scenes, is constrained by the limited availability of annotated 3D image-text data pairs.
+14	Consequently, efforts in 3D content creation often rely on leveraging large-scale 2D models.
+15	This line of approach facilitates the creation of 3D scenes through a time-consuming distillation process.
+16	An example of this is [DreamFusion|MODEL] [CITE], which seeks to distill the object-wise 2D priors from diffusion models into a 3D neural radiance field ([NeRF|MODEL]) [CITE].
+17	However, these approaches often suffer from low rendering quality, primarily due to the multi-view inconsistency of 2D models, and struggle to extend to scene-scale 3D structure with fine details texture creation, particularly for outdoor scenes [CITE] with outward-facing viewpoints and unbounded scene scale.
+18	Another avenue of 3D generation draws insights from explicit representations, such as point clouds and meshes, as demonstrated in [LucidDreamer|MODEL] [CITE] and [Text2Room|MODEL] [CITE].
+19	These methods attempt to bridge the gap between 2D and 3D generation by initializing with an explicit 3D representation, and then progressively expanding the learned 3D representation to encompass a broader field-of-view.
+20	However, the progressive optimization frameworks leveraged by these methods struggle to inpaint substantial missing areas, especially when targeting 360° scenes under unconstrained conditions, resulting in notably distorted and disjointed structures.
+21	Moreover, the issue of prompt engineering in text-to-image generation [CITE], becomes more pronounced in text-to-3D generation frameworks [CITE] that rely on either time-consuming score distillation or complex, multi-step progressive inpainting during the scene generation process, leading to a considerable trial-and-error effort to achieve the desired 3D scene.
+22	To address the above challenges in creating a holistic 360° text-to-3D scene generation pipeline, we introduce [DreamScene360|MODEL]. Our method initially leverages the generative capabilities of text-to-panorama diffusion models [CITE] to produce omnidirectional 360° panoramas providing a comprehensive representation of the scene.
+23	A self-refining mechanism is used to enhance the image to alleviate prompt engineering, where [GPT-4V|MODEL] is integrated to improve the visual quality and the text-image alignment through iterative quality assessment and prompt revision.
+24	While the generated panorama images overcome the view consistency issue across different viewpoints, they still lack depth information and any layout priors in unconstrained settings, and contains partial observations due to their single-view nature.
+25	To address this, our approach involves initializing scale-consistent scene geometry by employing a [pretrained|STAGE] monocular depth estimator alongside an optimizable geometric field, facilitating deformable alignment for each perspective-projected pixel.
+26	The gaps, stemming from single-view observations, can be filled by deforming the Gaussians to the unseen regions by creating a set of pseudo-views with a synthesized multi-view effect and the distillation of pseudo geometric and semantic constraints from 2D models ([DPT|MODEL] [CITE] and [DINOv2|MODEL] [CITE]) to guide the deformation process to alleviate artifacts.
+27	Collectively, our framework, [DreamScene360|MODEL], enables the creation of immersive and realistic 3D environments from a simple user command, offering a novel solution to the pressing demand for high-quality 3D scenes (see the workflow in Fig. 1).
+28	Our work also paves the way for more accessible and user-friendly 3D scene generation by reducing the reliance on extensive manual effort.
+29	The generation of 2D assets allows for incredible creative liberty, and the use of large-scale learning based priors for content generation.
+30	[Generative Adversarial Networks|MODEL] [CITE] were the original state of the art for image generation.
+31	Variants such as [StyleGAN|MODEL] [CITE] showed the ability for fine-grained control of attributes such as expression through manipulation of the latent representations as well.
+32	More recently, denoising diffusion models [CITE] have been the new state of the art for generative models.
+33	Text-guided image diffusion models [CITE] have shown the capability of generating high-quality images that are faithful to the conditioning text prompts.
+34	Subsequent work has made the generation process more efficient by performing denoising in the latent space [CITE], and by speeding up the denoising process [CITE].
+35	Techniques such as classifier free guidance [CITE] have significantly improved faithfulness to text prompts.
+36	Additional control of generation has also been shown to be possible, through auxiliary inputs such as layout [CITE], pose [CITE] and depth maps [CITE].
+37	More recently, text-to-image diffusion models have been [finetuned|STAGE] to generate structured images, such as panoramas [CITE].
+38	In this work, we utilize text-to-panorama generation as structured guidance for text to 360° scene generation.
+39	In recent times, text-to-3D scene generation has been reinvigorated with the advent of 2D diffusion models and guidance techniques.
+40	Text-to-image diffusion models, along with techniques such as classifier free guidance, have been found to provide strong priors to guide 3D generation methods [CITE].
+41	These methods are generally more frequently used than direct text-to-3D diffusion models [CITE].
+42	More recent works [CITE] successfully generate multi-object compositional 3D scenes.
+43	On the other hand, a second class of methods use auxiliary inputs such as layouts [CITE].
+44	The least constrained text-to-3D methods do not rely on any auxiliary input with the only input being the text prompt describing the 3D scene [CITE].
+45	Our work requires a text prompt input; however, unlike prior work, we propose using panoramic images as an intermediate input for globally consistent scenes.
+46	3D scene representations include a wide variety of techniques, including point clouds [CITE], volumetric representations [CITE], and meshes [CITE].
+47	More recently, however, learning-based scene representations have gained prominence.
+48	Implicit representations such as neural radiance fields [CITE] have shown high quality rendering and novel view synthesis capability.
+49	Additional learning-based representations, that span both explicit [CITE] and mixed [CITE] have been proposed to speed up learning.
+50	Most recently, 3D Gaussian splatting [CITE] has enabled fast learning and rendering of high quality radiance fields using a Gaussian kernel-based explicit 3D representation.
+51	Since then, several works have emerged enabling sparse view [CITE] and compressed [CITE] 3D Gaussian representations, as well as representation of multidimensional feature fields [CITE].
+52	A variation involves learning a Gaussian-based radiance field representation using panoramic images as input [CITE].
+53	In this work, we propose a method for text to 360° 3D scene generation, by using panorama images as an intermediate representation.
+54	In this section, we detail the proposed [DreamScene360|MODEL] architecture (Fig.2).
+55	[DreamScene360|MODEL] initially generates a 360° panorama utilizing a self-refinement process, which ensures robust generation and aligns the image with the text semantically (Sec. 3.1).
+56	The transformation from a flat 2D image to a 3D model begins with the initialization from a panoramic geometric field (Sec. 3.2), followed by employing semantic alignment and geometric correspondences as regularizations for the deformation of the 3D Gaussians (Sec. 3.3).
+57	Panoramic images provide an overview of the entire scene in one image, which is essential for generating 360° 3D scenes with global consistency.
+58	A crucial requirement for the generated panorama is ensuring continuity between the leftmost and rightmost sides of the image.
+59	We utilize the diffusion process from [MultiDiffuser|MODEL] [CITE] to generate a panoramic image I0 of resolution H × 2H based on a [pre-trained|STAGE] diffusion model .
+60	Starting from a noisy image IT, we iteratively denoise the image by solving an optimization problem for each of several patches of the image, selected via a sliding window mechanism.
+61	For each patch Pi(It), we ensure the distance against their denoised version (Pi(It)) is minimized.
+62	Though each patch may pull the denoising process in a different direction, the fused result is the weighted average of the update of each sample, whose closed form is written as follows,
+63	where Wi refers to per pixel weight, set to 1 in our experiments.
+64	We use [StitchDiffusion|MODEL] [CITE] as the [pretrained|STAGE] 2D diffusion model, where a stitch method is employed in the generation process for synthesizing seamless 360° panoramic images.
+65	[Trained|STAGE] on a curated paired image-text dataset containing 360° panoramas, a customized [LoRA|MODEL] [CITE] module is incorporated into the [MultiDiffusion|MODEL] [CITE] process.
+66	At each denoising timestamp, we not only diffuse at the original resolution H × (2H + 2W) via MultiDiffuser , but also stitch the leftmost and rightmost image regions (H× W each) and diffuse the concatenated patch as well to ensure consistency at the border regions.
+67	Finally, we consider the center cropped region of H × 2H as the final 360° panoramic image.
+68	It is worth noting that Dreamscene360 is versatile in practice and can also adapt to other text-to-panorama diffusion models.
+69	Unlike previous works that generate 3D scenes through a time-consuming score distillation process [CITE] or progressive inpainting [CITE], our work uses panorama to achieve user-friendly "one-click" 3D scene generation.
+70	We integrate [GPT-4V|MODEL] to facilitate iterative self-refinement during the generation process, a feature that was challenging to implement in previous baselines due to the absence of global 2D image representations.
+71	Here, we draw inspiration from perspective image generation, [Idea2Img|MODEL] [CITE], and implement a self-improvement framework aiming for better text-image aligned panoramic image generation.
+72	Starting from a user-provided rough prompt, we leverage [GPT-4V|MODEL] to provide feedback and prompt revision suggestions according to the results generated by the previous step.
+73	During each round, [GPT-4V|MODEL] is judges the generated image quality in terms of object counts, attributes, entities, relationships, sizes, appearance, and overall similarity with the original user-specified prompt.
+74	A score from 0-10 is assigned to each draft image and the one image with highest score is provided to [GPT-4V|MODEL] for additional improvement.
+75	[GPT-4V|MODEL] will then produce an improved text prompt based on the issues observed in the current generation results, and the new prompt will be used for another round of panorama generation.
+76	After a number of rounds, we collect the image with the highest visual quality score judged by [GPT-4V|MODEL] in the whole generation process as our final panorama image.
+77	Our 3D scene generation framework, therefore, enjoys a user-friendly self-improvement process, without the need for troublesome prompt engineering for users as in previous methods [CITE], but is able to obtain a high-quality, visually pleasing, text-aligned, and 360° consistent panoramic images that can be later converted into an immersive 3D scene via Panoramic Gaussian Splatting, which is detailed in the next sections.
+78	Transforming a single image, specifically an in-the-wild 360° panoramic image, into a 3D model poses significant challenges due to inadequate observational data to regularize the optimization process, such as those required in [3D Gaussian Splatting|MODEL] (see Fig. 7).
+79	Rather than beginning with a sparse point cloud ([3DGS|MODEL]), we initialize with a dense point cloud utilizing pixel-wise depth information from the panoramic image of resolution H × W, which are then refined towards more precise spatial configurations, ensuring the creation of globally consistent 3D representations, robust to viewpoint changes.
+80	Given a single panoramic image P, we project it onto N perspective tangent images with overlaps { (Ii RH × W × 3, Pi R3 × 4) }i=1N, following the literature's suggestion that 20 tangent images adequately cover the sphere's surface as projected by an icosahedron [CITE].
+81	Unlike indoor panoramas, which benefit from structural layout priors in optimization, we employ a monocular depth estimator, [DPT|MODEL] [CITE], to generate a monocular depth map DMonoi providing a robust geometric relationship.
+82	Nevertheless, these estimators still possess affine ambiguity, lacking a known scale and shift relative to metric depth.
+83	Addressing this efficiently is crucial for precise geometric initialization.
+84	Previous studies in deformable depth alignment [CITE] and pose-free novel view synthesis [CITE] have explored aligning scales across multiple view depth maps derived from monocular depth estimations.
+85	In this context, we utilize a learnable global geometric field (MLPs), inspired by [CITE], supplemented by per-view scale and per-pixel shift parameters: { (αi R, βi RH× W }i=1N.
+86	We define the view direction (v) for all pixels on the perspective images deterministically.
+87	The parameters of MLPs are initialized with an input dimension of three and an output dimension of one.
+88	The parameters { (αi R }i=1N are initialized to ones, and { (βi RH× W }i=1N to zeros.
+89	With these optimizable parameters, we define our optimization goal as follows:
+90	Here, λTV and λα are regularization coefficients to balance the loss weight, γ(·) is the softplus function.
+91	We set FoV as 80° during the optimization and use the predicted depth from the MLPs for the subsequent Gaussian optimization, as it can provide the depth of any view direction.
+92	While 3D Gaussians initialized with geometric priors from monocular depth maps provide a foundational structure, they are inherently limited by the lack of parallax inherent to single-view panoramas.
+93	This absence of parallax — critical for depth perception through binocular disparity — along with the lack of multiple observational cues typically provided by a baseline, poses substantial challenges in accurately determining spatial relationships and depth consistency.
+94	Thus, it is imperative to employ more sophisticated and efficient generative priors that function well in unconstrained settings and enable the scaling up and extend to any text prompts.
+95	[3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) utilizes the multi-view calibrated images using [Structure-from-Motion|MODEL] [CITE], and optimizes a set of Gaussians with center x R3 , an opacity value α R, spherical harmonics (SH) coefficients c RC, a scaling vector s R3 and a rotation vector q R4 represented by a quaternion.
+96	Upon projecting the 3D Gaussians into a 2D space, the color C of a pixel is computed by volumetric rendering, which is performed using front-to-back depth order [CITE]:
+97	where Ti = j=1i-1 (1 - αj), N is the set of sorted Gaussians overlapping with the given pixel, Ti is the transmittance, defined as the product of opacity values of previous Gaussians overlapping the same pixel.
+98	We emulate parallax by synthesizing virtual cameras that are unseen in [training|STAGE] but are close to the input panoramic viewpoint.
+99	We methodically create these cameras to simulate larger movements.
+100	This procedure is quantitatively described by incrementally introducing perturbation to the panoramic viewpoint coordinates (x, y, z) formalized as:
+101	where (x', y', z') denotes the new virtual camera positions, and δ(dx, dy, dz) denotes the progressively increasing perturbations in each coordinate direction, under uniform distribution over [-0.05, +0.05] × γ, where γ {1, 2, 4} stands for 3-stage progressive perturbations, emulating the camera's movement from the original point.
+102	Previous research has underscored the significance of capturing the appearance of objects/scenes to establish robust feature correspondences across different views [CITE], which is crucial for tasks like co-segmentation and 2D [pre-training|STAGE].
+103	Inspired by these studies, we aim to establish a connection in visual feature correspondence between training views and synthetically generated virtual views.
+104	This is achieved by enforcing feature-level similarity, guiding the 3D Gaussians to fill the geometric gaps in the invisible regions effectively.
+105	To elaborate, we generate a perspective image Ii from the panoramic 3D Gaussians at a specific training camera viewpoint Pi and create another synthesized image I'i using Eq (4) that is proximate to Pi.
+106	We employ the [CLS] token from the [pre-trained|STAGE] [DINOv2|MODEL] [CITE] model to encapsulate compact semantic features through the equation:
+107	where Cos denotes the cosine similarity.
+108	This approach is inspired by [CITE], assuming that the [CLS] token from a self-supervised, [pre-trained|STAGE] Vision Transformer ([ViT|MODEL]) can capture the high-level semantic attributes of an image.
+109	Such a mechanism is instrumental in identifying and leveraging similarities between two adjacent rendered images, facilitating our end-to-end [3DGS|MODEL] optimization process.
+110	While leveraging appearance cues is valuable, relying solely on them can lead to spatial inconsistencies.
+111	This is because models like [DINOv2|MODEL] might prioritize capturing semantic features over maintaining geometric coherence, potentially resulting in artifacts such as floaters.
+112	To mitigate this, we introduce a geometric regularization strategy designed to penalize discontinuities between pixels that exhibit inaccurate depth relationships.
+113	We employ a monocular depth estimator [DPT|MODEL] [CITE] for this purpose [CITE].
+114	Although it may not provide globally accurate depth, it allows us to ascertain the relative spatial relationships between pixels:
+115	Here, Ii represents the rendered image at the i-th camera, and Di signifies the rendered depth.
+116	Additionally, we incorporate an unsupervised local smoothness prior (TV loss) on the rendered depth at virtual views.
+117	The entire pipeline for transforming a panorama into 3D can be supervised end-to-end through a composite of all the loss functions.
+118	Here, LRGB represents the photometric loss on projected perspective images, which consists of L1 and a D-SSIM term as described in [CITE].
+119	Lsem denotes semantic regularization, and Lgeo signifies geometric regularization.
+120	The weights λ1 and λ2 are set to 0.05 each, respectively.
+121	Given the panorama generated from text, we resize it to 1024× 2048 in order to produce a dense enough point cloud by projecting per-pixel panoramic depth values into 3D space along the per-pixel camera ray directions, where the directions can be obtained according to the coordinate transformation in spherical panoramic imaging [CITE].
+122	Since the panoramic depth map is predicted from the optimized geometric field, the values in local patches are guaranteed to be consistent and smooth, thereby resulting in point cloud in 3D that accurately captures the smooth geometry at the objects' surfaces.
+123	This setup enables effective 3D Gaussians initialization within a controllable, bounded area, eliminating redundant points in empty spaces.
+124	To circumvent the common floater issue in [3DGS|MODEL] rendering, we disable the densification process, enhancing the overall quality and consistency of the rendered scenes.
+125	Our work tackles the challenging problem of unconstrained 360° generation, including both indoor and outdoor scenarios.
+126	However, the works utilizing a bounded [NeRF|MODEL] representation using score distillation do not work very well in this case.
+127	Thus, the comparisons are conducted between [DreamScene360|MODEL] (ours) and the state-of-the-art [LucidDreamer|MODEL] [CITE].
+128	We use the open-source codebase of [LucidDreamer|MODEL], which starts from a single image and a text prompt.
+129	The framework constructs a global point cloud by progressive inpainting into 360° views and then distills a set of 3D Gaussians.
+130	In our experiments, we set the input image for the [LucidDreamer|MODEL] to be generated from [Stable Diffusion|MODEL] [CITE] v1.5 using the input text for a fair comparison.
+131	Since there is no ground truth in the generated 3D scenes, we utilize [CLIP|MODEL] [CITE] embedding distance, following previous works [CITE], to measure the text-image alignment as a mechanism to quantify the novel view rendering quality.
+132	Specifically, for each method, we render images with camera rotations and translations to mimic the immersive trajectory inside the 3D scenes.
+133	Additionally, we utilize multiple non-reference image quality assessment metrics.
+134	[NIQE|METRIC] [CITE] and [BRISQUE|METRIC] [CITE] are widely adopted non-reference quality assessment methods in measuring in-the-wild image quality.
+135	[QAlign|METRIC] [CITE] is the state-of-the-art method in quality assessment benchmarks, which adopts a large multi-modal model [fine-tuned|STAGE] on available image quality assessment datasets.
+136	We utilize the "quality" mode of [QAlign|METRIC], which focuses on the perceptual quality of image contents.
+137	As shown in Fig. 3, our method can generate diverse 3D scenes in different styles with distinct contents, while preserving high-fidelity novel-view rendering ability and realistic scene geometry.
+138	These results showcase our method's generalization ability to diverse use cases, providing a user-friendly experience in realizing users' imaginations.
+139	We show visual comparisons against [LucidDreamer|MODEL] [CITE] in Fig. 4. [LucidDreamer|MODEL] involves progressive inpainting to find agreement between multiple synthesized images and tries to fuse a point cloud that can be later distilled into 3D Gaussians.
+140	Their pipeline, which inpaints each patch separately based on the same text prompt, tends to produce repetitive results especially when generating complex scenes.
+141	In comparison, our method delivers consistent results thanks to the intermediate panorama as a global 2D representation.
+142	We provide quantitative comparisons in Tab. 1, where the camera undergoes clockwise rotation in yaw, accompanied by slight random rotations in pitch and random translations to capture 4 novel views roughly representing front, back, left, and right, along with two views of up and down by 90° rotation in pitch, to mimic the exploration in an immersive 360° panoramic 3D scene.
+143	For the bedroom text prompt, [LucidDreamer|MODEL] begins with a view featuring a modern style bedroom with one bed but hallucinates the novel views into multiple bedrooms, while the style of the imagined bedrooms diverges from that of the starting view.
+144	In the case of the Yosemite text prompt, [LucidDreamer|MODEL] merely replicates the waterfall seen in the initial view throughout.
+145	In conclusion, our results demonstrate global semantic, stylized, and geometric consistency, offering complete 360° coverage without any blind spots.
+146	We further evaluate the importance of the self-refinement process.
+147	In this part, we mainly focus on the generated panorama since panorama provides a holistic view of the 3D scene and provides an upper bound for the visual quality.
+148	As can be seen in Fig. 5, we observe that using a simple text prompt usually delivers minimalist results with fewer details.
+149	With the help of [GPT-4V|MODEL], our self-refinement process enjoys prompt revision and quality assessment.
+150	This ability finally facilitates the selection of a more realistic and detailed panorama image among the draft image candidates.
+151	These functionalities are otherwise hard to achieve in previous baselines that do not have global 2D representations, and as a result, our results provide a much better visual appearance than baselines as shown in Fig. 4 and Tab. 1.
+152	We investigate the importance of multiple loss functions we adopted in Fig. 6. As shown in the figure, especially in the highlighted region, our full configuration of loss functions delivers the best visual quality when rendered from a novel viewpoint.
+153	In comparison, removing the geometric regularizations or semantic constraints will result in unpleasant artifacts.
+154	We showcase the importance of proper initialization in Fig. 7. As can be seen in the image, adopting our curated point initialization largely benefits the rendering quality of our 3D Panoramic Gaussian Splatting.
+155	An alternate solution involves adopting random initialization of the point cloud locations.
+156	This option, however, generates blurry results, mainly due to the challenge of learning proper point locations on the fly without ground truth geometry as supervision.
+157	Note that since our full model incorporates this high-quality point initialization, at the [training stage|STAGE], we can safely disable the adaptive density control of 3D Gaussians and, therefore, speed up convergence.
+158	Using random initialization of 3D Gaussians, on the other hand, has to rely on adaptive density control introduced in [3D Gaussian Splatting|MODEL] paper [CITE] (e.g. densify, clone, prune) to move the 3D Gaussians to desired locations via backpropagation.
+159	In this work, we present [DreamScene360|MODEL], a novel framework that unrestrictedly generates high-quality, immersive 3D scenes with complete 360° coverage in various styles from text inputs, regardless of their specificity level.
+160	Our pipeline leverages panorama as a middle ground, which provides us with a self-refinement opportunity by asking [GPT-4V|MODEL] for quality assessment and prompt revision.
+161	Subsequently, we construct a geometric field that initializes 3D Gaussians.
+162	With the help of unsupervised geometric and semantic loss on virtual views, we lift the 2D panorama into panoramic 3D Gaussians.
+163	Experiments demonstrate our superiority against baseline methods in terms of global consistency and visual quality.
+164	However, our generation results are still limited by the default resolution (512 × 1024) of the [pretrained|STAGE] text-to-panorama diffusion model.
+165	Moving forward, we will explore generating 3D scenes at higher resolutions and even 4D dynamic scenes [CITE] for a better, seamless, and immersive user experience.
+166	We thank the Visual Machines Group (VMG) at UCLA, Visual Informatics Group at UT Austin (VITA), and ARL Intelligent Perception Branch for feedback and support.
+167	This project was supported by [LUCI|MODEL] program under the Basic Research Office and partially supported by ARL grants W911NF20-2-0158 and W911NF-21-2-0104 under the cooperative A2I2 program.
+168	Z.W. is supported by the U.S. DEVCOM Army Research Laboratory and [LUCI|MODEL] program, and an Army Young Investigator Award.
+169	A.K. is supported by a DARPA Young Faculty Award, NSF CAREER Award IIS-2046737, and Army Young Investigator Award.

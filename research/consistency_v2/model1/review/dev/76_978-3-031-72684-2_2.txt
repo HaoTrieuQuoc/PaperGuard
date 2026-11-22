@@ -1,0 +1,170 @@
+# dev paper 76: 978-3-031-72684-2_2 | m&m's: A Benchmark to Evaluate Tool-Use for multi-step multi-modal Tasks
+0	Real-world multi-modal problems are rarely solved by a single machine learning model, and often require multi-step computational plans that involve stitching several models.
+1	Tool-augmented LLMs hold tremendous promise for automating the generation of such computational plans.
+2	However, the lack of standardized benchmarks for evaluating LLMs as planners for multi-step multi-modal tasks has prevented a systematic study of planner design decisions.
+3	Should LLMs generate a full plan in a single shot or step-by-step?
+4	Should they invoke tools directly with Python code or through structured data formats like [JSON|METRIC]?
+5	Does feedback improve planning?
+6	To answer these questions and more, we introduce m&m's: a benchmark containing 4K+ multi-step multi-modal tasks involving 33 tools that include multi-modal models, (free) public APIs, and image processing modules.
+7	For each of these task queries, we provide automatically generated plans using this realistic toolset.
+8	We further provide a high-quality subset of 1,565 task plans that are human-verified and correctly executable.
+9	With m&m's, we evaluate 10 popular LLMs with 2 planning strategies (multi-step vs. step-by-step planning), 2 plan formats ([JSON|METRIC] vs. code), and 3 types of feedback (parsing/verification/execution).
+10	Finally, we summarize takeaways from our extensive experiments and provide practical recommendations for designing planners for multi-step multi-modal tasks.
+11	Our dataset and evaluation code are available on HuggingFace and Github respectively.
+12	Planning agents—powered by large language models (LLMs)—are becoming increasingly proficient at decomposing user-specified tasks into a series of subtasks, where each subtask is executed by invoking tools.
+13	For example, if a user wants to learn about a new piece of clothing in an image, the LLM planner can create a plan with multiple steps: first, it invokes an image classification tool to identify the clothing as a "kimono"; once identified, it can issue a Wikipedia search query to explain the cultural relevance of the kimono (Figure 1 first row).
+14	LLM planning agents typically consist of an LLM and a set of tools to plan over.
+15	Given an LLM and toolset, the design space of planning agents is extremely rich, involving many decisions such as planning strategy (e.g. generation of the whole plan vs one step of the plan at a time), forms of feedback (e.g. no feedback or parsing/verification/execution feedback), and plan format (e.g. [JSON|METRIC] strings that specify tools and arguments vs free-form Python code).
+16	Unfortunately, there is no existing planning benchmark that supports evaluation along this combinatorially rich design space with a realistic set of multimodal tools.
+17	Recent concurrent benchmarks such as ToolEmu and [TaskBench|MODEL] [CITE] provide user queries and ground truth plans but lack support for realistic plan execution.
+18	For instance, TaskBench assumes that a list of tools is available for planning without providing implementation of them.
+19	TaskBench also does not instantiate the queries with actual inputs and uses placeholder input filenames like “example.png” that do not exist.
+20	ToolEmu likewise uses LLMs to emulate tool execution instead of providing tool implementations.
+21	The lack of actual implementations of tools and real execution feedback while planning makes the study of the design space elucidated above unrealistic at best, if not impossible.
+22	Motivated by this dire need for a standardized benchmark for studying the design space of multi-step multi-modal planning agents, we first propose the m&m's benchmark. m&m's contains 4K+ realistic user tasks and automatically generated task plans. 1565 of these task plans are human-verified and executable with 33 curated tools consisting of multi-modal models, (free) public APIs, and image processing modules.
+23	Next, we use m&m's to systematically study the impact of 2 planning strategies (step-by-step and multi-step), 3 kinds of feedback (parsing, verification and execution), and 2 plan formats ([JSON|METRIC] and code).
+24	Through extensive experimentation with 10 LLMs – 5 popular open-source LLMs, 2 code LLMs and 3 proprietary LLMs of varying sizes – we provide a series of findings:
+25	First, existing LLMs instructed to perform multi-step planning consistently outperform step-by-step planning on m&m's tasks, although the performance gap is smaller with more capable larger models such as [Llama-3-70B|MODEL] and [GPT-4|MODEL]. Second, verification and execution feedback improve LLMs' ability to generate overall executable plans and predict the correct argument names but don't necessarily improve their tool selection ability.
+26	We also observe a smaller improvement from verification/execution feedback on larger models such as [Llama-3-70B|MODEL] and [GPT-4|MODEL], which already obtain relatively high scores with only parsing feedback.
+27	Third, LLMs perform comparably on tool prediction with JSON-format and Python code generation, but most models produce more executable plans with JSON-format generation.
+28	Nonetheless, this gap in executability is smaller for code LLMs such as CodeLlama-34B and 70B.
+29	Taken together, our experiments suggest that for multi-step multi-modal tasks, multi-step planning in [JSON|METRIC] with feedback can result in the best overall tool-use performance compared to step-by-step planning, code generation, or the same setup without feedback.
+30	We situate our work amongst the ever-growing number of tool-use research.
+31	Planning evaluations.
+32	Although many tool-use variants have been proposed, evaluating LLMs on tool-use still lacks a standardized protocol.
+33	For instance, VisProg and ViperGPT evaluate their plan's executions on vision tasks using a Python-like code format [CITE].
+34	HuggingGPT evaluates only the plan [accuracy|METRIC] (did the agent choose the right tools) without executing the proposed plans [CITE].
+35	[ToolFormer|MODEL] [CITE] and [ToolLLaMA|MODEL] [CITE] both use natural language instead of code to interface with tools; while ToolFormer generates a multi-step plan all at once and evaluates the program's execution, ToolLLaMA generates the plan step-by-step, with self-feedback to correct mistakes.
+36	ToolLLaMA evaluates only the plans while ToolFormer evaluates both plans and executions.
+37	Unfortunately, no single benchmark evaluates planning agents along this combinatorial design space, which is what we contribute.
+38	Tool-use benchmarks.
+39	Today, tool-use evaluation is spread out across a number of diverse benchmarks, including HotpotQA, WebShop, [GQA|DATASET], [RefCOCO|DATASET], and [NLVR|MODEL] [CITE].
+40	None of these contains ground truth plans, conflating planning errors with execution error.
+41	In other words, it is hard to separate whether an LLM failed to propose the correct plan or whether one of the tools used in the plan failed.
+42	In response, recent concurrent efforts have proposed new benchmarks, such as ToolEmu, TaskBench, and [GAIA|MODEL] [CITE].
+43	They do contain ground truth plans but fail to support evaluating plans' execution results.
+44	Planning strategies.
+45	There are multiple strategies for planning.
+46	For instance, Psychology literature reveals that people rarely plan tasks in their entirety due to the cognitive cost of planning long-range tasks [CITE].
+47	Instead, they plan the first couple of subtasks, and execute them before planning the rest [CITE].
+48	In the tool-use literature, we identify two primary forms of planning strategies: step-by-step planning [CITE] and multi-step planning [CITE].
+49	Similar to people, step-by-step planning generates plans sequentially with one subtask at a time.
+50	By contrast, multi-step planning creates the entire plan before executing any subtask.
+51	Unfortunately, these two strategies have not been systematically compared; we systematically compare both across multiple open-source and close-source LLMs.
+52	Feedback mechanisms.
+53	LLM planners make mistakes, stitching together tools that fail to execute or worse, fail to compile.
+54	Although human feedback is one mechanism to align plans with human expectations and preferences [CITE], they require real users, making evaluation stochastic.
+55	However, there have been several automatic mechanisms that can improve plans [CITE].
+56	For instance, syntactic mistakes can easily be detected using external verifiers and can guide planners to iterate on their plans [CITE].
+57	Others require examining the output of individual subtask executions [CITE].
+58	In this work, we compare plan parsing/verification feedback as well as tool execution feedback.
+59	To facilitate the study of LLM planners for multi-step multi-modal tasks, we curate the m&m's benchmark.
+60	Before describing the dataset generation process, we first formalize the tool-planning problem in Sec 3.1. We then describe our benchmark creation process in Sec. ? and present dataset statistics in Sec. ?.
+61	Given a tool set T, and the user query Q, a planner is required to produce a plan P that consists of a sequence of tool invocations P=[t1({ak1=vk1}k), t2({ak2=vk2}k), …, tm({akm=vkm}k)], where tj represents the jth tool in the plan, and akj, and vkj represent tool tj's kth argument name and value respectively.
+62	Note that the output of tj may be used as argument values for subsequent tools tj+1:m. m&m's contains a set of N query-plan pairs, i.e., {(Qi, Pi)}i [N] with each plan composed of executable tools chosen from a curated set of API-calling functions, multi-modal models, and image processing modules.
+63	To create such a dataset, our data generation process consists of five major steps: [baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 1; We construct a valid tool graph with all the tools and sample a subgraph from it as a sequence of tools in the target plan; [baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 2; To instantiate the tool plan with inputs, we pair plans with real inputs (e.g., images) from existing datasets based on the first tool in the plan; [baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 3; To generate the user query, we prompt [GPT-4|MODEL] with the tool graph and input pair to generate realistic user queries with few-shot demonstrations; [baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 4; We transform the tool graph and input pair to a fully specified [JSON|METRIC] plan (tool names with corresponding argument names and values) with a rule-based program.
+64	Additionally, we map the JSON-format plans to Python code to support code generation evaluation; [baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 5; Finally, three human annotators verify whether each plan can solve the corresponding user query.
+65	To obtain the final tool-balanced human-verified subset, we discard some plans from the initial human-verified set to avoid an overwhelming representation of any tool.
+66	[baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 1; Tool graph sampling.
+67	We first create a directed graph with all 33 tools as the nodes and edges denoting valid connections between nodes.
+68	A connection is valid only if the output of the source tool matches the expected input type of the target tool.
+69	For example, there is an edge between image classification and wikipedia simple search, because the output of image classification - a text label - is a valid input type for wikipedia simple search.
+70	We then sample subgraphs from the full tool graph to obtain tool sequences with valid tool dependencies.
+71	[baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 2; Input example sampling.
+72	We now need to instantiate queries with real input examples.
+73	To do so, we first collect real-world examples from the validation sets of 11 existing datasets, including [ImageNet|MODEL] [CITE], [SQUAD|MODEL] [CITE], [Visual Genome|MODEL] [CITE], [MagicBrush|MODEL] [CITE], librispeech [CITE].
+74	Then, to pair a tool graph sampled in the previous step with an input, we randomly sample an input based on the input type needed for the first tool in the graph.
+75	For example, if the first tool in a tool sequence is image classification, we randomly sample an image (e.g. "16611.jpg") from [ImageNet|MODEL] as the input.
+76	[baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 3; Query generation.
+77	With a set of tool sequences and input examples to the first tools, we prompt [GPT-4|MODEL] to generate realistic user queries.
+78	Concretely, we randomly sample five different input examples for each tool sequence and ask [GPT-4|MODEL] to generate two queries for each tool sequence with the same input (See Appendix for the full prompt).
+79	[baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 4; Plan generation.
+80	For plan generation, we write a rule-based program to generate a plan (i.e. an ordered list of tool names with corresponding argument names and values fully specified) for each query.
+81	Each step in the plan contains an id, tool name, and an argument dictionary with this tool's argument names as the keys and argument values as values.
+82	We populate each node's ID and name based on the sampled tool sequence and fill in the argument names for each tool using a pre-defined metadata document.
+83	We also fill in the argument values of the first tool using the input examples and those of subsequent tools using a special notation node-id.key, where id refers to the id of the previous node and key refers to the output key.
+84	To further refine the plans to be even more faithful to queries, we rewrite the argument values of text generation and image generation (e.g. from "a shark" to "a child-friendly book cover image of a shark") by prompting [GPT-4|MODEL] with the queries and original plans.
+85	[baseline=(char.base)] node-[.shape=circle,draw,inner sep=2pt] (char) 5; Human verification Finally, we perform extensive human verification on all 4427 generated query-plan pairs.
+86	We ask three expert annotators (who are undergraduate and Ph.D. students in CS) to rate each query-plan pair with 0 or 1, where 1 indicates that the plan can resolve the query perfectly.
+87	We obtain a subset of 1500+ examples on which all three annotators rate 1 and perform further filtering of examples where the plan contains much more frequent tools (e.g. image generation and text generation) to balance the overall distribution of tools (See Appendix for more details on filtering and the tool distribution).
+88	It is worth noting that two of the steps in our dataset generation pipeline draw similarities with the recently released concurrent [TaskBench|MODEL] [CITE].
+89	Similar to them, we also sample a subgraph of tools and query generation steps.
+90	However, we want to highlight two major differences: first, we leverage real-world examples as inputs to the tool sequences (in contrast to TaskBench's "example.jpg", "example.wav" etc.), which not only leads to a more realistic instantiation of queries but also enables plan execution on actual input which is crucial for studying execution feedback in planning agents.
+91	Second, we use a rule-based program instead of [GPT-4|MODEL] to obtain the ground truth plans based on the sampled tool sequences, which eliminates the possibility of hallucinated and incorrect plans.
+92	Overall, m&m's contains a large quantity of diverse ecologically-valid task queries (see Figure 1).
+93	Each task is associated with human-verified and executable plans (Table 2).
+94	Concretely, there are a total of 4427 raw examples in m&m's, where 1565 have been verified to be correct by three human annotators.
+95	After additional filtering for a balanced tool distribution (See Appendix for more details), we select a subset of 882 examples for our evaluation.
+96	Tasks are granular in difficulty with 70 queries that require a single tool, 159 need two tools, and 653 need three tools.
+97	In terms of tools, there are 33 unique tools in total across three different categories, of which 13 are multi-modal machine learning models on HuggingFace, 11 are image processing modules from [VisProg|MODEL] [CITE], and 9 are free public APIs from RapidAPI.
+98	Our final dataset includes 317 representative tool graphs, where each graph has multiple queries.
+99	See more examples in the Appendix.
+100	To systematically evaluate the design space of planning agents, we design a modular planning system with these components: planning LLM, parser, verifier, and executor.
+101	We implement this system with AutoGen's framework [CITE].
+102	Given the user query, the LLM must iteratively generate and refine the plan.
+103	Each iteration involves generating the whole or a part of the plan and receiving feedback on the generation.
+104	Given the raw text output from the LLM at the current iteration, the m&m's agent supports the following 3 kinds of feedback -
+105	Parsing feedback.
+106	The parser attempts to parse the LLM text output to either [JSON|METRIC] or code formats and returns an error message in case of parsing failures.
+107	Plan verification feedback.
+108	The verifier checks the parsed output according to pre-defined rules and returns an error message in case of rule violations.
+109	Specifically, the verifier checks if the predicted tool exists in our provided tool list, if it forms a valid connection with the previous tool, and if the predicted argument names match the ones specified in the metadata document.
+110	Plan execution feedback.
+111	In the case of [JSON|METRIC] output, the executor calls the functions with specified arguments in a Python environment and returns the output or execution errors.
+112	In the case of code output, the code is directly executed with outputs or errors returned as feedback.
+113	Using our benchmark with a flexible agent design, we experiment with 10 instruction-tuned large language models of varying sizes (7 open-source and 3 proprietary) across different planning setups.
+114	We describe these evaluation setups in Sec. ?, metrics in Sec. ?, and our experimental findings in Sec. ?.
+115	We establish a unified framework to categorize LLMs' task planning setups along the three axes below.
+116	Planning strategy: Prior works formulate task planning as either step-by-step or multi-step planning[CITE].
+117	Step-by-step planning refers to the setup where a language model is instructed to predict only one action at a time (Figure 4 (1b)).
+118	On the other hand, in the setting of multi-step planning, a model can predict multiple actions at once (Figure 4 (1a)).
+119	Plan format: Additionally, existing works have also adopted different plan formats for tool use: often as code, pseudo-code, or predefined structured representations such as [JSON|METRIC] [CITE].
+120	In this work, we primarily focus on two of the common plan formats: [JSON|METRIC] and code.
+122	We experiment with three kinds of feedback - feedback from parsers, rule-based verifiers, and execution modules (Figure 3).
+123	Nevertheless, our benchmark can be used to study other types of feedback, such as self-feedback [CITE], which we leave to future work.
+124	To holistically evaluate planning agents' performance on our benchmark, we adopt three main metrics: tool-F1, argname-F1, and pass rate.
+125	Tool-F1 is defined as the [F1|METRIC] score of tool name prediction, where we treat each predicted tool name as one example and compare the set of predicted tool names to the groundtruth set of tools in each plan.
+126	Similarly, argname-F1 is defined as the [F1|METRIC] score of argument name prediction for each tool, where we consider each (tool name, argument names) tuple as one example.
+127	Our implementation turns each tuple into a string and compares the set of predicted "tool name-argument names" strings to the labels.
+128	Pass rate is the percentage of predictions that execute successfully without any execution errors.
+129	It measures the executability but not the correctness of the predicted plans.
+130	We choose these three metrics because they assess two important aspects of planning and tool use: tool selection and tool invocation.
+131	A higher tool-F1 indicates better tool selection, whereas higher argname-F1 and pass rate imply improved tool invocation.
+132	To evaluate models with the same metrics in the code generation setup, we parse the generated code into an Abstract Syntax Tree (AST) with Python's AST module and extract the function names and argument names for calculating tool-F1 and argname-F1.
+133	We also provide argvalue-F1 in the Appendix for completeness but caution the reader about the challenges of evaluating argument values due to surface-form or syntactic differences in the values, particularly for free-form text arguments (e.g. the prompts in image generation and text generation).
+134	We report additional results on plan evaluation metrics, including overall plan [accuracy|METRIC], normalized edit distance, edge-F1, code-specific metrics such as AST [accuracy|METRIC] and CodeBLEU, and plan execution [accuracy|METRIC] in the Appendix.
+135	We first highlight the key findings from our empirical analysis and then describe each finding in more detail:
+136	All planning agents perform better on tool selection with multi-step planning than with step-by-step planning, with a smaller gap for larger models (Fig. 5) Verification and execution feedback can help models improve tool invocation by predicting correct argument names and generating executable plans but can lead to worse tool selection due to wrong fixes (Tab. 3 and Fig. 6) While models perform comparably on tool selection with [JSON|METRIC] versus code generation, they produce more overall executable plans with JSON-format generation (Fig. 7)
+137	Models consistently perform better on tool-F1 and pass rate when instructed to perform multi-step planning instead of step-by-step planning.
+138	We find that all large language models achieve higher tool-F1 when they are instructed to perform multi-step planning compared to when they perform step-by-step prediction (Figure 5), although the gap is smaller for more capable larger models like [LLama-3-70B|MODEL] and [GPT-4|MODEL]. All models except for Gemini-pro achieve a higher pass rate with multi-step planning.
+139	Among the 10 models we evaluated, [Llama-2-7B|MODEL], [Llama-2-13B|MODEL], and [GPT-3.5|MODEL] all showcase a large increase (>10%) in performance with multi-step planning compared to step-by-step prediction, with the greatest increase of [21.8%|VALUE] for [GPT-3.5|MODEL]. Through qualitative analysis, we learn that when models are instructed to perform step-by-step prediction, they tend to "Terminate" after they receive positive feedback (e.g. "verification/execution succeeded") from the environment, disregarding whether the user request has been fulfilled.
+140	This means that they often predict fewer steps than required and miss necessary tools to resolve the requests (See Figure 8 A).
+141	External feedback can improve planning agents' performance on argument name prediction and pass rate.
+142	We find that both verification and execution feedback can lead to slightly better argname-F1 and much higher pass rates (Table 3), indicating that feedback can help models predict correct argument names and generate more executable plans.
+143	With feedback, most models can increase argname-F1 by around 1-4% and pass rate by up to 20-30% (Table 3).
+144	There are only a few exceptions on [GPT-3.5|MODEL] and [GPT-4|MODEL], which already obtain relatively high performance without feedback (Table 3).
+145	Also, verification feedback can be more helpful than execution feedback on argument name prediction.
+146	In qualitative analysis, we find that this is because our verifier pinpoints where the error occurs and outputs a targeted and thus more helpful feedback message.
+147	On the other hand, the execution module returns the error message as it is, which can be vague and obscure, thus confusing the model and even resulting in wrong fixes (Figure 8 B).
+148	While we see generally positive effects of feedback on argname-F1 and pass rate, we also observe that feedback can lead to a small decrease (< 5%) in models' tool-F1. We observe that this is mainly because models can change some correct tools to the wrong ones or remove them even though the feedback instructs them to only fix the erroneous parts in the plan (Figure 8 B).
+149	One way to mitigate this error can be using more fine-grained and localized feedback [CITE].
+150	Additionally, neither verification feedback nor execution feedback provides useful information on the correctness of the tool selection that can increase tool-F1. Nevertheless, we also note that the decrease in tool-F1 with feedback is a lot smaller compared to the gains in pass rate (Figure 6), which suggests feedback can greatly improve tool invocation at a small cost to tool selection.
+151	Models perform comparably on tool-F1 with JSON-format and code generation but much worse on pass rate with code generation.
+152	We learn that plan formats can also influence models' tool use performance (Figure 7), especially on the executability of the generated plans.
+153	Concretely, our experiments show that while all models except for [Llama-2-7B|MODEL] achieve similar tool-F1s (<3% difference) with JSON-format generation and code generation, they all suffer from a large drop in pass rate with code generation.
+154	Upon qualitative analysis, we find that one common execution error in code generation is failing to access the output from a tool (See Figure 8 C).
+155	While the same error also happens to JSON-format generation, it occurs less frequently due to the more rigid structure of [JSON|METRIC].
+156	These results suggest that JSON-format generation is preferable to code generation when the executability of generated plans matters.
+157	There are a few limitations to our work.
+158	First, m&m's only considers sequential task plans, which represent a majority of real-world user requests.
+159	However, some tasks might require dynamic task plans depending on the output for one subtask [CITE].
+160	Dynamic plans require a more complex tool graph sampling procedure.
+161	Second, as our main goal is to study the effects of planning formulations and feedback, we do not investigate another dimension of planning design: prompt style.
+162	We use direct and ReACT-style [CITE] prompting and exclude more sophisticated prompting strategies such as tree-of-thoughts prompting [CITE].
+163	Third, as some tools in our benchmark are suboptimal, generative and/or non-deterministic, we only conducted evaluation of the execution results on a limited subset (See Appendix).
+164	Finally, we have only evaluated LLM planners because of their advanced abilities and leave the evaluation of multi-modal planners to future work.
+165	In conclusion, we highlight three major contributions of our work: first, we introduce a new benchmark m&m's to support comprehensive and rigorous evaluation of tool-use abilities of planning agents for multi-step multi-modal tasks. m&m's contains a large and diverse set of queries and human-verified and executable plans; second, we characterize the design space of existing tool-use methods and conducted a systematic study of 10 LLMs with different design choices, including planning formulations, plan formats and various types of feedback; finally, our experiments reveal three takeaways, suggesting that current generation of LLMs demonstrate gains in tool-planning performance on m&m's when using multi-step planning, outputting plans in [JSON|METRIC] format, and using feedback.
+166	We hope m&m's enables further investigation into better planning formulations that incorporate richer and more diverse kinds of feedback for solving multi-step, multi-modal tasks.
+167	This work was partially funded by a Sony grant.
+168	It was also made possible because of OpenAI’s credit grant.
+169	We also thank Zeyu Tang for his help with figures and annotations, and Jiafei Duan, Chenhao Zheng, and Dylan Bunarto for their help with data annotations.

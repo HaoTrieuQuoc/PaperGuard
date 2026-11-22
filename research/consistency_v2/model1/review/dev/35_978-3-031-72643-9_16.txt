@@ -1,0 +1,171 @@
+# dev paper 35: 978-3-031-72643-9_16 | Bad Students Make Great Teachers: Active Learning Accelerates Large-Scale Visual Understanding
+0	Power-law scaling indicates that large-scale [training|STAGE] with uniform sampling is prohibitively slow.
+1	[Active|MODEL] learning methods aim to increase data efficiency by prioritizing learning on the most relevant examples.
+2	Despite their appeal, these methods have yet to be widely adopted since no one algorithm has been shown to a) generalize across models and tasks b) scale to large datasets and c) yield overall FLOP savings when accounting for the overhead of data selection.
+3	In this work we propose a method which satisfies these three properties, leveraging small, cheap proxy models to estimate "learnability" scores for datapoints, which are used to prioritize data for [training|STAGE] much larger models.
+4	As a result, models [trained|STAGE] using our methods – [ClassAct|MODEL] and [ActiveCLIP|MODEL] – require 46% and 51% fewer training updates and up to [25%|VALUE] less total computation to reach the same performance as uniformly-trained visual classifiers on JFT and multimodal models on [ALIGN|MODEL], respectively.
+5	Finally, we find our data-prioritization scheme to be complementary with recent data-curation and learning objectives, yielding a new state-of-the-art in several multimodal transfer tasks.
+6	Power-law scaling for vision and language models [CITE] indicates that incremental improvements in model performance require orders of magnitude increases in computation.
+7	One of the key features of these empirical power-laws is that training data is sampled uniformly.
+8	In contrast, active data selection
+11	on the data that maximally contributes to task performance [CITE], with the ultimate goals of improving data efficiency and reducing the cost of training.
+12	However, active data selection has yet to become a mainstay of large model training, since no existing algorithm satisfies a) robustness to the choice of model and training task, b) scalability to large datasets and architectures, and c) favourable end-to-end compute efficiency vs. [training|STAGE] with uniform samples.
+13	In the first instance, data selection based on hand-engineered filters (e.g. removing incorrectly shaped images or that only contain a single colour [CITE]) can trivially improve training efficiency at minimal computational overhead.
+14	However, such heuristics are limited in their effectiveness by the expertise of the human designer, and are not guaranteed to transfer to training of different models, data modalities, or tasks and incur significant effort to develop and tune.
+15	In contrast, model-based curation methods, which use the loss of the model itself to score examples, have shown promise
+16	by focusing [training|STAGE] on `hard' and omitting `easy' data [CITE], but also the opposite (to exclude noise or other low-quality data) in both language modeling [CITE] and multimodal learning [CITE].
+17	However, these methods often spend as much computation on the curation of datasets as is gained from subsequent [pretraining|STAGE], making them less compute-efficient than [training|STAGE] on uniformly-sampled data.
+18	Finally, while several compute-efficient methods have been successfully deployed at small scale [CITE], they generally do not scale to even medium-sized datasets such as [ImageNet|MODEL].
+19	In this work, we propose an algorithm that satisfies the three properties of generality, scalability, and compute-positivity.
+20	The proposed framework uses small proxy models to compute learnability scores for candidate training data, resulting in significant training efficiency gains at an almost negligible overhead over standard uniform-training.
+21	We test two instantiations of this framework, [ClassAct|MODEL] and [ActiveCLIP|MODEL] / [ActiveSigLIP|MODEL],
+22	for large scale classification and multimodal [pretraining|STAGE], respectively.
+23	Our findings are summarized below:
+24	Benchmarking heuristics for large-scale [pretraining|STAGE]: We investigate loss- and learnability-based prioritization [CITE] for large-scale classification and find that [pretrained|STAGE] reference models are an essential component for accelerating learning, producing efficiency gains of up to 46%.
+25	Generalizing selection policies across model scale: Secondly, we show that smaller models act as effective proxies for much larger (~1000×) models in the context of learnability but not loss-based scoring, resulting in compute-positive gains of up to 25% over uniform training, a first in the context of large-scale [pretraining|STAGE].
+26	Accelerating multimodal [pretraining|STAGE]: Using reference models [pretrained|STAGE] on small, clean datasets, we substantially accelerate [pretraining|STAGE] on much larger, noisier datasets.
+27	Moreover, we find [ActiveCLIP|MODEL] to be complementary to recent data-curation techniques [CITE] and learning objectives [CITE], yielding a new state-of-the-art in several multimodal understanding tasks.
+28	Amortizing data selection policies: Data-selection policies [trained|STAGE] on one task can also accelerate the training of subsequent models on different but related tasks, suggesting that such policies can be easily derived from [pre-trained|STAGE] models.
+29	Simplifying active-learning with online reference models: Lastly, we demonstrate that [pre-trained|STAGE] reference models may not be necessary at all, where these models are small and can be trained in parallel on larger batches than the learner model, while remaining compute-positive.
+31	One approach to data-selection is to identify and sub-select data ahead of training.
+32	For example, [CITE] and [CITE] show that the training loss and gradients can be used to discard large portions of small-to-medium sized datasets ( [CIFAR10|DATASET] and [ImageNet|MODEL]) with little loss in performance.
+33	These methods have since been deployed for the curation of web-scale datasets in both language modeling [CITE] and multimodal learning [CITE], demonstrating large reductions in the amount of data required together with performance improvements.
+34	However, in the single-epoch regime that is becoming typical of large model training [CITE], pre-filtering can be as expensive as learning from it, a shortcoming which we address in this work.
+35	Nevertheless, we show that our method for dynamic data selection is complementary to and benefits from such data curation techniques.
+36	Online active learning.
+37	Unlike data-pruning, online active learning continuously filters data throughout training and applies naturally to the semi-infinite, single-epoch regime.
+38	[Online Batch Selection|MODEL] [CITE]
+39	scores and filters using the learner model, which has the theoretical advantage that the importance of data can be determined relative to the current state of the learner.
+40	In terms of metrics, the Reducible Holdout Loss ([RHO|MODEL]) [CITE] also uses the concept of a reference model to identify learnable data points not yet well represented.
+41	Other proposed heuristics include memorization for long-tailed data [CITE] and assigning "complexity" scores based on the number of times the example is forgotten during [training|STAGE] [CITE].
+42	None of these approaches however have demonstrated that the cost of scoring can be reduced to the point of justifying learner efficiency gains.
+43	Compute-efficient data selection.
+44	Several works have demonstrated the benefits of selecting data based on simple heuristics, such as low-level image properties [CITE] or proximity to high-quality text corpora [CITE].
+45	While cheap to compute, these statistics often require domain-specific knowledge which limits their applicability across tasks.
+46	Domain-agnostic methods such as core-sets alleviate this by selecting data based on the geometry of their embeddings [CITE] which can be efficiently computed, however these algorithms generally do not scale to large-scale datasets [CITE].
+47	Most related to our work is [DoReMi|MODEL] [CITE] which uses domain-general, scalable, and compute-efficient proxy models for the simpler problem of determining optimal data-mixtures for the subsequent training of a larger language model.
+48	We use online batch selection [CITE] to apply our scoring heuristics
+49	to standard visual learning tasks: firstly, we sample uniformly from the training set xi U~ D and compute a score si = s(xi | θ) R to each data point xi using model parameters θ.
+50	Given a large enough collection of scored examples stored in a memory bank M = {xi}i (0, …, M-1), we then sample non-uniformly according to their scores xi π~ M [CITE], where
+51	π(xi) = Softmax({si}i (0, ..., M-1) ).
+52	A batch of such examples is used to update the learner model.
+53	Following convention in reinforcement learning, we refer to the scoring and target models as actors and learners respectively.
+54	We explore a few statistics for model-based prioritization, grouped into two categories.
+55	Example difficulty: given the current state of the learner, an intuitive prioritization scheme might favour `difficult' examples (as measured by their training loss), while removing `easy' examples that are trivially classified and which yield small gradients.
+56	This loss-based prioritization:
+57	can use the current parameters of the learner θt or those of a fixed model θ*.
+58	The opposite argument can been made for favoring examples that are easily solved by a well-trained model, as such a prioritization removes the noisy examples present in large-scale datasets:
+60	scheme is commonly used in multimodal learning for identifying high-quality examples with [pre-trained|STAGE] models [CITE].
+61	Example learnability: Given that favoring easy and hard examples target different and potentially orthogonal properties of the data, a natural question is whether these policies can be combined.
+62	Learnability criteria straightforwardly combine the two as
+63	favoring examples that are easily solved by a well-trained model θ* but challenging to the learner in its current state θt, such that more computation dedicated to this example could lower its loss.
+64	Conversely, examples that are trivially classified by the learner (or mislabeled) will yield low (or high) losses for both the current learner and the well-trained one, leading to low learnability scores.
+65	A special case of learnability scores (the [RHO|MODEL] loss, [CITE]) uses a model θho specifically [trained|STAGE] on a held-out dataset to ensure the independence of its predictions from those of the current learner slearn(xi | θt, θho).
+66	We assess in Section 4.2 whether this is necessary when [training|STAGE] on large-scale image datasets.
+67	Scoring requires [inference|STAGE] passes over the actor and learner models.
+68	We assume that gradient updates to cost 3x [inference|STAGE] passes.
+69	The cost of scoring data F thus scales with the proportion of data which is being rejected ( retaining only 20% of the data requires 5 [inference|STAGE] passes per trained batch).
+70	The requirements for compute-positivity can therefore be expressed as:
+71	where Fact is the cost of scoring an example, ρ is the number of examples scored per training example, and β is the efficiency gain (in terms of the learner update) relative to [training|STAGE] with uniform sampling (see Appendix Section A.1 for more details).
+72	The RHS term is the cost per update of uniform sampling.
+73	The first LHS term inside the brackets is the cost of the learner training during AL, the second term is the scoring cost and the last term outside the brackets the cost of [training|STAGE] the reference model.
+74	We illustrate in Figure 2 the different contexts in which parts of this computation may be effectively amortized.
+75	In the large-scale training regime where data is neither repeated nor seen before,
+76	compute-positivity requires that either or all of the reference model training, actor scoring and learner efficiency β terms must be made smaller to produce net savings relative to uniform sampling.
+77	Typical prioritization schemes can produce saving on the order of 50% (ie [β|HPARAM_NAME] = [0.5|HPARAM_VALUE]), suggesting that savings must also be made by down-scaling the other terms Fact and Fref.
+78	Cost of easy-reference scoring.
+79	While both the cost of the reference model and example scoring can be scaled down in the case of easy-reference scoring with small models (Fact = Fref, see Equation (2)), it is unclear whether the efficiency gains β are robust to this down-scaling (see section 4.2).
+80	Cost of [RHO|MODEL] learnability scoring.
+81	The original definition of learnability scores [CITE] requires [inference|STAGE] passes through both the learner and a reference model (Fact = Fref + Flearn, see Equation (3)), meaning that although the cost of the reference model can be reduce by using a smaller model, the cost of example scoring cannot.
+82	Cost of [ClassAct|MODEL] / [ActiveCLIP|MODEL].
+83	For this reason, we explore whether replacing the learner model in term 1 of Equation (3) with a much smaller model can still produce comparable learner efficiency gains to those already observed (see Appendix Algorithm 1).
+84	Specifically, we introduce a third "online" model, which has the same architecture and size as the reference model, but is trained in parallel with the learner.
+85	In this case, the cost of scoring examples reduces to:
+86	and can be scaled down along with the reference model.
+87	We instantiate our method for two canonical [pre-training|STAGE] tasks: visual classification and multimodal learning, which we call [ClassAct|MODEL], [ActiveCLIP|MODEL] and [ActiveSigLIP|MODEL] respectively.
+88	In Appendix Section A.6, we describe an asynchronous active learning framework where scoring and learning is performed in parallel on separate devices.
+89	This setup does not affect the FLOP calculations but can mitigate the overhead in time even when using non-approximate scoring.
+90	[ClassAct|MODEL] / [ActiveCLIP|MODEL] Input: Randomly initialized learner model θl and small online model θo, small [pre-trained|STAGE] reference model θr.
+91	Models use loss act for scoring data and learn for computing updates.
+92	Dataset D, [batch size|HPARAM_NAME] B, sub-[batch size|HPARAM_NAME] b<B. training X ~ D, where |X| = B Sample uniformly S = act(X | θo) - act(X | θr) Get scores I ~ SoftMax(S), where |I| = b Sample indices Y = X[I] Collect sub-batch
+93	θl ← [Adam|OPTIMIZER][θl learn(Y|θl)] Update learner model θo ← [Adam|OPTIMIZER][θo learn(Y|θo)] Update online model
+94	For visual classification with [ClassACT|MODEL], we use the standard cross-entropy loss for both actors and learners.
+95	For multimodal learning with [ActiveCLIP|MODEL], learners optimize the contrastive loss learn = im,txtlearn + txt,imlearn, whereas the actor loss act is simply the dot-product similarity between image and text embeddings:
+96	where zimi = fim(xi ; θ) and ztxti = ftxt(xi ; θ) are image and text embeddings respectively, and txt,imlearn(xi ; θ) is defined analogously to im,txtlearn(xi ; θ).
+97	Similarly, [ActiveSigLIP|MODEL] instead uses the sigmoid loss [CITE] for the learner's objective and act for scoring.
+98	All our experiments were conducted with [Vision Transformers|MODEL] [CITE] for which strong baselines are available across model sizes [CITE].
+99	Unless specified, we adopt models with patch-size 16 throughout ([ViT-S|MODEL] refers to [ViT-S|MODEL]/16 and similar).
+100	We consider two canonical tasks for large-scale [pretraining|STAGE]: classification on [JFT-300M|MODEL] [CITE] and multimodal contrastive learning [CITE] on large image-text datasets.
+101	When [pre-training|STAGE] with JFT classification we use held-out classification performance as the evaluation metric.
+102	When [pre-training|STAGE] on image-text data we evaluate with standard multimodal transfer tasks: [ImageNet|MODEL] zero-shot classification and image-to-text / text-to-image retrieval on [COCO|DATASET].
+103	Throughout, we will refer to the large batch of size B sampled uniformly from the training data as the `super-batch', and the prioritised smaller batch of size b<B as the `sub-batch'.
+104	In all our experiment, we filter 50% of uniformly sampled data such that ρ = B/[b|HPARAM_NAME] = [2|HPARAM_VALUE], although more aggressive filtering regimes warrant investigation [CITE].
+105	We begin by evaluating loss- and learnability-based heuristics on their ability to accelerate supervised classification on JFT (Fig. 3).
+106	Arguably the most intuitive method to score data is to prioritise [training|STAGE] on data with high loss under the learner (hard learner).
+107	In our experiments, this strategy (Eq. (1)) only marginally improved performance over the uniform sampling baseline, despite requiring an additional [inference|STAGE] pass over the super-batch.
+108	This is perhaps not surprising - data points with high loss may also be unlearnable due to label noise, such that [training|STAGE] on those data points does not result in the model performing any better on the held-out test set.
+109	Large scale datasets are more likely to be noisy.
+110	Scoring methods based on [pre-trained|STAGE] reference models performed much better–-both easy reference (equation (2)) and learnability (equation (3)) -based prioritization produced significant gains over uniform sampling.
+111	Here, we [pre-trained|STAGE] an identical [ViT-B|MODEL] for the same [3|HPARAM_VALUE] [epochs|HPARAM_NAME] to use as a reference model for a second training run displayed above.
+112	producing speed-ups of 33% (Fig. 3).
+113	The speed-ups afforded by learnability prioritization (Fig. 3) come at the cost of the additional [inference|STAGE] passes required to score the data during learner training, plus the cost of [training|STAGE] the reference model.
+114	This makes the overall gains strongly compute-negative relative to [training|STAGE] with uniform samples.
+115	Even if the size of the reference model is scaled down [CITE], these methods still incur the cost of additional learner [inference|STAGE] passes to score the data during [training|STAGE].
+116	Unlocking compute-positive active learning.
+117	To address this issue, we introduce a set of down-scaled models with the same [ViT|MODEL] architecture that we use to score data for [training|STAGE] a larger ViT-L model (see Methods Section 3.3. We use [ViT-B|MODEL], [ViT-S|MODEL] or ViT-Ti variants (which are 4×, 13× and 47× cheaper than the learner) for both the online and reference model
+118	(see Appendix Algorithm 1).
+119	In Figure 4 (left) we assess the impact of these cheaper scoring models on learner efficiency.
+120	First, we find that easy reference prioritization to be very sensitive to the capacity of the scoring model: while [ViT-B|MODEL] scoring models yield reasonable gains over uniform sampling, prioritizing with [ViT-S|MODEL] and ViT-Ti scoring models underperforms significantly (Fig. 4, red curves).
+121	In contrast, we find that learnability based prioritization yields robust gains, even when the scoring models are significantly scaled down ([ClassAct|MODEL]; Fig. 4, blue curves).
+122	For example, while [ViT-B scoring models|MODEL] yield a [31%|VALUE] [learner speedup|METRIC], the [50×|VALUE] smaller [ViT-Ti scoring models|MODEL] still provide a [26%|VALUE] [speedup|METRIC].
+123	We pushed this logic by using even smaller scoring models (the ViT-Mu family which we introduce, see Appendix
+124	) which are up to 1000× smaller than the learner.
+125	Despite this, prioritizing data based on their scores yields non-negligible speedups ( 16% for the smallest actors we consider; Figure 4, top right).
+126	These experiments demonstrate that, with the appropriate scoring criterion, online and reference models can be significantly downscaled and still produce comparable gains to larger models, with learner efficiency degrading gracefully with the actor overhead ( the cost of the reference model and data scoring).
+127	As a result, our method [ClassAct|MODEL] quickly becomes FLOP positive as the online + reference models are downscaled (Figure 4, bottom right), while at the same time producing speed-ups in wall-clock time for a given learner [batch size|HPARAM_NAME].
+128	Together, our results expose a pareto front across which to determine an optimal context-specific data selection strategy (Figure 2).
+129	Where [pre-trained|STAGE] models are available, some of the cost of larger data selection policies can be discounted.
+130	If savings in wall-clock time supersede the associated cost of scoring, large models can be tolerated for data selection.
+131	Reference model costs can also be amortized across many training runs by appending scores to `foundation datasets'.
+132	However, in the case where no component of the framework can amortized (as in the case of large-scale [pretraining|STAGE]), prioritizing data with small [ClassAct|MODEL] models can deliver large savings in total computation.
+133	We next investigated the scaling behaviour of [ClassAct|MODEL] by experimenting over large learner compute budgets (Fig. 5), using both ViT-Ti and [ViT-S|MODEL] models as actors for [training|STAGE] a ViT-L. Predictably, the [ViT-S|MODEL] produced larger, although marginal gains over the ViT-Ti actors when not accounting for scoring FLOPs (Figure 5, left).
+134	However, when accounting for total FLOPs, the difference was less pronounced (Figure 5, right).
+135	Our results generalize large scale uniform sampling scaling laws such as uncovered by [CITE] for LLMs and reproduced for large vision transformers by [CITE] to the case of non-uniform sampling.
+136	For the first time, we demonstrate that these scaling laws can be shifted in our favour by selecting data using general model-based scoring heuristics.
+137	The reference model needs to be trained if none is already available.
+138	This two-step process adds complexity to active model training, especially if using large scale infrastructure.
+139	However, an interesting consequence of down-scaling the reference model is that both [inference|STAGE] passes and gradients can be computed over a much larger batch than can be computed on the learner.
+140	In theory, this would mean that the small reference model could instead be trained online, in parallel with the large learner and small online model.
+141	We confirmed our hypothesis by running an experiment in which we [trained|STAGE] our reference model on a super-batch of size B=10b and [trained|STAGE] the online and learner model in sequence with the sub-batch of size b.
+142	To make sure the reference model quickly converges, we additionally set the [learning rate|HPARAM_NAME] to double that of the online and learner models (this would cause instability for the learner and online models because of the additional variance from the smaller batch).
+143	We also verified that [training|STAGE] the reference model on a held-out set of data performed equally in our experiments to reference models [trained|STAGE] on the same data as the learner model [CITE].
+144	Our `one-pass' setup, Online-ClassAct, produces the same performance as the [pre-trained|STAGE] [ClassAct|MODEL] pipeline in our Ti-trains-B experiments (Table 1).
+145	Pseudocode is shown in appendix Algorithm 1.
+146	We have shown that by decoupling the scoring models from the learner model entirely, it is possible to significantly downscale the scoring models with minor degradation to performance (see Table 1).
+147	Unlike [RHO|MODEL], which can [train|STAGE] a large `learner' model with a small `reference' model, we introduce a third `online' model, with the same architecture and parameter count as the reference model, enabling the reduction of actor computation (see
+149	We have so far demonstrated that large scale image classifiers can be [trained|STAGE] with lower total compute by actively selecting the data used for [training|STAGE].
+150	However, classification has largely been superseded as a large scale [pre-training|STAGE] method by [CLIP-style|MODEL] multimodal training [CITE].
+151	Figure 6 demonstrates that our [CLIP-adapted|MODEL] active learning method [ActiveCLIP|MODEL] (see Methods) produces similar speedups in terms of learner computation as observed in JFT classification.
+152	Specifically, we find that prioritized sampling with learnability scores accelerates multimodal [pre-training|STAGE] by 18-48%, depending on the evaluation metric ([ImageNet|MODEL] zero-shot [accuracy|METRIC] or [COCO|DATASET] retrieval) and reference model configuration, which we explore below.
+153	To fully leverage off-the-shelf [pre-trained|STAGE] image models for [training|STAGE] (Figure 2), our results up to now suggest that the reference model should be [trained|STAGE] on the same task that the learner model is being [trained|STAGE] for.
+154	In Figure 6 (see Table 2 for full results), we show that we can in fact [pre-train|STAGE] our reference models on related but distinct datasets.
+155	Moreover results suggest that there may even be a benefit to cross-training in some-cases; an [ALIGN|MODEL]→[ALIGN|MODEL] reference→learner model combination (`in-domain' [ActiveCLIP|MODEL]) produced similar speedups to [ClassAct|MODEL] on JFT.
+156	However, these gains were greatly surpassed by an LTIP→[ALIGN|MODEL] combination.
+157	One possibility is that LTIP is less noisily labeled such that the scoring policies it produces are `cleaner' - i.e. more able to filter for `clean' data.
+158	The corollary may also be true; active data selection appears to greatly improve the utility of [ALIGN|MODEL], suggesting that it contains a large proportion of data that is of low quality for [training|STAGE].
+159	We observed the same effect when [training|STAGE] with [ActiveSigLIP|MODEL] on the large scale Webli dataset [CITE] (results summarised in Table 3).
+160	We trained reference models on both the raw 4B set as well as two extensively curated 1B / 350M subsets, which were then used to train subsequent learner models (Fig. 7).
+161	In all-but-one cases, filtering data with the 350M-trained referenced model produced the best results when transferring to 350M, 1B and 4B learner datasets.
+162	Notably, the significant gains observed over [training|STAGE] with uniform sampling on the 350M subset suggest that our method can still improve over methods that pre-filter datasets once but then [train|STAGE] with uniform samples [CITE].
+163	We leverage the insight that [pre-training|STAGE] a reference model on clean data can facilitate learning on larger, noisy data for [training|STAGE] our final model.
+164	Here, we [train|STAGE] a reference model on LTIP, then use it to [train|STAGE] a new model on the much larger mixture of LTIP and [ALIGN|MODEL], following [CITE], for a total of 3 and 8 billion training examples.
+165	Table 3 shows that in this training regime, [ActiveCLIP|MODEL] surpasses models [trained|STAGE] with significantly more data on [ImageNet|MODEL] 0-Shot classification and [COCO|DATASET] retrieval.
+166	Finally, we find that our active learning method is complementary to recent advances in multimodal learning: [ActiveSigLIP|MODEL] significantly improves uniformly-trained [SigLIP|MODEL] [CITE] in both [COCO|DATASET] retrieval metrics.
+167	In this work, we have presented a new method for active data selection that builds upon and simplifies the concept of `learnability'.
+168	Our experiments demonstrate that this approach can significantly reduce the computation required for large-scale [pretraining|STAGE], compared to [training|STAGE] with uniform samples.
+169	To our knowledge, this is the first active learning method that is more efficient than [training|STAGE] with uniform samples when accounting for total FLOPs, and that does not rely on hand-designed features, allowing broad application across training setups.
+170	We have validated this by showing results on classification and contrastive [pre-training|STAGE], and found that our data selection policies continue to produce efficiency gains in the large-scale regime and can generalize effectively across task modalities.
+171	Collectively, our experiments also illustrate a Pareto frontier that allows trading off actor/data-selection computation against savings in [training|STAGE] iterations, suggesting an alternative path to improved performance beyond scaling training batch sizes.
+172	This work focused on supervised [pre-training|STAGE] for images, but further work could involve extending our method to other modalities and training schemes such as language, video, and generative modeling.
+173	An important note is that all our experiments present results from filtering only 50% of the data; further gains may be possible by filtering more aggressively, at the cost of further overheads.
+174	In particular, aggressive data-selection coupled with efficient scoring schemes such as the ones proposed here could test the hypothesis that large-scale [pretraining|STAGE] can benefit from exponential, rather than power-law, scaling behavior.

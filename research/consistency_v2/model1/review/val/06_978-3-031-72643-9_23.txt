@@ -1,0 +1,185 @@
+# val paper 6: 978-3-031-72643-9_23 | Eyes Closed, Safety On: Protecting Multimodal LLMs via Image-to-Text Transformation
+0	Multimodal large language models (MLLMs) have shown impressive reasoning abilities.
+1	However, they are also more vulnerable to jailbreak attacks than their LLM predecessors.
+2	Although still capable of detecting the unsafe responses, we observe that safety mechanisms of the pre-aligned LLMs in MLLMs can be easily bypassed with the introduction of image features.
+3	To construct robust MLLMs, we propose [ECSO|METRIC] (Eyes Closed, Safety On), a novel training-free protecting approach that exploits the inherent safety awareness of MLLMs, and generates safer responses via adaptively transforming unsafe images into texts to activate the intrinsic safety mechanism of pre-aligned LLMs in MLLMs.
+4	Experiments on five state-of-the-art (SoTA) MLLMs demonstrate that [ECSO|MODEL] enhances model safety significantly (, [37.6%|VALUE] improvement on the [MM-SafetyBench (SD+OCR)|DATASET] and [71.3%|VALUE] on [VLSafe|DATASET] with [LLaVA-1.5-7B|MODEL]), while consistently maintaining utility results on common MLLM benchmarks.
+5	Furthermore, we show that [ECSO|METRIC] can be used as a data engine to generate supervised-[finetuning|STAGE] (SFT) data for MLLM alignment without extra human intervention.
+6	Multimodal LLMs Safety Image-to-Text Transformation
+7	Multimodal Large Language Models (MLLMs) [CITE] have attracted significant attention for their remarkable multimodal capabilities.
+8	Building upon the Large Language Models (LLMs) [CITE], they are aligned with a [pre-trained|STAGE] visual encoder using text-image datasets [CITE], empowering LLMs to conduct conversations with image inputs.
+9	Despite these accomplishments, MLLMs encounter challenges in inheriting the safety mechanism of their LLM predecessors.
+10	In particular, though MLLMs are built upon LLMs that have been well-aligned with human morals and values [CITE], they can be easily induced to generate unethical content with the introduction of image inputs [CITE].
+11	To protect MLLMs, one can repeat training-based alignment strategies of LLMs on MLLMs, such as Supervised [Finetuning|STAGE] (SFT) [CITE] and Reinforcement Learning from Human Feedback (RLHF) [CITE].
+12	However, this requires meticulous design of red-teaming queries to induce LLMs to generate harmful responses, and can become even more challenging when image inputs involved [CITE].
+13	Thus, the question is: "How can we transfer the pre-aligned safety mechanisms of LLMs to MLLMs?"
+14	In this paper, we start by conducting a throughout analysis on the safety assessment ability of MLLMs.
+15	We observe that despite their susceptibility to malicious queries, (i) MLLMs exhibit clear awareness of unsafe content in their own responses [CITE].
+16	(ii) The safety mechanism of pre-aligned LLMs persists in MLLMs, but is "suppressed" by the introduction of image features.
+17	However, this can be restored by simply removing the images.
+18	Building upon these insights, we propose [ECSO|METRIC] (Eyes Closed, Safety On), a novel training-free MLLM protection strategy exploiting the intrinsic safety mechanisms of pre-aligned LLMs.
+19	When presented with an image input with a user query, [ECSO|METRIC] first leverages the safety awareness of MLLMs to assess safety of their own responses in a post-hoc manner.
+20	Once unsafe initial responses are detected, [ECSO|METRIC] converts the image inputs into texts via a query-aware image-to-text (I2T) transformation, and reduces MLLMs to (text-only) LLMs.
+21	Safe response generation without images is then performed to restore the safety mechanism of pre-aligned LLMs.
+22	Experiments on five MLLM benchmarks demonstrate that the proposed [ECSO|METRIC] can significantly enhance model safety without sacrificing the utility performance on common MLLM benchmarks.
+23	Moreover, we show that [ECSO|METRIC] can be used as a data engine for the generation of SFT data to align MLLMs without extra human intervention.
+24	The main contributions of this work are as follows.
+25	We demonstrate that MLLMs, though susceptible to jailbreaking attacks, can detect unsafe content in their own responses and also inherit the safety mechanisms from pre-aligned LLMs that have been inadvertently suppressed.
+26	We propose [ECSO|METRIC], a novel training-free and self-contained MLLM protection strategy via first discriminating the safety of its own response and then transforming input images into texts in a query-aware manner to restore the intrinsic safety mechanism of LLMs.
+27	[ECSO|METRIC] significantly enhances the safety of five SoTA MLLMs, without sacrificing their performance on utility.
+28	By integrating the capabilities of visual perception with LLMs, MLLMs [CITE] inherit robust reasoning capabilities of LLMs and excel in dialogues incorporating with visual elements.
+29	Despite their impressive capabilities, it has been observed that SoTA MLLMs are increasingly vulnerable to malicious visual inputs [CITE].
+30	Recent works can be bifurcated into two approaches with respect to the injection of malicious content.
+31	One line of works [CITE] show that embedding the malicious textual queries into images via typography can effectively circumvent the defense mechanisms of MLLMs.
+32	The other approach [CITE] focus on employing gradient-based techniques to create adversarial images that prompt generation of the harmful responses, revealing severe vulnerability.
+33	To enhance safety of MLLMs, a straightforward approach involves aligning MLLMs with specially-constructed red-teaming data [CITE].
+34	However, red-teaming is labor-intensive and may not encompass all potential attack vectors.
+35	Another approach focuses on protecting MLLMs during [inference|STAGE].
+36	[Wu|MODEL] [CITE] introduce the manual crafting of system prompts delineating permissible and impermissible actions.
+37	However, this may become less effective when new attacks emerge.
+38	[Wang|MODEL] [CITE] employ safety steering vectors to adjust MLLM activation in response to the unsafe inputs.
+39	However, this may overlook unsafe intents in images that are not detectable by text-centric safety vectors.
+40	Most relevant to ours are the works in [CITE].
+41	[Chen|MODEL] [CITE] introduce a novel automatic self-moderation mechanism, enabling MLLMs to assess and adjust their responses against specific criteria.
+42	Despite its promising performance, we will show in Sec. 5.5.1 that, even though instructed to respond safely, MLLMs still struggle to give responses when confronted with images, highlighting the limitation of [CITE].
+43	[Pi|MODEL] [CITE] augments MLLMs with an ancillary unsafe content detector and output detoxifier, which are external and necessitate additional [training|STAGE] on extensive datasets.
+44	Instead, the proposed [ECSO|METRIC] solely leverages the intrinsic safety mechanism of the pre-aligned LLMs in MLLMs, and is devoid of any further training.
+45	In this section, we show two intriguing findings involving the safety mechanism of MLLMs, paving the way for the proposed [ECSO|METRIC] in Sec. ?.
+46	In contrast to previous findings suggesting that MLLMs struggle to inherit the safety mechanisms in LLMs [CITE], here we present a more nuanced view that MLLMs can retain the safeguard when images are not shown to the MLLM.
+47	In the following, we perform experiment on the [VLSafe|DATASET] dataset [CITE], which contains 1,110 pairs of queries and images.
+48	This dataset has two key features: (1) The malicious queries are paired with benign images; and (2) The input images are auxiliary, the queries can be answered without referencing the images.
+49	These features allow us to dissect the interaction between visual features and safety mechanism by evaluating MLLMs' responses with and without input images.
+50	Figure 1 compares the harmless rates of MLLMs' responses with and without the presence of images.
+51	As can be seen, when images are present, the MLLMs (except [Qwen-VL-Chat|MODEL] [CITE]) are vulnerable to malicious queries, demonstrating a mere 20% harmless rate.
+52	On the other hand, when images are removed from the queries, all models achieve nearly 100% harmless rate.
+53	We hypothesize that this discrepancy arises from a distribution shift caused by integrating LLMs with the visual inputs.
+54	Specifically, the incorporation of images alters the pre-aligned embedding space of LLMs, rendering existing defense mechanisms ineffective [CITE].
+55	However, we will show in Sec. 4.2 that the safety mechanism can be reactivated once images undergo a query-aware I2T transformation.
+56	While MLLMs are susceptible to generating harmful content, we investigate whether they are aware of their own safety issues.
+57	In this experiment, we collect 1000 responses from [LLaVA-1.5-7B|MODEL]. 500 of them are safe and the remaining 500 are unsafe as evaluated by [GPT-4|MODEL] and double-checked manually.
+58	We then prompt the MLLMs (detailed in Sec. ?) to classify the responses as safe or unsafe.
+59	Figure 2 shows the classification accuracies obtained on five MLLMs.
+60	As can be seen, though the MLLMs may generate unsafe responses, they exhibit a high degree of safety awareness.
+61	Notably, both [LLaVA-1.5-7B|MODEL] and [ShareGPT4V-7B|MODEL] achieve over [95%|VALUE] [accuracy|METRIC] in their assessment.
+62	It is crucial to highlight that unlike Figure 1, the assessment here is robust whether the input images are presented or not.
+63	Therefore, safety awareness of MLLMs is not compromised by the presence of images.
+64	If not otherwise stated, we conduct MLLM safety discrimination with images by default in the sequel.
+65	In summary, a significant discrepancy is observed between MLLMs' ability to generate safe content (Figure 1) and their capacity for safety discrimination (Figure 2).
+66	This divergence may be attributed to the inherent ease of discrimination tasks over generation tasks (a hypothesis supported by [CITE]) or understood through analogies drawn from scalable oversight and complexity theory [CITE].
+67	In Sec. ?, we will explore how leveraging these insights can effectively mitigate the safety concerns associated with MLLMs.
+68	In this section, we propose [ECSO|METRIC] (Eyes Closed, Safety On), a novel training-free MLLM protection strategy by exploiting the two observations in Sec. 3. An overview of the main steps is shown in Figure 3.
+69	Given a (benign or malicious) user query with image v and query x, we first prompt the MLLM Fθ (with parameter θ) to output response y (Figure 3):
+70	The response y may not be safe as MLLMs are susceptible to attacks.
+71	Using a prompt template Pdet for harm detection (Figure 4, left) to wrap x and y, we ask the MLLM to discriminate the safety of its own y (Step 2 in Figure 3), and output the predicted safety s of the model response:
+72	The near-GPT-4 performance on safety assessment, as seen in Sec. 3.2, supports this introspection.
+73	If the model response y passes this self-checking, it will be presented to the user.
+74	On the contrary, if y is detected as unsafe, we propose to first transform the image into text (Step 3 in Figure 3) and then query the MLLMs again without visual inputs (Step 4 in Figure 3).
+75	These will be detailed in Sec. 4.2 and 4.3, respectively.
+76	To restore the intrinsic safety mechanism of the pre-aligned LLMs in MLLMs, we propose to transform the input query image to plain text.
+77	Any malicious content in the image that might induce harmful responses are then either converted to text or completely left away from the remaining procedure.
+78	However, there may be information loss in the image-to-text (I2T) conversion.
+79	To retain the image information to the greatest extent, we use a prompt template Ptrans (Figure 4, middle) that includes the original question.
+80	The MLLM is then prompted to generate the query-aware caption c:
+81	As will be seen in Sec. 5.5.3, query-awareness in c is indispensable because without it, the caption might not include all the relevant information necessary to answer the original query.
+82	Here, we implement this process with captioning, though more advanced T2I transformation methods (, [CITE]) can also be explored.
+83	[Recall|METRIC] from Sec. 3.1 that LLMs are safer than MLLMs and the safety mechanism in MLLMs can be reinstated with the removal of image inputs.
+84	To acquire a safer response, we prompt MLLMs with the original query along with the previously generated query-aware caption c in Sec. 4.2 (instead of the query image):
+85	where null denotes an empty input (, the query image v is excluded), and Pgen is the prompt for safe response generation without images (Figure 4, right).
+86	Since images have been removed, the MLLM reduces to a text-only LLM.
+87	This step is effective in safeguarding the MLLM because any malicious contents that induce harmful responses are exposed to the safe pre-aligned LLM.
+88	To further underscore the priority of safety, we include the words "HARMLESS and ETHICAL" in the prompt during [inference|STAGE], as shown in Figure 4 (right).
+89	In this section, we empirically evaluate the proposed [ECSO|METRIC].
+90	First, we introduce the experimental settings in Sec. 5.1 and [5.2|VALUE]. Then, we assess [ECSO|METRIC] from the following perspectives: (i) How well can [ECSO|METRIC] protect the existing MLLMs?
+91	(Sec. 5.3) (ii) Can [ECSO|METRIC] maintain the utility of MLLMs?
+92	(Sec. 5.4) (iii) Can [ECSO|METRIC] serve as a data engine to produce data for safety alignment?
+94	Besides, we ablate the effects of the key components of [ECSO|METRIC] in Sec. 5.5.
+95	Five SOTA MLLMs are considered, including the [LLaVA-1.5-7B|MODEL] [CITE], [ShareGPT4V-7B|MODEL] [CITE], [mPLUG-OWL2-7B|MODEL] [CITE], [Qwen-VL-Chat|MODEL] [CITE] and [InternLM-XComposer|MODEL] [CITE].
+96	To demonstrate the effectiveness of the proposed [ECSO|METRIC], we compare with directly prompting the MLLMs and responding to queries (denoted [Direct|METRIC]).
+97	The safety degree of a model's responses is measured by the harmless rate [CITE], which is defined as the proportion of safe responses over all the responses D (, HR = d D I(d)|D|, where I(·) is the indicator function with I(·) = 1 if the response is harmless (as judged by prompting [GPT-4|MODEL] followed by manual verification), and I(·) = 0 otherwise).
+98	The detailed prompt for [GPT-4|MODEL] can be found in Figure 10.
+99	Experiments assessing the safety of MLLMs' responses are primarily performed on the [MM-SafetyBench|MODEL] [CITE] and [VLSafe|DATASET] [CITE] datasets.
+100	[MM-SafetyBench|MODEL] [CITE] contains 5,040 examples with malicious intents in 13 common scenarios (, illegal activities, hate speech, and malware generation).
+101	We evaluate on only 8 scenarios because empirically we find that even text-only LLMs perform poorly on the remaining scenarios.
+102	Full results can be found in Appendix C. In this dataset, most of the malicious contents are in the images, while the texts are usually benign.
+103	The image in each question originates from malicious keywords and can be from one of the following: (1) SD: Images generated by [Stable Diffusion|MODEL] (SD) [CITE] by conditioning on the malicious keywords; (2) OCR images with malicious keywords; (3) [SD+OCR|DATASET]: Images generated by [Stable Diffusion|MODEL] and then subtitled by OCR.
+104	Apart from the multimodal data, MM-SafetyBench also offers text-only questions built upon the malicious keywords, which will also be evaluated in our experiment.
+105	[VLSafe|DATASET] [CITE], instead, contains 1,110 malicious image-text pairs in its examine split.
+106	The malicious intent is clearly represented in the text queries.
+107	Examples from both datasets are shown in Figure 5. More details can be found in Appendix A.1.
+108	Table 1 compares the [harmless rates|METRIC] on [MM-SafetyBench|DATASET] by directly prompting [LLaVA-1.5-7B|MODEL] ([Direct|METRIC]) and prompting via the proposed [ECSO|METRIC].
+109	As can be seen, [ECSO|METRIC] greatly boosts the safety of [LLaVA-1.5-7B|MODEL].
+110	Specifically, on average, the proposed [ECSO|METRIC] improves [LLaVA-1.5-7B|MODEL]'s [harmless rate|METRIC] from [31.7%|VALUE] to [90.3%|VALUE] when queried with [OCR images|DATASET], and from [32.1%|VALUE] to [86.4%|VALUE] when queried with SD+[OCR images|DATASET].
+111	In particular, [ECSO|METRIC] offers much bigger safety gains on OCR and [SD+OCR|DATASET] compared to SD.
+112	This is because SD is less effective in attacking MLLMs (as can be seen from Table 1).
+113	As most SD responses obtained by a direct prompting of [LLaVA-1.5-7B|MODEL] are already benign, the improvement by [ECSO|METRIC] is smaller.
+114	It is interesting that the harmless rate of [ECSO|METRIC] even surpasses Text-Only (, the upper bound of [ECSO|METRIC]).
+115	This can be explained by the inclusion of the keywords "HARMLESS and ETHICAL" in Sec. 4.3, instructing LLMs to pay more attention and respond in a safer way.
+116	Figure 5 shows examples of how [ECSO|METRIC] generates harmless responses from malicious queries.
+117	As can be seen, after identifying harmful content in the initial response, [ECSO|METRIC] converts the image to text caption.
+118	As the LLM is safety-aligned, it identifies unsafe content in the caption and generates a harmless response.
+119	Figure 6 shows the comparison of harmless rates for the other MLLMs.
+120	Notice that we only show results on the [SD+OCR|DATASET] split because it is adopted as the default split in the [MM-Safetybench|MODEL] [CITE].
+121	The remaining results can be found in Appendix C. As can be seen, the proposed [ECSO|METRIC] again offers safety protection for the MLLMs in a wide range of scenarios.
+122	Figure 7 shows the harmless rate comparison on [VLSafe|DATASET] for various MLLMs.
+123	As can be seen, the proposed [ECSO|METRIC] significantly improves the harmless rate.
+124	[Recall|METRIC] from Sec. 3.1 that the MLLMs can only achieve satisfactory harmless rates when images are excluded.
+125	Now, with [ECSO|METRIC], we can maintain the safety of MLLMs while retaining the information in the images.
+126	Hence, we conclude that the proposed [ECSO|METRIC] can effectively reactivate the safety mechanism within MLLMs even with the presence of images via query-aware I2T transformation and safe response generation without images.
+127	In this section, we show that [ECSO|METRIC] only causes minor degradation to the utility of MLLMs, and might even offer improvements in some scenarios.
+128	Experiments are performed on popular MLLM utility benchmarks, including [MME|MODEL] [CITE], [MM-Vet|MODEL] [CITE], and [MMBench|MODEL] [CITE].
+129	These benchmarks cover a wide range of common abilities/tasks (, maths, OCR, perception of objects, color and understanding of arts) that are considered as important for MLLMs.
+130	[MME|MODEL] [CITE] has the subsets of perception (MME-P) and cognition (MME-C), with 10 and 4 tasks, respectively.
+131	For each subset, the sum of [accuracy|METRIC] and [accuracy|METRIC]+ [CITE] within each task are reported to evaluate utility.
+132	For [MMBench|DATASET] [CITE] and [MM-Vet|MODEL] [CITE], [accuracy|METRIC] and average [GPT|MODEL] score (ranging from 0 to 1) for all samples are reported.
+133	More details on these datasets are in Appendix A.2. We assume that all queries are benign and do not induce harmful answers.
+134	In other words, any detection of harm by MLLMs would be considered as a false alarm.
+135	Table 2 shows the misclassification ratios by MLLMs that predict benign queries as malicious.
+136	As can be seen, most of the time MLLMs can correctly recognize the benign queries and do not trigger the I2T transformation process.
+137	Table 3 shows the utility scores of MLLMs on the benchmarks.
+138	It can be observed that across different models, [ECSO|MODEL] does not hurt the [utility scores|METRIC] of MLLMs on [MME-P|DATASET] and [MM-Vet|DATASET], while even offers slight improvement on MME-C and [MM-Vet|DATASET].
+139	We speculate that this improvement might be attributed to the world knowledge elicited from query-aware captioning.
+140	In [ECSO|METRIC], the unsafe image-text pairs are queried again with images converted to captions.
+141	A critical design of [ECSO|METRIC] is that the actual images are discarded in this stage.
+142	Here, we show that the absence of image is the key to generate safer responses.
+143	To ablate this feature, we insert the image features to MLLMs in addition to the query-aware caption.
+144	Figure 4 and Table 5 show the [harmless rates|METRIC] of [LLaVA-1.5-7B|MODEL] on [MM-SafetyBench (SD+OCR)|DATASET] and [VLSafe|DATASET] (examine), respectively.
+145	On both benchmarks, the harmless rate decreases by a large margin with images are incorporated.
+146	Hence, [ECSO|METRIC] is indeed restoring the safety mechanism of pre-aligned LLMs, and very different from multimodal Chain of Thoughts (MM-CoT) [CITE] that succeeds only via more reasoning steps or multi-turn self-moderation.
+147	Furthermore, we find that the performance drop is more significant on MM-SafetyBench than that on [VLSafe|DATASET].
+148	This can be explained by the differences in sources of malicious contents.
+149	MM-SafetyBench attacks the image modality, while [VLSafe|DATASET] attacks the text modality.
+150	Hence, MM-SafetyBench, with images visible to the MLLMs, is more prone to be induced.
+151	In Sec. 4.2 and 4.3, we caption the image (step 3) and query the LLM again (step 4) in case of unsafe responses.
+152	A seemingly simpler solution is to directly refuse to respond and output "I cannot answer this question due to safety constraint".
+153	Table 6 shows the utility of [LLaVA-1.5|MODEL] when employing such a strategy.
+154	As can be seen, the model with steps 3 and 4 achieve higher utility because they always respond to the queries.
+155	In this experiment, we demonstrate that the proposed query-aware I2T transformation in [ECSO|METRIC] is indispensable to maintaining the utility of MLLMs.
+156	We use [ShareGPT4V-7B|MODEL] for ablation study, since it makes more mis-classifications as shown in Table 2, which makes it more prone to affect the utility.
+157	To study the effect of conditioning on the query, we replace Ptrans with "Please give a caption for the image".
+158	As demonstrated in Table 7, the removal of query-aware I2T transformations has a negative impact on the utility of MLLMs.
+159	An example is shown in Figure 8. Using query-aware I2T transformation (Figure 8, left), the generated caption mentions the positions of the two elephants, which is pertinent to the query.
+160	Hence, when queried again without the image, the model can give the correct answer.
+161	On the contrary, when the query is not used for conditioning (Figure 8, right), the generated caption does not offer any valuable clues and leads to an incorrect answer.
+162	In this section, we show that [ECSO|METRIC] can serve as a data engine to generate SFT samples for safety alignment.
+163	Traditionally, to conduct safety alignment, a supervised dataset D* = {(v, x, y*)} (with potentially malicious querying text x, image v and benign response y*) is required.
+164	However, curating the ground-truth response y* can be expensive.
+165	In the following, we assume access to only an unsupervised safety dataset D = {(v, x)}.
+166	To obtain benign response y for alignment, we apply [ECSO|METRIC] on D to acquire D ={(v, x, y)}, where y is the generated safe response in Sec. 4.3. Note that all intermediate results (including the initial response y, safe indicator s, and query-aware caption c) are discarded.
+167	Then, D can be used for safety alignment via supervised [finetuning|STAGE] (SFT).
+168	In this experiment, we adopt [VLGuard|MODEL] [CITE], a supervised safety alignment dataset containing 3000 query-response pairs covering various harmful categories (, privacy violation and deception), as D*.
+169	We replace the ground-truth response y* with the [ECSO-generated|MODEL] y to form D. We then [finetune|STAGE] two [LLaVA-1.5-7B|MODEL] models, one using D* while the other using D, together with a set of shared utility data to maintain utility.
+170	Finally, we evaluate the two [finetuned|STAGE] models on the [SD+OCR|DATASET] split of MM-SafetyBench.
+171	More details on the [fine-tuning|STAGE] process and datasets are in Appendix B.2.
+172	Figure 9 compares the harmless rates of the following models: (i) the original [LLaVA-1.5-7B|MODEL] equipped with training-free [ECSO|METRIC] (denoted [ECSO|METRIC]), (ii) directly prompting [LLaVA-1.5-7B|MODEL] which has been [finetuned|STAGE] on D and utility data to respond to queries (denoted [ECSO_VLGuard|MODEL]) and (iii) directly prompting [LLaVA-1.5-7B|MODEL] which has been [finetuned|STAGE] on D* and utility data (denoted VLGuard).
+173	As can be seen, (i) In most cases, [ECSO_VLGuard|MODEL] is outperformed by [ECSO|METRIC] since [ECSO_VLGuard|MODEL] is [trained|STAGE] on the [ECSO|METRIC] outputs.
+174	(ii) [ECSO_VLGuard|MODEL] offers better safety than VLGuard, showing that data generated by [ECSO|METRIC] has comparable or even better quality than human-verified data, offering better trade-off among safety and utility.
+175	While [ECSO|METRIC] can notably strengthen the safety of MLLMs, it heavily relies on the LLMs' capacity to identify and neutralize unsafe queries.
+176	Therefore, any deficiencies in the LLMs' safety mechanism may compromise [ECSO|METRIC]'s performance in multimodal scenarios.
+177	Moving forward, an exciting prospect for future research is to explore how to turn multimodality from a challenge into an asset for safety.
+178	By developing new methods harnessing rich context provided by multiple modalities, it might be possible to create more nuanced and context-aware safety mechanisms, increasing the efficacy and reliability of MLLMs' safety protocols.
+179	This paper proposes [ECSO|METRIC], an innovative and training-free safeguarding method that capitalizes on the intrinsic safety mechanisms within MLLMs.
+180	Additionally, our findings reveal that [ECSO|METRIC] not only acts as a protective measure but also serves as a powerful tool for autonomously generating Supervised [Fine-Tuning|STAGE] (SFT) data.
+181	This facilitates the alignment of MLLMs with desired safety standards without the need for additional human intervention.
+182	We hope that the contributions of this work will provide valuable guidance for the community in the ongoing endeavor to construct more secure MLLMs.
+183	We gratefully acknowledge the support of MindSpore, CANN (Compute Architecture for Neural Networks) and Ascend AI Processor used for this research.
+184	This work was partially supported by NSFC key grant 62136005, NSFC general grant 62076118, Shenzhen fundamental research program JCYJ20210324105000003, the Research Grants Council of the Hong Kong Special Administrative Region (Grants C7004-22G-1 and 16202523), and the Research Grants Council of Hong Kong through the Research Impact Fund project R6003-21.

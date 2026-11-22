@@ -1,0 +1,104 @@
+# dev paper 121: 978-3-031-73242-3_8 | SceneGraphLoc: Cross-Modal Coarse Visual Localization on 3D Scene Graphs
+0	This paper introduces a novel problem, i.e., the localization of an input image within a multi-modal reference map represented by a database of 3D scene graphs.
+1	These graphs comprise multiple modalities, including object-level point clouds, images, attributes, and relationships between objects, offering a lightweight and efficient alternative to conventional methods that rely on extensive image databases.
+2	Given the available modalities, the proposed method [SceneGraphLoc|MODEL] learns a fixed-sized embedding for each node (i.e., representing an object instance) in the scene graph, enabling effective matching with the objects visible in the input query image.
+3	This strategy significantly outperforms other cross-modal methods, even without incorporating images into the map embeddings.
+4	When images are leveraged, [SceneGraphLoc|MODEL] achieves performance close to that of state-of-the-art techniques depending on large image databases, while requiring three orders-of-magnitude less storage and operating orders-of-magnitude faster.
+5	The code is public: scenegraphloc.github.io .
+6	Coarse Localization 3D Scene Graph Multi-modality
+7	Coarse visual localization, or place recognition, is a fundamental component in computer vision and robotics applications, defined as the task of identifying the approximate location where a query image was taken, given a certain tolerance level [CITE].
+8	This capability is crucial for estimating the state of robots and is widely utilized in autonomous, unmanned aerial, terrestrial, and underwater vehicles, as well as AR/VR devices.
+9	The task is typically approached as an image retrieval problem, where the image to be localized is compared against a large database of posed images and, optionally, a 3D reconstruction of the scene.
+10	The most similar images retrieved from the database are used to estimate the precise location of the query image.
+11	The challenge with current state-of-the-art image-based coarse localization methods, such as [CITE], is their dependency on extensive image databases, which are not only storage-heavy but also slow to query, despite optimizations through hashing and other tricks.
+12	Moreover, these methods typically necessitate that the query and database share the same modality, limiting the scope of their application.
+13	Cross-modal approaches, such as [CITE], which attempt to bridge different types of data, often restrict their scope to connecting two modalities at a time (e.g., image-to-point cloud or image-to-bird's eye view map), one for the query and one for the database, thus narrowing their potential applications.
+14	This paper addresses the novel challenge of localizing a query image within a database that is represented not by conventional images but by the 3D scene graph [CITE] that integrates a diverse set of modalities, including point clouds, images, semantics, object attributes, and relationships.
+15	We tackle this problem by learning to map these modalities into a unified embedding space, thus allowing us to represent indoor scenes compactly through their objects (e.g., table and wall).
+16	This method enables the creation of small, efficient databases and significantly accelerates the coarse localization process.
+18	The primary contributions of this paper are as follows:
+19	Introducing a novel problem: cross-modal localization of a query image within 3D scene graphs incorporating a mixture of modalities.
+20	[SceneGraphLoc|MODEL], a new method for the coarse localization of an input image given a reference map represented by a database of 3D scene graphs.
+21	Even without incorporating images into the map, [SceneGraphLoc|MODEL] largely outperforms other cross-modal methods on two large-scale, real-world indoor datasets.
+22	With images, [SceneGraphLoc|MODEL] achieves performance close to that of state-of-the-art image-based methods while requiring three orders-of-magnitude less storage and operating orders-of-magnitude faster.
+23	The method is visualized in Fig. ?.
+24	Localization, the process of determining the position and orientation of an agent within a pre-built map, is pivotal across various domains such as mobile robots [CITE], and augmented reality [CITE].
+25	The differentiation in localization techniques arises from their scene representation methods – be it through explicit 3D models [CITE], sets of posed images [CITE], or implicitly via neural network weights [CITE] – and their approach to camera pose estimation, whether by 2D-3D [CITE] or 2D-2D [CITE] matches, or through a composite of base poses [CITE].
+26	In practice, localization comprises two main steps: a coarse and precise stage.
+27	Here, we focus on the coarse step, finding potential locations of a query image.
+28	Coarse Localization (or place recognition) is often cast as an image retrieval problem [CITE] that consists of two phases.
+29	In the offline indexing phase, a reference map (image or point cloud database) is gathered.
+30	In the online retrieval phase, a query image – captured during a future traverse of the environment – is localized coarsely by retrieving the closest match to this image in the reference map.
+31	Recent methods perform the retrieval using learned embeddings that are produced by a feature extraction backbone equipped with a head that implements some form of aggregation or pooling, the most notable being [NetVLAD|MODEL] [CITE].
+32	While these methods achieve impressive results, they are limited to a single modality (e.g., images) and require large databases.
+33	Localization using multi-modal data.
+34	While dense mesh models are not as widely adopted as sparse Structure-from-Motion-based approaches, they have nonetheless been the focus of considerable research efforts [CITE].
+35	The body of prior work can be broadly segmented into two main strategies: The first entails the precise alignment of actual images with three-dimensional models (which may be coarse) through applying specialized techniques such as ones using contours [CITE] or skylines [CITE].
+36	The second strategy emphasizes the identification and matching of local image features [CITE], a method that has gained traction for its ability to match real-world images with non-photorealistic renderings of colored meshes, or even meshes without color [CITE].
+37	CAD and other models are also commonly used by object pose estimation [CITE].
+38	[Image|MODEL] to [LiDAR|MODEL] localization [CITE] is also relevant, especially in robotics applications.
+39	Another variant of multi-modal data localization involves cross-view matching.
+40	This technique determines the camera position by finding correspondences between a ground-level query image and a two-dimensional bird’s eye view map, such as a satellite image or a semantic landscape map [CITE].
+41	Other cross-modal techniques were also proposed to involve semantics [CITE] and event cameras [CITE] in image-based localization.
+42	These approaches, while demonstrating promising localization results, are limited to interactions between two modalities – one for the query and one for the reference database.
+43	Our approach, in contrast, seeks the cross-modal coarse localization of a query image in a database composed of multiple modalities, e.g., 3D point clouds, images, semantics, object attributes, and relationships.
+44	[Scene|MODEL] representation, encapsulating various scene attributes has evolved significantly, yielding diverse surface representations from explicit forms (3D point clouds [CITE], meshes [CITE], surfels [CITE]) to implicit ones (occupancy [CITE], signed distance functions [CITE]).
+45	The advent of neural representations has introduced novel means of encoding geometry [CITE], appearance [CITE], and semantics [CITE].
+46	A comprehensive review is provided by Tewari et al. [CITE].
+47	The integration of directions/rays [CITE] and visibility encoding in surface reconstruction [CITE] has further enriched this domain.
+48	Armeni et al. [CITE] introduced the 3D scene graph structure as a multi-layer representation of a scene that captures geometry, semantics, objects, and camera poses in a unified manner.
+49	Subsequent efforts [CITE] have further advanced 3D scene graph learning and structure.
+50	The increasing interest in 3D scene graphs [CITE] underscores their potential as structured, rich descriptors for real-world scenes.
+51	Methods range from online incremental construction [CITE] to offline generation from RGB-D imagery [CITE], and approaches for scene graph prediction [CITE].
+52	Their application spans embodied AI [CITE], task completion [CITE], variability estimation [CITE], and [SLAM|MODEL] [CITE].
+53	Recent studies like [CITE] introduce frameworks for localizing unseen objects by utilizing 3D scene graphs and graph neural networks for relation prediction, showcasing the utility of scene graphs in enhancing spatial understanding.
+54	Similarly, [CITE] offers new perspectives on 3D scene alignment, employing node matching within overlapping scene graphs to facilitate precise 3D map alignment.
+55	Kabalar et al. [CITE] assume that the query image has been coarsely localized and leverages a scene graph to identify dynamic objects and for precise localization with image features.
+56	Despite these significant advancements underscoring the value of scene graphs, their potential in multi-modal localization remains largely untapped.
+57	In this paper, we use a scene graph representation of the map in which we aim to localize a query image.
+58	Problem Statement.
+59	Let us assume that we are provided with a pre-constructed map of the environment, denoted as G, which is represented as a set of N N+ 3D scene graphs Gi = (Vi, Ei), such that G = { Gi }i [0,N).
+60	Having separate graphs Gi is analogous to the hierarchy levels presented in [CITE], each representing a group of object instances constituting a place like a room or building.
+61	Moreover, this task can also be straightforwardly redefined as subgraph selection.
+62	Vertices v Vi symbolize instances of objects (e.g., chairs, tables) and large instances of semantic categories (e.g., walls, ground) within the scene, i [0, N).
+63	Let V = i [0, N) Vi aggregate all objects across the scenes.
+64	Edges Ei = { (vij, vik) | vij, vik Vi } delineate the relationships between objects, such as "nearby", "standing on", and "attached to".
+65	For each vertex v, we introduce M N+ map modalities fj: V → Mj for j [0, M), where fj maps vertex v to the jth modality Mj that may be Mj { position, orientation, point cloud, semantic category, image, attribute }.
+66	While this paper focuses on these modalities, the set is easily extendable by incorporating additional ones, such as textual description or floor plan.
+67	Given G and an input query image I, the objective is to identify the scene graph Gi corresponding to the space depicted in image I. Note that while we focus on having an input image in this paper, the method can be modified to other modalities as well, e.g., depth image.
+68	Formally, we aim to resolve problem:
+69	where pI R3 is the unknown 3D position of the image, and . is the Iverson bracket which equals to 1 if the condition inside holds and 0 otherwise.
+70	It is important to note that our objective is coarse localization, opting for the selection of Gi without needing precise estimation of pI.
+71	To this end, the optimization problem can be reformulated to incorporate the chirality constraint, asserting that if an object is visible in image I, it must be positioned in front of the camera in 3D space, unobstructed by any entities (e.g., walls).
+72	Consequently, the problem becomes:
+73	where OI is the object set visible in image I, object oI { (x, y) I } is a set of pixels in the image (oI OI), visible : Gi × OI → { 0, 1 } indicates if an object is visible in a scene graph, P(oI | Gi) is the probability of oI stemming from Gi.
+74	Function visible can be approached as an indicator of whether object oI appears in graph Gi.
+75	It holds if and only if there exists a v Vi such that v represents the same object as oI.
+76	Therefore, this problem can be approached as matching a set of image pixels (oI) to a scene graph node (v) that comprises a set of modalities.
+77	In the next sections, we will describe a way to learn a unified embedding space for both oI and v such that they become matchable.
+78	Proposed Pipeline
+79	is shown in Fig. 1. It consists of two concurrent stages: the first one generates object embeddings eq RD from patches q QI within the query image I, and the second derives node embeddings ev RD for nodes v Vi in the scene graph Gi.
+80	The training objective is to make δ(eq, ev) = 0 if and only if the object associated with node v is directly visible (i.e., neither occluded nor outside the camera frustum) through the image patch q.
+81	Here, δ: RD × RD → R denotes inverse cosine similarity normalized to [0,1].
+82	After generating eq and ev, the model performs nearest neighbor matching (NN) for each patch in each scene graph Gi, assigning node v to q such that
+83	Through matching, we establish patch-to-node correspondences Ci = { (q, v) | v = NN(q, Vi) Vi, q QI }.
+84	Based on Ci, we devise an image-to-graph similarity score enabling us to deduce whether image I corresponds to the space represented by Gi.
+85	Finally, potential coarse locations of I are selected by maximizing the similarity score across the stored scene graphs as depicted in Eq (2).
+86	This section aims to obtain an embedding for each node within graph Gi, encapsulating information from all available modalities.
+87	Our method builds upon the method of Sarkar et al. [CITE], with enhancements to include the image modality and to distill a unified embedding from all modalities rather than merely concatenating separate embeddings as in [CITE].
+88	[Scene|MODEL] graphs are conceptualized as multi-modal knowledge graphs, similar to those used in entity alignment, treating semantic and geometric information as distinct modalities.
+89	The objective is to learn a joint multi-modal embedding from the individual modal encodings (uni-modal), ensuring nodes corresponding to the same object instance across different graphs are closely positioned.
+90	This involves the creation of uni-modal embeddings for the three primary types of 3D scene graph information: object embeddings encoding nodes in V, structure embeddings S representing edges in E as a structured graph, and two meta modalities encoding attributes (A) and relationships (R) between objects as one-hot vectors.
+91	These uni-modal embeddings are then combined in a weighted manner and optimized jointly through knowledge distillation.
+92	Each of these modalities is processed separately to generate uni-modal embeddings, which are subsequently integrated to model complex inter-modal interactions within the joint embedding space.
+93	Object Embedding.
+94	Node v V may contain multiple modalities, such as point cloud (P) and image (I).
+95	Point clouds contain rich geometric information about objects.
+96	The point cloud corresponding to each v V is inputted to the object encoder.
+97	We employ the [PointNet|MODEL] architecture [CITE] as the object encoder to extract the geometric feature ePv for every node.
+98	Furthermore, we integrate multi-level and multi-view visual embeddings to enrich the graph encoder with a more nuanced understanding of image information.
+99	The visual embedding pipeline is visualized in Fig. 2.
+100	For each node v denoting a 3D object, the top Kview N+ images with largest visibility of v is selected: { Idb,kv | k = [0, K) } Idb from the database Idb.
+101	We can define an ordering over these images such that φ(Idb,0v, v) ≥ φ(Idb,1v, v) ≥ ... ≥ φ(Idb,Kview - 1v, v), with the visibility function φ quantifying the extent of node v observed in each image through pixel count.
+102	Visibility check is implemented by projecting the 3D model of v to each posed image in Idb, which are usually available when constructing the scene graph [CITE].
+103	Parameter Kview = 10 in all our experiments.

@@ -1,0 +1,180 @@
+# dev paper 20: 978-3-031-72633-0_19 | DreamMover: Leveraging the Prior of Diffusion Models for Image Interpolation with Large Motion
+0	We study the problem of generating intermediate images from image pairs with large motion while maintaining semantic consistency.
+1	Due to the large motion, the intermediate semantic information may be absent in input images.
+2	Existing methods either limit to small motion or focus on topologically similar objects, leading to artifacts and inconsistency in the interpolation results.
+3	To overcome this challenge, we delve into [pre-trained|STAGE] image diffusion models for their capabilities in semantic cognition and representations, ensuring consistent expression of the absent intermediate semantic representations with the input.
+4	To this end, we propose [DreamMover|MODEL], a novel image interpolation framework with three main components: 1) A natural flow estimator based on the diffusion model that can implicitly reason about the semantic correspondence between two images. 2) To avoid the loss of detailed information during fusion, our key insight is to fuse information in two parts, high-level space and low-level space. 3) To enhance the consistency between the generated images and input, we propose the self-attention concatenation and replacement approach.
+5	Lastly, we present a challenging benchmark dataset called InterpBench to evaluate the semantic consistency of generated results.
+6	Extensive experiments demonstrate the effectiveness of our method.
+7	Our project is available at https://dreamm0ver.github.io .
+8	Diffusion models [Image|MODEL] interpolation [Image|MODEL] editing Short-video generation [Semantic|DATASET] consistency
+9	With the widespread popularity of short videos on the internet and mobile phone apps such as TikTok and YouTube shorts, people enjoy so much watching short videos.
+10	The desire for a more engaging visual experience has led to the exploration of innovative technologies in computer vision and graphics, one of which is image interpolation.
+11	[Image|MODEL] interpolation refers to the process of generating intermediate images from two given images, and it has been a typical and challenging task for many years, especially when these two images show large motions.
+12	Two images with large motion captured at different times in one scene often exhibit great variation, and image interpolation aims to recover the potential dynamic processes, providing viewers with lively and dynamic animations.
+13	With the input image pair serving as the starting and ending images, such a process generally produces a consistent sequence of object motion videos with rather high fidelity.
+14	Several existing methods can synthesize intermediate frames from two given images, such as video frame interpolation and image morphing.
+15	However, video frame interpolation [CITE] is primarily designed to increase video frame rates, which is significantly different from our purpose of generating short videos.
+16	Due to the small differences between adjacent frames, these algorithms often neglect the semantic consistency between input video frames and synthesized intermediate frames.
+17	[LDMVFI|MODEL] [CITE] struggles in large motion and lacks the ability of semantic cognitive.
+18	[Film|MODEL] [CITE] attempts to interpolate frames between two images with relatively large motion.
+19	However, it also operates within near-duplicates and does not model the semantic consistency of intermediate frames.
+20	On the other hand, image morphing methods [CITE] can also produce intermediate images from given pairs.
+21	However, these models usually focus on the transition between topologically similar objects.
+22	In contrast, image interpolation mainly aims to construct semantic consistency for the intermediate and input images, generating realistically consistent videos of object movements from two images.
+23	The lack of semantic cognitive in the aforementioned methods results in a tendency to split the complete object during interpolation.
+24	When applied to such settings, they often result in severe semantic errors and artifacts, leading to inaccuracies in generating intermediate images (as illustrated in Fig. 1 with the erroneous expression of the panda head).
+25	The rise of diffusion models [CITE] has made a profound impact on the field of image generation and image editing.
+26	Thanks to the powerful architecture and large aligned image-text datasets [CITE], the [pre-trained|STAGE] generative diffusion models contain rich implicit semantic information.
+27	When there is large motion between image pairs, intermediate semantic information may not be present in either of the input images.
+28	In order to guarantee a coherence transition from one image to the other, we attempt to leverage the [pre-trained|STAGE] diffusion model to express the semantic information of input image pairs, and generate intermediate images with high semantic consistency.
+29	To this end, we propose [DreamMover|MODEL], a novel image interpolation algorithm based on a text-to-image diffusion model, which enables generating large motion videos with semantic consistency from two images.
+30	To ensure semantic consistency between the generated and input images, we suggest a new scheme that consists of flow estimation and image fusion.
+31	Specifically, we extract feature maps of the input image pair from the up-blocks of [U-Net|MODEL] [CITE] during the noise-adding process.
+32	These features are then used to establish pixel correspondences between two images by calculating the cosine distance, further yielding bidirectional optical flow maps.
+33	Based on this, we fuse the image pair using softmax splatting [CITE] and time-weighted interpolation in latent space to generate intermediate images.
+34	For image fusion, we observed that directly using weighted average operations in latent space may result in a significant loss of high-frequency information, which is not beneficial to modeling semantic consistency.
+35	To address this issue, we divide the noisy latent code into two components: a high-level part for overall spatial layout information and a low-level part representing high-frequency details.
+36	For the high-level part, we maintain the fusion method using softmax splatting and time-weighted interpolation.
+37	For the low-level part, we employ the Winner-Takes-All (WTA) method for fusion.
+38	This approach preserves the correct semantic overall layout in the generated video while effectively retaining high-frequency detail information.
+39	During the denoising stage, to further ensure semantic consistency, we concatenate the key and value of the input image pairs and replace those of the intermediate ones.
+40	Also, we perform low-rank adaptations (LoRAs) [CITE] to enhance consistency by [fine-tuning|STAGE] the diffusion model.
+41	To the best of our knowledge, we are the first image interpolation method considering semantic consistency, which has a vital impact on video effect.
+42	Due to the lack of suitable datasets for image interpolation, we curate a dataset, InterpBench, to evaluate the performance of generated videos from image interpolation algorithms.
+43	Extensive experiments demonstrate that our approach significantly outperforms the state-of-the-art video frame interpolation and image morphing methods.
+44	We also conduct a user study to demonstrate the superiority of our method in the view of humans.
+45	In summary, we propose a novel image interpolation framework that can generate semantic consistent intermediate images from image pairs with large motion, which has the following contributions: 1) a natural optical flow estimator for large motion, 2) a two-level fusion strategy to minimize the loss of high-frequency information, 3) a self-attention concatenation and replacement method to enhance semantic consistency.
+46	Image Interpolation.
+47	Previous methods such as video frame interpolation and image morphing can synthesize interpolation images from two given images.
+48	Video frame interpolation [CITE] are commonly used for up-scale frame rates of videos, which mainly exhibit small motion between consecutive video frames.
+49	These methods often lack semantic-level cognitive capabilities and are challenging for large motion.
+50	[LDMVFI|MODEL] [CITE] [trains|STAGE] a diffusion model for video frame interpolation from scratch, but artifacts tend to occur when there is large motion between images.
+51	[Film|MODEL] [CITE] attempts to capture relatively large motion in near-duplicate images.
+52	However, when the motion is even larger, artifacts and fragmentation often appear.
+53	In contrast, our method leverages the prior in [pre-trained|STAGE] text-to-image diffusion models and generates reasonable and high-fidelity interpolated images.
+54	[DiffInterp|MODEL] [CITE] tries to interpolate images through latent code interpolations and text embedding interpolations.
+55	Further, [Diffmorpher|MODEL] [CITE] applies low-rank adaptations (LORA) [CITE] to two images separately and interpolates between the [LoRA|MODEL] parameters for semantic transition.
+56	However, they mainly focus on two images of topologically similar objects, but may not work well in the same objects with large motion.
+57	Unlike them, we use optical flow to fuse information between two images instead of simply overlaying it.
+58	Controllable Image Editing Controllable image editing based on diffusion model is a challenging task that aims to manipulate and generate novel images according to various conditions, including text-based editing [CITE], image-based editing [CITE], point-based editing [CITE] and motion-based editing [CITE].
+59	These methods mainly add noise to the clean image using DDIM inversion [CITE] and denoise by the guidance of various conditions.
+60	In this way, diffusion models can generate high-quality new images that fit well with the semantics of the origin image.
+61	Most of these works edit a single image and generate semantically consistent edited images, while the generation of intermediate results from two images is much less explored in image diffusion models.
+62	Image-to-Video Diffusion Models Previous works on [Image-to-Video Diffusion Models|MODEL] [CITE] have achieved great success, which contain downstream tasks that can be used for frame interpolation between two images.
+63	We differ significantly from these methods in that we edit images to generate intermediate image sequences via the prior [pre-trained|STAGE] image diffusion models, but they directly utilize video diffusion models which require more complex architectures and [training|STAGE] on large-scale video datasets.
+64	Given a pair of images I0 and I1 with large motion, we aim to generate intermediate images Iδ and yield a semantically consistent video V={Iδ|δ (0,1)}, where the sequence length of time δ depends on the desired number of interpolation images n.
+65	We schematically illustrate our pipeline in Fig. 2. Our method starts by obtaining bidirectional optical flow from correspondence between the feature maps (Sec. 3.2).
+66	In order to preserve the details of interpolation images carefully during fusion, we divide the origin latent space into two parts, high-level and low-level space, and operate on each part individually (Sec. 3.3).
+67	Finally, to enhance the appearance consistency between the two input images, we propose the self-attention concatenation and replacement during denoising, and perform [LoRA|MODEL] for semantic-preserving (Sec. 3.4).
+68	Latent diffusion model (LDM) [CITE] stands out as an efficient variant of diffusion models, employing the diffusion process within the latent space.
+69	This involves the implementation of both a forward and a backward process.
+70	For a given clean latent input z0, the forward diffusion process gradually adds Gaussian noise at each timestamp t to obtain zt:
+71	where {βt}[Tt|HPARAM_NAME]=[1|HPARAM_VALUE] represent the scale of noises, and T denotes the number of diffusion timestamps.
+72	Then the backward denoising process utilizes a trained U-Net εθ for denoising:
+73	where μθ and θ are computed by εθ.
+74	To accurately reconstruct given real images, we employ the deterministic DDIM inversion and sampling [CITE] to add noise and remove noise.
+75	We can simplify the denoising process into the following form to predict the zt-1 of previous timestamp:
+76	where t denotes the noisy time, αt=i=1t(1-βi) and zt → 0 means the predicted clean latent code that is directly denoised from zt.
+77	Given two images I0 and I1, optical flow estimation is a key step in image interpolation, which indicates the correspondences of pixels between two images and can be employed to warp pixels to generate the intermediate results.
+78	We can warp an image with an optical flow F by softmax splatting method [CITE]:
+79	where M is a metric of brightness constancy [CITE].
+80	Specifically, we encode I0 and I1 into the latent space to get z0 and z1. By getting a bidirectional optical flow F0→1 and [F1|METRIC]→0 from the two images, we can warp z0 and z1 to the middle time δ (0,1) using softmax splatting, and get the middle latent code z0→ δ and z1→ δ respectively.
+81	The final intermediate latent code zδ can be obtained by fusing them with time-weighted interpolation.
+82	The crux of the matter lies in getting bidirectional optical flow between two images without introducing additional optical flow prediction modules.
+83	Drawing inspiration from [CITE], diffusion model engages in implicit reasoning about image correspondences, yielding remarkably robust and accurate results.
+84	Therefore, we use the [pre-trained|STAGE] diffusion model to obtain optical flow through semantic correspondence between real images, without the need for additional [fine-tuning|STAGE] or supervision.
+85	Specifically, we employ the DDIM inversion [CITE] to send z00 and z10 into the U-Net for adding noise, where zδt represents the latent code of intermediate time δ after t steps of noise-adding.
+86	Meanwhile, feature maps f0 and f1 are extracted from up-blocks of U-Net.
+87	As illustrated in Fig. 3, the spatial layout between the feature maps is highly similar to that of the original images, which provides us with the possibility for optical flow prediction of two images in latent space.
+88	By traversing the points in one feature map, we can select the pixel in the other map with the highest cosine similarity as its corresponding location, thereby obtaining the bidirectional optical flow maps:
+89	where (x,y) and (i,j) are the indexes of I0 and I1, and , denotes the calculating of cosine similarity.
+90	Likewise, we can derive the optical flow [F1|METRIC] → 0 from I1 to I0. Lastly, we can gain the optical flow F0→ δ = δ · F0→ 1 from time 0 to the intermediate time δ and the flow [F1|METRIC]→ δ = (1-δ) · [F1|METRIC]→ 0 from time 1 to the intermediate time δ.
+91	In order to combine the effective semantic information of the input image pairs, we apply softmax splatting [CITE] to respectively warp these two images to middle time δ based on the bi-directional flow, and acquire the middle results z0→δ=σ(z0, F0 → δ) and z1→δ=σ(z1, [F1|METRIC] → δ).
+92	Further, we can fuse them together using time-weighted interpolation.
+93	However, due to the large object motion between two input images, the intermediate semantic information may be absent in input images.
+94	Hence, we leverage the potential semantic capability of image diffusion to yield reasonable results and maintain semantic consistency.
+96	We first add noise through DDIM inversion to z00 and z10 in order to obtain z0T and z1T, where T is the total number of noise addition steps.
+97	Then, we simply warp them to the middle and combine them according to time-weighted interpolation to obtain the noisy latent code for the middle time δ:
+98	Finally, we transmit zδT to the diffusion model for denoising and desire to directly generate a reasonable and fidelity result.
+99	Nevertheless, as demonstrated in Fig. 4, the results of direct fusion exhibit noticeable blurriness.
+100	Intuitively, both softmax splatting and interpolation will introduce average operations, leading to the loss of high-frequency information.
+101	We provide mathematical explanations and conduct a thorough analysis in supplementary material.
+102	Two-level fusion.
+103	Revisiting the denoising process of diffusion as shown in Eq. (1), it has two components zt → 0 and εθ(zt,t).
+104	For zt → 0, since it is a predicted clean latent by a one-step denoising rather than a multi-step progressive denoising, it can only capture certain high-level context information while lacking high-frequency details.
+105	On the other hand, the component εθ(zt,t) serves to complement low-level textures during denoising. we show quantitatively that εθ(zt,t) has more high-frequency components than zt → 0 and that our strategy retains more high-frequency information in Fig. 5(c).We define high-frequency energy by the sum of the amplitudes in the high-frequency region of the Fourier spectrogram.
+106	For the high-frequency region, we define it as the part of the spectrogram beyond the centre 1/4. Specifically, the portion outside the green square in Fig. 5(b).
+107	We take the ratio of their respective high-frequency energies to that of input image as a metric(y-axis).
+108	We perform fusion operations at the 30th noisy step, and εθ(zt,t) has more high-frequency information compared to zt→0.
+109	To integrate the effective information of two images while preserving high-frequency details, we propose a two-level fusion strategy.
+110	Specifically, for high-level information, we perform fusion in the zT→ 0 space.
+111	Per Eq. (2), z0T→0 and z1T→0 can be obtained from z0T and z1T, and the fused result is:
+112	For low-level information, we perform fusion on εθ space.
+113	To mitigate the loss of high-frequency information caused by average operation in softmax splatting and time interpolation, we apply the "Winner-Takes-All"(WTA) operation, i.e, taking values of the highest weights, to obtain the fused result εδ = WTA(εθ(z0T),εθ(z1T)).
+114	After obtaining the separately fused results for two levels, we backtrack to obtain zδT,
+115	Finally, based on Eq. (1), we can yield a clean latent zδ0 by performing T times of denoising, and then send it to the decoder of diffusion to get the intermediate image Iδ.
+116	As shown in Fig. 5(a), the quality of images obtained through our proposed two-level fusion is significantly superior to the one of direct fusion.
+117	Although the intermediate results are reasonable regarding spatial layout, we observe inconsistent changes in the generated images.
+118	We posit that this issue arises due to the absence of adequate guidance from the original input images during the denoising process.
+119	To solve this problem, we draw inspiration from attention control techniques in previous image editing research [CITE] and propose a novel self-attention concatenation and replacement method, which introduces the attention features of the input image pair during denosing into the denoising process of the intermediate image.
+120	Specifically, we can use the query features in the self-attention module of interpolation images to query the corresponding key and value features in input image pairs.
+121	As shown in Fig. 6, in the denoising steps, we feed the noisy latent code of the input two images into the U-Net to obtain the key and value matrices Ki, Vi(i = 0, 1) in the self-attention modules of U-Net up-sampling blocks.
+122	In order to generate a reliable intermediate image Iδ, we replace its key and value by concatenating Ki and Vi:
+123	where denotes the concatenation operation.
+124	Thus, intermediate latent code can query correlated local structures and textures from both input images to further enhance consistency.
+125	In addition, we conduct Low-Rank Adaption ([LoRA|MODEL]) [CITE] to further improve the semantic consistency of the intermediate images with input images.
+126	Unlike [Diffmorpher|MODEL] [CITE], which requires adapting LoRAs to the input two images respectively, our method simply fits a single [LoRA|MODEL] for the image pair.
+127	Finally, the [fine-tuned|STAGE] model can generate samples with consistent semantic identity.
+128	In all of our experiments, we adopt the [Stable Diffusion|MODEL] 1.5 [CITE] as our diffusion model and the number of interpolation images is 32. During the latent optimization stage, we schedule [50|HPARAM_VALUE] [steps|HPARAM_NAME] for DDIM and optimize the diffusion latent at the 30th noisy step unless specified otherwise, and we extract the output of the second up-block of the [UNet|MODEL] at the 14th noisy step as feature maps used for flow estimation.
+129	In addition, we set the rank of [LoRA|MODEL] to 16. We [fine-tune|STAGE] the [LoRA|MODEL] using the [AdamW|OPTIMIZER] optimizer with a [learning rate|HPARAM_NAME] of [5 × 10-4|HPARAM_VALUE] for [80|HPARAM_VALUE] [steps|HPARAM_NAME], and it takes ~ 40 seconds on a single NVIDIA RTX 3090 GPU.
+130	It is noteworthy that in both DDIM inversion and denoising, we do not apply classifier-free guidance (CFG) [CITE].
+131	This is because CFG tends to accumulate numerical errors and cause supersaturation problems [CITE].
+132	To evaluate the effectiveness of our method, we extensively compare our outcomes with two image morphing techniques and two video interpolation methods.
+133	[Diffinterp|MODEL] [CITE] and [Diffmorpher|MODEL] [CITE] are diffusion model-based methods that can generate a sequence of intermediary images for two given images of topologically similar objects.
+134	[Film|MODEL] [CITE] [trained|STAGE] on multi-scale video interpolation datasets attempts to handle frame interpolation for large motion.
+135	[LDMVFI|MODEL] [CITE] [trains|STAGE] a latent diffusion model for video interpolation, since this method just obtains one intermediate image, we iterate to generate a sequence of interpolated images.
+136	To quantitatively evaluate the quality of interpolation images and the generated videos, we adopt Fréchet Inception Distance ([FID|METRIC]) [CITE], Perceptual Similarity ([LPIPS|METRIC]) [CITE], Warping Error ([WE|METRIC]) [CITE], and [WEmid|METRIC] as our metrics.
+137	We use [FID|METRIC] and [LPIPS|METRIC] to evaluate the fidelity and rationality of all methods, and utilize [WE|METRIC] to evaluate the temporal coherency of the generated videos.
+138	In addition, we employ [WEmid|METRIC] to measure whether the middle-most image is consistent with the input image pair.
+139	Due to the lack of discussion on semantic consistency modeling for image interpolation, there are currently no datasets suitable for our task.
+140	Existing video frame interpolation datasets [CITE] provide triplets of input image pairs and intermediate images, but they are designed for scenarios where the motion between two input images is minimal.
+141	As such, discussing the semantic consistency of the intermediate image may be meaningless and not applicable to evaluating the performance of image interpolation algorithms.
+142	To meet the demand for performance evaluation of image interpolation algorithms, we introduce InterpBench, the first benchmark dataset tailored for image interpolation.
+143	InterpBench is a diverse compilation encompassing various large motions of objects and we collected 100 pairs of pictures in total.
+144	Details of our dataset can be found in the supplementary materials.
+145	Visual qualitative comparisons are shown in Fig. 7. Our method outperforms all other baselines in terms of image fidelity, image detail, and semantic consistency of interpolated images.
+146	In particular, our method can generate reasonable and realistic intermediate results, such as a puppy and an eagle slowly opening their mouths.
+147	However, [Diffinterp|MODEL] cannot produce results that are consistent with the input and the results are full of flickering artifacts.
+148	[Diffmorpher|MODEL] cannot handle correct semantic transitions with large object motion, resulting in low-quality and distorted images.
+149	The results of [Film|MODEL] and [LDMVFI|MODEL] produce artifacts and give the impression of fragmentation.
+150	Also note the legs of the bird in the top right of Fig. 7, only our method retains the details.
+151	Meanwhile, we can observe the girl in the bottom right, our results have the best quality and consistency.
+152	For more comparison results, please see Fig. 8 and the supplementary material.
+153	We show a variety of scenarios to demonstrate the superiority of our approach in both image details and semantic consistency.
+154	Furthermore, we hope readers to watch the supplementary video for a better dynamic comparison.
+155	As shown in Table 1, our method outperforms all baselines across most metrics by a large margin.
+156	Specifically, our approach produces higher-quality images with fewer artifacts, resulting in significantly better [FID|METRIC] than other approaches.
+157	Additionally, thanks to our effective modeling of semantic representation and consistency, the images generated by our method exhibit higher consistency with input images, achieving optimal [LPIPS|METRIC] and [WEmid|METRIC] metrics, which measure the consistency of high-level semantic and low-level detail information, respectively.
+158	[Film|MODEL] [CITE] and [LDMVFI|MODEL] [CITE] achieve better temporal consistency metrics, but the content they generate does not guarantee semantically consistent representations of objects, which can seriously affect the quality of the generated video.
+159	We encourage readers to watch the video of the supplementary material, which can reflect the superiority of our method more intuitively.
+160	We further conducted a user study to investigate the performance of our method compared to all baselines from a human perspective.
+161	Specifically, we collected 30 pairs of images from InterpBench.
+162	We used different approaches to generate videos with identical settings.
+163	During the study, we showed participants with the input image pair and two interpolation videos, one generated by our method and another randomly selected approach, in random order. 139 volunteers were invited to choose the method with better perceptual quality and realism.
+164	We report the results in Table 2, which indicates that our method outperforms alternative approaches by a significant margin.
+165	Each component of our system plays an important role in improving the generation quality.
+166	To justify our design choices, we conduct quantitative ablation studies, as presented in Table 3. Visual results of the ablation study are shown in Fig. 9. In the "[w/o our estimator|MODEL]" experiment, we employ "off-the-shelf" optical estimator [RAFT|MODEL] [CITE] as an alternative to obtain the flow.
+167	However, on one hand, directly acquiring the optical flow in the RGB space and using it in the latent space generates errors.
+168	On the other hand, it is difficult for general optical flow estimators to capture large motions.
+169	Therefore, as shown in Fig. 9(a), the rock on the left incorrectly moves with the bear since input image pairs are not derived with accurate correspondence by optical flow.
+170	In the "w/o two-level fusion", we directly fuse on zT space, and we can observe the results in Fig. 9(b) and Fig. 5 are blurry.
+171	In the "w/o replace attention" and "w/o lora" experiments, the interpolation images are not consistent with the input two images.
+172	In the supplementary material, we discuss the effects of alternative fusion strategies and different total noisy timestamp T.
+173	In this paper, we present a novel approach for image interpolation with large motion while ensuring the preservation of semantic consistency in the generated results.
+174	By leveraging the prior knowledge of a [pre-trained|STAGE] text-to-image diffusion model, we propose a natural optical flow estimator, a novel two-level fusion strategy, and a self-attention concatenation and replacement method to generate intermediate images.
+175	We conduct extensive experiments to verify the effectiveness of our method.
+176	We hope that our work can bring large motion interpolation into the sight of a broader community and motivate further research.
+178	Our method leverages the prior of the [pre-trained|STAGE] diffusion model, but meanwhile inherits its limitations.
+179	Since we employ the diffusion model at low resolution latent space, it may cause texture sticking and be difficult to capture slight motion.
+180	We plan to explore more effective solutions in future work.

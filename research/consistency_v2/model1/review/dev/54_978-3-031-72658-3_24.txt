@@ -1,0 +1,198 @@
+# dev paper 54: 978-3-031-72658-3_24 | Groma: Localized Visual Tokenization for Grounding Multimodal Large Language Models
+0	We introduce [Groma|MODEL], a Multimodal Large Language Model (MLLM) with grounded and fine-grained visual perception ability.
+1	Beyond holistic image understanding, [Groma|MODEL] is adept at region-level tasks such as region captioning and visual grounding.
+2	Such capabilities are built upon a localized visual tokenization mechanism, where an image input is decomposed into regions of interest and subsequently encoded into region tokens.
+3	By integrating region tokens into user instructions and model responses, we seamlessly enable [Groma|MODEL] to understand user-specified region inputs and ground its textual output to images.
+4	Besides, to enhance the grounded chat ability of [Groma|MODEL], we curate a visually grounded instruction dataset by leveraging the powerful [GPT-4V|MODEL] and visual prompting techniques.
+5	Compared with MLLMs that rely on the language model or external module for localization, [Groma|MODEL] consistently demonstrates superior performances in standard referring and grounding benchmarks, highlighting the advantages of embedding localization into image tokenization.
+6	Project page: https://groma-mllm.github.io/ .
+7	Multimodal Large Language Models (MLLMs) have spread the sparks of artificial general intelligence [CITE] from language to the visual domain [CITE].
+8	Owing to the foundational capabilities of Large Language Models (LLMs) [CITE], MLLMs excel in vision-language tasks that require advanced understanding and reasoning, such as image captioning and visual question answering.
+9	However, despite these achievements, current MLLMs typically fall short of localization capabilities, thus cannot ground understanding to the visual context.
+10	Such limitations constrains the model from fulfilling its potential in real-world applications like robotics, autonomous driving, and augmented reality.
+11	In light of the gap, one stream of research attempts to augment the LLM to directly output quantized object coordinates for localization [CITE] (Figure 2 (a) ).
+12	While this method is simple in design, the substantial computational demands of LLMs make it challenging to process high-resolution image inputs, which are essential for accurate localization.
+13	Besides, the nature of sequence outputs in LLMs is not well-suited for dense prediction tasks such as segmentation.
+14	These concerns elicit another stream of research, which incorporates an external localization module (, [SAM|MODEL] [CITE]) to decode bounding boxes or masks [CITE] (Figure 2 (b) ).
+15	This approach circumvents aforementioned issues, but introduces additional latency in [inference|STAGE] as it requires processing the image input twice with the MLLM and the localization module, respectively.
+16	The above motivates us to explore a new paradigm for grounded MLLMs.
+17	Drawing inspiration from open-vocabulary object detection [CITE], we decompose the grounding task into two sub-problems: discovering the object (localization) and relating the object to texts (recognition).
+18	We notice that localization alone requires little semantic understanding but demands perceptual skills, which is typically out of the scope of an LLM's expertise.
+19	This inspires us to decouple localization and recognition within MLLMs.
+20	But instead of using external modules, we propose exploiting the spatial understanding capability in the visual tokenizer of MLLMs for localization (Figure 2 (c) ).
+21	This perceive-then-understand design also resembles human vision process.
+22	Building upon this concept, we introduce [Groma|MODEL] (Grounded Multimodal Assistant), an MLLM with localized and fine-grained visual perception abilities.
+23	Specifically, [Groma|MODEL] incorporates region tokenization alongside standard image tokenization to identify and encode potential regions of interest (ROIs) into region tokens.
+24	During this process, location information is extracted from the image and associated with region tokens, with each region token anchored to the underlying ROI.
+25	This allows [Groma|MODEL] to ground its textual output by simply referring to region tokens, alleviating the need for the LLM to meticulously regress object coordinates.
+26	Moreover, the tokenizer of [Groma|MODEL] can also encode user-specified region inputs (, bounding boxes) into region tokens, which are directly inserted into user instructions to initiate referential dialogue.
+27	Compared to previous methods that augment LLMs for localization [CITE], [Groma|MODEL] circumvents the heavy computation of LLMs when handling high-resolution input by settling localization to the image tokenization process.
+28	That is, [Groma|MODEL] can use high-resolution images for tokenizer input and downsampled image tokens for LLM input, which saves computation without sacrificing localization [accuracy|METRIC].
+29	Besides, unlike methods adopting separate designs for modeling grounding outputs and referring inputs [CITE], [Groma|MODEL] seamlessly unifies the two capabilities with the use of region tokens.
+30	From the data perspective, to improve the localized understanding of [Groma|MODEL], we adopt an extensive collection of datasets with region-level annotations for [training|STAGE], which encompasses a range of region semantics from objects and relationships to detailed region descriptions.
+31	In addition, to remedy the lack of long-form grounded data, we construct a visually grounded chat dataset called [Groma|MODEL] Instruct for instruction [finetuning|STAGE].
+32	[Groma|MODEL] Instruct is the first grounded chat dataset constructed with both visual and textual prompts, leveraging the powerful [GPT-4V|MODEL] for data generation.
+33	Our comprehensive experiments demonstrate the superiority of the design of [Groma|MODEL], with results showing that it outperforms all comparable MLLMs on established referring and grounding benchmarks.
+34	We also showcase that [Groma|MODEL] maintains strong image-level understanding and reasoning abilities on the conversational [VQA|DATASET] benchmark.
+35	Moreover, to assess the ability to localize multiple, diverse, and variably-sized objects, we adapt the [LVIS|DATASET] [CITE] detection benchmark for object grounding evaluation.
+36	On this challenging benchmark, [Groma|MODEL] surpasses alternative methods by a significant margin (over [10%|VALUE] [AR|METRIC]), highlighting its robust and precise localization capabilities.
+37	Large language models (LLMs) such as [GPT|MODEL] series [CITE] and [LLaMA|MODEL][CITE] have recently undergone rapid development and sparked a revolution in the field of natural language processing.
+38	Such progress inspires the community to extend the foundational capabilities of LLMs to the visual domain, giving birth to multimodal large language models (MLLMs).
+39	The pioneering works [CITE] of MLLMs typically follow a tripartite architecture, comprising a visual encoder, a vision-language connector, and a large language model.
+40	Specifically, [BLIP-2|MODEL] [CITE] and [Flamingo|MODEL] [CITE] first propose the [Q-Former|MODEL]/Resampler to bridge vision and language.
+41	[LLaVA|MODEL] [CITE] and [MiniGPT4|MODEL] [CITE] streamline this vision-language connector to a linear layer, and introduce visual [instruction tuning|STAGE] to enhance the instruction-following ability of MLLMs.
+42	Following works [CITE] further showcase the immense potential of MLLMs by scaling up the visual components to the magnitude as LLMs.
+43	While these works have exhibited impressive visual understanding capabilities, they are predominantly constrained to image-level tasks, such as image captioning and image visual question answering.
+44	This necessitates the research into region-level MLLMs, which unlock more nuanced and granular visual-language interactions.
+45	In pursuit of fine-grained and grounded image understanding, recent studies further integrate region-level data into the training of MLLMs [CITE].
+46	In particular, to model box inputs and outputs, [Kosmos-2|MODEL] [CITE] and [Shikra|MODEL] [CITE] directly quantize bounding boxes into discrete location tokens or numeric representation of positions.
+47	[GPT4RoI|MODEL] [CITE] and [RegionGPT|MODEL] [CITE] use a simple pooling operation to extract the features within boxes or masks as the region representations.
+48	While Ferret [CITE] proposes a spatial-aware visual sampler to deal with free-form region inputs.
+49	Besides, to achieve more accurate localization, some works [CITE] resort to off-the-shelf models for pixel-level grounding.
+50	For instance, [LISA|MODEL] [CITE] takes the segmentation token generated by the MLLM as the prompts for [SAM|MODEL] [CITE] to produce the segmentation masks.
+51	[GLaMM|MODEL] [CITE] and [LLaVA-Ground|MODEL] [CITE] further advance the concept and enable grounded conversation generation.
+52	Our work shares the same focus with the aforementioned methods on region-level understanding and grounding.
+53	Yet, we distinguish ourselves from existing studies by proposing a novel perspective in enhancing the localization ability of MLLMs.
+54	In this section, we present [Groma|MODEL], a grounded multimodal large language model capable of understanding user-defined region inputs and generating visually grounded outputs.
+55	We first illustrate the model architecture of [Groma|MODEL] in 3.1. Then we introduce how to format region input and output in 3.2. Finally, we detail the learning pipelines 3.3.
+56	As illustrated in Figure 3, [Groma|MODEL] primarily consists of (1) an image encoder for scene-level image tokenization, (2) a region proposer for discovering regions of interest, (3) a region encoder for region-level image tokenization, and (4) a large language model for modeling multimodal input and output.
+57	We detail each component in the following paragraphs.
+58	[Groma|MODEL] employs a [pretrained|STAGE] [DINOv2|MODEL] [CITE] model as the image encoder with the input image resolution set to 448
+59	448. Compared with the commonly adopted [CLIP|MODEL] [CITE] visual encoder, [DINOv2|MODEL] is preferred in this work for its compatibility with high-resolution inputs and fine-grained features for localization.
+60	However, the use of higher-resolution images leads to extended sequences of visual input for the language model, , 1024 tokens in this case.
+61	To save computations, we further concatenate every four neighbor patch tokens into a single token following [MiniGPT-v2|MODEL] [CITE].
+62	But slightly different from [CITE], we merge tokens adjacent in 2D instead of 1D, which yields better results empirically.
+63	To obtain localized understanding of the image, [Groma|MODEL] innovatively incorporates a region proposer into the image tokenization process.
+64	Specifically, the region proposer is implemented as a class-agnostic detector head using the [Deformable DETR|MODEL] (DDETR) transformer [CITE].
+65	The original classification head of DDETR is replaced by a binary classifier to score region proposals based on their localization quality.
+66	Inspired by [ViTDet|MODEL] [CITE], we extract feature maps from the last 4 layers of the image encoder, and rescale these feature maps to construct a hierarchical feature pyramid as the input to the region proposer.
+67	For each image, the region proposer generates 300 region proposals, which are then filtered by NMS and objectness scores before fed into the region encoder.
+68	The region encoder translates region proposals (, bounding boxes), coming from both user input and the region proposer, into region tokens.
+69	Akin to the previous step, we select feature maps from the last three layers of the image encoder to create a hierarchical feature pyramid.
+70	A multi-scale [ROIAlign|MODEL] [CITE] module as implemented in [CITE] is utilized to crop and fuse these hierarchical features into unified region tokens.
+71	Compared with alternative ways to represent regional inputs, such as numerical representation of positions [CITE] and discrete location tokens [CITE], the region token representation offers distinct benefits as it is semantically aligned with the underlying region, which renders it more intuitive for the language model to comprehend.
+72	We adopt [pretrained|STAGE] [Vicuna|MODEL] [CITE] as the language model of [Groma|MODEL].
+73	In particular, we instantiate [Groma|MODEL] with the 7B version of [Vicuna|MODEL].
+74	Besides, we follow [LLaVA|MODEL] v1.5 [CITE] to use an MLP layer to project the image tokens and region tokens into the feature space of the LLM.
+75	Beyond textual only instructions and responses, [Groma|MODEL] offers the flexibility to accept user-specified regions as input (referring) and generate visually grounded answers (grounding).
+76	Specifically, although different in task formulations, both referring and grounding are unified into one format with the use of region tokens.
+77	Remember in the tokenization process, each region token is inherently anchored to a concrete location in the image, corresponding to its region proposal.
+78	This connection allows the language model to ground its text output to particular regions in the image by simply referring to the associated region tokens.
+79	However, as region tokens are continuous embeddings, they cannot be directly integrated into the codebook of the language model and referenced in the text output.
+80	To bridge the gap, we further introduce a set of proxy tokens "<r1>, <r2>, …, <rn>" to register region tokens.
+81	As illustrated below, [Groma|MODEL] can refer to any region in the output by addressing the proxy token.
+82	User: Here is an image with region crops from it.
+83	[Image|MODEL]: <image>.
+84	Regions: <r1><region>, <r2><region>, …, <rn><region>.
+85	[grounding] Please briefly describe the image content.
+86	[Groma|MODEL]: <p>A dog</p> <roi><r4></roi> is jumping to catch <p>a frisbee</p> <roi><r7></roi> over <p>a fallen man</p> <roi><r1></roi>. <image> and <region> stand for placeholders of image tokens and region tokens, which are replaced by corresponding visual tokens before being fed into the LLM. <p> and </p> marks the start and end of the grounded phrase. <roi> and </roi> are used to enclose the referenced regions.
+87	In addition, we use a special token [grounding] to inform the model to generate grounded responses.
+88	For a region pointed out by the user, we treat it the same as region proposals from the region proposer, , encoding it into a region token and assigning a proxy token to it.
+89	This allows us to incorporate user-specified regions into our instructions by inserting corresponding region tokens.
+90	A simple example of referential dialogue in [Groma|MODEL] is given below, where <r10> comes from user-specified region input.
+91	User: Here is an image with region crops from it.
+92	[Image|MODEL]: <image>.
+93	Regions: <r1><region>, <r2><region>, …, <rn><region>.
+94	What is <r10><region>?
+95	[Groma|MODEL]: A cute cat sleeping on a wooden bench.
+96	The training of [Groma|MODEL] is partitioned into three stages: (i) detection [pretraining|STAGE] for localization ability, (ii) alignment [pretraining|STAGE] for image-level and region-level vision-language alignment, (iii) instruction [finetuning|STAGE] for enhanced conversation capability.
+97	Table 1 enumerates the datasets used at different [training stages|STAGE].
+98	Additionally, we provide the instruction templates used to convert task-specified datasets to instruction following format in Appendix A.
+99	This [training stage|STAGE] only involves the image encoder and the region proposer, which collectively constitute a DDETR-like detector.
+100	The image encoder is kept frozen during [training|STAGE].
+101	To endow the region proposer with localization capability, an extensive collection of detection datasets, including [COCO|DATASET] [CITE], [Objects365|MODEL] [CITE], [OpenImages|MODEL] [CITE], and [V3Det|MODEL] [CITE], is utilized for large-scale [pretraining|STAGE].
+102	Notably, category information is omitted from the training process, with a primary focus on box supervision.
+103	Considering traditional detection data are typically limited to object-level annotations, we complement the [training|STAGE] with a two million subset of [SA1B|MODEL] [CITE] data filtered by [GLEE|MODEL] [CITE].
+104	Original mask annotations of SA1B are transformed into bounding boxes for consistency.
+105	The inclusion of this enriched dataset encourages the region proposer to produce region proposals across a wide spectrum of granularities, encompassing not only object instances but also their constituent parts and various background stuff.
+106	To align vision and language feature space of [Groma|MODEL], we [pretrain|STAGE] the model on a wide range of vision-language tasks.
+107	Specifically, for image-level alignment, we leverage [ShareGPT-4V-PT|MODEL] [CITE] for detailed image captioning.
+108	For region-level alignment, we engage [COCO|DATASET] [CITE], [RefCOCO|DATASET] [CITE], [RefCOCO|DATASET]+ [CITE], [RefCOCOg|DATASET] [CITE], and [Grit-20m|MODEL] [CITE] for referring expression comprehension ([REC|DATASET]), [Visual Genome|DATASET] [CITE] for region captioning, and [Flickr30k Entities|DATASET] [CITE] for grounded caption generation.
+109	To maintain training efficiency, we focus [finetuning|STAGE] efforts on the MLP projection layer and the region encoder, while other modules are kept frozen throughout the training.
+110	Based on alignment [pretraining|STAGE], we refine the training data to focus exclusively on high-quality datasets and proceed to unfreeze the language model for [finetuning|STAGE] purposes.
+111	At this stage, [LLaVA|MODEL] Instruct [CITE] and [ShareGPT-4V|MODEL] [CITE] are incorporated to improve the conversational and instruction-following capabilities of [Groma|MODEL].
+112	Besides, we curate a high-quality grounded chat dataset, named [Groma|MODEL] Instruct (see next section for more details), to facilitate synergy of chatting and grounding abilities of [Groma|MODEL].
+113	A major difference between the training of [Groma|MODEL] and current MLLMs is the integration of dedicated detection [pretraining|STAGE], which endows [Groma|MODEL] with robust and precise localization ability.
+114	Thanks to the decoupled architecture of location and understanding within [Groma|MODEL], we circumvent the need to involve the LLM during detection [pretraining|STAGE].
+115	Such a strategic design allows [Groma|MODEL] to benefit from [pretraining|STAGE] on millions of bounding box annotations — a task that would be computationally prohibitive for classic MLLMs.
+116	[Visual|DATASET] dialogue data have proven to be crucial in advancing the conversational capability of the MLLM as a visual chatbot.
+117	Previous methods mostly rely on coarse-grained image descriptions to derive free-form visual dialogues, which typically lack fine-grained region details and precise location information [CITE].
+118	For grounded MLLMs, such free-form dialogue data are shown to be insufficient to enable the model to generate long-form grounded responses [CITE] - as the format of grounded responses significantly deviates from that of normal responses, it could be challenging for the grounded MLLM to generalize its grounding capability to long-form conversations.
+119	To bridge the gap, we have meticulously curated a dataset containing 30k visually grounded conversations for instruction [finetuning|STAGE], named [Groma|MODEL] Instruct.
+120	An illustrative example from [Groma|MODEL] Instruct is showcased in Figure 4. Specifically, we select images with dense region annotations from [Visual Genome|DATASET] [CITE] (VG), and take the following steps to construct grounded conversations with the assistance of advanced [GPT-4V|MODEL] model:
+121	First, we remove highly overlapped regions (bounding boxes) from VG annotations, normally leaving 3-10 regions of interest for each image.
+122	Then we adapt the visual prompting techniques from [SoM|MODEL] [CITE] to overlay a bright numeric marker at the center of each region.
+123	Using this marked image as input unleashes the grounding capabilities of [GPT-4V|MODEL] - it can easily make references to specific image regions by addressing the corresponding numbers.
+124	Besides visual input, we supply [GPT-4V|MODEL] with rich region descriptions, image descriptions, and image-based Q&A pairs, coming from [COCO|DATASET] [CITE] and VG annotations.
+125	While such textual context is optional for [GPT-4V|MODEL] input, we empirically find it useful to reduce hallucinations in generated contents and resolve potential ambiguities in visual prompts.
+126	Inspired by prior studies on visual chat data construction [CITE], we further provide [GPT-4V|MODEL] with manually designed grounded chat as context examples.
+127	This provokes the in-context-learning ability of [GPT-4V|MODEL] to generate grounded conversations in a uniform format.
+128	We also take a post-processing stage to filter out conversations not following the pre-defined format.
+129	In this section, we first quantitatively access the abilities of [Groma|MODEL] on grounding ([5.2|VALUE]), referring ([5.3|VALUE]), and image-based conversation ([5.4|VALUE]) tasks.
+130	Then we provide qualitative results to exemplify the strong capabilities of [Groma|MODEL] on a wide range of region-level tasks ([5.5|VALUE]).
+131	Finally, we ablate the design and training of [Groma|MODEL] in 5.6.
+132	We adopt [DINOv2-L/14|MODEL] [CITE] as the image encoder and [Vicuna-7B v1.5|MODEL] [CITE] as the language model.
+133	The region proposer follows an encoder-decoder architecture with 6 encoder layers and 6 decoder layers.
+134	We further employ mixed query selection and look-forward-twice scheme as in [CITE] to accelerate convergence.
+135	We set NMS threshold to 0.6 and filter out region proposals with objectness scores lower than 0.15. Subsequently, we select the top 100 region proposals if there are more than 100 proposals left after filtering.
+136	This results in no more than 356 visual tokens in total.
+137	For [training|STAGE], we sequentially proceed [12|HPARAM_VALUE] [epochs|HPARAM_NAME] of detection [pretraining|STAGE], [2|HPARAM_VALUE] [epochs|HPARAM_NAME] of alignment [pretraining|STAGE], and 1 epoch of instruction [finetuning|STAGE].
+138	More training details can be found in the Appendix C.
+139	We evaluate the localization capability of [Groma|MODEL] on visual grounding tasks.
+140	Table 2 showcases our performance on three classic referring expression comprehension benchmarks: [RefCOCO|DATASET] [CITE], [RefCOCO|DATASET]+ [CITE], and [RefCOCOg|DATASET] [CITE].
+141	[Groma|MODEL] notably surpasses other generalist models of similar model size across all metrics.
+142	Even in comparison with [Qwen-VL|MODEL] [CITE], which uses a stronger visual tokenizer and [trains|STAGE] on 10× more grounding data, [Groma|MODEL] delivers superior [accuracy|METRIC] on average.
+143	Moreover, as a generalist model, [Groma|MODEL] shows competitive results with state-of-the-art specialist models [CITE].
+144	These findings underscore the strong capability of [Groma|MODEL] in visual grounding.
+145	However, we notice that traditional [REC|DATASET] benchmarks only cover a narrow range of common objects in their referring expressions, which is insufficient to thoroughly evaluate the MLLM's localization capability.
+146	Therefore, we further introduce [LVIS-Ground|DATASET], an object grounding benchmark converted from the [LVIS|DATASET] [CITE] detection data.
+147	[LVIS-Ground|DATASET] contains 4299 images covering 1203 categories of objects, with on average 3.7 target objects per image.
+148	Complementary to [REC|DATASET] benchmarks, [LVIS-Ground|DATASET] focuses on testing the model's ability to locate multiple, diverse, and variably-sized objects.
+149	For more details of [LVIS-Ground|DATASET], please refer to the Appendix B.
+150	Table 3 presents ours results on [LVIS-Ground|DATASET].
+151	Notably, [Groma|MODEL] demonstrates clear advantages over other grounded MLLMs, especially on the [AR|METRIC]@0.75 metric.
+152	This evidences that the specialized design and training indeed bring more accurate localization for [Groma|MODEL].
+153	Moreover, it is noteworthy that current MLLMs all fall short of small object localization ([AR@s|METRIC] metric).
+154	We conjecture this is mainly because the training data (, [RefCOCO|DATASET]/g/+, [Flickr30k|DATASET]) lack annotations for small objects.
+155	We also notice a common failure mode of these methods is that, most of the time they only predict one box per image.
+156	This is an expected behavior as the they heavily rely on [REC|DATASET] data for grounding training, which only has one target object per query.
+157	These findings call for the necessity of diversifying grounding data used for [training|STAGE] in future MLLMs.
+158	We evaluate [Groma|MODEL] on the region captioning task to assess its fine-grained region understanding capability.
+159	To prompt the model to generate region-level descriptions, we use queries like "Please describe <region> in details.", where `<region>' is replaced by the proxy token and region token corresponding to the target region.
+160	Table 4 presents our results on two established region captioning benchmarks, [RefCOCOg|DATASET] and [Visual Genome|DATASET].
+161	Without task-specific [finetuning|STAGE], [Groma|MODEL] shows comparable or improved performance over [GLaMM|MODEL] [CITE], which has separate designs for input referring and output grounding.
+162	This exemplifies the superiority of unified refer-and-ground formulation in [Groma|MODEL].
+163	In addition to region-level tasks, we further evaluate [Groma|MODEL] on the conversational style [VQA|DATASET] benchmark, [LLaVA|MODEL] Bench ([COCO|DATASET]) [CITE], which contains three types of questions, namely conversation, detailed description, and complex reasoning.
+164	As shown in Table 5, [Groma|MODEL] surpasses the strong baseline method [LLaVA|MODEL] [CITE] and achieves competitive performance among grounded MLLMs, especially in detailed image description.
+165	This demonstrates that [Groma|MODEL] maintains decent image understanding and visual chatting abilities.
+166	For the underperformance in conversation and complex reasoning questions, we speculate this could be resulted from the [DINOv2|MODEL] features.
+167	Recent studies [CITE] have shown that [DINOv2|MODEL] image tokenizer slightly underperforms [CLIP|MODEL] tokenizer in image understanding tasks as [DINOv2|MODEL] features are not inherently aligned with text.
+168	But we believe such gap can be closed by scaling up vision-language alignment [pretraining|STAGE].
+169	Figure 5 presents a comparison between [Groma|MODEL] and other grounded MLLMs on the grounded image captioning task.
+170	We choose an exemplar image that is inherently challenging with multiple and occluded instances to ground.
+171	[Groma|MODEL] manifests exceptional grounding performance in this case with the highest [recall|METRIC] and minimum hallucinations.
+172	In addition, we provide several visualization examples in Figure 6 for a complementary understanding of [Groma|MODEL]'s abilities on grounded chat and referential dialogue.
+173	We show that [Groma|MODEL] is capable of generating long-form, grounded and logically rich answers, which can be mainly attributed to the introduction of [Groma|MODEL] Instruct data in [finetuning|STAGE].
+174	To quantitatively assess the differences in localization capabilities between [CLIP|MODEL] and [DINOv2|MODEL], we compare the two backbones on the [COCO|DATASET] detection benchmark in ?.
+175	For this comparison, we equip each backbone with a [DDETR|MODEL] [CITE] detection head and [finetune|STAGE] only the detection head on [COCO|DATASET] dataset.
+176	It can be seen that under the same resolution, [DINOv2|MODEL] backbone significantly outperforms [CLIP|MODEL] backbone by [6.5|VALUE] [AP|METRIC].
+177	Furthermore, by scaling the resolution to 448
+178	448, [DINOv2|MODEL] backbone achieves a commendable performance of [43.6|VALUE] [AP|METRIC].
+179	The results consolidate our choice of [DINOv2|MODEL] backbone in [Groma|MODEL].
+180	In ?, we reveal that [Groma|MODEL] retains robust localized understanding even without [finetuning|STAGE] the LLM, , it demonstrates a referring ability on par with [GPT4ROI|MODEL] [CITE] ([148.0|VALUE] [145.2|VALUE]) and grounding ability comparable to [Ferret|MODEL] [CITE] ([84.02%|VALUE] [83.91%|VALUE]).
+181	This finding suggests our design effectively decouples localization and understanding within [Groma|MODEL], such that it requires minimum `new knowledge' from the LLM for localized understanding.
+182	To save computations, [Groma|MODEL] by default concatenates every 4 image tokens into one as LLM inputs.
+183	Through control experiments in Table 6, we find that such downsampling has negligible impacts on the grounding performances (, less than [0.1%|VALUE] [average accuracy|METRIC] drop on the [REC benchmarks|DATASET]).
+184	The results evidence that the decoupled design is optimal in both efficiency and localization [accuracy|METRIC].
+185	tableObject detection performances on [COCO|DATASET] with different backbones and image resolutions.
+186	Backbone & Resolution & [AP|METRIC] [CLIP|MODEL] & 336×336 & [32.4|VALUE] [DINOv2|MODEL] & 336×336 & 38.9 [DINOv2|MODEL] & 448×448 & 43.6 tableReferring and grounding abilities with the frozen LLM.
+187	We measure referring ability with [CIDEr|METRIC] score on [Visual Genome|DATASET] and grounding ability with average [accuracy|METRIC] on [REC|DATASET] benchmarks.
+188	Stage & LLM status & Referring & [Grounding|MODEL] [pretraining|STAGE] & frozen & – & 82.33 [finetuning|STAGE] & frozen & 148.0 & 84.02 [finetuning|STAGE] & unfrozen & 158.4 & 86.52
+189	In this paper, we introduce a novel paradigm, [Groma|MODEL], to unleash the localized perception capabilities of MLLMs.
+190	We make the pioneering attempt to embed localization into image tokenization.
+191	Our paradigm is based on a perception-then-understand mindset that separates localization from high-level understanding and reasoning.
+192	Without introducing external modules, our approach overcomes the resolution bottleneck of using LLMs as location decoders and unifies referring and visual grounding tasks.
+193	Extensive experiments showcase the superior performance of our approach in localized perception, as evidenced by its success in referring and visual grounding tasks.
+194	However, the current implementation does not support free-form region inputs and pixel-level grounding.
+195	A promising direction to address such limitations is to re-implement the region encoder with a visual sampler as in [CITE] and replace the box region proposer by a mask region proposer like [Mask2Former|MODEL] [CITE].
+196	We leave this for future studies.

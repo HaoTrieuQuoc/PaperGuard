@@ -1,0 +1,243 @@
+# test paper 24: 978-3-031-72992-8_5 | Look Around and Learn : Self-Training Object Detection by Exploration
+0	When an object detector is deployed in a novel setting it often experiences a drop in performance.
+1	This paper studies how an embodied agent can automatically [fine-tune|STAGE] a pre-existing object detector while exploring and acquiring images in a new environment without relying on human intervention, i.e., a fully self-supervised approach.
+2	In our setting, an agent initially learns to explore the environment using a [pre-trained|STAGE] off-the-shelf detector to locate objects and associate pseudo-labels.
+3	By assuming that pseudo-labels for the same object must be consistent across different views, we learn the exploration policy "[Look Around|MODEL]" to mine hard samples, and we devise a novel mechanism called "[Disagreement Reconciliation|MODEL]" for producing refined pseudo-labels from the consensus among observations.
+4	We implement a unified benchmark of the current state-of-the-art and compare our approach with pre-existing exploration policies and perception mechanisms.
+5	Our method is shown to outperform existing approaches, improving the object detector by [6.2%|VALUE] in a simulated scenario, a 3.59% advancement over other state-of-the-art methods, and by 9.97% in the real robotic test without relying on ground-truth.
+6	Code for the proposed approach and baselines are available at [URL] .
+7	Active exploration Self-training Embodied AI
+8	When newborns interact with novel objects, they are naturally inclined to actively explore their hidden facets by manipulating or moving around to have views from a new angle, thus unveiling blindsides.
+9	Yet, a child is aware that, no matter the viewpoint, the object instance is always the same.
+10	Indeed, findings in social science suggest that humans and animals develop perception and learn by actively exploring an environment [CITE] in a so-called action-perception loop [CITE], with very little or no external supervision.
+11	Inspired by human perception and by recent advances in active learning [CITE], in this work, we posit that the process of unsupervised tuning of object detectors can indeed benefit from an active exploration of the environment (Figure 1).
+12	We suggest that, by looking around the environment and seeing the same object instances from different views, the agent can learn and improve its object detection skills.
+13	For this reason, we introduce a learnable policy that guides an embodied agent to improve object detection without external supervision by directly rewarding the acquisition of uncertain samples.
+14	Our proposal extends previous literature on environment exploration, which mostly leverages reinforcement learning as a way of maximizing the total area explored in the process [CITE], the novelty of the observation [CITE], or success in reaching a predefined goal [CITE].
+15	The proposed pipeline includes learning both action (dubbed [Look Around|MODEL]) and perception (dubbed [Disagreement Reconciliation|MODEL]) stages in a completely self-supervised fashion, and it assumes an agent exploring an unknown environment using an off-the-shelf object detector.
+16	The action phase accumulates predictions in a 3D map, with policy rewards based on maximizing the detector's prediction disagreement.
+17	The perception phase then refines these predictions as pseudo-labels for [fine-tuning|STAGE] the detector, focusing on consistency across views, contrastive learning, and aggregating multiple views.
+18	A perception module (object detector) driven by active exploration somehow contrasts with the most classic paradigm of computer vision, where models are usually [trained|STAGE] with static datasets and do not fully benefit from the realistic continuity of the 3D world.
+19	Our perception module adopts its predictions as pseudo-labels to improve performance without external supervision.
+20	We test the improved object detector on a dataset we collected from unseen scenes.
+21	Our experiments in the simulated environment show that [Look Around|MODEL] with [Disagreement Reconciliation|MODEL] successfully improves the object-detector by [6.3%|VALUE] [mAP|METRIC] without relying on external supervision.
+22	Our experiments also show that finding hard examples to feed the detector leads to more informative pseudo-labels, resulting in more accurate object detectors.
+23	We further validate our proposed approach by deploying [Look Around|MODEL] on a wheeled humanoid robotic platform.
+24	We deploy the learned policy on the robot without further adaptation and [fine-tune|STAGE] the robot's object-detector via [Disagreement Reconciliation|MODEL].
+25	Our findings show that [fine-tuning|STAGE] the object-detector via [Look Around|MODEL] with [Disagreement Reconciliation|MODEL] improves the object-detector in a real scenario by [9.97%|VALUE] [mAP|METRIC] without any ground truth or human interventions.
+26	We are the first to show that self-training by exploration works in a real scenario.
+27	In addition to these contributions, a significant aspect of this work is the development of a benchmark for evaluating self-[training|STAGE] with active perception.
+28	Accompanied by publicly available code and dataset, our framework provides a comprehensive benchmark for assessing various action policies, disagreement metrics, and perception modules.
+29	We implement state-of-the-art policies [CITE] and perception methods [CITE], and we consistently evaluate those method on environments [CITE] in the Habitat simulator [CITE].
+30	To summarize, the main contributions of this work are:
+31	A fully self-supervised method for [fine-tuning|STAGE] object detection for embodied agents, composed of a policy that mines inconsistent detections and a novel probabilistic disagreement measure to compute consistent pseudo-labels.
+32	A publicly available framework for benchmarking across different action policies, disagreement metrics, and perception modules.
+33	Our extensive experiments demonstrate the ability of [Look Around|MODEL] and [Disagreement Reconciliation|MODEL] to achieve state-of-the-art results under various settings.
+34	Validation of the proposed method through real-world testing on a robotic platform, improving the object detector in practical settings.
+35	Pseudo-labeling is often used in self-supervised learning, which is defined as adopting predictions from a neural network as labels for unlabeled data [CITE].
+36	However, simply using neural network outputs suffers from confirmation bias and high-class imbalance [CITE].
+37	Similar behaviors are commonly observed in object detectors, where pseudo-labels are hard to exploit due to foreground-background imbalance [CITE].
+38	Inspired by previous works on consistency training [CITE], we propose to solve for the confirmation bias by correcting the pseudo-labels through a consensus mechanism.
+39	Our method shares similarities with the self-training paradigm, where a model is trained jointly on labeled and unlabeled data [CITE].
+40	A [pre-trained|STAGE] model is used to generate pseudo-labels for unlabeled data.
+41	Recent literature suggests generating pseudo-labels with noise-free models and data while [training|STAGE] with strong data augmentation and noise injection (e.g., [dropout|HPARAM_NAME]) [CITE].
+42	[Chaplot|MODEL] [CITE] proposed an approach for collecting consistent pseudo-labels in an environment.
+43	A semantic map of the environment is built and re-projected onto each frame to get consistent pseudo-labels across views.
+44	We introduce a novel mechanism to leverage different points of view of the same object as a data-augmentation strategy.
+45	We adopt a contrastive loss [CITE] to impose that features for an object should be alike across views, while different objects should be distinguishable in the feature space.
+46	In this sense, we interpret our approach as a generalization of the cropping strategy for view generation, which is quite popular in self-supervised learning [CITE].
+47	Our proposal can be linked with active perception for visual exploration of the environment.
+48	Active perception can represent a broad spectrum of concepts [CITE].
+49	Still, in the context of robotics, it describes the problem of actively moving in an environment to collect useful examples and subsequently improve the performance on a given task.
+50	Chaplot et al. [CITE] proposed to learn exploration policies for online data collection.
+51	There are two main differences between our proposal and theirs.
+52	First, [CITE] divides the 3D scene into 2D cells (top-view) and counts the number of predictions for each cell.
+53	It assumes that, at most, one object can fit in each cell, while our method computes the disagreement score for each distinct object in 3D space before building the disagreement map.
+54	Second, they rely on ground-truth annotation for [training|STAGE] the object-detector, while our method is completely self-supervised.
+55	[Chaplot|MODEL] [CITE] [train|STAGE] an exploration policy based on the number of confident object predictions, but they do not accumulate predictions and reward the number of 3D cells containing conflicting predictions.
+56	Recently, [Jing|MODEL] [CITE] proposed to build a 3D semantic map of detections and reward the agent based on the Kullback-Leibler divergence between predictions from current observations and the corresponding class distribution on the semantic map.
+57	Contrary to these approaches, we adopt inconsistency of the detections as a viable training signal for both policy and object-detector.
+58	[Fang|MODEL] [CITE] collect multiple views for one object to improve the object-detector, but cannot be adopted for exploring an entire scene.
+59	Other methods assume access to the test scene at [inference|STAGE] for improving the object detector [CITE].
+60	[Min|MODEL] [CITE] propose [fine-tuning|STAGE] a semantic segmentation model by collecting samples via frontier exploration.
+61	We propose to explore a set of environments via [Look Around|MODEL] to [train|STAGE] a policy and [fine-tune|STAGE] the object detector, and we test the [fine-tuning|STAGE] on a test set of images from unseen environments.
+62	We equip real and simulated agents with an object detector, an RGB-D sensor, and a position sensor.
+63	The agent looks around and collects samples from a set of simulated environments [CITE] in the Habitat simulator [CITE] or in the real world.
+64	A policy sets the long-term goals for the agent, which moves toward the goal via a path planner.
+65	We aim to [fine-tune|STAGE] the agent's object detector by relying only on the autonomously generated samples, i.e., without ground-truth annotations.
+66	To be comparable with previous literature [CITE], we adopt a 2-stage object-detector [CITE] with a Resnet50 backbone [CITE] as implemented in [CITE] and [pre-trained|STAGE] on the [COCO|DATASET] dataset [CITE].
+67	We acknowledge that 3D object detectors and point-cloud-based methods [CITE] would directly provide the 3D point cloud for the predictions; nonetheless, we adopt a 2D object detector in the exploration loop, as our proposal exploits the uncertainty of the object detector itself to improve its performance after the [fine-tuning|STAGE] stage.
+68	We now formalize and provide further details on the two stages of our methodology: [Look Around|MODEL] (action stage) and [Disagreement Reconciliation|MODEL] (perception stage) (Figure 2).
+69	The action stage is formalized as a Markovian Decision Process, and the objective becomes learning a policy π that, given the current observation Si, predicts the next action to take ai.
+70	Each state Si initially contains the input RGB-D image xi, the map of the explored environment Mi and object detector's predictions Di –- a set of n bounding-boxes b1 … bn, instance segmentation masks m1 … mn, predicted classes yi and normalized logits λ1 … λn.
+71	During the action phase, we [train|STAGE] a policy π parametrized as a neural network to predict long-term goals.
+72	We first compute the disagreement score of the object detector, which measures the entropy of the detections for all the detected instances.
+73	We project the disagreement score in a 3D semantic map (Figure 2b) and reproject the 3D map on a top-down 2D disagreement map (Figure 2c).
+74	Next, we feed the neural network π with the disagreement map to predict the next long-term goal (Figure 2d).
+75	A planner produces a set of optimal sub-goals to reach the final goal.
+76	The agent takes actions toward each intermediate goal for Nreplanning steps before predicting a new long-term goal (Figure 2a).
+77	We train π to maximize the total disagreement score of the object detector via reinforcement learning.
+78	We now provide an in-depth analysis of these components.
+79	We propose to leverage tri-dimensional projection to build a semantic voxel map from noisy predictions (Figure 2b).
+80	We exploit the depth and position of the sensors of the agent to build a semantic point cloud by projecting the agent's detector predictions Di=(bi, mi, yi, λi) (respectively, instance segmentation masks, classes, and logits from the 2D detector) to 3D coordinates.
+81	First, we voxelize the resulting point cloud with voxel_size=0.05m.
+82	In the resulting voxel map, each non-empty voxel maintains the set of all logit vectors.
+83	We then compute the hard label y of a voxel as the class with the maximum score among all the predictions associated with that particular voxel (Figure 1).
+84	We highlight, however, that this voxelization process is lossy, as we compute y via a max operator.
+85	We aggregate connected voxels with equal classes y via a 26 connected-components algorithm [CITE].
+86	Each aggregated component is a distinct object instance; therefore, it is uniquely assigned an identifier u with a unique class (the same as the aggregated voxels), and a set of vector logits, and bounding boxes, that will be used to compute the disagreement map and the pseudo-labels in the [Disagreement Reconciliation|MODEL] step.
+87	We propose to measure the disagreement of the object detector as viable information for the policy.
+88	As we gather the object detections into a semantic voxel map, we preserve all the object detector's predictions –- normalized logits and class predictions –- or each unique 3D instance object u.
+89	Next, we compute the disagreement score as the entropy of the average logits assigned to an object, such as
+90	where p(u) is the average normalized logits for the unique instance object u.
+91	This formulation is inspired by the literature on epistemic uncertainty estimation [CITE].
+92	At each time step i, we reproject the semantic voxel map onto a 2D disagreement map Hi as a top-down map of the environment and add it to the agent's state (Figure 2c).
+93	Each cell (i, j) of the map contains the sum of the disagreement scores sdisag-entropy of the objects mapped in top-down position (i, j).
+94	To exploit the embodied nature of the agent, a suitable movement policy must be devised for collecting informative new samples.
+95	We parameterize the policy π with a neural network.
+96	The policy takes as input Ii as:
+97	where the first channel of Smapi contains the current disagreement map Hi with canonical dimension K× K; the second channel contains the map of the explored environment Mi with the agent's position superimposed (also resized to dimensions K × K); finally ei contains the global orientation of the agent with respect to the map (Figure 2d).
+98	Based on the agent's state, the policy predicts an action ai = (x,y) that represents a new long-term goal position in the map for the agent to explore.
+99	The goal is then fed to a graph-based path planner (A*) in order to compute a feasible path to the goal (Figure 2a).
+100	In particular, we first abstract the map to a visibility graph, where each node of the graph is a reachable position in the map, and each edge connects two nodes if they are reachable in a straight line without collision with obstacles.
+101	We then adopt the closest reachable node to the policy prediction as the goal position.
+102	Graph search is finally used to extract the shortest node sequence that connects the agent to the goal.
+103	After Nreplanning steps, the policy network predicts a new long-term goal.
+104	During the perception phase, we adopt the policy π to collect a sequence of states S0:N for each environment (Figure 2e).
+105	We propose a novel mechanism for producing consistent pseudo-labels across different views of the same environment while injecting the original inconsistencies as a soft target to help training further.
+106	Finally, we leverage the rich information in our semantic point cloud to [fine-tune|STAGE] the object detector.
+107	Pseudo-labels collected by an agent while navigating in a new environment might be very noisy, and instances may be missed altogether if the object is seen from an unusual point of view.
+108	These inconsistencies have to be dealt with during self-training.
+109	During the exploration phase, we build the semantic voxel map as in the action stage.
+110	As previously discussed, this process drops important information about the inconsistencies between the predictions.
+111	To overcome this issue, we additionally compute for each object instance u an aggregated softmax vector λu as:
+112	where Q(u) is the set of predicted vector logits {λi } for the object instance u (Figure 2f).
+113	We further discuss the aggregated softmax vector in the following Sections, where we underline the importance of this soft target for the [fine-tuning|STAGE] of the detector.
+114	Any 3D object instance u that appears in the semantic voxel map is projected onto each xi using the intrinsic and extrinsic camera matrix, resulting in a per-instance identifier mask mi and aggregated softmax vector λui for the projected object instance ui juxtaposed onto xi.
+115	We compute bounding box bi as the minimum rectangle containing the mask mi.
+116	Each pseudo-label contains the object identifier ui, its object's class yui, aggregated softmax vector λui, consistent bounding boxes bi, and consistent masks mi.
+117	The projection phase solves both issues of the agent's predictions: (i) as the voxel map is self-consistent, it follows that pseudo-labels for an object instance are consistent across different views (ii) the consistency also applies for frames where no detections were obtained at first.
+118	Our training set D consists of the resulting set of observations and pseudo-annotations {xi, (ui, λui, mi, bi, yui)}i.
+119	We propose a [fine-tuning|STAGE] strategy for the object detector's head that leverages the consistent pseudo-labels described above (Figure 2g).
+120	Given the training set D, we first compute mask, bounding-boxes, and classes losses Lhead on pseudo-labels D0, …, DN as in [CITE].
+121	To fully exploit the information in our semantic voxel map, we propose two additional steps in the self-training strategy: instance-matching and soft distillation.
+122	The first component of our strategy is a contrastive triplet loss between detections.
+123	Intuitively, a contrastive loss helps fbox-head construct an embedding space where feature vectors of the same objects are closer than feature vectors of different objects (see Figure 3).
+124	Given a batch of observations {xj}j=1,…,B for batch-size B and corresponding pseudo-labels, we predict the regions of interest ROIs1:N through the first-stage model fROI of the object detector.
+125	Next, we provide the ROIs to the model's head fbox-head to predict a set of feature vectors [F1|METRIC]:N, where Fj Rk×[1024|VALUE]. We associate each region of interest ROIsj with its corresponding pseudo-labels (u, λu, m, b, y).
+126	Next, leveraging the object identifiers u, we compute positive and negative relationships in ROIs1:N. Two ROIs have a positive relationship if they correspond to the same object u and negative if they correspond to different instances u and v.
+127	We compute Lim by taking the distance between positive and negative examples as:
+128	where (A, P, N) are feature vectors in F and correspond to anchor, positive, and negative feature vectors respectively, ffp is a linear feature-projector, dAP=||ffp(A)-ffp(P)||2, dAN=||ffp(A)-ffp(N)||2, and ε [0, 1] is a safe margin.
+129	As discussed in Section 3.2, we expect the model to benefit from an additional loss that guides the prediction towards a smooth average of the logits provided by the off-the-shelf detector from different views.
+130	The knowledge distillation loss–our second component–introduces the aggregated softmax vector as a form of soft distillation.
+131	We compute Ldistil as the cross-entropy between the predicted logits λi and the aggregated softmax vector λui.
+132	To summarize, we propose the combined loss Ldetection= Lim + α Ldistil + Lhead, by merging three different losses: (i) a triplet loss based on different views of the same object Lim, (ii) a soft distillation loss Ldistil for leveraging the aggregated softmax vector λ, and (iii) mask, bounding-boxes, and classes losses [Lhead|MODEL] [CITE] on pseudo-labels ( m, y, b).
+133	We proceed to [fine-tune|STAGE] the model by jointly minimizing Ldetection, and the standard region proposal loss Lrpn introduced in [CITE].
+134	We devise a set of experiments to test policies and [fine-tuning|STAGE] techniques separately.
+135	For each policy described in Section 4.1, we let an agent move in the environment and collect 7,500 frames from the Gibson dataset [CITE].
+136	We opt for [MaskRCNN|MODEL] [CITE] as the object detector for comparison fairness with previous approaches [CITE], although our proposed approach is model-agnostic.
+137	We report additional training detail in the Supplementary material.
+138	To evaluate our approach, we sample 4,000 testing samples as in [CITE].
+139	We adopt the mean Average [Precision|METRIC] ([mAP|METRIC]) with [IOU|MODEL] threshold on bounding-boxes at 0.5 as evaluation score [CITE].
+140	We stress that no semantic annotations are required during [training|STAGE].
+141	We introduce the baseline exploration and perception policies in Section 4.1. Section 4.2 compares [Look Around|MODEL] with [Disagreement Reconciliation|MODEL] with the baselines and supervised labels.
+142	For the latter, we use the annotations provided by Habitat and originally proposed in [Armani|MODEL] [CITE].
+143	We ablate the main components of our approach in Section 4.3, and we test [Look Around|MODEL] with [Disagreement Reconciliation|MODEL] on a real robotic platform in Section 4.4.
+144	We compare our action module with the following classic and learned policies: Random goals – The agent chooses a feasible random goal in the map and moves to the selected point via path planner.
+145	Frontier exploration [CITE] – Frontier implements a simplified version of classical frontier-based exploration [CITE].
+146	The agent keeps an internal representation of the explored map, computes goal points of interest at the frontiers of the explored map, selects the next goal greedily, and moves towards it via path planner.
+147	[NeuralSLAM|MODEL] [CITE] – RL policy based on long-term and short-term goal predictions for maximizing map coverage.
+148	A global policy predicts the next long-term goal, while a local policy predicts a sequence of short-term steps.
+149	The reward is the percentage of exploration of the environment.
+150	[Semantic Curiosity|MODEL] [CITE] – RL exploration policy that predicts local steps to maximize inconsistency between detections projected onto the ground plane.
+151	[SEAL|MODEL] [CITE] – RL policy for maximizing the number of confident predictions of the detector.
+152	The agent builds a voxel map of the environment by leveraging the sensor information.
+153	A global policy processes the current voxel map and position information and predicts the next long-term goal, while a local path planner guides the agent toward the goal.
+154	The reward is the number of voxels assigned to any possible class with a score above 0.9. [Informative Trajectories|MODEL] [CITE] – RL policy [trained|STAGE] on maximizing the [KL|MODEL] divergence between current observations and a 3D semantic voxel map of accumulated predictions as well as to explore objects for which the detector is very uncertain between two classes.
+155	We implement [CITE], [CITE], and [CITE] to the best of our efforts since no public implementation is available.
+156	We also compare our perception module with two baselines: [Self-training|MODEL] [CITE] – The perception phase uses the prediction of the off-the-shelf object detector as pseudo-labels for [training|STAGE] without any further processing.
+157	Self-training often requires millions of images to provide strong benefits.
+158	[SEAL|MODEL] perception [CITE] – [SEAL|MODEL] aggregates the predictions of the off-the-shelf object-detector into a semantic voxel map by assigning to each voxel the class with the maximum score among the predicted classes.
+159	Then, the voxel map is re-projected onto each observation.
+160	Finally, the detector is [fine-tuned|STAGE] by minimizing the [MaskRCNN|MODEL] losses [CITE].
+161	We evaluate our method against different policies and perception methods, and Table 1 reports our results.
+162	As a reference, we assess that the off-the-shelf [MaskRCNN|MODEL] [CITE] reaches [mAP@50|METRIC] [40.33|VALUE] on our test set.
+163	Our perception method outperforms self-training [CITE] and [SEAL|MODEL]'s perception [CITE] in combination with random, frontier, Semantic Curiosity, and [NeuralSLAM|MODEL] baselines.
+164	The improvement is evident when combining our self-training mechanism and our policy: in this scenario, our pipeline [Look Around|MODEL] + [Disagreement Reconciliation|MODEL] reaches the overall best result of [mAP@50|METRIC] [46.60|VALUE], which is [6.2%|VALUE] over off-the-shelf performance.
+165	Even when using the random goals baseline, our perception module exceeds self-training by 2.21%.
+166	Compared to exploration policies, both learned [CITE] and classical [CITE] ones, our perception module outperforms [SEAL|MODEL] perception.
+167	In particular, we notice that a classical frontier exploration baseline outperforms [NeuralSLAM|MODEL] in our self-learning task.
+168	Intuitively, if the variance of the observations is low, the semantic voxel map reflects the labels predicted by the off-the-shelf detector.
+169	We believe [NeuralSLAM|MODEL] exploration collects fewer observations for each object instance.
+170	We report similar results for all the perception methods when [NeuralSLAM|MODEL] is adopted.
+171	On the other hand, a frontier exploration baseline combined with our perception module achieves an [AP|METRIC] of [43.09|VALUE]. Our intuition is that, due to the greedy exploration policy, the agent moves through the same areas multiple times, collecting more views of the same object that are then cleaned by the consensus approach.
+172	[SEAL|MODEL] perception slightly outperforms our perception when applied in conjunction with [SEAL|MODEL] policy and [Informative Trajectories|MODEL][CITE].
+173	[SEAL|MODEL] agents find views of an object with the highest prediction score, limiting the number of views per object.
+174	We underline that our action-perception loop outperforms [SEAL|MODEL]'s one by [3.59%|VALUE] and Informative Trajectories by [2.45%|VALUE].
+175	When our policy is combined with self-training, our approach underperforms with respect to the other policies.
+176	This result is expected, as our policy purposely explores the environment to find conflicting observations.
+177	Therefore, off-the-shelf predictions contain disagreeing pseudo-labels, which leads to poor results.
+178	Both [SEAL|MODEL] and our perception are able to solve the inconsistencies.
+179	Nonetheless, we show that our perception strategy fully exploits the inconsistencies and outperforms [SEAL|MODEL] perception by [0.70%|VALUE].
+180	In Table 1, we conduct an additional study by [fine-tuning|STAGE] with ground truth labels, which can be interpreted as an upper-bound.
+181	Not surprisingly, [training|STAGE] with ground-truth labels outperforms pseudo-labels for every policy.
+182	Random goals perform better than the other baselines (+2.14% compared to the second best baseline).
+183	Our intuition is that exploring by reaching random goals produces the highest variance in [training|STAGE] data.
+184	If an oracle provides annotation, high variance is beneficial.
+185	Nevertheless, our approach scores the highest performance even when labels are provided, reaching [mAP|METRIC] [48.01%|VALUE].
+186	We study the impact of our instance-matching loss and consistent logits on performance and disagreement reward.
+187	We report additional ablations in Supplementary material.
+188	We expect our instance-matching loss to benefit from an exploration policy that increases the number of views for an object.
+189	Table 2 reports the results of applying instance-matching in conjunction with different policies.
+190	We notice that the object-detector benefits from the contrastive approach in conjunction with all the policies.
+191	Moreover, when backed by our policy, it shows the highest absolute improvement, with an increase in [mAP@50|METRIC] by [2.40%|VALUE].
+192	We ablate the contribution of the aggregated soft consistent logits by comparing different values of α, which regulates the weight of the distillation loss Lim and thus the training signal derived by injecting the consistent logits λ with a soft-distillation loss.
+193	All policies, except for [SEAL|MODEL] and Semantic Curiosity, improve their performance if we introduce Ldistil, even when its weight is only [α|HPARAM_NAME]=[0.1|HPARAM_VALUE]. As discussed in Section 3.2, we expect the soft-distillation to improve the training when it does not exceed the cross-entropy loss for hard pseudo-labels.
+194	We find that weighting Ldistil with [α|HPARAM_NAME]=[0.7|HPARAM_VALUE] is the best option: our policy + our perception outperforms the baselines and achieves the state-of-the-art result.
+195	On the other hand, Ldistil lowers the [mAP|METRIC] when backed by [SEAL|MODEL] or Semantic Curiosity policies.
+196	This result is still not surprising.
+197	As discussed in Section 4, policies with limited variance or training data cannot benefit from injecting the consistent logits through Ldistil.
+198	We conduct an ablation to compare the proposed disagreement scores with the following baselines: scos is the average of the cosine distance between all the logits assigned to an object.
+199	Intuitively, we want the policy to maximize the distances between the logits assigned to each object.
+200	As the logits norm could be uninformative, we propose to adopt the cosine distance measure.
+201	seuc is the average Euclidean distance between all the logits assigned to an object.
+202	As in scos, we measure disagreement as a distance; differently from scos, seuc does take the norm of the logits into account.
+203	scount is a disagreement score adapted from [Semantic Curiosity|MODEL] [CITE].
+204	It is computed by counting the unique classes assigned to each object instance.
+205	We compare the [mAP|METRIC] of the object detector when we [train|STAGE] the policy with various disagreement scores.
+206	We adopt [Disagreement Reconciliation|MODEL] as perception method.
+207	In our experiments, sdisag-entropy performs the best, achieving [mAP|METRIC] of [46.60%|VALUE]. scos achieves [45.65%|VALUE] [mAP|METRIC], seuc reaches [42.44%|VALUE] [mAP|METRIC], while scount performs the worst with [40.58%|VALUE] [mAP|METRIC].
+208	We highlight that our entropy-based disagreement is well grounded in the literature on epistemic uncertainty [CITE] and it is therefore well suited for estimating the uncertainty of the detector. scos performs slightly worse than sdisag-entropy but outperforms seuc.
+209	Intuitively, scos is more robust than seuc because the norm of the logits is uninformative for estimating disagreement between the predictions.
+210	On the contrary, scount–adapted from [CITE]–naively counts each object instance and fails to estimate uncertain cases for the object detector properly.
+211	We finally experiment with the generalization of our approach in a real setting.
+212	We deploy a policy that was trained only in the simulator on a wheeled humanoid robot and collect samples by exploring two different environments: an open-space area and an office-like environment with rooms and corridors.
+213	The robot is [R1|METRIC] [CITE] and is equipped with a Realsense D455 RGB-D camera mounted on its head at the height of 1.2m (Figure 7).
+214	The robot is controlled via [YARP|MODEL] [CITE], and the path planner used to follow goals and avoid obstacles is part of the ROS2 library [CITE].
+215	We compare [Look Around|MODEL] with two baselines: random goals and human guidance.
+216	In the latter, an operator manually sends a series of goals to the robot, intending to see as many objects as possible from different views.
+217	In this setting, we [fine-tune|STAGE] [pre-trained|STAGE] [MaskRCNN|MODEL] with [Disagreement Reconciliation|MODEL], self-training [CITE], and [SEAL|MODEL] perception [CITE].
+218	We test the object-detector on a set of 20 annotated images, of which 50% in set and 50% out of set.
+219	Results are shown in Table 3. As a reference, off-the-shelf [MaskRCNN|MODEL] achieves [mAP@50|METRIC] [55.83|VALUE]. [Look Around|MODEL] with [Disagreement Reconciliation|MODEL] achieves an improvement of [9.97%|VALUE] in [mAP|METRIC].
+220	We underline that this encouraging transfer ability is due to the policy being fairly agnostic to the input domain as well as the dynamics of the agent.
+221	In particular, the policy inputs sit at a higher level of abstraction than the agent's camera, being top-down grid maps; the policy outputs are also abstracted from the robot's dynamics, being goals in 2D space.
+222	On the other hand, manually collecting examples (human guidance) leads to worse results after [fine-tuning|STAGE].
+223	Humans struggle to solve tasks that are not clearly defined, e.g., collecting useful hard samples for [fine-tuning|STAGE].
+224	[Disagreement Reconciliation|MODEL] greatly outperforms the other perception methods, demonstrating its ability to improve the object-detector without relying on human annotations.
+225	Our study introduced [Look Around|MODEL], a novel exploration method, and [Disagreement Reconciliation|MODEL], a label-free [fine-tuning|STAGE] approach for object detectors.
+226	Our method employs object detector uncertainty to derive a disagreement score, which, when maximized, effectively guides exploration and improves object detection in a real robotic test.
+227	Our experiments demonstrate that [Look Around|MODEL] significantly outperforms both classic and learned exploration policies.
+228	By combining our uncertainty-based reward and disagreement [map|METRIC] with the [Disagreement Reconciliation|MODEL] module, we achieve a notable increase in mean Average [Precision|METRIC] ([mAP|METRIC]) of [46.60%|VALUE], a [6.27%|VALUE] improvement over the baseline off-the-shelf object detector, and a 3.59% advancement over state-of-the-art methods.
+229	The experimental validation on a real robot is an important sanity check and further establishes the efficacy of our approach.
+230	We tested [Disagreement Reconciliation|MODEL] with [Look Around|MODEL] on a real robotic platform without further tuning.
+231	In this scenario, our approach improved the object detector by 9.97% without any human intervention.
+232	We plan to release the implemented benchmark upon the acceptance of our paper.
+233	Limitations and future works.
+234	In this work, we adopt Mask-RCNN as object detector for a fair comparison with previous approaches, as they adopt the same detector.
+235	Results can be improved by adopting other SOTA object detectors.
+236	Additionally, the current framework assumes a static environment, which may not accurately represent real-world scenarios where dynamic elements are present.
+237	Future work could focus on adapting our approach to more complex, changing environments, further enhancing its applicability and robustness in real-world applications.
+238	This project has received funding from the European Union's Horizon research and innovation programme G.A. n. 101070227 (CONVINCE).
+239	This work is supported by the project Future Artificial Intelligence Research (FAIR) – PNRR MUR Cod.
+240	PE0000013 - CUP: E63C22001940006. This work is licensed under a Creative Commons Attribution 4.0 License.
+241	For more information, see https://creativecommons.org/licenses/by/4.0/, authors retained Copyright of the material.

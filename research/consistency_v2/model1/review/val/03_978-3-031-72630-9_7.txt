@@ -1,0 +1,208 @@
+# val paper 3: 978-3-031-72630-9_7 | Prompting Language-Informed Distribution for Compositional Zero-Shot Learning
+0	Compositional zero-shot learning (CZSL) task aims to recognize unseen compositional visual concepts, , sliced tomatoes, where the model is learned only from the seen compositions, , sliced potatoes and red tomatoes.
+1	Thanks to the [prompt tuning|STAGE] on large [pre-trained|STAGE] visual language models such as [CLIP|MODEL], recent literature shows impressively better CZSL performance than traditional vision-based methods.
+2	However, the key aspects that impact the generalization to unseen compositions, including the diversity and informativeness of class context, and the entanglement between visual primitives, , state and object, are not properly addressed in existing [CLIP-based CZSL|MODEL] literature.
+3	In this paper, we propose a model by prompting the language-informed distribution, aka., [PLID|MODEL], for the CZSL task.
+4	Specifically, the [PLID|MODEL] leverages [pre-trained|STAGE] large language models (LLM) to (i) formulate the language-informed class distributions which are diverse and informative, and (ii) enhance the compositionality of the class embedding.
+5	Moreover, a visual-language primitive decomposition (VLPD) module is proposed to dynamically fuse the classification decisions from the compositional and the primitive space.
+6	Orthogonal to the existing literature of soft, hard, or distributional prompts, our method advocates prompting the LLM-supported class distributions, leading to a better zero-shot generalization.
+7	Experimental results on [MIT-States|DATASET], [UT-Zappos|DATASET], and [C-GQA|DATASET] datasets show the superior performance of the [PLID|MODEL] to the prior arts.
+8	Our code and models are released: [URL] .
+9	Compositional Zero-shot Learning [CLIP|MODEL] LLM
+10	Compositional visual recognition is a fundamental characteristic of human intelligence [CITE] but it is challenging for modern deep learning systems.
+11	For example, humans can easily recognize unseen sliced tomatoes after seeing sliced potatoes and red tomatoes.
+12	Such a compositional zero-shot learning (CZSL) capability is valuable in that, novel visual concepts from a huge combinatorial semantic space could be recognized without "seeing" any of their training data.
+13	For example, the [C-GQA|DATASET] [CITE] dataset contains 413 states and 674 objects.
+14	This implies a total of at least 278K compositional classes in an open world while only 2% of them are accessible in [training|STAGE].
+15	Therefore, CZSL can significantly reduce the need for large-scale training data.
+16	Traditional vision-based methods either directly learn the visual feature of compositions, or try to first decompose the visual data into representations of simple primitives, , states and objects, and then learn to re-compose the compositions [CITE].
+17	Thanks to the recent large [pre-trained|STAGE] vision-language models (VLM) such as [CLIP|MODEL] [CITE], state-of-the-art CZSL methods have been developed [CITE].
+18	For instance, [CSP|MODEL] [CITE] inherits the hard prompt template of the [CLIP|MODEL], , a photo of [state][object] where only the embeddings of the states and objects are trained.
+19	The following methods [CITE] use soft prompt introduced in [CoOp|MODEL] [CITE], where the embeddings of the prompt template are jointly optimized, leading to a better CZSL performance.
+20	The impressive performance of [CLIP-based CZSL|MODEL] methods benefits from the sufficiently good feature alignment between the image and text modalities, and the prompting techniques for adapting the aligned features to recognizing compositional classes.
+21	Despite the success of existing [CLIP-based|MODEL] methods, we find several key considerations to prompt the [pre-trained|STAGE] [CLIP|MODEL] for better CZSL modeling.
+22	First, the diversity and informativeness of prompts are both important to distinguish between compositional classes.
+23	CZSL can be treated as zero-shot learning on fine-grained categories, which requires a fine-grained context to prompt the [CLIP|MODEL] model [CITE].
+24	However, to contextualize a class with fine granularity, the hard prompt in [CITE] suffers from the heuristic design of prompt templates, and a single prompt for each class lacks diversity to capture the intra-class variance of visual data (Figure 1a).
+25	Though the [ProDA|MODEL] [CITE] proposes to learn a collection of prompts that formulate class-specific distribution to address the diversity, the lack of language informativeness in their prompts limits their performance on fine-grained compositional categories.
+26	Second, the entanglement between visual primitives, red and tomatoes in Figure 1b, incurs difficulty in learning decomposable visual representations that are useful for compositional generalization [CITE], while such a capability is missing in [CITE].
+27	Though the more recent work [CITE] learn to decompose the primitives and considers the re-composed compositional predictions, their language-only decomposition and probability-level mixup potentially limit the generalizability in the open-world.
+28	In this paper, we propose a novel [CLIP-based|MODEL] method for the CZSL task by prompting the language-informed distributions ([PLID|MODEL]) over both the compositional and primitive categories.
+29	To learn the diverse and informative textual class representations, the [PLID|MODEL] leverages off-the-shelf large language models (LLM) to build the class-specific distributions and to enhance the class embeddings.
+30	Furthermore, we propose a visual language primitive decomposition (VLPD) module to decompose the image data into simple primitives for recognition of state and objects.
+31	Eventually, the compositional classification is performed by fusing the decisions from both the compositional and primitive spaces.
+32	The proposed [PLID|MODEL] shows state-of-the-art performance on CZSL benchmarks such as [MIT-States|DATASET] [CITE], [UT-Zappos|DATASET] [CITE], and [C-GQA|DATASET] [CITE].
+33	Note that our method is orthogonal to the existing hard prompt [CITE], soft [prompt tuning|STAGE] [CITE], and prompt distribution learning [CITE].
+34	We advocate prompting the distribution of informative LLM-based class descriptions.
+35	From a classification perspective, this is grounded on the classification-by-description [CITE], that LLM-generated text enables more informative class representations.
+36	Compared to the deterministic soft or hard prompt aforementioned, our distribution modeling could capture the intra-class diversity and inter-class correlation for better zero-shot generalization.
+37	Compared to the existing prompt distribution learning approaches, the class context is more linguistically interpretable and provides fine-grained descriptive information about the class.
+38	Our method is also parameter-efficient without the need to optimize a large collection of prompts.
+39	Specific to the CZSL task, the enhanced class embeddings by LLM descriptions enable visual language primitive decomposition and decision fusion in both compositional and primitive space, which eventually benefits the generalization to the unseen.
+40	In summary, the contributions are as follows.
+41	(i) We develop a [PLID|MODEL] method that advocates prompting the language-informed distribution for compositional zero-shot learning, which is orthogonal to existing soft or hard prompting and distributional prompt learning.
+42	(ii) We propose primitive decomposition with stochastic logit mixup to fuse the classification decision from compositional and primitive predictions.
+43	(iii) We empirically show that [PLID|MODEL] could achieve superior performance to prior arts in both the closed-world and open-world settings on [MIT-States|DATASET], [UT-Zappos|DATASET], and [C-GQA|DATASET] datasets.
+44	Prompt Learning in VLM.
+45	Vision-Language Models (VLM) such as the [CLIP|MODEL] [CITE] [pre-trained|STAGE] on web-scale datasets recently gained substantial attention for their strong zero-shot recognition capability on various downstream tasks.
+46	Such a capability is typically achieved by performing prompt engineering to adapt [pre-trained|STAGE] VLMs.
+47	Early prompting technique such as the hard prompt in [CLIP|MODEL] uses the heuristic template "a photo of [CLS]" as the textual input.
+48	Recently, the soft [prompt tuning|STAGE] method in [CoOp|MODEL] [CITE], [CoCoOp|DATASET] [CITE], and [ResPT|MODEL] [CITE] that uses learnable embedding as the textual context of class names significantly improved the model adaptation performance.
+49	This technique is further utilized in [MaPLe|MODEL] [CITE] that enables multi-modal prompt learning for both image and text.
+50	However, the prompts of these methods are deterministic and lack the diversity to capture the appearance variety in fine-grained visual data, so they are prone to overfitting the training data.
+51	To handle this issue, [ProDA|MODEL] [CITE] explicitly introduces a collection of soft prompts to construct the class-specific Gaussian distribution, which results in better zero-shot performance and inspires the recent success of [PPL|MODEL] [CITE] in the dense prediction task.
+52	Similarly, the [PBPrompt|MODEL] [CITE] uses neural networks to predict the class-specific prompt distribution and utilizes optimal transport to align the stochastically sampled soft prompts and image patch tokens.
+53	The recent work [CITE] assumes the latent embedding of prompt input follows a Gaussian prior and adopts variational [inference|STAGE] to learn the latent distribution.
+54	In this paper, in order to take the merits of the informativeness of hard prompt and the diversity of distributional modeling, we adopt the soft prompt to adapt the distributions supported by LLM-generated class descriptions.
+55	Compositional Zero-Shot Learning (CZSL).
+56	For a long period, the CZSL task has been studied from a vision-based perspective in literature.
+57	They either directly learn the compositional visual features or disentangle the visual features into simple primitives, , states and objects.
+58	For example, [CITE] performs a direct classification by projecting the compositional visual features into a common feature space, and [CITE] decompose the visual feature into simple primitives so that the compositional recognition can be achieved by learning to recompose from the primitives.
+59	Though the recent large-scale [pre-trained|STAGE] [CLIP|MODEL] model shows impressive zero-shot capability, it is found to struggle to work well for compositional reasoning [CITE].
+60	Thanks to the recent prompt learning [CITE], the CZSL task has been dominated by [CLIP-based|MODEL] approaches [CITE].
+61	The common idea is to prompt the frozen [CLIP|MODEL] model to separately learn the textual embeddings of simple primitives, which empirically show strong compositionality for zero-shot generalization.
+62	Different to [CITE] that develop primitive adapters and [CITE] that use learnable prompts for deterministic vision-language alignment, our method takes the benefit of learnable prompt and LLM-generated text for distributional alignment, addressing the importance of diversity and informativeness for zero-shot generalization.
+63	CZSL Task Formulation.
+64	The CZSL task aims to recognize images of a compositional category y C, where the semantic space C is a Cartesian product between the state space S={s1,…,sS} and object space O={o1,…,oO}, , C=S×O. For example, as shown in Figure 1, a model [trained|STAGE] on images of red apple and sliced tomatoes needs to additionally recognize an image of sliced apple.
+65	In [training|STAGE], only a set of seen compositions is available.
+66	In closed-world testing, the model needs to recognize images from both the seen compositions in C(s) and the unseen compositions in C(u) that are assumed to be feasible, where the cardinality C(s) C(u) C since most of the compositions in C are practically not feasible.
+67	In open-world testing, the model needs to recognize images given any composition in C.
+69	Large [pre-trained|STAGE] VLMs such as [CLIP|MODEL] [CITE] have recently been utilized by [CSP|MODEL] [CITE] for the CZSL task.
+70	The core idea of CSP is to represent the text embeddings of states in S and objects in O as learnable parameters and contextualize them with the hard prompt template "a photo of [s] [o]" as the input of the [CLIP|MODEL] text encoder, where [s] S and [o]O. Given an image x, by using the cosine similarity (cos) as the logit, the class probability of the composition y is defined as pθ(y|x)=softmax(cos(v,ty)), where θ are the S+O learnable parameters, v and ty are the image feature and class text embedding, respectively.
+71	In [training|STAGE], the prediction pθ(y|x) is supervised by multi-class cross-entropy loss.
+72	In CZSL testing, a test image is recognized by finding the compositional class cC which has the maximum cos(v,tc).
+73	The CSP method is simple, parameters efficient, and it largely outperforms traditional approaches.
+74	However, due to the lack of diversity and informativeness in prompting, the zero-shot capability of [CLIP|MODEL] is not fully exploited by CSP for the CZSL task.
+76	Figure 2 shows an overview of the [PLID|MODEL].
+77	The basic idea is to use LLMs to generate sentence-level descriptions for each compositional class and learn to prompt the class-wise text distributions (supported by the descriptions) to be aligned with image data.
+78	Besides, we introduce visual language primitive decomposition (VLPD) and stochastic logit mixup (SLM) to enable recognition at both compositional and primitive levels.
+79	In [testing|STAGE], an image is recognized by fusing the decisions from the directly predicted and the recomposed compositions.
+81	To adapt the large [pre-trained|STAGE] [CLIP|MODEL] [CITE] to downstream tasks, recent distributional prompt learning [CITE] shows the importance of context diversity by distribution modeling for strong generalization.
+82	Motivated by the inherent fine-granularity of compositional recognition in the CZSL task, we argue that not only the context diversity but also the context informativeness by language modeling, are both important factors to adapt [CLIP|MODEL] to the zero-shot learning task.
+83	The insight behind this is that the sentence-level descriptions could contextualize compositional classes in a more fine-grained manner than the prior arts.
+84	Therefore, we propose to address the two factors by learning to Prompt the Language-Informed Distributions ([PLID|MODEL]) for the CZSL task.
+85	Compositional Class Description.
+86	To generate diverse and informative text descriptions for each compositional class, we adopt a similar way as [CITE] by prompting an LLM that shows instruction-following capability.
+87	An example below shows the format of the LLM instruction. 0cm0cm Keywords: sliced, potato, picture Output: The picture features a beautifully arranged plate of thinly sliced potatoes. ### See the Supplement B for more details.
+88	For each composition y=(s,o), we generate M descriptions denoted as S(y)={S(y)1,…,S(y)M} where S(y)m is a linguistically complete sentence.
+89	Different to [CITE] that aims to interpret the zero-shot recognition by attribute phrases from LLMs, we utilize the LLM-based sentence-level descriptions in the CZSL task for two benefits: (i) provide diverse and informative textual context for modeling the class distributions, and (ii) enhance the class embedding with fine-grained descriptive information.
+90	Language-Informed Distribution (LID).
+91	For both the image and text modalities, we use the frozen [CLIP|MODEL] model and learnable feature enhancement modules to represent the visual and language features, which are also adopted in existing CZSL literature [CITE].
+92	Specifically, for the text modality, each composition y is tokenized and embedded by [CLIP|MODEL] embedding layer and further prompted by concatenating with learnable context vectors, , "[p1]…[pL][s][o]", where p1:L is initialized by "a photo of" and shared with all classes.
+93	Followed by the frozen [CLIP|MODEL] text encoder ET, the embedding of class y is qy = ET([p1]…[pL][s][o]) where qyRd.
+94	Following the CZSL literature [CITE], here the soft prompt p1:L and primitive embeddings [s][o] are learnable while ET is frozen in [training|STAGE].
+95	To simultaneously address the lack of diversity and informativeness of the soft prompts, we propose to formulate the class-specific distributions supported by the texts S(y) and learn to prompt these distributions.
+96	Specifically, we encode S(y) by the frozen [CLIP|MODEL] text encoder: D(y) = ET(S(y)), where D(y) RM× d.
+97	Then, we use D(y) to enhance qy by ty=TFE(qy, D(y)) where TFE is the text feature enhancement (TFE) implemented by a single-layer cross attention Transformer [CITE].
+98	Similarly, given an image x, to mitigate the loss of fine-grained cues, we augment it with N views to be X={x(1),…,x(N)}.
+99	Followed by the frozen [CLIP|MODEL] visual encoder EV, the feature of x is enhanced by v=VFE(EV(x),EV(X)) where VFE is the visual feature enhancement (VFE) by cross attention [CITE], implemented with the same structure as TFE for simplicity.
+100	We treat the enhanced text feature ty of class y as the class mean and ty+D(y) as the distribution support points (DSP) that follow the Gaussian N(ty, y) where y is the text variance of the class y.
+101	The motivation of ty+D(y) is to enable the flexibility of DSP to traverse around in the d dimensional space in [training|STAGE] since ty is trainable while D(y) are [pre-trained|STAGE].
+102	For all C(s) (denoted as C) seen compositional classes, we build joint Gaussian distributions N(μ1:C, 1:C) similar to [ProDA|MODEL] [CITE], where the means μ1:CRC× d are given by ty over C classes, and the covariance 1:CRd× C× C is defined across C classes for each feature dimension from DSP.
+104	Compared to the [ProDA|MODEL] [CITE] that learns a collection of non-informative prompts, our DSPs are language-informed by D(y) that provides more fine-grained descriptive information to help recognition and decomposition.
+105	Besides, our method is more parameter-efficient than [ProDA|MODEL] since we only have a single soft prompt to learn.
+106	This is especially important for the CZSL task where there is a huge number of compositional classes.
+107	Lastly, we highlight the benefit of performing the intra- and inter-class covariance optimization induced by the learning objective of distribution modeling, which will be introduced below.
+108	Learning Objective.
+109	Given the visual feature vRd of image x and the text embeddings t1:C from class-wise joint distributions N(μ1:C, 1:C), minimizing the cross-entropy loss is equivalent to minimizing the upper bound of negative log-likelihood (NLL):
+110	where the compositional logit hy=cos(v,ty), the pairwise margin hk,y(m)=vAk,yv/(2τ) and ARd× C× C is given by Ak,y=kk+yy-ky-yk.
+111	The covariance Ak,y indicates the correlation between the k-th out of C classes and the target class y on each of d feature dimensions.
+112	The insight of minimizing Ly(x,y) is illustrated in Figure 3, which encourages minimizing intra-class variance by yy and kk, and maximizing inter-class separability indicated by ky and yk.
+113	In Supplement C, we discuss the case when C is too large to compute A, our workaround by covariance sharing within each object group leads to negligible performance decrease.
+115	Considering the fundamental challenge in the CZSL task, that the visual primitives are inherently entangled in an image, an unseen composition in [testing|STAGE] can hardly be identified if its object (or its state) embedding is overfitted to the visual data of seen compositions.
+116	To this end, it is better to inherit the benefits of the decompose-recompose paradigm [CITE] by decomposing visual features into simple primitives, , states and objects, from which the recomposed decision can be leveraged for zero-shot recognition.
+117	Thanks to the compositionality of [CLIP|MODEL] [CITE], such motivation can be achieved by the visual-language primitive decomposition (VLPD).
+118	See Figure 4 and we explain it below.
+119	Based on VLPD, we propose the stochastic logit mixup to fuse the directly learned compositions and the recomposed ones.
+121	Specifically, we use two parallel neural networks fs and fo to decompose v into the state visual feature fs(v) and object visual feature fo(v), respectively.
+122	To get the primitive-level supervisions, given the training compositions C(s) (see the circle dots in Figure 4), we group their enhanced embeddings {ty} over the subset Yo, in which all compositions share the same given object o (see vertical ellipses in Figure 4), and group {ty} over the subset Ys, in which all compositions share the same given state s (see horizontal ellipses in Figure 4).
+123	Thus, given a state s and an object o, the predicted object logit hs and state logit ho are computed by
+124	Different from [DFSP|MODEL] [CITE] that only decomposes text features, we additionally use fs and fo to decompose visual features v and empirically show the superiority of performing both visual and language decomposition (see Table 6).
+125	Following the spirit of distribution modeling, we also introduce the distributions over state and object categories, where the corresponding DSP, denoted as D(s) and D(o), are obtained by grouping D(y) over Ys and Yo, respectively.
+126	This leads to the following upper-bounded cross-entropy losses:
+127	where hk,s(m) and hk,o(m) are determined the same way as hk,y(m) in Eq. ((1)).
+128	See details in Supplement D. In this way, the merits of language-informed distribution modeling, , the inter- and intra-class covariance optimization constraints, can be introduced into primitive space for fused recognition as introduced below.
+129	Composition Fusion.
+130	With the individually supervised fs and fo, we have p(y|v) = p(s|v)· p(o|v) according to conditional independence, that induces p(y|v) ((hs + ho)/τ).
+131	Therefore, the recomposed logit matrix H(rc)RS× O is a Cartesian (element-wise combinatorial) sum between h(s)RS and h(o)RO, , H(rc) = h(s) h(o), where h(s) contains all state logits and h(o) contains all object logits.
+132	See the red and blue squares in Figure 4.
+133	Given the recomposed logit hy(rc) H(rc) and the directly learned compositional logit hy by (1), we propose to stochastic fusion method in [training|STAGE] by sampling a coefficient λ from a Beta prior distribution:
+134	where (a,b) are hyperparameters indicating the prior preference for each decision.
+135	In [training|STAGE], we replace the hy and hk of Eq. ((1)) with the mixed logit hy and hk, respectively.
+136	In [testing|STAGE], no stochasticity is needed so we use the Beta expectation of λ which is a/(a+b) to get the fused logit hy.
+137	The insights behind the stochasticity are that the Beta distribution indicates a prior preference to hy or hy(rc).
+138	It provides the flexibility of which compositional decision to trust in, and the stochasticity of the coefficient λ inherently introduces a regularization effect in [training|STAGE] [CITE].
+139	Moreover, compared to softmax probability mixup [CITE], our logit mixup avoids the limitation of softmax normalization over a huge number of compositional classes, that rich information of class relationship is lost after softmax normalization according to [CITE].
+140	Such class relationships are even more important in the CZSL problem as indicated in [CITE].
+143	We perform experiments on three CZSL datasets, , [MIT-States|DATASET] [CITE], [UT-Zappos|DATASET] [CITE], and [C-GQA|DATASET] [CITE], following the standard splitting protocols in CZSL literature [CITE].
+144	[MIT-States|DATASET] consists of 115 states and 245 objects, with 53,753 images in total.
+145	Following [CITE], it is split into 1,262 seen and 300/400 unseen compositions for [training|STAGE] and validation/testing, respectively.
+146	[UT-Zappos|DATASET] contains 16 states and 12 objects for 50,025 images in total, and it is split into 83 seen and 15/18 unseen compositions for [training|STAGE] and validation/testing.
+147	[C-GQA|DATASET] contains 453 states and 870 objects for 39,298 images, and it is split into 5,592 seen and 1,040/923 unseen compositions for [training|STAGE] and validation/testing, respectively, resulting in 7,555 and 278,362 target compositions in closed- and open-world settings.
+149	We report the metrics in both closed-world (CW) and open-world (OW) settings, including the best seen [accuracy|METRIC] (S), the best unseen [accuracy|METRIC] (U), the best harmonic mean (H) between the seen and unseen [accuracy|METRIC], and the area under the curve ([AUC|METRIC]) of unseen versus seen [accuracy|METRIC].
+150	For OW evaluation, following the [CSP|MODEL] [CITE], we adopt the feasibility calibration by [GloVe|MODEL] [CITE] to filter out infeasible compositions.
+151	Implementation Details.
+152	We implement the [PLID|MODEL] based on the CSP codebase in PyTorch.
+153	The [CLIP|MODEL] architecture [ViT-L/14|MODEL] is used by default.
+154	On the [MIT-States|DATASET], we generate [M|HPARAM_NAME]=[64|HPARAM_VALUE] texts and augment an image with [N|HPARAM_NAME]=[8|HPARAM_VALUE] views, and adopt Beta(1,9) as prior.
+155	The [dropout|HPARAM_NAME] rates of cross-attention layers in TFE and VFE are set to 0.5, and the [dropout rate|HPARAM_NAME] to [0.3|HPARAM_VALUE] for the learnable state and object embeddings.
+156	For the soft prompt embeddings, we set the context length of the text encoder to 8 for all datasets.
+157	Following [CITE], we use [Adam|OPTIMIZER] optimizer with [base learning rate|HPARAM_NAME] [5e-5|HPARAM_VALUE] and [weight decay|HPARAM_NAME] [2e-5|HPARAM_VALUE], and step-wise decay it with the factor of 0.5 every 5 training epochs for a total of [20|HPARAM_VALUE] [epochs|HPARAM_NAME].
+158	Complete training hyperparameters on three datasets are in the Supplement E.
+159	The results are reported in Table 1. We compare with the CZSL baselines that are developed on the same frozen [CLIP|MODEL] model.
+160	The table shows that under both the closed-world and open-world test settings, our proposed [PLID|MODEL] method achieves the best performance in most metrics on the three datasets.
+161	Note that [ProDA|MODEL] [CITE] also formulates the class-wise Gaussian distributions to address the intra-class diversity, but it can only outperform [CLIP|MODEL] and [CoOp|MODEL] on all metrics.
+162	This indicates the importance of both diversity and informativeness for the CZSL task.
+163	On the [UT-Zappos|DATASET] dataset, the [PLID|MODEL] outperforms the DFSP in terms of [S|METRIC], [H|METRIC], and [AUC|METRIC] by [0.6%|VALUE], [5.2%|VALUE], and [2.7%|VALUE] respectively, while inferior to the DFSP on the best unseen metric.
+164	The potential reason is that DFSP fuses the text features into the image images, which better preserves the generalizability of [CLIP|MODEL] for the small downstream [UT-Zappos|DATASET] dataset.
+165	Note that the HPL method uses prompt learning and recognition at both compositional and primitive levels, but it performs only slightly better than CSP and way worse than our method, indicating that traditional prompt learning helps but is not enough to adapt the [CLIP|MODEL] model to the CZSL task.
+166	To comprehensively analyze the proposed [PLID|MODEL], we perform extensive ablation study and design analysis on the middle-sized [MIT-States|DATASET] dataset in this section.
+167	More ablation results are provided in the Supplement E.
+168	Major Components.
+169	In Table 2, we show the contribution of the major components in the [PLID|MODEL] model.
+170	It is clear that they are all beneficial.
+171	We highlight some important observations: (1) The [LID|MODEL] method in row (b) significantly improves the performance compared to the baseline (a) that does not formulate Gaussian distribution in [training|STAGE], and they are much better than [ProDA|MODEL] ([20.43%|VALUE] vs [16.1%|VALUE] of [AUCcw|METRIC]) when referring to Table 1. This implies that addressing the context diversity by modeling the Gaussian distribution like the [ProDA|MODEL] is not sufficient, but context informativeness is critical and preferred for the CZSL task.
+172	(2) Rows (c)(d) show that feature enhancement (FE) and the better LLM [OPT-1.3B|MODEL] can also bring performance gains.
+173	(3) Rows (e) show that the primitive decomposition for fused decision (PDF) could further improve the CZSL performance in both closed- and open-world settings.
+174	In the following paragraphs, we further validate the effect or design choices of these components in detail.
+176	In Table 3, we investigate at which semantic level the language-informed distribution (LID) should be applied.
+177	Denote the Gaussian distribution on state, object, and composition as Ns, No, and Ny, respectively.
+178	The Table 3 results clearly show the superiority of applying LID on all three semantic levels.
+179	This indicates the generality of LID towards many potential zero-shot or open-vocabulary recognition problems.
+181	In Table 4, we analyze the choice of LLMs by comparing [PLID|MODEL] variants using different LLMs, including the [T5-base|MODEL] [CITE], [OPT-1.3B|MODEL] [CITE], [GPT-3.5|MODEL] [CITE], and [Mistral-7B|MODEL] [CITE].
+182	It shows the performance varies across different LLMs.
+183	Note that the capacity of [GPT-3.5|MODEL] and [Mistral-7B|MODEL] on general language processing tasks is much better than [T5-base|MODEL] and [OPT-1.3B|MODEL].
+184	However, we do not see improvements by using these generally larger and better LLMs, but a small [OPT-1.3B|MODEL] is sufficient to achieve the best performance.
+185	We provide some examples of the generated texts by these LLMs in Supplement B.
+187	In Table 5, we explore the design choices of the text and visual feature enhancement (TFE and VFE) modules.
+188	The results show that using one layer of randomly initialized cross-attention for both TFE and VFE performs the best.
+189	Using more cross-attention layers will cause a significant performance drop (see the 3rd row).
+190	We attribute the cause to the over-fitting issue when more learnable parameters are introduced to aggregate text descriptions or visual features.
+191	VLPD and Fusion.
+192	In Table 6, we validate the design choices of visual language primitive decomposition (VLPD) and the stochastic compositional fusion.
+193	Compared with the results of the first two rows, it shows clear advantages of primitive decomposition over both image and text modalities.
+194	Note that [DFSP|MODEL] [CITE] also has primitive decomposition but only on text modality.
+195	Our better performance than DFSP and the results in Table 6 thus tell the need for decomposition on both visual and image.
+196	Besides, to validate our stochastic compositional fusion, we compare it with the model without fusion in the 3rd row and the model with only deterministic fusion (weighted average without Beta sampling) in the 4th row.
+197	They also show the benefit of fusion with stochasticity.
+198	Hyperparameters.
+199	In Figure 6, we show the impact of the number of generated text descriptions M and the number of augmented image views N. It shows that the best performance is achieved when [M|HPARAM_NAME]=[64|HPARAM_VALUE] and N=8. We note that more augmented image views slightly decrease the performance, which could be attributed to the overfitting of the seen compositions.
+200	In Figure 6, we show the impact of the Beta prior parameters (a,b).
+201	We set them to (1,1) for random sampling, (1,9) for preference to the composition, (9,1) for preference to re-composition, and (5,5) for equal preference, respectively.
+202	It reveals that trusting more of the directly learned composition by Beta(1,9) achieves the best results.
+203	Class Distributions.
+204	We use the tSNE to visualize the generated text embeddings D and the learned DSP from or [PLID|MODEL] model in Figure 7, where the same set of 10 compositional (or state/object) classes are randomly selected from [MIT-States|DATASET] dataset.
+205	It shows that by learning the distribution of each composition, state, and object from LLM-generated texts using Eq. ((1)) and ((3)) and TFE module, class embeddings can be distributed more compactly in each class (small intra-class variance), and better separated among multiple classes (large inter-class distance).
+206	This clearly shows why our proposed language-informed distribution modeling works in the CZSL task.
+208	In Figure 8, we show some success and failure cases of our [PLID|MODEL] model.
+209	For example, the heavy water case indicates an incorrect label while [PLID|MODEL] could correctly predict it as huge wave.
+210	This shows the robustness of [PLID|MODEL] against noisy labels.
+211	The last two failure cases reveal [PLID|MODEL] still could make mistakes on the state prediction (cooked pasta) and object prediction (engraved floor), which indicates there are still rooms for improvement.
+212	In Figure 8, we show that [PLID|MODEL] could work much better than the model without LID.
+213	For example, the sunny creek and frayed wire are incorrect potentially due to the lack of handling (i) intra-class variety, as the dry creek images can be sunny and the frayed hose class could contain wire images, and (ii) inter-class correlation, as the sunny (or wire) is correlated to both the dry creek images (or frayed hose images) and other sunny images (or wire images).
+214	In this work, we propose a novel [CLIP-based|MODEL] compositional zero-shot learning (CZSL) method named [PLID|MODEL].
+215	It leverages the generated text description of each class from large language models to formulate the class-specific Gaussian distributions.
+216	By softly prompting these language-informed distributions, [PLID|MODEL] could achieve diversified and informative class embeddings for fine-grained compositional classes.
+217	Besides, we decompose the visual embeddings of image data into simple primitives that contain the basic states and objects, from which the re-composed predictions are derived to calibrate the prediction by our proposed stochastic logit mixup strategy.
+218	Experimental results show the superiority of the [PLID|MODEL] method to prior arts on all common CZSL datasets.
+219	WT Bao and Y Kong were partially supported by the Office of Naval Research (ONR) grant N00014-23-1-2046 and N00014-23-1-2417. LC Chen and H Huang were partially supported by NSF IIS 2347592, 2347604, 2348159, 2348169, DBI 2405416, CCF 2348306, CNS 2347617. Any opinions, findings, conclusions, or recommendations expressed in this material are those of the authors and do not necessarily reflect the views of ONR or NSF.

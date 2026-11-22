@@ -1,0 +1,162 @@
+# dev paper 48: 978-3-031-72655-2_13 | SAGS: Structure-Aware 3D Gaussian Splatting
+0	Following the advent of [NeRFs|MODEL], [3D Gaussian Splatting|MODEL] ([3D-GS|MODEL]) has paved the way to real-time neural rendering overcoming the computational burden of volumetric methods.
+1	Following the pioneering work of [3D-GS|MODEL], several methods have attempted to achieve compressible and high-fidelity performance alternatives.
+2	However, by employing a geometry-agnostic optimization scheme, these methods neglect the inherent 3D structure of the scene, thereby restricting the expressivity and the quality of the representation, resulting in various floating points and artifacts.
+3	In this work, we propose a structure-aware Gaussian Splatting method ([SAGS|MODEL]) that implicitly encodes the geometry of the scene, which reflects to state-of-the-art rendering performance and reduced storage requirements on benchmark novel-view synthesis datasets.
+4	[SAGS|MODEL] is founded on a local-global graph representation that facilitates the learning of complex scenes and enforces meaningful point displacements that preserve the scene's geometry.
+5	Additionally, we introduce a lightweight version of [SAGS|MODEL], using a simple yet effective mid-point interpolation scheme, which showcases a compact representation of the scene with up to 24× size reduction without the reliance on any compression strategies.
+6	Extensive experiments across multiple benchmark datasets demonstrate the superiority of [SAGS|MODEL] compared to state-of-the-art [3D-GS|MODEL] methods under both rendering quality and model size.
+7	Besides, we demonstrate that our structure-aware method can effectively mitigate floating artifacts and irregular distortions of previous methods while obtaining precise depth maps.
+8	Project page [URL] .
+9	Novel View Synthesis (NVS) is a long-studied problem that aims to generate images of a scene from a specific point of view, using only a sparse set of images from different viewpoints with known camera parameters.
+10	Due to its diverse applications spanning from Virtual Reality (VR) [CITE] to content creation [CITE], novel view synthesis has garnered significant attention.
+11	With the advent of Neural Radiance Field ([NeRF|MODEL]) [CITE], an enormous amount of methods have been proposed to utilize volumetric rendering and learn implicit fields of the scene, achieving remarkable rendering results.
+12	However, albeit achieving highly detailed results, volumetric rendering methods fail to produce real-time renderings which hinders their real-world applications.
+13	Recently, [Kerbl|MODEL] [CITE] introduced [3D Gaussian Splatting|MODEL] ([3D-GS|MODEL]) to tackle this limitation using a set of differentiable 3D Gaussians that can achieve state-of-the-art rendering quality and real-time speed on a single GPU, outperforming previous [NeRF-based|MODEL] methods [CITE].
+14	In [3D-GS|MODEL], the scene is parametrised using a set of 3D Gaussians with learnable shape and appearance attributes, optimized using differentiable rendering.
+15	To initialize the 3D Gaussians, [Kerbl|MODEL] [CITE] relied on the point clouds derived from [COLMAP|MODEL] [CITE], neglecting any additional scene structure and geometry during optimization.
+16	Undoubtedly, one of the primary drawbacks of the [3D-GS|MODEL] method is the excessive number of points needed to produce high-quality scene renderings.
+17	Following the success of [3D-GS|MODEL], numerous methods have been proposed to reduce the storage requirements using compression and quantization schemes [CITE] while retaining the rendering performance.
+18	However, similar to [3D-GS|MODEL], each Gaussian is optimized independently to fit the ground truth views, without the use of any additional structural inductive biases to guide the optimization.
+19	As can be seen in Figure 1 (right), such a naive setting results in points being displaced far away from their initialization, thus neglecting their initial point structure and introducing floating points and artifacts [CITE] (highlighted in Figure 1 (left) with red arrows).
+20	Apart from a significant degradation in the rendering quality, neglecting the scene’s geometry directly influences the scene's properties, including depth, which thereby limits its VR/AR applications.
+21	In this study, we propose a structure-aware Gaussian splatting method that aims to implicitly encode the scene's geometry and learn inductive biases that lead to point displacements that maintain the topology of the scene.
+22	Intuitively, points within the same local region often share common attributes and features, such as normals and color, that are neglected by current [3D-GS|MODEL] methods.
+23	Inspired by the success of Point Cloud analysis [CITE], we found our method on a graph constructed from the input scene and learn to model 3D Gaussians, as displacements from their original positions.
+24	The constructed graph serves as an inductive bias that aims to encode and preserve the scene structure while learning robust Gaussian attributes.
+25	Unlike the [3D-GS|MODEL], the proposed method leverages the inter- and intra-connectivity between 3D point positions and learns to predict the Gaussian attributes using graph neural networks.
+26	Using both local and global structural information the network can not only reduce artifact floaters, but it can also increase the expressivity of the network leading to accurate scene representations compared to structure agnostic [3D-GS|MODEL] methods.
+27	Under a series of experiments on different datasets and scenes, we evaluate the proposed method in terms of rendering quality, structure preservation, storage, and rendering performance, demonstrating the importance of structure in 3D Gaussian splatting.
+28	The proposed method can outperform the rendering quality of [3D-GS|MODEL] [CITE] while reducing the memory requirements without sacrificing rendering speed.
+29	To sum up, our contributions can be summarized as follows: We introduce the first structure-aware [3D Gaussian Splatting|MODEL] method that leverages both local and global structure of the scene.
+30	We bridge the two worlds between point cloud analysis and 3D Gaussian splatting, leveraging graph neural networks on the 3D point space.
+31	We showcase that our method can produce state-of-the-art rendering quality, while reducing the [memory|METRIC] requirements by up to [11.7×|VALUE] and [24×|VALUE] with our full and lightweight models, respectively.
+32	Traditional scene reconstruction.
+33	Traditional 3D scene reconstruction techniques [CITE] utilize the structure-from-motion (SfM) pipeline [CITE] for sparse point cloud estimation and camera calibration, and further apply multi-view stereo (MVS) [CITE] to obtain mesh-based 3D scene reconstructions.
+34	Specifically, the traditional pipeline starts with a feature extraction step that obtains robust feature descriptors like [CITE] and [Superpoint|MODEL] [CITE], followed by a feature matching module, , [SuperGlue|MODEL] [CITE], that matches the 2D image descriptors.
+35	After that, pose estimation and bundle adjustment steps are conducted to obtain all the reconstructed parameters, according to [Incremental SfM|MODEL] [CITE], [Global SfM|MODEL] [CITE], or [Hybrid-SfM|MODEL] [CITE].
+36	Finally, MVS methods [CITE] are employed to reconstruct depth and normals of the target 3D object and subsequently fuse them to produce the final reconstruction.
+37	[NeRF|MODEL] based scene reconstruction.
+38	Neural radiance fields ([NeRF|MODEL]) [CITE] introduced an implicit neural representation of 3D scenes, that revolutionized neural rendering based novel-view synthesis achieving remarkable photo-realistic renders.
+39	Several methods have extended [NeRF|MODEL] model by including a set of appearance embeddings [CITE] and improved training strategies [CITE] to tackle complex and large-scale scenes.
+40	[MipNeRF360|MODEL] [CITE] achieved state-of-the-art rendering quality by addressing the aliasing artifacts observed in previous methods, suffering however from exceptionally slow [inference|STAGE] times.
+41	To improve the training and rendering efficiency of [NeRFs|MODEL], numerous methods have utilized grid-based structures to store compact feature representations.
+42	Interestingly, [Plenoxels|MODEL] [CITE] optimized a sparse voxel grid and achieved high-quality rendering performance without resorting to MLPs.
+43	[Muller|MODEL] [CITE] highlighted the importance of positional encodings for high-fidelity neural rendering and introduced a set of hash-grid encodings that significantly improved the expressivity of the model.
+44	Despite improving the efficiency compared to the global MLP representations, grid-based methods still struggle to achieve real-time rendering performance.
+45	[3D-GS|MODEL] based scene reconstruction.
+46	Recently, 3D Gaussian splatting [CITE] has been proposed to construct anisotropic 3D Gaussians as primitives, enabling high-quality and real-time free-view rendering.
+47	Similar to [NeRFs|MODEL], [3D-GS|MODEL] attempts to overfit the scene by optimizing the Gaussian properties.
+48	However, this usually results in an enormous amount of redundant Gaussians that hinder the rendering efficiency and significantly increase the memory requirements of the model.
+49	Several methods [CITE] have attempted to reduce memory consumption by compressing the 3D Gaussians with codebooks, yet with the structure neglected, which could be vital in both synthesizing high-quality rendering and reducing the model size.
+50	Most relevant to our work, [Scaffold-GS|MODEL] [CITE] introduced a structured dual-layered hierarchical scene representation to constrain the distribution of the 3D Gaussian primitives.
+51	However, [Scaffold-GS|MODEL] still relies on structure-agnostic optimization which neglects the scene's global and local geometry, resulting in locally incoherent 3D Gaussians.
+52	This not only degrades the rendering quality but also significantly impacts the structural properties of the scene, including its depth.
+53	To tackle this, we devise a structure-aware Gaussian splatting pipeline that implicitly encodes the scene structure leveraging the inter-connectivity of the Gaussians.
+54	The proposed method introduces an inductive bias that not only facilitates high-fidelity renderings using more compact scene representations but also preserves the scene topology.
+55	[3D Gaussian Splatting|MODEL] [CITE] is a state-of-the-art novel-view synthesis method that relies on explicit point-based representation.
+56	In contrast to the implicit representation of [NeRFs|MODEL] that require computationally intensive volumetric rendering, [3D-GS|MODEL] renders images using the efficient point-based splatting rendering [CITE].
+57	Each of the 3D Gaussians is parametrized by its position μ, covariance matrix , opacity α and color c and has a density function defined as:
+58	where x is an arbitrary 3D point.
+59	To prevent the occurrence of non-positive semi-definite covariance matrices the authors proposed to decompose covariance matrix using rotation and scaling = RSSTRT where the rotation is represented using quaternions.
+60	Finally, the 3D Gaussians are splatted on the 2D image, and their corresponding 2D pixel color is calculated by blending the N ordered Gaussians at the queried pixel as:
+61	where ci and αi are the color and the opacity of Gaussian i.
+62	In this work, we propose a structure-aware [3D Gaussian Splatting|MODEL] method, that takes as input a sparse point cloud P R M×3 from [COLMAP|MODEL] [CITE] along with a set of sparse views with known camera parameters and learns a set of 3D Gaussians that fit the input views while maintaining the initial structure.
+63	The proposed method can be divided into three main components: a) the curvature-aware densification, b) the structure-aware encoder, and c) the refinement layer.
+64	Fig. 2 illustrates the pipeline of the proposed method.
+65	Undoubtedly, the performance of [3D-GS|MODEL] methods is significantly impacted by the sparse initialization of the Gaussians, which relies on COLMAP.
+66	In scenarios with challenging environments featuring texture-less surfaces, conventional Structure-from-Motion (SfM) techniques frequently fall short of accurately capturing the scene details, and thus are unable to establish a solid [3D-GS|MODEL] initialization.
+67	To tackle such cases, we introduce a densification step that aims to populate areas with zero or few points.
+68	In essence, [3D-GS|MODEL] methods attempt to reconstruct a scene from a sparse point cloud by employing a progressive growing scheme.
+69	This approach closely aligns with the well-explored field of point cloud upsampling.
+70	Drawing inspiration from the recent Grad-PU method [CITE], we incorporate an upsampling step to augment the point cloud's density, particularly in regions characterized by low curvature, which are typically under-represented in the initial COLMAP point cloud.
+71	We estimate the Gaussian mean curvature of the point cloud P following the local-PCA approach [CITE].
+72	To generate a set of midpoints pm, we define a k-nearest neighbour graph for each of the low curvature points p PL P and calculate its midpoints as:
+73	where PL is the set of points p with curvature lower than a threshold and pj is a neighbour of p.
+74	An illustration of our densification approach is shown in Figure 3.
+75	Leveraging the mid-point densification step, we can [train|STAGE] a lightweight model solely on the initial point set P, while the remaining points, along with their attributes, can be defined on-the-fly.
+76	This approach allows us to achieve both good performance and an extremely compact size, without the need for any compression scheme.
+77	We will refer to this model as [SAGS-Lite|MODEL].
+78	Intuitively, points that belong to adjacent regions will share meaningful structural features that could improve scene understanding and reduce the floating artifacts.
+79	To enable point interactions within local regions and learn structural-aware features, we founded our method on a graph neural network encoder that aggregates local and global information within the scene.
+80	In particular, the first step of the proposed structure-aware network involves creating a k-Nearest Neighbour (NN) graph that links points within a local region.
+81	Using such k-NN graph we can enable point interaction and aggregate local features using graph neural networks.
+82	To further enhance our encoder with global structural information of the scene, we included a global feature that is shared across the points.
+83	In particular, the structure-aware GNN learns a feature encoding fi for each point pi P, using the following aggregation function:
+84	where γ(·) denotes a positional encoding function that maps point p to a higher dimensional space D, g represents a global feature of the scene calculated as the maximum of the feature encoding max(f), h is a learnable MLP, φ represents a non-linear activation function and wij is an inverse-distance weight defined from the softmax of the inverse distances between the point pi and its neighbors N(i):
+85	Following [CITE], we opted to utilize relative features fj - fi since it is more efficient than aggregating raw neighborhood features and it enriches the expressivity of the network.
+86	To encode Gaussian positions we selected the high-performing multi-resolution hash encoding [CITE] given its lightweight nature and its ability to expressively encode complex scenes.
+87	In the final state of the proposed model, the structure-aware point encodings are decoded to the 3D Gaussian attributes using four distinct networks, one for each of the attributes; namely position μ R3, color c R3, opacity α [R1|METRIC] and covariance R3×3. Aligned with [3DGS|MODEL], we parametrize covariance matrix , with a scale vector S R3 and a rotation matrix R R3×3 represented with quaternions.
+88	To enforce high rendering speed, we defined each decoder as a small MLP that takes as input the structure-aware encoding and the view-dependent point positions pi and outputs the Gaussian attributes for each point.
+89	For example, the color attribute c can be defined as:
+90	where MLPc(·) represents the color attribute MLP layer and pci are the view-depended point positions, normalized with the camera coordinates xc as:
+91	Similarly, we predict opacity α, scale S and rotation R attributes using view-depended point positions.
+92	In contrast to the aforementioned view-dependent Gaussian attributes, we opted to learn the 3D scene, represented from the Gaussian mean positions μ, in a camera-agnostic manner.
+93	This way we can enforce the model to learn the underlying 3D geometry solely using the world-space point position and shift the bulk of the view-depended attributes to the rest of the MLPs.
+94	Additionally, to enforce stable training, we model the 3D Gaussian positions μ as displacement vectors from the initial COLMAP positions:
+95	where pi denotes the initial point derived from structure-from-motion.
+96	In addition to our best-performing model, we present a simple but effective strategy to reduce the storage requirements of the model while retaining the high quality of the renderings and its structural properties.
+97	Considering that the predominant storage burden in [3D Gaussian Splatting|MODEL] methods stems from the abundance of stored Gaussians, our objective was to devise a pipeline that would yield a much more compact set of Gaussians, without relying on vector quantization or compression techniques.
+98	In particular, leveraging the initial densification step, we can define the midpoints using the initial key points of the COLMAP and predict their Gaussian attributes using the interpolated key-point features.
+99	Under this setting, the mid-points can be generated on the fly and their corresponding features will be interpolated from the structure-aware feature encodings f' as:
+100	where f'i, f'j are the feature encodings of two keypoints i,j P and f'm defines the interpolated feature of their midpoint.
+101	Aligned with our full model, the interpolated features along with their corresponding view-depended interpolated positions are fed to the refinement networks to predict their Gaussian attributes.
+103	To [train|STAGE] our model we utilized a L1 loss and a structural-similarity loss LSSIM on the rendered images, following [CITE]:
+104	where λ is set to 0.2.
+105	Implementation.
+106	We build our model on top of the original [3D-GS|MODEL] [CITE] PyTorch implementation.
+107	Similar to [3D-GS|MODEL], we [train|STAGE] our method for [30,000|HPARAM_VALUE] [iterations|HPARAM_NAME] across all scenes and apply a growing and pruning step until [15,000|HPARAM_VALUE] [iterations|HPARAM_NAME], every [100|HPARAM_VALUE] [iterations|HPARAM_NAME], starting from the [1500|HPARAM_VALUE] [iterations|HPARAM_NAME].
+108	Throughout our implementation, we utilize small MLPs with a hidden size of 32.
+110	To evaluate the proposed method, on par with the [3D-GS|MODEL] [CITE], we utilized 13 scenes including nine scenes from [Mip-NeRF360|MODEL] [CITE], two scenes from Tanks&[Temples|DATASET] [CITE] and two scenes from Deep Blending [CITE] datasets.
+112	We compared the proposed method with [NeRF|MODEL]- and [3D-GS-based|MODEL] state-of-the-art works in novel-view synthesis, including the [Mip-NeRF360|MODEL] [CITE], [Plenoxels|MODEL] [CITE], iNGP [CITE], [3D-GS|MODEL] [CITE] along with the recent [Scaffold-GS|MODEL] [CITE].
+114	We evaluate the proposed [SAGS|MODEL] model in terms of rendering quality, structure preservation, and rendering performance.
+115	To measure the rendering quality, we utilized the commonly used [PSNR|METRIC], [SSIM|METRIC] [CITE], and [LPIPS|METRIC] [CITE] metrics.
+116	In addition, we report model storage requirements in megabytes (MB) and rendering speed in frames per second ([FPS|METRIC]).
+117	Rendering Quality.
+118	In Table 1, we report the average evaluation performance of the proposed and the baseline methods over the three datasets.
+119	As can be easily seen, [SAGS|MODEL] outperforms [3D-GS|MODEL] and the recently introduced [Scaffold-GS|MODEL] method under all datasets and metrics.
+120	Leveraging the inter-connectivity between the 3D Gaussians, the [SAGS|MODEL] model can facilitate high-quality reconstruction in challenging cases that the independent and unstructured optimization scheme of [3D-GS|MODEL] and [Scaffold-GS|MODEL] methods struggle.
+121	As can be qualitatively validated in Figure 4, the proposed [SAGS|MODEL] model can better capture high-frequency details, such as the letters on the train wagon, the door handle, and the desk chair mechanism.
+122	Structure Preservation.
+123	Apart from the visual quality of the renderings, preserving the 3D geometry of the scene is extremely crucial for downstream VR/AR applications of NVS.
+124	Using the proposed structure-aware encoder, we manage to tackle the structure preservation limitations of previous [3D-GS|MODEL] methods and constrain the point displacements close to their initial positions.
+125	As pointed out with the red arrows in Figure 4, this substantially diminishes floater artifacts, which were prevalent in the [3D-GS|MODEL] method.
+126	To quantitatively validate the structural preservation of our method, in Figure 5, we illustrate the displacements of points, in a color-coded format, on top of their original positions.
+127	In particular, we depict the color-coded displacements for the train scene from the Tanks&[Temples|DATASET] dataset, where points with color closer to purple indicate small displacements and colors closer to yellow indicate large displacements.
+128	Aligned with the findings of Figure 1 (right), [SAGS|MODEL] better constrains the Gaussians to lie in the original geometry of the scene compared to [3D-GS|MODEL] and [Scaffold-GS|MODEL] methods that rely on structure-agnostic optimization to fit the scene.
+129	In addition, preserving the geometry of the scene ensures the preservation of spatial relationships and distances between objects, which is significantly important in 3D modeling.
+130	The depth information provides crucial cues that verify the spatial distances within a scene and can easily validate the suppression of floater artifacts that are not visible in the rendered image.
+131	Therefore, in Figure 6, we qualitatively evaluate the depth maps that correspond to various scene renderings, generated by the [SAGS|MODEL] and the [Scaffold-GS|MODEL] methods.
+132	The proposed method can not only achieve sharp edges and corners (, on the table and the door) but also accurate high-frequency details (, the tire track of the bulldozer and the staircase banister).
+133	On the contrary, [Scaffold-GS|MODEL] method provides noisy depth maps that fail to capture the scene's geometry, , the chair back and the chandelier are modeled with an enormous set of points that do not follow any 3D representation.
+134	This is caused by the unstructured nature of the Gaussian optimization that attempts to minimize only the rendering constraints without any structural guidance.
+135	Furthermore, [Scaffold-GS|MODEL] method falls short in accurately representing flat surfaces, as can be seen in the walls and the table, compared to [SAGS|MODEL] which accurately captured flat surfaces.
+137	Apart from the rendering quality we evaluated the performance of the proposed and the baseline methods in terms of rendering speed ([FPS|METRIC]) and storage size (MB) under all datasets.
+138	In Table 2, we report the [FPS|METRIC] and memory sizes for each method averaged per dataset.
+139	Both [SAGS|MODEL] and [SAGS-Lite|MODEL] models achieve a real-time rendering speed, with over [100|VALUE] [FPS|METRIC] under all scenes, on par with the [Scaffold-GS|MODEL] and [3D-GS|MODEL] methods.
+140	Importantly, [SAGS|MODEL] reduces the storage requirements of [3D-GS|MODEL] by 5× on the challenging [MipNeRF360|MODEL] dataset [CITE] achieving state-of-the-art performance with an average model of 135MB.
+141	The storage requirements are reduced even more with our lightweight model that can achieve up to 24×-storage reduction compared to [3D-GS|MODEL] without relying on any compression scheme.
+142	Comparison with [SAGS-Lite|MODEL].
+143	In Figure 7, we qualitatively evaluate the light-weight version of the proposed [SAGS|MODEL] model.
+144	As shown in Table 2, the [SAGS-Lite|MODEL] model can drastically reduce the storage requirements of [3D-GS|MODEL] by up to 28 times, while achieving similar rendering performance with [3D-GS|MODEL] [CITE].
+145	Despite lacking some sharp details when compared to our full [SAGS|MODEL] model, [SAGS-Lite|MODEL] can accurately represent the scene while at the same time avoid the floater artifacts caused by [3D-GS|MODEL] optimization.
+146	To evaluate the impact of individual components within the proposed method, we conducted a series of ablation studies using the Deep Blending and Tanks&[Temples|DATASET] datasets.
+147	The quantitative and qualitative results of these studies are presented in Table 3 and Figure 8, respectively.
+148	Effect of the Densification.
+149	First, removing the curvature-aware densification step leads to parts of the scene being under-represented in the resulting point cloud, as the gradient-based growing struggles to sufficiently fill them.
+150	This is particularly evident in areas of COLMAP which are initially undersampled, such as the floor in the drjohnson scene and the gravel road in the train scene.
+151	In contrast, our curvature-aware densification adequately fills those areas supporting further growing during [training|STAGE].
+152	Effect of the Structure-Aware Encoder.
+153	Replacing the aggregation layer in (4) with an MLP diminishes the inductive biases and the expressivity of the model to encode the scene's structure, leading to Gaussians with locally inconsistent attributes.
+154	As can be seen in Figure 8, the absence of structure results in renderings with more floaters and artifacts, which are evident in both the drjohnson and train scenes.
+155	Feature Analysis.
+156	Using the points' positions directly in (4) instead of their positional encodings γ(p), results in lower resolution representations of the scene which implies less high frequency details in renderings.
+157	A similar effect is caused by removing the global structure information offered by g, which leads to less expressive feature encodings (pi, fi) limiting the capacity of the refinement network and the quality of its predictions.
+158	For both previous configurations, the floor in the drjohnson scene and areas of the train scene demonstrate parts with flat textures.
+159	Last, by ablating the view dependent positions pic from the appearance related attributes resulted in missing reflections, for example on the floor in drjohnson, and floating points as on the black cable in the train scene.
+160	In this paper, we present Structure-Aware Gaussian Splatting ([SAGS|MODEL]), a novel Gaussian Splatting approach that leverages the intrinsic scene structure for high-fidelity neural rendering.
+161	Motivated by the shortcomings of current [3D Gaussian Splatting|MODEL] methods to naively optimize Gaussian attributes independently neglecting the underlying scene structure, we propose a graph neural network based approach that predicts Gaussian's attributes in a structured manner.
+162	Using the proposed graph representation, neighboring Gaussians can share and aggregate information facilitating scene rendering and the preservation of its geometry.
+163	We showcase that the proposed method can outperform current state-of-the-art methods in novel view synthesis while retaining the real-time rendering of [3D-GS|MODEL].
+164	We further introduce a simple yet effective mid-point interpolation scheme that attains up to 24×-storage reduction compared to [3D-GS|MODEL] method while retaining high-quality rendering, without the use of any compression and quantization algorithm.
+165	Overall, our findings demonstrate the benefits of introducing structure in [3D-GS|MODEL].

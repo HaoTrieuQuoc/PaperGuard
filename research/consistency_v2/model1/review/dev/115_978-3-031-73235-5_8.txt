@@ -1,0 +1,192 @@
+# dev paper 115: 978-3-031-73235-5_8 | Hierarchical Temporal Context Learning for Camera-based Semantic Scene Completion
+0	Camera-based 3D semantic scene completion (SSC) is pivotal for predicting complicated 3D layouts with limited 2D image observations.
+1	The existing mainstream solutions generally leverage temporal information by roughly stacking history frames to supplement the current frame, such straightforward temporal modeling inevitably diminishes valid clues and increases learning difficulty.
+2	To address this problem, we present [HTCL|MODEL], a novel Hierarchical Temporal Context Learning paradigm for improving camera-based semantic scene completion.
+3	The primary innovation of this work involves decomposing temporal context learning into two hierarchical steps: (a) cross-frame affinity measurement and (b) affinity-based dynamic refinement.
+4	Firstly, to separate critical relevant context from redundant information, we introduce the pattern affinity with scale-aware isolation and multiple independent learners for fine-grained contextual correspondence modeling.
+5	Subsequently, to dynamically compensate for incomplete observations, we adaptively refine the feature sampling locations based on initially identified locations with high affinity and their neighboring relevant regions.
+6	Our method ranks 1st on the [SemanticKITTI|DATASET] benchmark and even surpasses LiDAR-based methods in terms of [mIoU|MODEL] on the [OpenOccupancy|DATASET] benchmark.
+7	Our code is available on [URL] .
+8	Semantic Scene Completion Temporal Context Learning
+9	The comprehension of holistic 3D scenes holds paramount importance in autonomous driving systems [CITE].
+10	This capability directly impacts the planning and obstacle avoidance functionalities of autonomous vehicles, thereby influencing their overall safety and efficiency.
+11	However, due to the limitations of real-world sensors such as restricted field of view and measurement noise, this task remains a challenging problem. 3D semantic scene completion (SSC) has been proposed to address the challenges by jointly inferring the geometry and semantics of the scenario from incomplete observations [CITE].
+12	Given the inherent 3D nature, numerous semantic scene completion (SSC) solutions [CITE] rely on LiDAR as the primary technique for precise 3D location measurement.
+13	Although the LiDAR sensor provides accurate depth information, its deployment introduces a large overhead for both the cost and manual efforts.
+14	Therefore, it is necessary to explore an efficient approach for high-fidelity SSC with cost-effective devices.
+15	This motivation led to the investigation of camera-based solutions, which are characterized by superior deployment efficiency and the abundance of rich visual context [CITE].
+16	The early attempts in camera-based SSC methods [CITE] commonly rely solely on the current frame, which can only provide very limited observation to recover the 3D geometry and semantics.
+17	To enrich contextual information, the pioneering work [VoxFormer-T|MODEL] [CITE] proposes to make use of temporal coherence by stacking multiple history frames as supplements to the current frame.
+18	Nevertheless, as depicted in Figure 1, this approach assumes that temporal features from different viewpoints are originally corresponded at the pixel level, thereby just using a straightforward aggregation.
+19	However, the shared semantic content undergoes uncertain positional changes across different perspectives.
+20	Therefore, directly integrating images from different timestamps may result in blurred predictive information.
+21	This ambiguity compromises the stability of semantic occupancy predictions and imposes difficulties on temporal modeling.
+22	To alleviate this issue, we propose a new Hierarchical Temporal Context Learning ([HTCL|MODEL]) paradigm, which improves the temporal feature aggregation for accurate 3D semantic scene completion.
+23	[HTCL|MODEL] takes RGB images from different timestamps to hierarchically infer the 3D semantic occupancy for fine-grained scene comprehension.
+24	As depicted in Figure 2 (a), our hierarchical temporal context modeling includes two sequential steps: (1) we explicitly measure the contextual pattern affinity between the current and historical frames, highlighting the most relevant patterns; (2) we adaptively refine the sampling locations based on the preliminary high-affinity locations and their nearby relevant context to dynamically compensate for incomplete observations.
+25	Specifically, we first leverage epipolar homo-warping to explicitly align the temporal invariant feature representations and establish temporal feature volumes to fully maintain fine-grained context.
+26	Then, we introduce scale-aware isolation and incorporation of diverse independent learning in the cross-frame affinity measurement to facilitate better affinity distribution modeling in SSC.
+27	Subsequently, to dynamically compensate for incomplete observations, we resort to investigating the critical locations with high affinities and the neighboring relevant context.
+28	Technically, a multi-level deformable 3D block conditioned with the affinity weights is involved to adaptively refine the sampling locations.
+29	Finally, a weighted voxel cross-attention is introduced to aggregate the reliable temporal content.
+30	We conduct extensive experiments to validate the merits of our proposed [HTCL|MODEL].
+31	As shown in Figure 2(b), our proposed method achieves significant superiority over existing camera-based methods in terms of geometry ([IoU|METRIC]) and semantics ([mIoU|METRIC]).
+32	Remarkably, our camera-based approach outperforms state-of-the-art [VoxFormer-T|MODEL] [CITE] on the [SemanticKITTI|DATASET] benchmark and even surpasses LiDAR-based methods on the [OpenOccuapcny|DATASET] benchmark in terms of [mIoU|METRIC].
+33	Our main contributions are summarized as follows:
+34	A temporal context learning paradigm with a hierarchical scheme to fully exploit dynamic and dependable 3D semantic scene completion.
+35	An affinity measurement strategy with scale-aware isolation and multiple independent learners for fine-grained contextual correspondence modeling.
+36	An affinity-based dynamic refinement schedule to reassemble the temporal content and adaptively compensate for incomplete observations.
+37	Our method achieves state-of-the-art performance among all camera-based SSC methods on the [SemanticKITTI|DATASET] and [OpenOccuapcny|DATASET] benchmarks.
+38	Semantic Scene Completion (SSC), also known as semantic occupancy prediction, is a dense 3D perception task that jointly addresses semantic segmentation and scene completion [CITE].
+39	Numerous previous works leverage LiDAR as the primary input to take advantage of the 3D geometrical information [CITE].
+40	Due to the cost-effectiveness and portability, camera-based 3D SSC is recently gaining increasing attention [CITE].
+41	[MonoScene|MODEL] [CITE] first proposes to infer geometry and semantics from a single RGB image with 2D-3D features projection.
+42	Inspired by this, a lot of the following works extend the domain of camera-based 3D scene perception [CITE].
+43	[TPVFormer|MODEL] [CITE] introduces a tri-perspective view to describe the fine-grained representation of a 3D scene.
+44	[OccFormer|MODEL] [CITE] introduces a dual-path transformer network to process dense 3D features for semantic occupancy prediction.
+45	[SurroundOcc|MODEL] [CITE] proposes to estimate dense 3D occupancy with multi-view image inputs.
+46	However, these methods attempt to describe the complicated 3D scene from single-timestep images, which is ineffective for such an inherently ill-posed problem due to incomplete visual cues.
+47	In this paper, we advocate delving into reliable temporal content to dynamically aggregate semantic context and compensate for incomplete observations.=-1
+48	The utilization of temporal information is recently highlighted in temporal 3D object detection [CITE] and video depth estimation [CITE] to enhance prediction performance.
+49	Temporal 3D object detection solutions focus on coarse-grained predictions at region-level [CITE], while video depth estimation methods [CITE] aim to establish matching correspondence from sequential video frames.
+50	Consequently, such strategies are insufficient for semantic scene completion, where fine-grained features are essential for dense semantic perception.
+51	[VoxFormer-T|MODEL] [CITE] builds the first temporal pipeline for camera-based SSC by simply stacking the features from different frames, while the temporal correspondence modeling for the dense perception task of SSC remains unexplored.
+52	In this paper, we propose to explicitly model the temporal context correlation with pattern affinity to aggregate reliable temporal content and compensate for incomplete observations.
+53	Given a set of input temporal RGB images Isetrgb={Irgbt, Irgbt-1,… }, our objective is to simultaneously estimate the semantic and geometric properties of the 3D scene.
+54	Notably, our focus is exclusively on current and historical image frames, omitting consideration of future frames [CITE] to formulate a more practical scheme for real-world applications.
+55	The scene is depicted as a voxel grid V with dimensions RH× W × Z, where H, W, Z denote the height, width and depth of the voxel grid, respectively.
+56	Each voxel within the grid is associated with a distinct semantic class represented by C, where C takes values from the set { c0, c1, …, cN }.
+57	The voxel can either correspond to empty space denoted as c0 or to a particular semantic class from the set {c1, c2, …, cN}.
+58	Here, N represents the total count of available semantic classes.
+59	Our objective is to leverage the proposed framework, denoted as , to learn a transformation:
+60	where V denotes the estimated 3D semantic voxel grid, aiming to approximate the ground truth voxel grid V.
+61	As depicted in Figure 3, the overall framework of our proposed method mainly consists of three components: Aligned Temporal Volume Construction in the upper branch, Voxel Feature Volume Construction in the lower branch, and Reliable Temporal Aggregation for fine-grained SSC prediction.
+62	Aligned Temporal Volume Construction.
+63	To construct the temporal feature volume Vtem, we feed the current and historical frames into a lightweight [PoseNet|MODEL] [CITE] to generate the temporal contextual volume Vtem with homography warping.
+64	Different from computing matching costs in typical temporal depth estimation solutions [CITE], we advocate to maintain the context features with Vtem, further details are introduced in Section 3.3.
+65	Voxel Feature Volume Construction.
+66	To construct the voxel feature volume Vvox, a [UNet|MODEL] backbone based on [pre-trained|STAGE] [EfficientNetB7|MODEL] [CITE] is firstly employed to generate features with a spatial dimension of RH/4 × W/4. Next, we extend the [LSS|MODEL] [CITE] paradigm following recent studies [CITE] to build the voxel feature volume Vvox from the outer product of the contextual information and the depth distribution.
+67	To model the depth distribution, off-the-shelf monocular [CITE] or stereo [CITE] depth estimation networks are utilized with depth hypothesis planes of 192. By default, we employ the stereo depth estimation to form a stereo-based pipeline of [HTCL-S|MODEL]. Moreover, we construct another monocular-based pipeline of [HTCL-M|MODEL] with the monocular depth estimation, broadening the applicability to scenarios without stereo inputs.
+68	Reliable Temporal Aggregation.
+69	We leverage the temporal volume Vtem to form the cross-frame affinity A, quantifying the contextual correspondence between current and historical features.
+70	Subsequently, we employ the cross-frame affinity to reassemble the temporal content and dynamically refine the sampling locations, yielding the reliable temporal volume Vtem.
+71	Further details on the Cross-frame Pattern Affinity (CPA) are introduced in Section 3.4, while the Affinity-based Dynamic Refinement (ADR) is presented in Section 3.5.
+72	A Weighted Voxel Attention (WVA) is employed to aggregate reliable temporal content.
+73	Given Vvox and Vtem as inputs, the query Q is generated from Vvox, the key K and the value V are generated from Vtem.
+74	During the early [training phase|STAGE], unregulated temporal information could impair the learning of the voxel feature volume.
+75	To mitigate this, a flexible learning mechanism involving weighted voxel cross-attention is leveraged in the aggregation process:
+76	where the learnable coefficient α is initialized with 0 and gradually increases during [training|STAGE].
+77	Vret represents the aggregated volume, which is fed into an SSC head with upsampling and a softmax layer for SSC prediction V following [CITE].=-1
+78	Given the fine-grained nature of the Semantic Scene Completion (SSC) task, constructing a dense temporal-aligned feature representation is crucial for accurate and robust perception.
+79	Rather than simply stacking the input images from different viewpoints [CITE], we propose to first align the temporal invariant content with explicit homography transformation.
+80	As shown in Figure 3, the current and historical frames are first fed into a lightweight PoseNet following video depth estimation [CITE] to generate the relative camera pose for photometric reprojection.
+81	Next, we leverage the current and historical frames to generate the current feature map Ft and historical feature maps { Ft-1, …, Ft-n }.
+82	Following [CITE], we construct the warped historical features through homography warping with the relative camera pose and alternative depth hypothesis planes, which is formed as:
+83	where {Ki}i=0N-1 and {[R0, i t0, i]}i=1N-1 denote camera intrinsic parameters and extrinsic parameters, respectively. dj denotes jth hypothesized depth of pixel p in Ft.
+84	Following that, we build a historical feature volume Vtemhis by aggregating all warped historical features in the canonical space.
+85	The historical feature volume contains geometric compatibility with different depth values between the current and historical frames.
+86	Next, we lift Ft along the depth dimension as [CITE] to generate the current feature volume Vtemcur.
+87	We concatenate Vtemhis and Vtemcur following [CITE] to construct the temporal feature volume Vtem:
+88	The temporal volume Vtem benefits the semantic scene modeling by explicitly aligning the contextual features across different timesteps.
+89	In the following section, we elaborate on fully exploiting reliable information according to contextual correspondence with Vtem.
+90	Why feature volume instead of cost volume?
+91	The key distinction arises from the nature of camera-based Semantic Scene Completion, which is fundamentally not a matching task but rather a dense perception and reconstruction problem.
+92	Consequently, instead of directly computing matching costs within the temporal feature volume, our approach prioritizes the maintenance of fine-grained feature context.
+93	Moreover, to quantify the relevance of regional patterns within the temporal information, we construct auxiliary pattern affinity between the current and historical features.
+94	Although the temporal volume is explicitly aligned, it mixes redundant context from different frames, making it insufficient to directly model the scene representations corresponding to the current frame.
+95	Therefore, we propose to construct Cross-frame Pattern Affinity (CPA) to measure the regional contextual correspondence between the historical feature volume Vhis and current feature volume Vcur.
+96	Similarity Measurement.
+97	As a classic similarity metric, cosine similarity is commonly used in semantic analysis [CITE] and information retrieval [CITE] for correlation measurement.
+98	Given two vectors of α and β, the cosine similarity is calculated as:
+99	However, the original cosine similarity may yield high similarity scores with two dissimilar vectors [CITE].
+100	This limitation is acknowledged and rectified through the scale-aware isolation [CITE], which takes into consideration different pattern scales.
+101	Nevertheless, these solutions tend to emphasize vector orientations and encounter challenges when assessing similarity within dense distributions.
+102	To overcome these drawbacks, ensemble learning techniques, as discussed in [CITE], leverage a diverse set of independent learners to address the aforementioned undesirable properties, thereby enhancing the effectiveness of dense similarity measurements.
+103	Given these concerns, we identify the criteria of an optimal similarity measurement strategy for fine-grained representations in SSC: incorporation of diverse independent learning and scale-aware isolation.
+104	In pursuit of this objective, we advocate employing the scale-aware isolated cosine similarity and taking multi-group context as inputs for affinity computation with dense distributions.
+105	Our strategy is implemented through two key steps:
+106	Incorporate different pattern scales from multi-group context to enable diverse independent similarity learning for fine-grained representations in SSC.
+107	Generate cosine similarities with scale-aware isolation and aggregate them for reliable pattern affinity measurement.
+108	Multi-group Context Generation.
+109	To facilitate diverse independent similarity learning, 3D atrous convolutions with different dilation rates are employed to construct multi-group contextual features.
+110	Specifically, the historical feature volume Vtemhis is processed by a set of atrous convolutions to generate historical multi-group context Hi (i (1,2,3)):
+111	where GN and δ denote group normalization and GELU activation, respectively.
+112	The atrous convolutions are employed in parallel with dilation rates of 1, 2, and 4, respectively.
+113	Note that the current multi-group context Ci is generated in a symmetrical manner from the current feature volume Vtemcur:
+114	Measure Pattern Affinity for Dense SSC.
+115	We upgrade Equation (5) with two primary modifications to formulate the pattern affinity measurement for fine-grained contextual correspondence modeling in SSC.
+116	Firstly, we consider different pattern scales of the multi-group context and compute the pattern affinity Ai with each scale i.
+117	These independent group-scale affinity matrices are further aggregated along the channel dimension.
+118	Secondly, we subtract the respective averages during the affinity computation within each group scale to achieve scale-aware isolation.
+119	The formulas are represented as:
+120	where the affinity matrices Ai of different group scales are concatenated along the channel dimension to get the cross-frame pattern affinity A. The input context matrices Ci and Hi are taken as high-dimension vectors with different group scales.
+121	Ci and Hi represent averaged context matrices of each group scale.
+122	As illustrated in Figure 4, the affinity map from Cross-frame Pattern Affinity (CPA) effectively signifies contextual correspondence within the temporal content.
+123	Given our objective of completing and comprehending the 3D scene corresponding to the current frame, it is essential to assign greater weights to the most relevant locations.
+124	Simultaneously, investigating their neighboring relevant context is also critical to compensate for incomplete observations.
+125	To this end, we propose to adaptively refine the feature sampling locations based on the obtained identified high-affinity locations and their neighboring relevant regions.
+126	We implement the above ideas with 3D deformable convolutions [CITE].
+127	Specifically, we accomplish the dynamic refinement by introducing the affinity-based correspondence weights and deformable position offsets.
+128	In the context of a sampling grid window Kw, the formula is expressed as:
+129	where Kw represents the number of points in the sampling process. Δ pk denotes the additional offset in the sampling grid. wk denotes the spatial feature weight and ak represents the affinity weight from the cross-frame pattern affinity A.
+130	To further reason about dynamic modeling through hierarchical context, we optimize the refinement process by considering contextual information from different feature levels.
+131	As illustrated in Figure 3, we construct a multi-level deformable block with three cascade 3D deformable convolutions.
+132	The output features are aggregated to generate the reliable temporal volume Vtem:
+133	where the multi-level deformable temporal volumes Vdefi ( i ( 1,2,3 ) ) are concatenated along the channel dimension and processed with a 3D convolution layer W for dimension reduction.
+135	The [SemanticKITTI|DATASET] [CITE] dataset comprises 22 outdoor scenes with LiDAR scans and stereo images.
+136	The ground truth is voxelized as 256×256×32 grids.
+137	Each voxel grid has a size of (0.2m, 0.2m, 0.2m) and is annotated with 21 semantic classes (19 semantics, 1 free and 1 unknown).
+138	Following [CITE], we divide the 22 outdoor scenes into 10 training scenes, 1 validation scene, and 1 test scene.
+139	Our proposed [HTCL|MODEL] is evaluated on the [SemanticKITTI|DATASET] with both temporal stereo images ([HTCL-S|MODEL]) and monocular images ([HTCL-M|MODEL]).
+141	The [OpenOccupancy|DATASET] [CITE] dataset extends the [nuScene|DATASET] [CITE] dataset by providing dense semantic occupancy annotations.
+142	The dataset holds 850 scenes of 34K keyframes with 360-degree LiDAR scans.
+143	We split the whole dataset into 28130 training frames and 6019 validation frames following [CITE].
+144	Each frame holds 400K occupied voxels with 17 semantic labels.
+145	Note that we exclusively apply monocular-based [HTCL-M|MODEL] on the [OpenOccupancy|DATASET] dataset due to the unavailability of stereo images.
+146	Evaluation Metrics.
+147	Following the previous works [CITE], we utilize the mean Intersection over [Union|MODEL] ([mIoU|MODEL]) as our primary metric to assess the performance of the semantic scene completion (SSC) task.
+148	Additionally, we report the Intersection over [Union|MODEL] ([IoU|MODEL]) to evaluate the performance of the class-agnostic scene completion (SC) task.
+149	We follow the common practice [CITE] to initialize the encoder part of our [UNet|MODEL] with the [pretrained|STAGE] weight of [EfficientNetB7|MODEL] [CITE].
+150	By default, our model takes the current frame and the previous 3 image frames as inputs.
+151	We implemented our model on PyTorch with a [batch size|HPARAM_NAME] of [4|HPARAM_VALUE]. The model is trained [24|HPARAM_VALUE] [epochs|HPARAM_NAME] with the [AdamW|OPTIMIZER] optimizer [CITE].
+152	The [learning rate|HPARAM_NAME] is set to [1×10-4|HPARAM_VALUE] with a [weight decay|HPARAM_NAME] of [0.01|HPARAM_VALUE].
+153	Quantitative Comparison.
+154	As reported in Table 1, we compare our [HTCL|MODEL] with recent public methods on the [SemanticKITTI|DATASET] dataset, including [VoxFormer|MODEL] [CITE], [OccFormer|MODEL] [CITE], [SurroundOcc|MODEL] [CITE], [TPVFormer|MODEL] [CITE] and [MonoScene|MODEL] [CITE].
+155	VoxFomer-T is a temporal baseline with current and historical 4 images as inputs.
+156	We can observe that our proposed method outperforms all the other methods significantly.
+157	Compared to VoxFomer-T, our method achieves a remarkable relative improvement
+158	in [mIoU|MODEL] even with fewer historical inputs (3 vs. 4).
+159	We also report quantitative results on the [OpenOccupancy|DATASET] validation set in Table 2. To provide depth maps for [AICNet|MODEL] [CITE] and 3DSketch [CITE], LiDAR points are projected and densified following [OpenOccupancy|DATASET] [CITE].
+160	Despite LiDAR’s inherent advantage in terms of [IoU|MODEL] due to more accurate 3D geometric measurement, our [HTCL|MODEL] surpasses all the other methods (including [LiDAR-based LMSCNet|MODEL] [CITE] and [JS3C-Net|MODEL] [CITE]) in terms of [mIoU|METRIC], which demonstrates the effectiveness of our method for semantic scene completion.
+161	Qualitative Comparison.
+162	Figure 5 provides a qualitative comparison between our proposed method and [VoxFormer|MODEL] on the [SemanticKITTI|DATASET] validation set.
+163	We can observe that the real-world scenes are complex and the annotated ground truth is relatively sparse, which poses challenges for completely reconstructing the semantic scenes from limited visual cues.
+164	Compared with [VoxFormer|MODEL], our method captures a more complete and accurate scenery layout (e.g., crossroads in the second and third rows).
+165	Moreover, our method effectively hallucinates more proper scenery outside of the camera field of view (e.g., shadow areas in the first and second rows) and demonstrates significant superiority over moving objects (e.g., trucks in the second row).
+166	We also visualize the prediction results of our proposed method on the [OpenOccupancy|DATASET] validation set as shown in Figure 6. Our proposed method generates much denser and more realistic results compared with the ground truth.
+167	Temporal Stereo Variants Evaluation.
+168	To ensure a fair and comprehensive comparison, we implement temporal stereo variants of the baselines as shown in Table 3. Following [VoxFormer-T|MODEL], we employ stacked temporal stereo images as inputs to get variants of [MonoScene|MODEL]‡, [TPVFormer|MODEL]‡ and [OccFormer|MODEL]‡.
+169	Note that [VoxFormer-T|MODEL] originally employs 4 previous frames, while the other stereo variants employ 3 previous frames as ours.
+170	As shown in the table, our method efficiently achieves superior performance with the same temporal inputs.
+171	We conduct adequate ablations for our proposed method on the [SemanticKITTI|DATASET] validation set.
+172	Specifically, we analyze the impact of different architectural components in Table 4 and study the influence of temporal inputs in Table 8.
+173	Temporal Content Alignment (TCA).
+174	The ablation study for Temporal Content Alignment (TCA) is reported in the second row of Table 4. We can observe that replacing the cost volume with the feature volume yields obvious performance gains, improving the [IoU|METRIC] and [mIoU|METRIC] by [1.50|VALUE] and [1.11|VALUE], respectively.
+175	We attribute this enhancement to the fine-grained feature context preservation.
+176	Cross-frame Pattern Affinity (CPA).
+177	The ablation of Cross-frame Pattern Affinity (CPA) is detailed in the third row of Table 4. As we can see, equipping the original cosine similarity with the scale-aware isolation and introducing the multi-group context generation lead to significant performance enhancement, improving the [mIoU|METRIC] by [1.95|VALUE] and [1.87|VALUE], respectively.
+178	Affinity-based Dynamic Refinement (ADR).
+179	The ablation study for the Affinity-based Dynamic Refinement (ADR) is conducted by removing the affinity weights and replacing the deformable convolutions with normal convolutions, as detailed in the fourth row of Table 4. Leveraging the affinity information is effective in modeling contextual correspondence, as the procedure results in a noticeable performance gain of [2.72|VALUE] [IoU|METRIC] and [2.48|VALUE] [mIoU|METRIC].
+180	Furthermore, dynamic refinement with the deformable convolutions offers efficient and flexible contextual modeling, improving [IoU|METRIC] and [mIoU|METRIC] by [2.55|VALUE] and [1.99|VALUE], respectively.
+181	Weighted Voxel Attention (WVA).
+182	The ablation study about Weighted Voxel Attention (WVA) is shown in Figure 8 and the fifth row of Table 4. We remove the learnable coefficient and replace the voxel cross-attention with naive concatenation for comparison.
+183	It is evident in Figure 8 that the adoption of our proposed strategy leads to a more rapid and stable convergence of the entire model.
+184	Additionally, Table 4 shows noteworthy improvements through the incorporation of the learnable coefficient and the voxel cross-attention, enhancing the [mIoU|METRIC] by [1.28|VALUE] and [1.15|VALUE], respectively.
+185	Temporal Inputs.
+186	We report the semantic scene completion performance and running time with temporal inputs of different frame numbers, which are detailed in Table 8. As we can observe, the effectiveness gain of more than 3 previous frames is relatively slight with more running time, thus we adopt 3 frames as the default setting to balance between efficiency and effectiveness.
+187	In this paper, we introduce [HTCL|MODEL], an innovative hierarchical temporal in-context learning paradigm for semantic scene completion (SSC).
+188	To highlight the most relevant patterns, we introduce the pattern affinity to measure the contextual correspondence between the current and historical frames.
+189	Subsequently, to dynamically compensate for incomplete observations, we propose to adaptively refine the feature sampling locations based on the initially high-affinity locations and their neighboring relevant regions.
+190	Our method outperforms state-of-the-art camera-based methods and even surpasses LiDAR-based methods for semantic scene completion.
+191	We hope [HTCL|MODEL] could inspire further research in camera-based temporal modeling for SSC and its applications in 3D visual perception.
+192	This work was supported in part by NSFC 62302246 and ZJNSFC under Grant LQ23F010008, and supported by High Performance Computing Center at Eastern Institute of Technology, Ningbo, and Ningbo Institute of Digital Twin.

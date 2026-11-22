@@ -1,0 +1,203 @@
+# dev paper 6: 978-3-031-72624-8_9 | Co-synthesis of Histopathology Nuclei Image-Label Pairs using a Context-Conditioned Joint Diffusion Model
+0	In multi-class histopathology nuclei analysis tasks, the lack of training data becomes a main bottleneck for the performance of learning-based methods.
+1	To tackle this challenge, previous methods have utilized generative models to increase data by generating synthetic samples.
+2	However, existing methods often overlook the importance of considering the context of biological tissues (e.g., shape, spatial layout, and tissue type) in the synthetic data.
+3	Moreover, while generative models have shown superior performance in synthesizing realistic histopathology images, none of the existing methods are capable of producing image-label pairs at the same time.
+4	In this paper, we introduce a novel framework for co-synthesizing histopathology nuclei images and paired semantic labels using a context-conditioned joint diffusion model.
+5	We propose conditioning of a diffusion model using nucleus centroid layouts with structure-related text prompts
+6	to incorporate spatial and structural context information into the generation targets.
+7	Moreover, we enhance the granularity of our synthesized semantic labels by generating instance-wise nuclei labels using distance maps synthesized concurrently in conjunction with the images and semantic labels.
+8	We demonstrate the effectiveness of our framework in generating high-quality samples on multi-institutional, multi-organ, and multi-modality datasets.
+9	Our synthetic data consistently outperforms existing augmentation methods in the downstream tasks of nuclei segmentation and classification.
+10	Joint diffusion model Data augmentation Histopathology nuclei segmentation
+11	Cell nuclei segmentation and classification are crucial tasks in digital pathology for examining nuclear characteristics, such as size, shape, density, etc, which provide important evidence for disease diagnosis [CITE].
+12	Given the complicated nature of histopathology images, the adoption of deep learning-based computer-aided diagnosis has now become the de facto standard in computational pathology [CITE].
+13	Indeed, numerous fully-supervised learning approaches have been introduced and proven to be effective in nuclei analysis [CITE].
+14	However, the potential of learning algorithms is limited by the lack of appropriate training data.
+15	This is primarily attributed to the labor-intensive nature of manually generating annotations, necessitating the domain expertise of pathologists for accurate labeling.
+16	One notable research direction to address data insufficiency is synthetically generating the training data (i.e., data augmentation).
+17	Recently, there has been a growing interest in using generative models based on GANs [CITE] and diffusion models [CITE] for data synthesis.
+18	Specifically, diffusion models have demonstrated superior performance compared to GANs in both natural and histopathology image synthesis [CITE].
+19	Furthermore, the incorporation of semantic label conditional diffusion models [CITE] has gained prominence for generating images that seamlessly align with provided labels.
+20	In histopathology nuclei image synthesis, the majority of current research relies on pixel-level segmentation labels to generate synthetic histopathology images that are accurately aligned with the provided labels.
+21	Some studies [CITE] employed the original reference labels as is, while others introduced random perturbations to the original labels [CITE] or generated randomly distributed labels prior to image generation [CITE].
+22	Although these methods are effective in generating histopathology image-label pairs, they may not be as versatile in producing diverse labels and do not faithfully reconstruct spatial and structural contexts in real histopathology specimens.
+23	The primary motivation driving our work arises from the observation of a critical gap in existing methods - none are capable of producing image-label pairs with user-controllable image content (e.g., tissue type) in a highly reliable spatial context.
+24	For example, [Semantic-Palette|MODEL] [CITE] allows for the manipulation of class proportions during layout generation, but it cannot precisely control the spatial placement of labels.
+25	On the other hand, Abousamra et al. [CITE] introduced a technique for generating cell layouts alongside corresponding histopathology images, adhering to specified spatial contexts.
+26	However, its applicability is limited to detection and classification tasks due to the inherent nature of point labels.
+27	Therefore, our idea is to bridge the gap between these two methodologies by incorporating a point map condition representing nucleus centroids and a text condition representing tissue and nuclei types in the generation of histopathology images and their corresponding multi-class nuclei segmentation labels, empowering users with complete control over the spatial layout and content of cell images.
+28	Additionally, we also observed a common issue in conventional nuclei label synthesis - nuclei instances in the resulting semantic labels tend to be closely located and clustered into a larger one.
+29	To address this issue, we propose the generation of distance maps alongside images and labels, which can be directly used to separate individual instances.
+30	The overview of the proposed method is shown in Figure 2.
+31	The main contributions of our work are several-fold as follows:
+32	We propose a co-synthesis framework for multi-class nuclei datasets that generates images with semantic and instance labels using a single diffusion model.
+33	The proposed method models the joint distribution of histopathology images, semantic labels, and distance maps, enabling the simultaneous generation of the whole targets.
+34	We incorporate two conditions, a nucleus centroid layout and a text prompt, to enhance the model's capacity to capture the critical and intricate visual context of real histopathology specimens.
+35	This not only gives the user full control over the tissue and nuclei types but also provides flexibility in the design of the spatial arrangement.
+36	We generate high-quality instance labels by separating individual nuclei in the semantic labels using distance maps and the conditioned nucleus centroid layouts.
+37	The generated instance labels are necessary for high-level nuclei analysis such as state-of-the-art nuclei segmentation algorithms.
+38	We demonstrate the efficacy of our approach using multi-institutional, multi-organ, and multi-modality datasets through quantitative and qualitative assessment of downstream tasks, including nuclei segmentation and classification.
+39	The task of generating image-label pairs aims to model the joint distribution between images and their associated labels.
+40	This research area has seen significant developments, greatly influenced by generative adversarial neural networks (GANs) [CITE].
+41	For instance, [Dataset-GAN|MODEL] [CITE] initially generates images and then uses GAN latent codes to generate corresponding semantic labels.
+42	Alternatively, [SB-GAN|MODEL] [CITE] reverses this process: starting with label generation and then synthesizing images based on these generated labels.
+43	[Semantic-Palette|MODEL] [CITE] introduces controllable class proportions in the process of generating semantic layouts.
+44	A recent milestone in generative models has been the emergence of the Denoising Diffusion Probabilistic Model ([DDPM|MODEL]) [CITE].
+45	[DDPM|MODEL] stochastically simulates the denoising process and has showcased superior performance over state-of-the-art generative models [CITE].
+46	Notably, the diffusion model has consistently outperformed traditional GAN-based approaches in various studies [CITE] on generating image-label pairs.
+47	Recently, Park et al. [CITE] have introduced an approach for co-synthesizing image-label pairs using a single diffusion model for the text-to-image synthesis task.
+48	Their method efficiently captures the joint distribution of image-label pairs by applying a Gaussian diffusion process to the images and a categorical diffusion process to the labels.
+49	Extensive research has been dedicated to this field, with a focus on leveraging generative models for data synthesis.
+50	Notably, recent diffusion model-based approaches have exhibited remarkable superiority over GAN-based methods [CITE].
+51	For nuclei image synthesis,
+52	previous research has often used original labels as a reference due to the requirement of domain-specific knowledge to annotate histopathology images.
+53	For instance, [SIAN|MODEL] [CITE] employed the original reference labels as conditioning, yielding a diverse set of stylized images using encoded style vectors for a multi-organ, single-class nuclei dataset.
+54	[NASDM|MODEL] [CITE], on the other hand, synthesized images by referencing the original labels, leveraging a semantic label conditional diffusion model ([SDM|MODEL]) [CITE].
+55	Alternatively, [InsMix|MODEL] [CITE] and [DiffMix|MODEL] [CITE] applied random label perturbations, such as copying and pasting or random adjustments to nuclei positions, before generating images based on these modified labels.
+56	In addition, some methods [CITE] generated randomly distributed labels and used them as the basis for image generation.
+57	For example, Yu et al. [CITE] introduced a two-stage diffusion model framework, comprising an unconditional training approach utilizing a diffusion model for label generation followed by [SDM|MODEL].
+58	However, this approach was designed for single-class nuclei data, lacked fine control over the label synthesis step, and involved [inference|STAGE] from two diffusion models, resulting in prolonged data synthesis times.
+59	Moreover, these approaches do not deeply consider the spatial details in the original labels when altering or generating new ones.
+60	In contrast, Abousamra et al. [CITE] introduced a method focused on generating structure-aware point layouts, emphasizing the significance of capturing spatial and structural correlations related to nuclei positions.
+61	Nevertheless, this approach generated point labels rather than complete pixel-level labels.
+62	In this paper, we introduce
+63	a unified framework to generate histopathology images and their corresponding labels simultaneously using a single joint diffusion model.
+64	Furthermore, we introduce nucleus centroid layout and text conditioning for better control over nuclei positioning and enhance the structural realism of the synthesized pairs.
+65	Lastly, we incorporate highly accurate nuclei instance labels through post-processing, expanding the applicability of the generated dataset to high-level nuclei analysis.
+66	Denoising diffusion probabilistic models convert noise with a specific simple distribution into data sampled from a more intricate distribution [CITE].
+67	Diffusion models employ a noise schedule denoted as β during the forward process to add noise to the actual data.
+68	Sequential denoising then occurs in the reverse process across time steps t [1, 2, ..., T], resulting in the generation of synthetic data x0 from the noise xT.
+69	Various noise distributions have been systematically investigated to align with the characteristics of the target data.
+70	The Gaussian diffusion model is commonly used for synthesizing continuous distribution data such as images.
+71	The forward process with Gaussian noise that follows a normal distribution can be described as:
+72	The categorical diffusion model proposed by Hoogeboom et al. [CITE] is designed to synthesize discrete distribution data such as texts and segmentation labels.
+73	For K categories, using the categorical distribution C, the forward process is defined as:
+74	The reverse process pθ(xt-1 | xt) unfolds with a deep neural network εθ.
+75	Different types of diffusion models primarily focus on learning the denoising step transitioning from t to t-1. Consequently, the definition of the training loss is formulated as follows:
+76	where the objective is to minimize the discrepancy between the predicted noise εθ(xt,t) and the real noise ε in xt.
+77	The integrative deployment of appropriate distributions facilitates the concurrent generation of multiple targets in different modalities.
+78	We simultaneously generate images, multi-class semantic labels, and distance maps to provide a dataset with high utility for histopathology nuclei image analysis.
+79	Distance maps are used to separate indistinguishable nuclei in semantic labels, providing specific labels for each instance.
+80	Further details on leveraging distance maps for instance separation are described in 3.4.
+81	Let us denote the image, distance map, and semantic label by i, d, and ls, respectively.
+82	These multi-modal elements collectively form a tripartite data unit u:=(i,d,ls).
+83	Considering the properties of each modality, we model the continuous variables i and d with Gaussian distributions, and the discrete variable ls with a categorical distribution.
+84	Subsequently, we define the reverse process for u, where each component undergoes an independent forward process ((1) and (2)), as follows:
+85	To [train|STAGE] the joint diffusion model, we utilize a composite objective function, defined as:
+86	where λi, λd, and λls are weighting factors that balance the contribution of each generation target to the overall training objective.
+87	To generate highly realistic images and precisely control the generation process, we incorporate two types of nuclei image context conditions: nucleus centroid layout (in the form of a point map) and structure-related text prompts.
+88	Point map condition, indicated by pc, defines the centroids of the nuclei instances, providing information on their spatial positioning and class distribution, as illustrated in Figure 4. This contextual overview is vital for the precise delineation and comprehension of the complex nuclear patterns found in histopathology specimens.
+89	Moreover, pc, in contrast to pixel-wise constraints, provides flexibility of label generation.
+90	While full-label conditioned image synthesis can only diversify the generated images, our approach can generate a variety of images and labels, as shown in Figure 5. In terms of steerability, pc enables customizable data generation, allowing control over the type, quantity, and spatial configuration of nuclei.
+91	The encoding of pc is achieved through RRDBs proposed by [CITE].
+92	Text condition, represented as tc, includes information on the tissue type of the synthetic sample and the categories of nuclei it encompasses.
+93	Further details on generating text prompts are described in ?.
+94	We utilize [PLIP|MODEL] [CITE] to encode tc, which is a vision-language foundation model specialized for pathology images.
+95	With these conditioning schemes, the output of the model is redefined as εθ(ut, t, pc, tc).
+97	sampling, we employ classifier-free guidance [CITE] to adjust the predictive noise as follows:
+98	where ω represents the [guidance scale|HPARAM_NAME] for tc, balancing the trade-off between overfitting and semantic alignment.
+99	In this section, we delineate the methodology employed to derive instance labels, li, from ls, utilizing d and pc.
+100	As depicted in Figure 2, d quantifies the Euclidean distance from the centroid of each nucleus, normalized to a scale from 0 to 1.
+101	To separate ls at the instance level, we apply the marker-controlled watershed algorithm, as referenced in [CITE], to d and ls with pc as a marker map.
+102	This method allows for identifying adjacent yet separate structures within the histological samples.
+103	The integration of the synthesized i, ls, and li results in a data structure that encompasses not only semantic information but also instance-specific details.
+104	This comprehensive dataset is hence suited for a wide array of downstream applications, including segmentation and classification tasks, thus enhancing the utility of the generated synthetic histopathology images.
+106	We tested our method
+107	on three multi-class histopathology nuclei segmentation datasets: [Lizard|DATASET] [CITE], [PanNuke|DATASET] [CITE], and [EndoNuke|DATASET] [CITE].
+108	Each dataset comprises image regions derived from histopathology slides.
+109	[Lizard|DATASET] is a large multi-institutional collection of six different datasets, containing colon tissue samples with 495,179 nuclei categorized into six classes.
+110	We applied Vahadane stain normalization [CITE] to standardize the color distribution to that of a reference slide.
+111	We cropped patches from image regions to a size of 256×256 pixels, using a stride of 128 pixels as done by [NASDM|MODEL] [CITE].
+112	We prepared 13,064 patches for the experiment with a distribution of 95% for the training set and 5% for the test set.
+113	[PanNuke|DATASET] is a multi-organ H&E-stained dataset consisting of 19 different tissue types with 189,744 nuclei categorized into five classes.
+114	We have omitted color normalization to preserve the color variations between the different tissue types.
+115	The dataset consists of 7,901 patches and we divided it into 80% of the patches for [training|STAGE] and the remaining 20% for [testing|STAGE].
+116	[EndoNuke|DATASET] is an IHC-stained dataset comprising 245,120 nuclei in endometrial tissue samples, categorized into three classes.
+117	This dataset is designed primarily for nuclei detection tasks, but it also provides coarse semantic labels, automatically generated by watershed [CITE] algorithm.
+118	We selected this dataset to evaluate the applicability of our method across multiple image modalities, as it uses a different staining technique than other datasets.
+119	We divided a total of 1,780 patches, with a distribution of 85% for the training set and 15% for the test set.
+120	For the [PanNuke|DATASET] and [EndoNuke|DATASET], we used provided patches of 256×256 pixels.
+121	Text Prompt Generation.
+122	Since none of the datasets provide text descriptions for each sample, we generated our own prompts for text conditioning.
+123	The text prompts include information on the tissue type and the cell types it contains, as follows: "high-quality histopathology [tissue type] tissue image including nuclei types of [list of cell types]." Specifically for [EndoNuke|DATASET], we added information on the staining method, which differs from the most commonly used H&E staining as: "high-quality histopathology IHC-stained [tissue type] tissue image including nuclei types of [list of cell types]."
+124	Implementation Details.
+125	We used the [Adam|OPTIMIZER] optimizer with [β1|HPARAM_NAME] = [0.9|HPARAM_VALUE] and [β2|HPARAM_NAME] = [0.99|HPARAM_VALUE] for model training.
+126	The learning rates were set at 10-4 for [Lizard|DATASET] and [PanNuke|DATASET], and at 10-5 for [EndoNuke|DATASET].
+127	The weighting factors λi, λd, and λls were set to 9, 1, and 3, respectively, across all datasets.
+128	The training [batch size|HPARAM_NAME] was [16|HPARAM_VALUE], and we employed three separate [cosine|HPARAM_VALUE] schedules, one for each output type: image, distance map, and semantic label.
+129	The sampling step T was set to 1000. The [guidance scale|HPARAM_NAME] for the text condition was set at 3 for [Lizard|DATASET], 2 for [PanNuke|DATASET], and 0.5 for [EndoNuke|DATASET].
+130	All experiments were conducted using NVIDIA RTX A6000 GPUs.
+131	We compare the quality of generated image-label pairs quantitatively with other methods.
+132	Since our approach is not directly comparable to existing work, i.e., no other work uses point conditions and generates image-label pairs, we compare the results with the methods using various conditioning techniques.
+133	Table 1 shows the condition inputs required for each method and the output they generate.
+134	We employ three metrics for the quality assessment, Frechet Inception Distance ([FID|METRIC]) [CITE] and Inception Score ([IS|METRIC]) [CITE] for the image, and Frechet Segmentation Distance ([FSD|METRIC]) [CITE] for the label.
+135	The comparative experiment was conducted for Yu et al. [CITE], [SemanticPalette|MODEL] [CITE], Park et al. [CITE], [SDM|MODEL] [CITE], and ours, as shown in
+137	The [SDM|MODEL] composite data is guided pixel-wise from full semantic labels, resulting in high correspondence with real data in the [Lizard|DATASET] dataset.
+138	The instance edges generated based on instance maps are also utilized as conditions, contributing to good alignment between images and labels and enabling the generation of high-resolution images.
+139	Furthermore, since only images are the sole generation target, this approach focuses entirely on generating compliant quality images.
+140	However, [SDM|MODEL] produced unrealistic colored images with high [IS|METRIC] scores and poor [FID|METRIC] scores on [PanNuke|DATASET], a dataset with a wide color distribution, and [EndoNuke|DATASET], a dataset with relatively little training data.
+141	Yu et al. generates images, labels, and distance maps without any conditions.
+142	Despite the similarity to the [SDM|MODEL] in the image generation process, since Yu et al. was originally proposed for a single class, the quality of both images and labels deteriorated when extended to a multi-class task.
+143	We did not proceed with the image generation step because Yu et al. produces noisy and unrealistic labels.
+144	[SemanticPalette|MODEL] is a method that conditions on the pixel proportion of different classes in the label.
+145	It has achieved commendable [FSD|METRIC] scores because its conditioning approach and the measurement principle of [FSD|METRIC] are similar.
+146	Our approach involves generating image-label pairs simultaneously with a single model, incorporating appropriate noise design.
+147	We have achieved superior performance compared to other methods for generating image-label pairs.
+148	Particularly, through point conditioning, we demonstrated remarkable [FSD|METRIC] with guidance of only 1 pixel per instance.
+149	Our approach demonstrated superior performance even compared to [SDM|MODEL], which uses full pixel labels.
+150	Even though ours achieved second place in some cases, ours scored better overall compared to other methods.
+151	As illustrated in Figure 3, our method effectively generates samples that satisfy the given conditions.
+152	The synthetic images exhibit colors that closely resemble those of real images, and the synthetic labels are well-aligned with the paired images.
+153	To further validate our method, we conducted an expert analysis involving the evaluation of both synthetic and real image-label pairs by five pathologists.
+154	Our study included 20 synthetic images and 20 authentic pairs, focusing on evaluating their realism and alignment with their corresponding labels.
+155	The pathologists evaluated the images based on their expertise in pathology, including determining correspondence to actual histological structures, diagnostic quality of the tissue, color [accuracy|METRIC], and presence of artifacts, etc.
+156	When evaluating the labels, they considered various criteria, such as the [accuracy|METRIC] of cell location and type, as well as the distinction between difficult-to-identify cell types.
+157	As shown in Fig. 6a, the synthetic images received higher realism ratings than the real images.
+158	Meanwhile, Fig. 6b shows that our synthetic data achieved image-label alignment ratings comparable to the real data.
+159	In addition, the pathologists rated the quality of the synthetic data pairs as good overall.
+160	This finding highlights the potential of generative models for histopathology data augmentation.
+161	We evaluate the efficiency of the point condition for instance separation using the average of the [Dice|METRIC] coefficient (mDice) [CITE], which calculates [Dice|METRIC] score per nucleus.
+162	Table 3 shows the results compared to traditional connectivity-based algorithms and the distance map-based watershed approach of Yu et al..
+163	Our point condition-based instance separation performed best on all datasets.
+164	The other methods struggled to split the nuclei clusters, resulting in under-, over-, or incorrect separation as shown in Fig. 7.
+165	Connectivity-based separation failed to separate nuclei clusters as shown in Fig. 7c.
+166	Distance map-based watershed algorithm worked well, but it tends to over-separate instances as shown in Fig. 7d.
+167	We evaluated the effectiveness of synthetic data for data augmentation by assessing performance on downstream tasks such as nuclei segmentation and classification.
+168	For [training|STAGE] the downstream models, we used the image patches not utilized in [training|STAGE] the diffusion model.
+169	We synthesized image-label pairs based on the point layout extracted from these patches and balanced the number of real and synthetic patches at a 50:50 ratio.
+170	Additionally, we set aside 25% of the patches used in [training|STAGE] the diffusion model for [inference|STAGE] in downstream tasks.
+171	This approach ensures the [inference|STAGE] set includes a sufficient proportion of each nucleus class, enabling a comprehensive comparison of classification results.
+172	We used [Hover-Net|MODEL] [CITE] as a baseline network, a neural network designed to segment clustered nuclei by predicting the horizontal and vertical distances between individual nucleus pixels and their respective centers of mass.
+173	Since Hover-Net aims to predict horizontal and vertical maps to improve nuclei instance segmentation performance, it requires instance labels to generate ground truth distance masks.
+174	Therefore, we excluded methods that do not generate distance maps, such as [SemanticPalette|MODEL] [CITE] and Park et al. [CITE].
+175	In addition, even though Yu et al. [CITE] generates distance maps during unconditional label generation, the label quality was poor, so we excluded it from the comparison.
+176	Therefore, we chose to compare our method with [SDM|MODEL] [CITE] (see Table 4).
+177	We conducted experiments with the following configurations: Baseline (with conventional augmentations), [SDM|MODEL], and our method.
+178	For the dataset used in this task, we generated an equal number of patches using both the [SDM|MODEL] method and our approach.
+179	Table 4 shows the nuclei segmentation and classification performance using the baseline method.
+180	For segmentation, the [Dice|METRIC] coefficient and Aggregated Jaccard Index (AJI) metrics are employed to measure performance for semantic and instance segmentation performance, respectively.
+181	For classification, Fci represents the [F1|METRIC] score for the i-th nulceus class (type) and Fd indicates the detection quality to measure the quality of instance detection.
+182	We analyzed the performance improvements resulting from the application of conventional augmentation (denoted as w/ Aug.), as well as the addition of [SDM|MODEL] and our synthetic data.
+183	In particular, our synthetic data led to significant improvements across all datasets compared to using conventional augmentation alone.
+184	In the [Lizard|DATASET] dataset, our method secured second place for most metrics by small margins, typically less than 0.5%.
+185	Especially, in the case of AJI metrics which implies instance segmentation performance, there was a gap of around 0.4%.
+186	Given that [SDM|MODEL] relies on complete labeling for conditions and demonstrates high efficiency in generating images matching these label conditions, this suggests that our masks, employed in this downstream task, are effectively created, contributing to robust performance.
+187	In the [PanNuke|DATASET] and [EndoNuke|DATASET] datasets, our approach predominantly achieved first place, demonstrating robustness across different tissue types and staining modalities in histopathology datasets.
+188	Furthermore, we demonstrate the effectiveness of generating diverse labels by our scheme (see Fig. 5) for data augmentation, as shown in Fig. 8.
+189	In this experiment, we [trained|STAGE] the models exclusively with synthetic data by increasing the number of augmentation sets.
+190	Our approach is compared to [SDM|MODEL], which generates images based on full-pixel labels.
+191	To perform this comparison, we prepared point layouts for our method and full-pixel labels for [SDM|MODEL].
+192	As we increased the number of synthetic sets, we evaluated the downstream segmentation and classification performance on the [Lizard|DATASET] dataset.
+193	As shown in Fig. 8 (a) and (b), [SDM|MODEL] exhibits performance saturation in both the [Dice|METRIC] and AJI metrics at a lower point compared to our method, demonstrating continuous improvement.
+194	Moreover, as shown in Fig. 8 (c) and (d), our method achieves higher [accuracy|METRIC] (an increase by over [10%|VALUE]) compared to [SDM|MODEL] when the number of synthetic sets reaches 4, which also reflects a higher Fd value.
+195	These results indicate that our synthetic data, with its diverse labels, leads to a more diverse set of synthetic image samples, effectively improving the data distribution.
+196	In this work, we introduced a novel approach to concurrently generate image-label pairs for histopathology nuclei images.
+197	We model the joint distribution of image, semantic label, and distance map using a single joint diffusion model.
+198	In addition, we introduced two context conditioning methods, a point map and text prompts, to enable precise control over the label synthesis process and faithful synthesis of histopathology images.
+199	Lastly, we use the synthesized distance mask to obtain instance label maps which are useful for downstream tasks such as nuclei instance segmentation.
+200	For future work, we plan to reduce the time cost for data synthesis while maintaining the quality of the sampling to address the challenges of time-efficient synthesized data collection.
+201	Although we can employ existing methods (e.g., Abousamra et al. [CITE]) to generate the input point layout, developing a generative method for synthesizing more realistic point layouts is another research direction to explore.
+202	This work was partially supported by the National Research Foundation of Korea (RS-2024-00349697, NRF-2021R1A6A1A13044830), the Institute for Information & Communications Technology Planning & Evaluation (IITP-2024-2020-0-01819), the Technology development Program(RS-2024-00437796) funded by the Ministry of SMEs and Startups(MSS, Korea), and a Korea University Grant.
+203	tocchapterAppendix Appendix
+204	In this supplementary material, we provide details on the pathologists' assessment and more qualitative results on [PanNuke|DATASET] [CITE], [Lizard|DATASET] [CITE], and [EndoNuke|DATASET] [CITE].

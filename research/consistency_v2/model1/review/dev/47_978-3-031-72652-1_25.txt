@@ -1,0 +1,193 @@
+# dev paper 47: 978-3-031-72652-1_25 | PartSTAD: 2D-to-3D Part Segmentation Task Adaptation
+0	We introduce [PartSTAD|MODEL], a method designed for the task adaptation of 2D-to-3D segmentation lifting.
+1	Recent studies have highlighted the advantages of utilizing 2D segmentation models to achieve high-quality 3D segmentation through few-shot adaptation.
+2	However, previous approaches have focused on adapting 2D segmentation models for domain shift to rendered images and synthetic text descriptions, rather than optimizing the model specifically for 3D segmentation.
+3	Our proposed task adaptation method finetunes a 2D bounding box prediction model with an objective function for 3D segmentation.
+4	We introduce weights for 2D bounding boxes for adaptive merging and learn the weights using a small additional neural network.
+5	Additionally, we incorporate [SAM|MODEL], a foreground segmentation model on a bounding box, to improve the boundaries of 2D segments and consequently those of 3D segmentation.
+6	Our experiments on the [PartNet-Mobility|DATASET] dataset show significant improvements with our task adaptation approach, achieving a [7.0%p|VALUE] increase in [mIoU|METRIC] and a [5.2%p|VALUE] improvement in [mAP50|METRIC] for semantic and instance segmentation compared to the SotA few-shot 3D segmentation model.
+7	The code is available at [URL] .
+8	part segmentation few-shot learning 3D deep learning
+9	3D segmentation has been a subject of extensive research in computer vision due to its central role in various downstream applications involving the understanding of shape structure, functionality, mobility, and semantics.
+10	However, the limited availability of annotated 3D shapes has remained a bottleneck in achieving generalizability in learned segmentation models for diverse 3D data.
+11	Annotating 3D segmentation is particularly labor-intensive, time-consuming, and requires expertise in handling 3D models.
+12	For this reason, the scale of 3D part-level annotations remains in the tens of thousands [CITE], while the scale of 2D annotation datasets in the image domain, for example, exceeds a million [CITE].
+13	Recent research [CITE] has illuminated the potential of visual-language models bridging textual descriptions with images in accomplishing zero-shot or few-shot 3D segmentation results.
+14	The basic idea is to render a 3D model from various viewpoints, conduct 2D detection or segmentation on the rendered images, and then aggregate the 2D segmentation results into a 3D representation using either a voting mechanism [CITE] or a label propagation scheme [CITE].
+15	This approach is not only effective in enabling zero-shot and few-shot 3D segmentation but also offers an advantage in that the set of part names does not need to be predefined in [training|STAGE] but can be determined at [test time|STAGE].
+16	[PartSLIP|MODEL] [CITE] is a notable example that achieves 3D part segmentation results comparable to fully supervised methods while adapting a [pretrained|STAGE] 2D detection model with few-shot [training|STAGE] for 3D segmentation.
+17	It leverages the [pretrained|STAGE] [GLIP|MODEL] [CITE] model for 2D detection, associating the output 2D bounding boxes with one of the tokens (part names) provided in the input prompt.
+18	Its key component is the [GLIP|MODEL] [finetuning|STAGE] process, which introduces a small number of learnable parameters to the frozen [GLIP|MODEL] model and [trains|STAGE] them using few-shot synthetic images and texts employed in the 3D segmentation pipeline.
+19	As [GLIP|MODEL] was initially [trained|STAGE] with real photos and natural language descriptions of objects by humans, this adaptation to rendered images and the unconventional description (a sequence of part names) results in a substantial improvement in the 3D segmentation task.
+20	Despite promising initiatives, it is important to note that the previous approach was limited to achieving domain adaptation.
+21	In contrast, we emphasize that in the 2D-to-3D segmentation lifting task, not only does the data domain change, but the task itself also shifts from 2D segmentation to 3D segmentation.
+22	Thus, the process of applying the [pretrained|STAGE] model to the new task requires task adaptation, involving modifying the model with an objective function associated with the new task.
+23	Particularly for 3D segmentation, it is necessary to integrate 2D segmentation results from multiple viewpoints into a coherent 3D representation.
+24	Therefore, it is crucial to control the noise of 2D bounding box predictions in the context of its impact on the final 3D segmentation after integration.
+25	Specifically, our Part Segmentation Task [ADaptation|MODEL] method, [PartSTAD|MODEL], adapts the [pretrained|STAGE] [GLIP|MODEL] model with a relaxed 3D [mIoU|METRIC] loss while incorporating bounding boxes across all different views.
+26	Instead of typical [finetuning|STAGE], we draw inspiration from recent work [CITE] that introduces small learnable parameters to the existing model while keeping existing parameters frozen.
+27	As a result, we [train|STAGE] a small MLP using 2D bounding box features extracted from the [pretrained|STAGE] [GLIP|MODEL] model.
+28	Since the relaxed [mIoU|METRIC] loss is non-differentiable with respect to the bounding box positions, we suggest predicting a weight for each bounding box instead of adjusting its position.
+29	This results in minimal modification in the 2D-to-3D voting scheme while achieving a significant improvement in 3D segmentation, even with few-shot training, e.g., with eight objects per category, as done in [PartSLIP|MODEL].
+30	To further enhance 3D segmentation performance, we leverage [SAM|MODEL] [CITE], a 2D instance segmentation model, to segment the foreground region within each bounding box, obtaining an accurate boundary for each 2D segment.
+31	In our experiments on the [PartNet-Mobility|DATASET] [CITE] dataset, we showcase the superior performance of our method in comparison to recent zero-shot/few-shot 3D semantic and instance segmentation methods that leverage 2D segmentation models.
+32	In contrast to the SotA few-shot method, our approach achieves a [7.0%p|VALUE] improvement in [semantic segmentation mIoU|METRIC] and a [5.2%p|VALUE] improvement in [instance segmentation mAP50|METRIC]. These improvements are consistent across all object classes.
+33	Given the availability of open segment-annotated 3D datasets [CITE], 3D segmentation has been extensively researched in the last several years, focusing on the development of novel network architectures for supervised learning.
+34	Regarding the architecture of semantic segmentation, diverse models have been explored, including [PointNet|MODEL] [CITE] and its variants [CITE], those using CNN [CITE], [GCN|MODEL] [CITE], and Transformers [CITE].
+35	For instance segmentation, various approaches based on proposing 3D bounding boxes [CITE], clustering learned features [CITE], and combining both semantic and instance segmentations [CITE] have been introduced.
+36	Despite these great advances, the performance of supervised methods has been limited by the scale of 3D datasets; the largest part-annotated 3D dataset, [PartNet|MODEL] [CITE], includes fewer than 30k models.
+37	There have been some attempts to overcome the limitation by leveraging additional weak supervisions, such as text descriptions of objects [CITE], 3D bounding box annotations [CITE], sparse labels [CITE], and geometric priors [CITE].
+38	However, the scale of this additional data has also been limited to tens of thousands, while datasets in the image domain are on the scale of millions.
+39	Recent work introduced ideas about exploiting vision-language models (VLM) for 3D segmentation.
+40	The advantage of utilizing the learned visual-language grounding in 3D segmentation lies in the strong generalizability to arbitrary 3D models with zero-shot or few-shot training, and also in the open vocabulary understanding that enables labeling points without specifying the set of part or object names during [training|STAGE].
+41	For a VLM, [CLIP|MODEL] [CITE] has been adapted in multiple previous works to lift the 2D grounding to the 3D, detecting parts in an object [CITE] and objects in a scene [CITE], while the results are limited to highlighting some regions without providing clear segment boundaries.
+42	To obtain precise segments in 3D, other 2D object detection and segmentation models, such as [SAM|MODEL] [CITE], [GLIP|MODEL] [CITE], and [GroundingDINO|MODEL] [CITE], are also leveraged.
+43	[SAM3D|MODEL] [CITE] was an example of directly lifting the 2D masks from [SAM|MODEL] to 3D with a bottom-up merging approach, although it was limited to segmenting the parts, not labeling them.
+44	[SA3D|MODEL] [CITE] utilized [NeRF|MODEL] representation and allowed user interaction for 3D segmentation, but it can be inefficient when the 3D objects are given as a mesh, point cloud, or other common 3D representations.
+45	[OpenMask3D|MODEL] [CITE] and [OpenIns3D|MODEL] [CITE] are concurrent works, both of which combine multiple foundation models, [SAM|MODEL] [CITE] and [CLIP|MODEL] [CITE] for OpenMask3D, and [GroundingDINO|MODEL] [CITE] and [LISA|MODEL] [CITE] for OpenIns3D.
+46	These works focus on segmenting objects in 3D scenes, while we aim to do finer-grained segmentation, finding parts in 3D objects.
+47	[PartSLIP|MODEL] [CITE] and [SATR|MODEL] [CITE] are notable examples that achieve part segmentation of 3D objects based on a 2D object detection model, [GLIP|MODEL] [CITE].
+48	They obtain 2D bounding boxes on the rendered images from multiple views and integrate them over the 3D object with different merging schemes.
+49	The [finetuning|STAGE] of [GLIP|MODEL] introduced by [PartSLIP|MODEL] particularly leads to a performance improvement, but it is limited to domain adaptation, not task adaptation.
+50	Building on this, we introduce a novel task adaptation technique as well as integration with [SAM|MODEL] [CITE] to achieve a further significant improvement in 3D segmentation [accuracy|METRIC].
+51	[Taskonomy|MODEL] [CITE] is a seminal work that introduced the concept of task transfer learning for the first time, enabling the transformation of an image dense prediction model [trained|STAGE] for a base task to perform other tasks through [finetuning|STAGE].
+52	Pruksachatkun .
+53	[CITE] also introduced a similar idea for language-domain tasks.
+54	Later, task adaptation has been extensively studied to leverage features learned from generative models, such as GAN [CITE] and diffusion models [CITE], adapting them with a small network for various tasks, including image segmentation [CITE], depth prediction [CITE], and keypoint detection [CITE].
+55	For 3D tasks, Abdelreheem .
+56	[CITE] are notable examples of using vision language-grounding models for 3D correspondence but are limited to directly applying 2D priors without [finetuning|STAGE].
+57	We introduce a novel task adaptation technique that lifts 2D segments to 3D by adapting the 2D features during the training of a small network with a task-specific objective function.
+58	Recent research [CITE] has demonstrated how vision-language models designed for image object detection and segmentation can be applied to segment parts in 3D objects.
+59	The main idea involves rendering a 3D model from various viewpoints, performing 2D detection or segmentation for the rendered image at each view, and then combining the 2D segmentation results over the 3D model.
+60	Specifically, [SATR|MODEL] [CITE] utilizes [GLIP|MODEL] [CITE] as the 2D detection model.
+61	To obtain 2D bounding boxes for each of the specified part names, it feeds a concatenated list of these part names (separated by commas) as the input prompt to the [pretrained|STAGE] [GLIP|MODEL] model, along with a rendered image.
+62	The 2D bounding boxes are then mapped to a single face of the input 3D mesh, located at the center of the respective 2D bounding box, and the part names are propagated throughout the entire mesh based on geodesic distances.
+63	Similarly, [PartSLIP|MODEL] [CITE] also leverages [GLIP|MODEL] [CITE] for 2D detection but employs a different voting scheme for the 2D bounding box integration over the 3D object, which utilizes the over-segmentation of the input point cloud.
+64	One key distinction between [PartSLIP|MODEL] and [SATR|MODEL] is that [PartSLIP|MODEL] proposes to modify the [GLIP|MODEL] model for domain adaptation to the rendered images and text prompts used in 3D segmentation.
+65	Specifically, the text prompt is given as a concatenation of part names in the [PartSLIP|MODEL] pipeline, which is not a typical and natural description of the object.
+66	Therefore, it learns a category-specific constant offset vector for the language embedding feature in the given pairs of prompts and rendered images, while keeping the [GLIP|MODEL] parameters frozen.
+67	Our work builds upon the [PartSLIP|MODEL] pipeline.
+68	In the following subsections, we describe the details of its major components: the voting scheme, and the [finetuning|STAGE] process.
+69	The main technical components of [PartSLIP|MODEL] are the 1) voting scheme based on super points and 2) adaptation to text prompts.
+70	We describe the details of each component below.
+71	[PartSLIP|MODEL] first over-segments the input 3D object represented as a point cloud P into a set of super points Pi P, which provide geometric priors for the boundaries of the parts.
+72	The 3D object is rendered into K viewpoints, and the 2D bounding boxes for each image are predicted using [GLIP|MODEL] [CITE].
+73	Let B denote the entire set of 2D bounding boxes from all views, and Bjk B indicates a subset that includes the bounding boxes classified as the j-th part label from the k-th view.
+74	Vk: P → {0, 1} is a function indicating whether the input point is visible from the k-th viewpoint.
+75	Also, for each 2D bounding box b B, Ib: P → {0, 1} is a function indicating whether the input point is included in the bounding box b.
+76	Given these, the voting aggregating the semantic labels of the 2D bounding boxes to the 3D point cloud is performed by calculating the following score sij for each pair of the i-th super point and the j-th label:
+77	where b is a null bounding box, and we assume that Ib for the null bounding box returns zero for any input point (simplifying notations for the case when Bjk = ).
+78	Note that this sij [0, 1] denotes the ratio of visible points from each view included in any of the 2D bounding boxes labeled with the j-th label.
+79	Finally, for each i-th super point, the label with the highest score sij across all the labels is assigned to the super point.
+80	Exceptionally, if the highest score is less than a null label threshold s, which is set to 0.5 in our experiments, the null label is assigned to the super point.
+81	While [GLIP|MODEL] demonstrates impressive generalizability for unseen images and prompts, it still has limitations when it comes to handling synthetic images and text prompts, such as the rendered images and sequences of part names used in the [PartSLIP|MODEL] pipeline.
+82	To address this, the authors of [PartSLIP|MODEL] propose adding small, learnable parameters to the [GLIP|MODEL] model while keeping all the [pretrained|STAGE] [GLIP|MODEL] parameters frozen.
+83	These new parameters are learned with very few-shot examples: 8 annotated 3D objects per category.
+84	They represent offset feature vectors for each part name and remain constant as global variables for each category, rather than changing for each input.
+85	This adaptation of [GLIP|MODEL] significantly improves the [accuracy|METRIC] of 3D part segmentation.
+86	The voting scheme described above is designed for semantic segmentation, but [PartSLIP|MODEL] also introduces a straightforward merging-based method to achieve instance segmentation based on semantic segmentation.
+87	To obtain instance segments, it merges adjacent super points under two conditions: 1) they share the same semantic label, and 2) they are either both included or both excluded for all bounding boxes.
+88	[PartSLIP|MODEL] has demonstrated that adapting a 2D detection model for 3D segmentation with a small set of trainable parameters can significantly enhance 3D segmentation performance.
+89	However, we observe that [PartSLIP|MODEL]'s adaptation is limited to domain adaptation, where it learns new parameters using synthetic images and data used in the [PartSLIP|MODEL] framework without altering the objective function during [training|STAGE].
+90	When applying the 2D segmentation model to 3D segmentation, it is important to note that not only does the data domain change, but the task itself changes.
+91	Therefore, through the process of incorporating 2D bounding boxes into the 3D object, the 2D bounding box prediction model must align with our ultimate goal: 3D part segmentation.
+92	To address this, we introduce Part Segmentation Task [ADaptation|MODEL] method, [PartSTAD|MODEL], a task adaptation approach designed to [finetune|STAGE] the 2D segmentation model for 3D part segmentation.
+93	In Sec. 4.1, we introduce our objective function to [finetune|STAGE] the [GLIP|MODEL] for the 3D segmentation task.
+94	In Sec. 4.2, we describe how we adapt the [pretrained|STAGE] [GLIP|MODEL] model with the new objective function by introducing additional learnable parameters and modifying the voting scheme (Eq. (1)).
+95	[PartSLIP|MODEL] also faces a performance limitation due to the [GLIP|MODEL] that provides 2D bounding boxes, not 2D segments.
+96	In Sec. 4.3, we also propose to combine the [SAM|MODEL][CITE] foreground mask for each bounding box to obtain more precise 2D segments and, consequently, further improve the 3D segmentation.
+97	We begin by describing the loss function that we use for adapting the [GLIP|MODEL] to the 3D segmentation task.
+98	Let lj and lj {0,1}|P| be binary vectors indicating whether each point p in P has the j-th label in the ground truth and label prediction, respectively.
+99	The mean Intersection over [Union|MODEL] ([mIoU|METRIC]) for the predicted 3D segmentation, the standard evaluation metric for 3D segmentation, is defined as follows:
+100	where M is the number of labels.
+101	Our goal is to use the 3D [mIoU|METRIC] as the objective function directly when adapting the [GLIP|MODEL] model.
+102	However, the [mIoU|METRIC] is non-differentiable.
+103	Thus, we employ a relaxed version known as mean Relaxed [IoU|METRIC] (mRIoU) [CITE], which simply allows the predicted indicator vectors lj to be non-binary: lj [0,1]|P|.
+104	The loss LmRIoU is specifically defined as follows:
+105	In the supplementary material, we demonstrate that the choice of the loss function, as compared to other alternatives such as the cross-entropy loss, is crucial to achieving a substantial improvement in our task adaptation.
+106	Note that in the [PartSLIP|MODEL] framework, where super points are utilized in 3D segmentation, and sij [0, 1] indicates the likelihood of the i-th super point belonging to the j-label, the mRIoU can be calculated by defining lj based on sj = [s1j, s2j, …] as follows:
+107	where M {0, 1}|P| × | {Pi} | is a binary matrix that describes the memberships from each point to the super points.
+108	A typical approach for adapting a [pretrained|STAGE] model to a new task would be [finetuning|STAGE] the model using an objective function tailored to that new task.
+109	However, the [finetuning|STAGE] method generally fails to yield meaningful improvements, especially when the goal is to achieve few-shot adaptation (e.g., with only 8 annotated 3D objects per class, as done in our case), while the [pretrained|STAGE] model has been [trained|STAGE] on an extensive dataset.
+110	To address this challenge, recent works like [LoRA|MODEL] [CITE] and [PartSLIP|MODEL] [CITE] have introduced the concept of adding small learnable parameters while keeping the existing [pretrained|STAGE] model parameters frozen.
+111	This approach not only makes training very efficient but also enables the model to generalize effectively to unseen data.
+112	While we also follow this approach, our specific challenge arises from the fact that when we use the 3D mRIoU (Eq. (3)) as the objective function for 3D segmentation, it becomes non-differentiable with respect to the 2D bounding box location, which is the output of [GLIP|MODEL].
+113	This non-differentiability arises from the computation of the score sij (Eq. (1)) for each pair of super point and label.
+114	To address this, we propose [training|STAGE] a small network that does not refine the location but instead predicts a weight for each 2D bounding box, taking the learned features of the boxes as input.
+115	If we denote the output weight of the network for bounding box b as W(b) R+, the score sij for a pair of super point and label is modified to sij as follows:
+116	Note that the change is simply to multiply the weight W(b) by Ib(p), while only Ib(p), indicating whether the point p is included in bounding box b, has been used in Eq. (1).
+117	This modified score no longer falls within the range of [0, 1].
+118	The final score sij is thus defined by normalizing sij using the softmax function over the set of labels:
+119	We additionally propose to make the unnormalized score for the null label s learnable in our case, initialized with 10. We thus compute the softmax above while including s.
+120	The label of each super point is still chosen as the label giving the highest score sij, becoming null if the normalized null label score s becomes the highest.
+121	We design the weight predictor network to take the bounding box feature vectors fb from the [pretrained|STAGE] [GLIP|MODEL] model as input.
+122	The feature vectors of all bounding boxes across all views are fed to the network at once and processed with a small shared two-layer MLP.
+123	Context normalization [CITE] is added in the middle of the two layers to incorporate contextual information from the global set of boxes for each box.
+124	The output of the MLP for each bounding box is further processed with the following modified ReLU function φ(·):
+125	where τ is a user-defined constant offset (10 in our experiments).
+126	Another limitation of [PartSLIP|MODEL] is its reliance on [GLIP|MODEL] [CITE] for 2D segmentation.
+127	Since [GLIP|MODEL] is, in turn, a 2D object detection model, it produces bounding boxes instead of 2D segments, which cannot provide accurate boundaries of segments.
+128	We propose to address this issue by incorporating another [pretrained|STAGE] 2D segmentation model, [SAM|MODEL] [CITE].
+129	[SAM|MODEL] has the functionality of taking a bounding box as input and producing the foreground mask.
+130	Using this, we replace the set of 2D bounding boxes B with a set of 2D masks, while preserving the remaining steps in the framework.
+131	Note that the point-to-bounding-box membership Ib is changed to point-to-mask membership, and we still use the same bounding box features extracted from [GLIP|MODEL] corresponding to each mask to [train|STAGE] the weight prediction network.
+132	We demonstrate the effectiveness of applying the [SAM|MODEL] mask in our experiments in Sec. 5.
+133	In the experiments, we compare our method with the SotA 2D-prior-based zero-shot/few-shot 3D segmentation models using the [PartNet-Mobility|DATASET] [CITE] dataset and [OmniObject3D|DATASET] [CITE] dataset.
+134	In the supplementary material, we present additional results on the ablation study, outcomes with scanned data, and comprehensive results covering all [PartNet-Mobility|DATASET] categories.
+135	We use the [PartNet-Mobility|DATASET] [CITE] dataset, which is also used in the experiments of [PartSLIP|MODEL] [CITE].
+136	The [PartNet-Mobility|DATASET] [CITE] dataset includes 45 object categories.
+137	For each category, the training split includes 8 shapes, while the test split has a range of the number of objects from 6 to 338, totaling 1,906 objects across all 45 categories.
+138	Following [PartSLIP|MODEL], 8 shapes from the test set of each category are designated as the validation set.
+139	To obtain the 2D bounding boxes for each object, we use 10 images from fixed viewpoints across all our experiments.
+140	Note that the [PartNet-Mobility|DATASET] [CITE] dataset is identical to the subset of PartNet-Ensembled dataset used to train and evaluate [PartSLIP|MODEL] [CITE].
+141	(The remaining part of PartNet-Ensembled was only used to train other supervised baseline models, not [PartSLIP|MODEL] [CITE].)
+142	As evaluation metrics, we employ the mean Intersection over [Union|MODEL] ([mIoU|METRIC]) metric for semantic segmentation and mean Average [Precision|METRIC] ([mAP|METRIC]) for instance segmentation.
+143	For semantic segmentation, the average [mIoU|METRIC] over the entire dataset is computed by first calculating it per semantic part, averaging them across the parts in the same category, resulting in category-level [mIoU|METRIC], and then averaging the category-level mIoUs again across all the categories.
+144	For instance segmentation, we compute two types of [mAP|METRIC]: part-aware [mAP|METRIC] and part-agnostic [mAP|METRIC].
+145	For part-aware [mAP|METRIC], similar to [mIoU|METRIC] in semantic segmentation, we first calculate the [mAP|METRIC] for each semantic part with instances having the part label.
+146	We then average them for each category, and then across categories.
+147	For part-agnostic [mAP|METRIC], we do not consider the semantic labels and directly compute the category-level [mAP|METRIC] with part instances in the same object category, and then average them.
+148	All [mAP|METRIC] values correspond to [mAP50|METRIC] with an [IoU|MODEL] threshold of [50%|VALUE].
+149	We compare our method with three baselines: [PartSLIP|MODEL] [CITE], [SATR|MODEL] [CITE], and [SAM3D|MODEL] [CITE].
+150	[PartSLIP|MODEL] [CITE] is the method that we adopt as our base.
+151	Note that [PartSLIP|MODEL] uses a [finetuned|STAGE] [GLIP|MODEL] model, and we also employ the same model in our framework to extract bounding box features for our task adaptation.
+152	[SATR|MODEL] [CITE] is similar to [PartSLIP|MODEL], conducting 3D segmentation using 2D bounding boxes from [GLIP|MODEL] [CITE].
+153	However, [SATR|MODEL] differs from [PartSLIP|MODEL] in four key aspects: 1) it does not involve [finetuning|STAGE] the [GLIP|MODEL] model, 2) it does not utilize super points, 3) it is designed for mesh segmentation, not point cloud segmentation, and 4) it employs a distinct approach for integrating 2D bounding boxes into 3D (label propagation).
+154	To ensure a fair comparison between our method and [SATR|MODEL], we implement the following changes to [SATR|MODEL].
+155	First, since we employ the [GLIP|MODEL] model [finetuned|STAGE] by [PartSLIP|MODEL] in our framework, we use the same [finetuned|STAGE] model within the [SATR|MODEL] framework.
+156	Second, we convert the point cloud input to a mesh, performing mesh segmentation with [SATR|MODEL], and apply the results to the input point cloud by finding the closest vertex for each point.
+157	Lastly, we introduce a version of [SATR|MODEL] using super points, resulting in a comparison between our method and two versions of [SATR|MODEL]: one without super points (denoted as [SATR|MODEL]) and one with super points (denoted as [SATR|MODEL]+SP).
+158	Since [SATR|MODEL] does not perform instance segmentation, our comparison with it is focused on semantic segmentation.
+159	[SAM3D|MODEL] [CITE] is another zero-shot 3D segmentation method using a 2D segmentation model, not [GLIP|MODEL] [CITE], but [SAM|MODEL] [CITE].
+160	Since it only performs instance segmentation but does not label each segment, we compare our method with it only for instance segmentation, using the part-agnostic [mAP|METRIC] metric.
+161	We also conduct an ablation study, comparing our method with two major components being ablated: the weight prediction (Sec. 4.2) and the [SAM|MODEL] mask integration (Sec. 4.3).
+162	In the supplementary material, we also compare our method with cases using cross-entropy loss instead of mRIoU loss (Sec. 4.1) and using [GLIP|MODEL] bounding box confidence score instead of our learned weights in the weighted voting (Sec. 4.2).
+163	Note that if both weight prediction and [SAM|MODEL] mask integration are excluded, our [PartSTAD|MODEL] is identical to [PartSLIP|MODEL] [CITE].
+164	Tab. 1 and Fig. 2 present the quantitative and qualitative comparisons of part semantic segmentation results, respectively.
+165	Please refer to the supplementary material for the complete table encompassing all 45 categories.
+166	In comparison to [PartSLIP|MODEL] [CITE], a SotA few-shot 3D segmentation method, we achieve a significant [7.0%p|VALUE] [mIoU|METRIC] improvement over the entire set of [45|VALUE] categories.
+167	Furthermore, for each specific category, we consistently demonstrate improvement, surpassing by more than 15%p in some categories (e.g., Remote).
+168	Qualitatively, the results also highlight the effectiveness of our task adaptation and the [SAM|MODEL] mask integration in segmenting parts more precisely, even for small (e.g., Camera, Chair) and thin (e.g., Clock) parts of objects.
+169	[SATR|MODEL] exhibits inferior performance, even when leveraging the [finetuned|STAGE] [GLIP|MODEL] model and super points (see [SATR|MODEL]+SP results) due to the label-propagation-based 2D bounding box integration, which often fails to provide clear boundaries in 3D segmentation, as illustrated in Fig. 2.
+170	The ablation study results demonstrate the influence of each major component in our framework.
+171	The quantitative findings indicate that the weight prediction network plays a crucial role in substantial improvement, leading to a [3.1%p|VALUE] decrease in [average mIoU|METRIC] when it is ablated.
+172	The [SAM mask integration|MODEL] also contributes significantly, resulting in a [2.9%p|VALUE] [average mIoU|METRIC] decrease when ablated.
+173	Following the instance segmentation idea of [PartSLIP|MODEL], we also perform instance segmentation using our method and compare the quantitative results with those of other methods in Tab. 2 and Tab. 3, reporting part-aware mAPs and part-agnostic mAPs, respectively.
+174	Fig. 3 also displays qualitative comparisons across different methods.
+175	Please refer to the supplementary material for the complete table of all 45 categories.
+176	Similar to semantic segmentation, ours achieves [4.0%p|VALUE] and [5.2%p|VALUE] improvements for both average [part-aware mAPs|METRIC] and [part-agnostic mAPs|METRIC], respectively.
+177	Both the weight prediction network and [SAM|MODEL] mask integration also exhibit meaningful improvements in performance, as their influence is depicted in the ablation study results.
+178	Compared to [SAM3D|MODEL] [CITE], whose part-agnostic mAPs are shown in Tab. 3, our method achieves much better performance with more than three times greater [mAP|METRIC].
+179	Qualitative results also illustrate the outstanding performance of our method, accurately identifying all the tiny instances of parts, such as keys on keyboards, buttons on remotes, and clear boundaries of these instances.
+180	Fig. 4 displays additional results on the [OmniObject3D|DATASET] [CITE] dataset, a high-quality dataset featuring real-scanned 3D objects.
+181	We present qualitative results only, as ground truth segmentation for [OmniObject3D|DATASET] [CITE] is unavailable.
+182	Note that our [PartSTAD|MODEL] accurately identifies parts in real scans, demonstrating its effectiveness beyond synthetic data.
+183	Particularly impressive is its performance in the box category depicted in Fig. 4, where despite significant discrepancies in appearance compared to the training data, [PartSTAD|MODEL] achieves remarkably accurate predictions.
+184	We presented [PartSTAD|MODEL], a task adaptation method for lifting 2D segmentation to 3D.
+185	Instead of directly [finetuning|STAGE] a 2D segmentation network, our method learns a small neural network predicting weights for each 2D bounding box with an objective function for 3D segmentation, and then performs 3D segmentation via weighted merging of the boxes in 3D.
+186	We further improve the performance of 3D segmentation by integrating [SAM|MODEL] foreground masks for each bounding box.
+187	We achieve the SotA results in few-shot 3D part segmentation, demonstrating significant improvements in both semantic and instance segmentations.
+188	As [PartSTAD|MODEL] still depends on 2D representations for 3D predictions, its understanding of 3D geometry is relatively limited, and thus it cannot account for occluded or interior points, which poses a limitation.
+189	In future work, we plan to further investigate combining our approach with the direct utilization of 3D representations, such as leveraging 3D features, for more accurate predictions.
+190	We sincerely thank Minghua Liu for providing the code of [PartSLIP|MODEL] and answering questions.
+191	This work was supported by NRF grant (RS-2023-00209723), IITP grants (2022-0-00594, RS-2023-00227592, RS-2024-00399817), and Alchymist Project Program (RS-2024-00423625) funded by the Korean government (MSIT and MOTIE), and grants from the DRB-KAIST SketchTheFuture Research Center, NAVER-intel, Adobe Research, Hyundai NGV, KT, and Samsung Electronics.

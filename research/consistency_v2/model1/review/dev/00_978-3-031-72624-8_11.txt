@@ -1,0 +1,267 @@
+# dev paper 0: 978-3-031-72624-8_11 | SpaceJAM: a Lightweight and Regularization-free Method for Fast Joint Alignment of Images
+0	The unsupervised task of Joint Alignment ([JA|MODEL]) of images is beset by challenges such as high complexity, geometric distortions, and convergence to poor local or even global optima.
+1	Although Vision Transformers (ViT) have recently provided valuable features for [JA|MODEL], they fall short of fully addressing these issues.
+2	Consequently, researchers frequently depend on expensive models and numerous regularization terms, resulting in long training times and challenging hyperparameter tuning.
+3	We introduce the Spatial Joint Alignment Model ([SpaceJAM|MODEL]), a novel approach that addresses the [JA|MODEL] task with efficiency and simplicity.
+4	[SpaceJAM|MODEL] leverages a compact architecture with only ~16K trainable parameters and uniquely operates without the need for regularization or atlas maintenance.
+5	Evaluations on SPair-71K and CUB datasets demonstrate that [SpaceJAM|MODEL] matches the alignment capabilities of existing methods while significantly reducing computational demands and achieving at least a 10x speedup.
+6	[SpaceJAM|MODEL] sets a new standard for rapid and effective image alignment, making the process more accessible and efficient.
+7	Our code is available at: [URL] .
+8	Joint Alignment Congealing Regularization-free [STN|MODEL]
+9	Joint alignment ([JA|MODEL]) of images is the task of geometrically transforming an image collection in a way that optimizes some criterion of mutual similarity.
+10	[JA|MODEL] is useful for reducing uninformative intra-dateset (or intra-class) variability, thereby facilitating more accurate analysis and interpretation across various applications, ranging from medical imaging to automated recognition systems.
+11	Unfortunately, achieving a successful [JA|MODEL] is fraught with challenges, including poor local optima or even poor global optima (i.e.., trivial non-useful solutions; e.g.., shrinking all images to zero size), intra-class variations in pose/orientation/illumination, complex geometric deformations, visual clutter, and more.
+12	A [JA|MODEL] method typically consists of four components: 1) features to be aligned; 2) a criterion of joint similarity; 3) an optimization process; 4) warping the images via either a parametric transformation family (e.g.., homographies) or dense pixel-to-pixel correspondences.
+13	Traditionally, [JA|MODEL] has relied on classical methods such as congealing [CITE], which gradually aligns one image towards the rest, or alignment to a centroid which uses a reference image or a (possibly-latent) template.
+14	Other methods have utilized feature-based approaches, such as [SIFT|MODEL] [CITE], to establish correspondences between images or key-points.
+15	While effective in certain domains (e.g.., medical scans), those classical approaches often struggle with more diverse image collections.
+16	With the integration of Deep Learning (DL) into [JA|MODEL] (e.g.., Chelly et al..
+17	[CITE]), especially via the use of Vision Transformers (ViT) [CITE] features, the field has witnessed a leap forward.
+18	ViTs, DINO specifically [CITE], offer rich semantic features that partially mitigate some of the challenges that hindered traditional [JA|MODEL] methods.
+19	However, many issues persist even when using ViT features.
+20	This is arguably what led recent works [CITE] to over-rely on high-capacity-but-expensive models, as well as extensive regularization strategies.
+21	The latter, besides adding to the computational burden, require regularization hyperparameter tuning.
+22	Together, that approach led to methods that are slow and often too brittle.
+23	We take a different approach.
+24	While we are happy to use DINO features, we argue that feeding such features to high-capacity models is not, in fact, needed for the [JA|MODEL] task and that rather than using such models here, it is better to explore what the best ways are to formulate, and then solve, this task.
+25	With this in mind, this paper shows how to effectively, and efficiently, solve the [JA|MODEL] task.
+26	To that end, we introduce the Spatial Joint Alignment Model ([SpaceJAM|MODEL]), a regularization-free [JA|MODEL] approach that does not require explicitly maintaining an atlas.
+27	See also Figure 1. [SpaceJAM|MODEL] utilizes a lightweight recurrent Spatial Transformer Network ([STN|MODEL]) [CITE], a Lie-algebraic framework, and a novel loss function.
+28	The proposed approach not only ensures fast [JA|MODEL] (e.g.., at least a 10x speedup in comparison to contemporary methods [CITE]) but also maintains the geometric integrity of the aligned images.
+29	We evaluate our method on the SPair-71K and CUB datasets, and show performance either better than, or on par with, state-of-the-art models but with significantly reduced computational demands, marking a significant advancement in the field of [JA|MODEL].
+30	To summarize, our key contributions are as follows: 1) we introduce [SpaceJAM|MODEL], a lightweight method for [JA|MODEL] of in-the-wild images which is much faster than contemporary approaches; 2) a novel inverse-compositional loss function that obviates the need of using regularization terms and does not require maintaining an atlas; 3) an efficient solution for handling reflections (also known as flips).
+31	focused on techniques that leverage geometric transformations and hand-crafted features.
+32	Congealing, a seminal concept introduced in [CITE], refers to gradually aligning an image set by iteratively aligning one image towards the others, to minimize a global cost function, typically the entropy or least-squares of the raw pixel values [CITE] or SIFT descriptors [CITE].
+33	Other approaches use clustering to simultaneously partition the data and align all class members to their respective mean [CITE] or via template matching [CITE].
+34	The success of those classical [JA|MODEL] methods, however, was hindered by the quality of the to-be-aligned features.
+35	Another classical approach seeks to model an image set as a low-rank linear subspace[CITE], the most noticeable work being [RASL|MODEL] [CITE], whose main problem lies in its reliance on a good initial alignment.
+36	The advent of deep learning has significantly expanded the capabilities of image alignment techniques.
+37	Huang et al.. applied the classical congealing algorithm to the features of a Convolutional Neural Net (CNN) [CITE].
+38	The Spatial Transformer Net ([STN|MODEL]) [CITE] introduced a differentiable module that can be integrated into larger neural nets to predict and apply spatial transformations to input images or feature maps, enabling end-to-end learning of the alignment process.
+39	Since their inception, STNs have proven an invaluable tool for the [JA|MODEL] task and were used in both the congealing framework [CITE], explicit Atlas building [CITE], joint clustering and alignment tasks [CITE], and for a [JA|MODEL] step before building moving-camera background models [CITE].
+40	Coupled with Generative Adversarial Networks (GAN) [CITE], STNs were also shown to produce high-fidelity class-category canonical spaces (or atlases) for natural images [CITE].
+41	However, GAN-based methods requires large amount of training data.
+42	Self-supervised learning (SSL) approaches have recently gained traction for the task of correspondence discovery between images.
+43	By leveraging the representations learned by ViTs (such as [DINO|MODEL] [CITE]) or text-to-image diffusion models [CITE], several works were able to use these features for the task of pairwise image correspondence and alignment [CITE].
+44	While useful in the pairwise case, finding joint dense correspondence between N images is intractable for a large N, as the complexity is O(N2).
+45	Additionally, the Nearest Neighbor (NN) algorithm requires a comparison between every pixel in the source image and all of the pixels in all of the other images.
+46	Finally, methods such as [CITE] require multiple t steps for the diffusion model, which further contributes to the computation burden.
+47	In contrast, our proposed [JA|MODEL] method produces such a mapping without performing NN searches.
+48	DINO features offer robust and semantically meaningful representations for many computer-vision tasks, [JA|MODEL] included.
+49	The Neural Congealing algorithm [CITE] utilizes a test-time training framework to build an atlas for a given class (e.g.., birds) by matching DINO features via rigid and non-rigid warps, using a ResNet-based [STN|MODEL] for each [CITE].
+50	We remark that despite its name, [Neural Congealing|MODEL] [CITE] is more related to atlas-based methods than to congealing methods.
+51	Such ambivalent terminology is prevalent, unfortunately, as sometimes people mistakenly refer to the [JA|MODEL] task itself as congealing, regardless whether the [JA|MODEL] method is congealing-based or atlas-based.
+52	[ASIC|MODEL] [CITE] uses DINO features to perform dense warping to map every pixel in the input to a canonical space using a U-net architecture [CITE].
+53	However, both [CITE] and [CITE] grapple with computational overhead, stability issues, and the necessity for extensive regularization to prevent model collapse or trivial solutions.
+54	Additionally, [ASIC|MODEL]'s dense warping approach is prone to incoherent global alignment, often resulting in fragmented or an inconsistent alignment.
+55	In contrast, [SpaceJAM|MODEL] reaches competitive results much faster and with orders of magnitude fewer trainable parameters.
+56	See, e.g.., Table 1, as well as the supplementary material (SupMat) for additional running times.
+57	while classical methods have provided a strong foundation for image alignment, DL has significantly enhanced the ability to handle complex and varied alignment tasks.
+58	The move towards SSL and semantic correspondence methods further illustrates the evolving landscape of the image alignment field, highlighting ongoing challenges and the need for innovative solutions to address computational efficiency, coherence, and optimization stability.
+59	These needs motivated our proposed framework, whose overview is depicted in Figure 2.
+60	Let T be a family of spatial transformations, from R2 to R2. For concreteness, our notation below assumes T is parametric (as is the case, e.g.., for affine transformations or homographies) but most of the discussion holds for the nonparametric case as well.
+61	Let TT denote the generic element of T where is the corresponding parameter vector.
+62	Let (Ii,Ij) be an image pair.
+63	The pairwise alignment problem is
+64	where ° is function composition, Tji is the transformation warping Ij towards Ii, and D is a discrepancy measure, based on raw pixels or image features.
+65	Joint alignment.
+66	Given N images, (Ii)i=1N, the underlying notion behind the [JA|MODEL] problem (see, e.g.., [CITE]) is that for each observed image Ii there is a latent transformation, TiT, such that (Ii° Ti)i=1N are essentially different realizations of some shared canonical representation.
+67	In other words, the [JA|MODEL] solution is the set of warping parameters, (i)i=1N, that warps the entire image ensemble to some shared representation, usually referred to as an atlas (or prototypical image).
+68	Thus, the [JA|MODEL] problem is often formulated as finding a latent atlas, Iμ, together with the aforementioned parameters:
+69	One [JA|MODEL] approach relies on building a shared atlas, Iμ, that minimizes (2).
+70	The atlas could be a learnable parameter [CITE] or the average of the warped images [CITE], Iμ=1Ni=1N Ii ° Ti.
+71	A key challenge in that approach is that since the (i)i=1N are unknown, so is Iμ and thus the latter must be found during the optimization process together with (i)i=1N.
+72	Note that the optimization may also be amortized via the training of a neural net [CITE].
+73	Unfortunately, (2) can be undesirably minimized by, e.g.., (i) removing all images from the domain of Iμ or (ii) severely shrinking or stretching the images.
+74	Both (i) and (ii) represent poor global minima: the nonnegative loss becomes zero, yet the solution is useless.
+75	Additionally, the process heavily relies on a good initial alignment of the set and is prone to converge to poor local minima, which could be visually seen as a blurred representation of the set.
+76	See Erez et al..
+77	[CITE] for a detailed discussion on problems associated with that approach.
+78	One possible remedy to the issues above is to use a regularization over the predicted transformations (not to be confused with regularization over the network's weights).
+79	That is, the [JA|MODEL] problem becomes:
+80	where the regularization term, TiR(Ti;λ) is parameterized by hyperparameters (HP), λ.
+81	For instance, one may hope, against hope, that penalizing large deviations from the identity transformation would guide the optimization process to a more plausible atlas.
+82	However, there is a major problem here whose severity is often swept under the rug: the need to determine good values for λ.
+83	The discussion above leads to another [JA|MODEL] approach: congealing [CITE].
+84	The congealing algorithm seeks to minimize some [JA|MODEL] criterion (e.g.., in its original formulation it was entropy) by iteratively warping each single image towards the other images but only after those images were already warped using the current estimates of their respective transformations.
+85	One appealing property of congealing is that it defines a notion of central tendency of the data without having to explicitly build an atlas or to rely on a reference image [CITE].
+86	Congealing avoids some of the pitfalls of aligning to a shared atlas, though sometimes regularization is still used.
+87	It was later shown that least squares congealing (LSC) has several advantages over the entropy-based algorithm in terms of optimization and convergence [CITE].
+88	Finally, the clever Inverse-Compositional LSC (IC-LSC) method was introduced to handle outlier images and objects being warped outside of the image domain when applying a single warp to the entire set [CITE].
+89	Although not DL-based, IC-LSC is, in some sense, the closest to our approach.
+90	Regularization-based DL Approaches for Joint Alignment.
+91	The aforementioned challenges in solving the [JA|MODEL] problem still exist even when considering rich semantically-meaningful representations such as [DINO|MODEL] [CITE].
+92	Contemporary methods handle these issues by employing extensive regularization on the predicted warps and/or learned atlas.
+93	Consider [ASIC|MODEL] [CITE], for instance, which seeks to densely map every input pixel to a canonical shared space.
+94	Dense mapping strategies are inherently susceptible to breaking the object geometry (as shown in Figure 3).
+95	To mitigate this problem, the authors of [CITE] enforce the following regularization and auxiliary losses: (1) an equivariance loss to handle geometric variations, (2) total-variation regularization to encourage smooth mappings, (3) consistent part alignment to map semantically similar parts, combined with additional two losses that are not directly related to the object geometry, for a total of 5 regularization terms (while [CITE] has 6 reg. terms and 8 HPs).
+96	Each loss term requires its own HP, λ.
+97	The reason that the crucial dependency on regularization terms, let alone so many of them, is much worse than one might expect is threefold.
+98	First, the optimal choice of λ is usually dataset-specific and this renders such methods either too brittle or limited.
+99	Second, even on a single dataset, determining a good value typically requires some supervision – at odds with the unsupervised nature of the [JA|MODEL] task.
+100	Third, the need to have several (sometimes many) loss terms, can complicate and prolong the optimization process.
+101	Thus, it is unsurprising that current DL-based [JA|MODEL] methods such as [CITE] must use expensive architectures and are slow.
+102	Given a collection of images, (Ii)i=1N, along with their DINO representations, (Vi)i=1N, of an object (e.g.., a particular bird) or an object class (e.g.., multiple birds), our goal is to jointly align the images in a semantically-meaningful manner.
+103	Before describing the proposed method we emphasize that all of our design choices below were made with the goal of making the [JA|MODEL] process easier, faster, and more stable.
+104	Together, those choices have a surprisingly strong synergistic effect, yielding a lightweight [JA|MODEL] method that is much faster and its number of trainable parameters is <1% of the numbers in contemporary methods.
+105	The goal of our preprocessing procedure is to extract object masks and reduce the dimensionality of the DINO features.
+106	Similarly to [CITE], and to keep the comparison with those methods fair, we use [CITE] to produce the saliency-based masks for the image collection.
+107	Let Mi denote the binary mask for Ii.
+108	Next, we apply dimensionality reduction to the DINO features.
+109	Let Vi Rd× H × W where d is typically high (e.g.., d=384) and (H, W) are the (height,width) of the DINO representation.
+110	Our dimensionality reduction has two steps.
+111	To reduce the computational burden, we apply Principal Component Analysis (PCA) using the first K principal components, where K<d (in our experiments, [K|HPARAM_NAME]=[25|HPARAM_VALUE]).
+112	Let Vi RK× H × W denote the PCA representation of Vi, and let Vi=Vi· Mi denote its masked version.
+113	In the second step, we [train|STAGE] a fully convolutional, low-capacity autoencoder (only ~3K parameters) to reduce the number of channels to 3. We chose 3 since it is low enough to serve as an information bottleneck that removes redundant details and since it allows for interpretability when visualizing the encoded features using RGB colors.
+114	The [AE|MODEL] is trained to reconstruct Vi using the following loss,
+115	As we explain later, the obtained latent representation of the [AE|MODEL], Uienc(Vi) R3× H × W, will serve a purpose in our alignment network.
+116	We find that the combination of PCA and [AE|MODEL] to reduce the input's number of channels is highly effective from both computational and representational points of view.
+117	Our alignment network, align, is based on an [STN|MODEL] [CITE].
+118	Below we provide a brief overview of that [STN|MODEL] and how we handle common pitfalls in [STN|MODEL] training.
+119	Let [STN|MODEL] denote the [STN|MODEL] and, for now, let X denote its generic input.
+120	The core of the [STN|MODEL] is the so-called localization network, denoted by loc, that predicts transformation parameters from X; i.e.., =loc(X).
+121	The output of the entire [STN|MODEL] is (, X ° T)=[STN|MODEL](X).
+122	That is, the output is both and the warped image obtained by applying T to X. STNs have been shown to be an effective tool for various tasks, albeit difficult to optimize [CITE].
+123	The issue stems from a few reasons, which we address in a theoretically-grounded manner.
+124	The first difficulty is in predicting large transformations.
+125	To address this issue, the Inverse-Compositional [STN|MODEL] ([IC-STN|MODEL]) [CITE] was proposed, which, based on the classical Inverse-Compositional Lucas & Kanade algorithm [CITE], predicts a cascade of smaller warps and composes them.
+126	In our case, we do so by recursively feeding the [STN|MODEL] several times with its own output (see SupMat for details).
+127	Empirically, 5 recurrences suffice (a higher number yielded a very small gain) so this is what we used in our experiments.
+128	Since the recurrences share the same [STN|MODEL], the number of trainable parameters does not increase with the number of recurrences.
+129	As we apply several transformations in cascade, each predicted transformation can be relatively small.
+130	A fine nuance is that while usually each [STN|MODEL] call involves interpolation (due to the resulting irregular grid), here whenever we compose transformations we perform only the last interpolation; this improves the quality of the resulting image as fewer interpolation artifacts occur.
+131	Our entire model, align, consists of the [AE|MODEL] and 5 recurrences of [STN|MODEL].
+132	Another difficulty is that, without special care, an [STN|MODEL] might predict non-invertibile transformation matrices, which could hinder the optimization process; e.g.., [CITE] showed that restricting an affine [STN|MODEL] to invertible affine transformations allows for more robust and stable training.
+133	Thus, our alignment network, align, uses a cascade of transformations that are members of a Lie group.
+134	This formulation is more stable and robust compared to the vanilla [STN|MODEL].
+135	We represent spatial transformations as elements of Lie groups via a Lie-algebraic parameterization, as we now explain.
+136	Consider these 6 spaces of 3-by-3 real matrices:
+137	The shortcuts SE (or se) Aff (or aff), SL (or sl), and SO stand for "Special Euclidean", "Affine", "Special Linear", and "Special Orthogonal", respectively.
+138	The following are well-known mathematical facts, widely used in computer vision (see, e.g.., [CITE]): 1) se(2), aff(2), and sl(3) are linear spaces, called (matrix) Lie algebras.
+139	2) SE(2), Aff(2), and SL(3) are nonlinear spaces.
+140	Moreover, they are (matrix) Lie groups; namely, each of these spaces is both a group (the binary operator being matrix multiplication) and a smooth manifold, and the group operations (multiplication; inversion) are smooth.
+141	3) Each element of each of those groups is an invertible matrix.
+142	4) Nesting property: se(2) is a linear subspace of aff(2) and the latter is a linear subspace of sl(3).
+143	Likewise, SE(2) is a matrix subgroup of Aff(2) and the latter is a matrix subgroup of SL(3).
+144	5) SE(2) is the group of rigid-body transformations in R2. Aff(3) is the group of (orientation-preserving) invertible affine transformations in R2. SL(3), the group of volume-preserving linear transformations in R3, can also be identified with the group of homographies in R2 (this is why we denoted its generic element by ).
+145	6) The matrix exponential maps se(2) → SE(2), aff(2)→Aff(2), and sl(3)→SL(3).
+146	The matrix exponential provides a differentiable map from a linear space (the algebra) into its corresponding nonlinear space (the group).
+147	This implies that, using the Lie-algebraic parametrization, an [STN|MODEL] [CITE] can be easily restricted to yield only elements of the Lie group of interest [CITE].
+148	This is useful since while optimization over nonlinear manifolds can be hard (e.g.., even a simple gradient-descent step might bring us outside the manifold), the Lie-algebraic parametrization, together with the matrix exponential, lets us perform gradient-based optimization in a linear space (for other methods for optimization on manifolds, see Boumal's textbook [CITE]) In fact, [CITE] showed that an [STN|MODEL] restricted to invertible affine transformations was more stable and yielded better results than the commonly-used unrestricted [STN|MODEL].
+149	In our case, there is also an additional reason why we use Lie groups and this is the fact that our approach relies directly on Lie groups' closure under inversion and composition (as detailed below).
+150	[Recall|METRIC] that, for image Ii, we let Vi, Ui, and Mi denote its DINO representation, an encoded 3-channel representation, and mask map, respectively.
+151	We train align to find the [JA|MODEL] of (Ii)i=1N in a forward-inverse compositional manner.
+152	Part of the motivation behind our loss is to avoid the drawbacks of explicitly warping the images to a shared space (see 3.0.1).
+153	In particular, we avoid using regularization terms over the transformations.
+154	Our loss consists of two conceptual steps: (i) for each image, Ii, in batch k – denoted by Bk= (Ii)i=1Nb (where Nb is the # of images in the batch) – predict the forward warping parameters, i, using Ui as the recurrent [STN|MODEL]'s input, and then (ii) compose the forward warp with the inverse warp of every other image in the batch, to build the following loss:
+155	Minimizing this loss implicitly maps each image to the shared space, since
+156	The loss in (5) relies on Lie groups' closure under inversion (i.e.., the matrix associated with T is invertible) and composition.
+157	Notably, the proposed loss effectively frees us from having to use regularization.
+158	This is because, by construction, a "bad" predicted transformation would directly increase the loss as the corresponding warped image would fail to "explain away" the other images, unless all the predicted transformations would be "bad" in exactly the same way (which is unlikely and indeed never happens in practice).
+159	Training is done via standard DL gradient-based optimization, except we also use a Lie-algebraic curriculum learning to ease the optimization further.
+160	Meaning, exploiting the nested structure of the Lie algebras, we start the [training|STAGE] with SE(2) and end with homographies.
+161	See SupMat for details.
+162	After training, [SpaceJAM|MODEL] jointly aligns the entire image collection using its forward pass.
+164	The outline of our proposed solution for handling reflections (i.e.., flips), whose full details are in our SupMat, is as follows.
+165	During [training|STAGE], we dynamically change the selected flip configuration and [train|STAGE] on all configurations simultaneously (this yields smooth and robust training) but save computations and increase stability by calculating gradients only for the best flip configuration.
+166	Atlas Building.
+167	Upon learning the [JA|MODEL], the method can also quickly generate an atlas as follows.
+168	Given the images (Ii)i=1N, we predict the forward warping parameters via [SpaceJAM|MODEL]'s forward pass and obtain the aligned images via (Ii° Ti)i=1N.
+169	The atlas can be taken as the sample mean of either the warped features, 1Ni=1N Vi ° Ti, or the warped PCA-related versions, 1Ni=1N Vi ° Ti, Either way results in a semantically-meaningful atlas; see, Figure 4.
+170	We use simple architectures. loc is a 2-layer CNN with ~13K trainable parameters and [AE|MODEL] is a fully-convolutional [AE|MODEL] with ~3K trainable parameters, so the total is only 16K.
+171	The final layer predicts 8 parameters (the number of degrees of freedom in a homography) in total.
+172	We predict a cascade of 5 warps in total, where align is shared throughout the process (akin to standard [IC-STN|MODEL] [CITE]).
+173	[SpaceJAM|MODEL] is implemented in PyTorch [CITE] and optimized for [300|HPARAM_VALUE] [epochs|HPARAM_NAME] for [AE|MODEL] and then an additional 400 for the entire framework (AE+align), using the [Adam|OPTIMIZER] optimizer [CITE] and a StepLR scheduler ([γ|HPARAM_NAME]=[0.9|HPARAM_VALUE], every [50|HPARAM_VALUE] [epochs|HPARAM_NAME]).
+174	We evaluate our method on several real-world benchmarks, containing object categories with different illuminations, visual clutter, and occlusions, and compare it with several [JA|MODEL] methods.
+175	The Datasets include [SPair-71k|DATASET] [CITE], which consists of 1,800 images from 18 categories (i.e.., bird).
+176	As is common in the weakly-supervised test-time optimization scenario, we train (in a weakly-supervised manner; i.e.. only the categories are known, but the latent alignments are not) [SpaceJAM|MODEL] on each of the [SPair-71k|DATASET] test sets independently and report results for each category.
+177	For [CUB-200|DATASET] [CITE], we 1) report results on its first 3 categories, consisting of 25-30 images each when comparing with [CITE] and 2) the average of 14 subsets, following the protocol in [CITE].
+178	For a fair comparison, in the quantitative comparison our method, like [CITE], used DINOv1 (ViT-S/8) [CITE].
+179	For completeness and future comparisons, we also report our results with [DINOv2|MODEL] [CITE].
+180	[Recall|METRIC] that [SpaceJAM|MODEL] is trained in an inverse-compositional framework which first aligns an image to a shared space and then warps it to all other images in the batch using the inverse transform of the target.
+181	This allows us to compute (after the training is done) a shared atlas without explicitly maintaining one during [training|STAGE].
+182	Examples of our method's [JA|MODEL] and resulting atlas can be seen in Figure 1 and Figure 4. Figure 3 provides a visual comparison between [SpaceJAM|MODEL] and [ASIC|MODEL] in terms of pairwise alignment (for AISC, we use the visual results appearing in [CITE]).
+183	Evidently, [SpaceJAM|MODEL] achieves high fidelity and geometrically-coherent alignment under challenging conditions.
+184	Figure 4 shows how the learned low-dimensional features (Ui R3× H × W; second row) allow us to perform both pairwise alignment (3rd row) and [JA|MODEL] (4th row) in an interpretable manner, where semantically-related parts (e.g.., faces) share the same color across images.
+185	The visual results indicate that [SpaceJAM|MODEL] can align diverse collections of images efficiently and accurately (see the SupMat for more visual results).
+186	We assess our method on the semantic point correspondence task using the [SPair-71k|DATASET] [CITE] and [CUB-200|DATASET] [CITE] datasets, which are widely recognized benchmarks in both pairwise and [JA|MODEL] domains.
+187	The performance is quantified by the PCK-Transfer metric, which calculates the proportion of keypoints accurately aligned within a threshold of α·(h,w) relative to the true position.
+188	Following established protocols [CITE], [α|HPARAM_NAME]=[0.1|HPARAM_VALUE] (denoted as PCK@0.10) for both datasets, with (h,w) representing the dimensions of the object's bounding box.
+189	We perform pairwise alignment using (6).
+190	In line with the comparative framework established by [CITE], we categorize existing methods into 3 groups: (1) [Strong|MODEL] supervision, which relies on manually annotated keypoints; (2) [GAN supervision|MODEL], using category-specific [GANs|MODEL] and; (3) [Weak supervision|MODEL], using category-level supervision without explicit keypoints.
+191	A subset of these methods adopts a train/test paradigm, using a large amount of data.
+192	Unlike those works, [SpaceJAM|MODEL] involves [training|STAGE] a compact model and leverages a test-time optimization scheme.
+193	The baseline scores, obtained from [CITE], include: 1) DINO nearest neighbor (DINO+NN; [CITE]); 2) [Neural Congealing|MODEL] [CITE], which builds a shared atlas; and 3) [ASIC|MODEL] [CITE] which densely maps pixels to a canonical grid (both are weakly-supervised [JA|MODEL] methods).
+194	Table 2 shows PCK@0.1 for all classes of the [SPair-71k|DATASET] dataset [CITE].
+195	We report the average of 3 runs for [SpaceJAM|MODEL].
+196	Our method performs best on average for all object classes (All) in the weak supervision category, using a much lighter model that trains 10x faster.
+197	It also performs best and second-best in 9 out of 18 classes.
+198	The results are consistent for both rigid objects (i.e.., `Train') and ones with extreme variations (`Cat') with the exception of the `Chair' category, where it was unable to overcome the initial coarse masks provided by [CITE].
+199	Table 3 shows the results on the [CUB-200|DATASET] dataset [CITE] as reported in [CITE], where our method is the runner-up after [CITE].
+200	That dataset consists of only birds and offers less variety than SPair-71K.
+201	When comparing to [CITE], on 14 subsets, our method outperforms both.
+202	Please see our SupMat for further discussion of the results.
+203	[SpaceJAM|MODEL] is a lightweight model, consisting of only [16K|VALUE] (i.e.., [0.016M|VALUE]) [trainable parameters|METRIC].
+204	We compare our method to [CITE] using the official implementations.
+205	As Table 1 shows, [SpaceJAM|MODEL]'s # of trainable parameters is much lower than those of [CITE] and [CITE] which are 28.7M and 7.9M, respectively.
+206	Table 1 also shows that [SpaceJAM|MODEL] achieves convergence within only 300 [AE|MODEL] [pretraining|STAGE] epochs and 400 AE+[STN|MODEL] epochs, translating to a training time of ≈ 6 minutes on a single RTX4090, which starkly contrasts with the hours required by the competing methods.
+207	Despite its compact design, [SpaceJAM|MODEL] attains a [PCK@0.1|METRIC] score of [60.8|VALUE] on the `[Cats|DATASET]' dataset, outperforming both competitors.
+208	Evidently, [SpaceJAM|MODEL]'s efficiency does not hurt performance, as it not only accelerates the training process but also enhances alignment [accuracy|METRIC].
+210	We conducted an ablation study for [SpaceJAM|MODEL] (using [DINOv2|MODEL] [CITE]) on subsets of the [CUB-200|DATASET] and [SPair-71k|DATASET] datasets and evaluated them using PCK@0.1, as shown in Table 4. Due to the low-capacity of the models used in [SpaceJAM|MODEL], the [AE|MODEL] [pre-training|STAGE] proves essential before the [JA|MODEL].
+211	Predicting a cascade of 5 small transformations shows significant improvement over a single large one ([STN|MODEL]) or three ([ICSTN-3|MODEL]), when the # of trainable parameters is the same.
+212	An alignment to an atlas, even when using the robust Inverse Consistency Averaging Error ([ICAE|MODEL] [CITE]) performs worse than our inverse-compositional framework.
+213	Table 4 also shows that using the Lie groups is crucial and that the curriculum learning's effect, while positive, is less significant. :ICCV:2023:[ASICGupta|MODEL]:ICCV:2023:[ASIC|MODEL] :NIPS:2020:unsupervised, Aberman:TOG:2018:bestbuddiesCaron:NIPS:2020:unsupervised, Aberman:TOG:2018:bestbuddies :2021:VITdescriptoersAmir:2021:VITdescriptoers :TOG:2018:bestbuddiesAberman:TOG:2018:bestbuddies
+215	[SpaceJAM|MODEL], while being an [JA|MODEL] effective method, was not designed for pairwise dense correspondences.
+216	Thus, it was not optimized for maximizing the per-pixel agreement between an image pair.
+217	That said, 5 shows that the speed gains in speed are drastic and that the method is much faster than contemporary [JA|MODEL] methods [CITE] while its dense mapping score (a standard evaluation metric for both pairwise and [JA|MODEL] tasks) is still comparable (and in fact, in some cases better).
+218	This trade-off also comes into play in the choice of the transformation family.
+219	As with other [STNs|MODEL] [CITE], it is possible to incorporate more expressive transformations such as diffeomorphisms (as in, e.g.., [CITE]) which are richer than homographies.
+220	Lastly, our performance also partially relies on the quality of the initial masks, a limitation we share with [CITE].
+221	[SpaceJAM|MODEL] is a lightweight method that effectively performs [JA|MODEL] with neither regularization terms nor building an explicit atlas during the process.
+222	It demonstrates excellent performance on benchmarks like SPair-71K and CUB, on par with, or outperforming, existing methods despite having far less trainable parameters and a much shorter running time.
+223	While here we mentioned only 3 matrix groups, both our method and code support additional ones (e.g.., the similarity group).
+224	This work was supported by the Lynn and William Frankel Center at BGU CS, by the Israeli Council for Higher Education via the BGU Data Science Research Center, and by Israel Science Foundation Personal Grant #360/21. R.S.W. and S.E.F. were also funded in part by the BGU Kreitman School Negev Scholarship.
+225	[SpaceJAM|MODEL]: a Lightweight and Regularization-free Method for Fast Joint Alignment of Images Supplemental Material
+226	[SpaceJAM|MODEL]: A Method for Fast Joint Alignment of Images
+227	Nir Barel* 0000-0003-4751-5653 Ron Shapira Weber* 0000-0003-4579-0678 Nir Mualem0000-0005-1216-6774 Shahaf E. Finder0000-0003-0254-1380 Oren Freifeld0000-0001-9816-9709
+228	N. Barel et al..
+229	The Department of Computer Science, Ben-Gurion University of the Negev, Israel {banir,ronsha,nirmu,finders}@post.bgu.ac.il, orenfr@cs.bgu.ac.il
+230	As detailed in the main manuscript, flips require special care.
+231	Let (Ii, Ij) be a source and target images respectively (for simplicity, we drop the DINO ViT and learned features notion and use this notion).
+232	In this particular case, our loss function reduces to
+233	To incorporate flips efficiently, we consider only horizontal flips (since vertical flips could be reached through a horizontal flip + rotation) and compute the gradient only between the best matching pair.
+234	Particularly, let Fki be the kth flip configuration applied to the ith image, where k C such that C holds the possible configuration (in our case, 2).
+235	The objective function is now
+236	where (ki, kj) are the flips considered for the image pair (Ii, Ij).
+237	To incorporate the Lie-algebraic curriculum learning during [training|STAGE], we gradually add more complex transformation modules, starting from SE(2) and later "release" more of the transformation parameters, to obtain (invertible) affine transformations and finally homographies.
+238	Figure 5 illustrate the process, where additional transformation parameters are "released", as illustrated by the warped images above the training timeline.
+239	The [IC-STN|MODEL] [CITE], based on the classical Inverse-Compositional Lucas & Kanade algorithm [CITE], predicts a cascade of smaller warps and composes them.
+240	In our case, we do so by recursively feeding the [STN|MODEL] several times with its own output.
+243	We provide an additional runtime comparison with [Neural Congealing|MODEL] [CITE] and [ASIC|MODEL] [CITE] on the `Dog' and `Bike' datasets [CITE].
+244	The results are presented in Table 5.
+245	A detailed overview of the Autoencoder ([AE|MODEL]) and Spatial Transformer Network ([STN|MODEL]) architectures and the number of trainable parameters.
+246	Together they form our alignment module - align.
+247	We also evaluate the effect of the [STN|MODEL] size on the resulting alignment.
+248	Figure 6 shows the average PCK@0.1 of 5 runs for the 3 subsets of the [CUB200|DATASET] datasets [CITE].
+249	We increase the number of trainable parameters by using the same [STN|MODEL] architecture with larger convolutional blocks in terms of # kernels and their size.
+250	Notably, the performance effectively saturates at as early as ~15K parameters.
+251	Increasing the model further even to 24M parameters, does not results in additional gains.
+252	A natural question arises – why do different models perform better in some classes and worse in others?
+253	For instance, consider the 'Dogs' class of the SPair dataset.
+254	In the results presented in Table 2 in the main paper, [ASIC|MODEL] outperforms the proposed method on that class by approximately 11 points, suggesting superior alignment.
+255	However, the visual comparison in Figure 3 reveals that dense-correspondence methods like [ASIC|MODEL] often result in incoherent alignment.
+256	The warped images display artifacts such as holes, and the dog faces become unrecognizable.
+257	This discrepancy arises because benchmarks like SPair and [CUB-200|DATASET] focus on the sparse correspondence of hand-picked key points rather than measuring global alignment.
+258	In fact, the basic DINO-NN outperforms [SpaceJAM|MODEL] on the same `Dog' class, but yields significantly poorer visual results, as illustrated in Figure 10. This highlights the limitations of the DINO-NN approach.
+259	Additionally, our method outperforms [ASIC|MODEL] in more than half of the classes while requiring 100x fewer parameters and achieving a 10x reduction in [training|STAGE] time.
+260	Finally, the variance in results can also be attributed to the small set size (20-30 images) compared to the diverse poses, illuminations, and occlusions present in each set.
+261	More visual results of [SpaceJAM|MODEL]'s joint alignment ([JA|MODEL]) are presented below (Figures 2-6) for the [SPair-71K|MODEL] [CITE] and Samurai (`robot') [CITE] datasets.
+262	The figures show, from top-to-bottom: 1) input images; 2) DINO ViT features (first 3 PCs); 3) learned features 4) aligned features, and 5) aligned images.
+263	The aligned features and images are masked by the intersection of the coarse input mask and the median mask of the set (both after alignment).
+264	The atlas of the set appears at the bottom right.
+265	"train", "bus""train", "cat", "robot", "plane", "bus"
+266	in "train", "bus"
+267	More visual results of [SpaceJAM|MODEL]'s pairwise alignment are presented below.
+268	The figures show, from top-to-bottom: 1) input images; 2) learned features overlay; 3-7) Source-to-target pairwise alignment, where the image in the red square is aligned to all other images.
+269	"train", "bus""train", "bus"
+270	in "train", "bus"

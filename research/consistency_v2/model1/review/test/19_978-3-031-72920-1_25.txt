@@ -1,0 +1,209 @@
+# test paper 19: 978-3-031-72920-1_25 | An Adaptive Screen-Space Meshing Approach for Normal Integration
+0	Reconstructing surfaces from normals is a key component of photometric stereo.
+1	This work introduces an adaptive surface triangulation in the image domain and afterwards performs the normal integration on a triangle mesh.
+2	Our key insight is that surface curvature can be computed from normals.
+3	Based on the curvature, we identify flat areas and aggregate pixels into triangles.
+4	The approximation quality is controlled by a single user parameter facilitating a seamless generation of low- to high-resolution meshes.
+5	Compared to pixel grids, our triangle meshes adapt locally to surface details and allow for a sparser representation.
+6	Our new mesh-based formulation of the normal integration problem is strictly derived from discrete differential geometry and leads to well-conditioned linear systems.
+7	Results on real and synthetic data show that 10 to 100 times less vertices are required than pixels.
+8	Experiments suggest that this sparsity translates into a sublinear runtime in the number of pixels.
+9	For 64 MP normal maps, our meshing-first approach generates and integrates meshes in minutes while pixel-based approaches require hours just for the integration.
+10	Surface Reconstruction Normal Integration Meshing
+11	Normal integration is renowned for recovering fine and delicate surface details as a subsequent step to photometric stereo [CITE] or shape from shading.
+12	Increasing the resolution of the normal map improves the [accuracy|METRIC] of fine structures.
+13	At the same time, smooth, featureless regions will reveal little additional information but increase computational costs.
+14	Real-world objects often consist of both fine structures and featureless regions and one must choose between sufficient image resolution and reasonable computational cost.
+15	In general, to resolve structures half the size, both the image height and width must be doubled.
+16	This quadratic growth in the number of variables has a significant impact on the runtime of the normal integration and makes regular pixel grids an increasingly inefficient geometric representation.
+17	In practice, many 3D reconstruction pipelines operate at high resolutions and switch to a sparser triangle mesh in the last processing step [CITE].
+18	However, this ignores the underlying problem: all steps up to the final mesh representation are still performed at full resolution, with obvious negative effects on the computational performance.
+19	In contrast to previous work [CITE], we do not aim to speed up computations in the pixel domain.
+20	Instead, we introduce a flexible and locally adaptive triangle mesh before the normal integration and solve the problem at its origin, see Figure 1. To the best of our knowledge and despite the rich literature on normal integration over the last 30 years, we appear to be the first to propose normal integration on general triangle meshes.
+21	Our main insight is that curvature can be extracted from normal maps and that curvature is sufficient to refine triangle meshes locally and in screen space.
+22	In addition, we present a novel formulation of the normal integration for triangle meshes.
+23	It is strictly derived from discrete differential geometry and is state-of-the-art in that it avoids the checkerboard artefacts and the Gibbs phenomenon described in [CITE].
+24	Finally, our meshing-first approach can be easily integrated into most existing photometric stereo pipelines and is well-suited for high-quality reconstructions where we achieve significantly sparser representations.
+25	In this section we will focus on dedicated work on normal integration and (re)meshing.
+26	We refer the reader to [CITE] for a starting point on photometric stereo and how to obtain the normal maps, required by our method.
+27	Most state-of-the-art normal integration methods are so-called variational methods, which find a depth map by minimizing an [L2|METRIC] functional containing the difference between the actual depth-map gradients and the observed gradients, from photometric stereo.
+28	Broadly, there exist two types of variational methods: Either, functional analysis is used to derive a Poisson equation which is then discretized and solved [CITE] or the functional itself is discretized [CITE].
+29	Both cases lead to a linear system of equations.
+30	Methods using the more robust L1 norm have been proposed but are computationally more involved [CITE].
+31	More recently, authors have raised concerns about checkerboard artefacts [CITE] and the Gibbs phenomenon [CITE] (Figure 5) occurring in the discretized functional setting.
+32	Still, these problems are not innate to the variational approach: [CITE] and [CITE] independently proposed a functional using normals over gradients in the pixel-based integration setting.
+33	This functional avoids the artefacts mentioned above without resorting to larger stencils for the partial derivatives [CITE] or introducing additional variables [CITE].
+34	Our method starts with the same functional but discretizes it for general triangle meshes.
+35	An overview of variational methods can be found in [CITE].
+36	Regarding non-variational approaches, [Xie|MODEL] [CITE] consider the regular pixel grid as a quad mesh.
+37	They alternate between tilting these quads to align them with the normal directions and glueing adjacent quads into a continuous or even discontinuous [CITE] surface.
+38	Although superficially mesh-based, this approach ultimately operates on a pixel-by-pixel basis.
+39	Despite being non-variational, Xie 's approach still suffers from the Gibbs phenomenon around sharp corners.
+40	[Cao|MODEL] [CITE] fix the Gibbs phenomenon by optimizing pixel-wise depth values to form a set of interlocking planes defined by the normals.
+41	In the depth-from-stereo context, image pyramids [CITE] or iteratively refined grids of deformation points [CITE] have been proposed to exploit locally similar depth values in smooth regions to speed up reconstruction.
+42	While these approaches progressively refine their grid, the grid remains regular and refinement is applied equally over the entire image.
+43	In contrast, we adaptively coarsen our grid to allocate computational resources where they are most needed.
+44	The triangulation and remeshing of 2D and 3D surfaces is an intensively studied area [CITE] with varying objectives targeting different applications.
+45	For rendering and computer-aided design, the overall shape should be preserved and consist of a minimal amount of vertices [CITE].
+46	However, for numerical simulations like mechanical stress, heat transfer, etc., these very sparse meshes are usually inadequate and more regular triangulations are preferred.
+47	Here, Centroidal Voronoi Tesselations (CVT) [CITE] as well as Optimal Delaunay Triangulations (ODT) [CITE] are widely used.
+48	Both approaches generate uniform or isotropic meshes where each vertex is the (weighted) centroid of some local neighbourhood.
+49	The isotropic variants are typically controlled by an application-dependent density.
+50	Densities based on maximum absolute curvature are popular to balance geometric faithfulness and regularity of the mesh [CITE].
+51	An argument for this choice can be found in [Dunyach|MODEL] [CITE] where a relation between curvature and approximation error is derived.
+52	All these approaches have in common that they operate on an existing 3D geometry.
+53	In contrast, our approach generates a geometry-adapted triangle mesh from the normal maps alone.
+54	We extend the approach of [Dunyach|MODEL] [CITE] because it directly controls the approximation error.
+55	Furthermore, the resulting isotropic meshes increase the numerical stability of our mesh-based normal integration.
+56	Besides surface reconstruction, applications of triangle meshes in 2D include image vectorization [CITE], although conversion to parametric curves is often preferred in this context [CITE].
+57	The key difference is that image vectorization is based on colours, while our approach approximates the triangulation of a 3D object in 2D screen space.
+58	In this section, we will briefly summarize some fundamental concepts in differential geometry and the relation between surfaces, normals and curvatures.
+59	This knowledge will be required to derive our solutions for screen-space meshing in 4 and mesh-based integration in 5. For a single view, the 3D reconstruction problem can be formulated as finding a projection
+60	from the image foreground ΩR2 into 3D space.
+61	We write u=(u,v)t for screen coordinates and x=(x,y,z)t for object coordinates.
+62	The projection is usually parametrized by a depth map h:Ω→R as
+63	in the orthographic case and
+64	in the projective case where r:=C-1·(u,v,1) is the ray given by the camera matrix C. As h=z for both projections, we will use z synonymously.
+65	Given a normal map n:Ω→S2, the normal integration problem is finding the depth map z that minimizes
+66	This modified Dirichlet energy has only recently been proposed in the context of discontinuity preserving normal integration [CITE] and depth-from-stereo [CITE].
+67	Using normals instead of depth map gradients overcomes the problem of distortions near sharp corners.
+68	This phenomenon, also known as the Gibbs phenomenon [CITE], Figure 5, is present in traditional variational approaches and is discussed in more depth within the supplementary material.
+69	Relying on discrete differential geometry, we derive our novel mesh-based discretization of the modified Dirichlet energy in 5.
+70	Strong changes in the normals indicate geometric details.
+71	Mathematically speaking, this is described by curvature .
+72	Just as normals provide a planar approximation of the surface, so does curvature provide a spherical approximation.
+73	The radius of this approximating sphere is exactly ||-1. Curvatures are calculated from the first and second fundamental forms:
+74	where i,j{u,v}.
+75	The first fundamental form quantifies foreshortening and measures the 3D distance between two points on the 2D screen.
+76	The second fundamental form is virtually the gradient of the normal map.
+77	However, the second fundamental form itself is subject to foreshortening.
+78	Instead, we consider the two eigenvalues i and eigenvectors vi of the generalized eigenvalue problem
+79	They are called the principal curvatures and principal directions respectively.
+80	The addition of the first fundamental form in the generalized eigenvalue problem exactly compensates for foreshortening.
+81	Given a set of surface normals, we can calculate tangents since n·ix=0. In the orthographic case, this gives
+82	where ex,ey,ez are the unit vectors in the respective coordinate axis directions.
+83	As no knowledge about the depth map z is required, one can perform all these calculations using normal maps alone.
+84	This is the foundation for our screen-space triangulation.
+85	In the projective case, we get
+86	where the ray r is again given by the camera matrix.
+87	Unlike the orthographic case, the tangents depend on the depth map z.
+88	However, if distances within the object are small compared to the camera-to-object distance, we can adopt the weak perspective setting and set z to the average camera-to-object distance.
+89	In the supplementary material, we go into detail on how to handle objects very close to the camera.
+90	To create a feature-adaptive mesh before the actual surface integration, we must reliably predict detailed surface areas and adjust the density of the triangle mesh accordingly.
+91	While mesh simplification algorithms like [CITE] achieve an impressive reduction in vertex number, their sole focus on geometric faithfulness often leads to skinny triangles.
+92	As we will see in 5, small angles decrease the numerical stability of the mesh-based integration.
+93	In contrast, remeshing algorithms also take mesh quality into account and are much more suited for our use-case.
+94	That being said, existing remeshing methods operate on 3D surfaces and are not directly applicable to our case.
+95	Searching for a fast and robust method with only a few parameters, we identified the work by [Dunyach|MODEL] [CITE] as the most suitable candidate.
+96	In their algorithm, all edge lengths are optimized towards an optimal edge length
+97	that is based on curvature and a user-defined approximation error ε, see Figure 8b.
+98	However, there are two obstacles: The first issue is the edge length; lengths on screen are subject to foreshortening, while the optimal edge length is not.
+99	They cannot be simply compared without compensation (4.1).
+100	The second issue is that we require a vertex-based curvature measure to obtain the optimal lengths.
+101	In 3.2, we discussed how to compute pixel-wise curvatures from normal maps and we will present a solution for computing vertex-based curvatures in screen space in 4.2. Finally, we will discuss the optimization of vertex positions (4.3).
+102	For all these steps, we assume that the screen is already covered by a triangle mesh.
+103	In 4.4, we show how we obtain the initial triangulation of the screen and summarize our screen-space algorithm to obtain the final triangulation.
+104	An overview of our approach is given in Figure 9.
+105	Edges in screen-space are subject to foreshortening, appear shorter on screen than in 3D, see Figure 8. This foreshortening is exactly described by the first fundamental form , (5).
+106	We have shown in 3.2, how to derive the first fundamental form from normals.
+107	To apply this to the mesh setting, we use the pixel-wise normal map to obtain face normals
+108	where Pf contains all pixels in the image that are covered by triangle f.
+109	As large triangles occur only in regions with low curvature, where normals vary slowly, the variance of nf is small.
+110	Plugging this normal into (7), (8) respectively, we obtain fundamental forms for each face.
+111	With these fundamental forms, the length of an edge (i,j)E is
+112	where f,f' are the two faces adjacent to the edge and ui,uj are the screen coordinates of the edge's endpoints.
+113	For boundary edges, there is only one adjacent face and we omit the factor 12.
+114	To obtain vertex curvatures, we start by calculating maximum absolute curvature (max)p for each pixel by solving the eigenvalue problem in (6).
+115	For this, we require the first and second fundamental forms, (5).
+116	Depending on the projections, we use (7), (8) respectively for the surface gradients and finite difference for gradients of the normal maps.
+117	We lift the pixel-wise curvatures to the mesh setting via
+118	where Sv is the star of v, i.e. the union of all triangles touching v.
+119	Taking the maximum ensures small triangles at sharp corners.
+120	Sticking to the work of Dunyach , we use (9) to obtain optimal lengths Lv which are nominally vertex properties.
+121	The optimal length for an edge is simply the mean of these vertex properties.
+122	To obtain an optimal Delaunay triangulation [CITE] and avoid triangles with small angles, we move each vertex to the centroid of its star, the union of its adjacent faces.
+123	In this case, we have to address foreshortening twice.
+124	First, the centroid is affected by the triangle size which is typically smaller after projection.
+125	Second, the centroid of the star is a weighted sum over the centroids of the faces in the star.
+126	The position of the central vertex relative to these face centroids is foreshortened too.
+127	Considering both aspects yields a linear system
+128	where the areas Af and centroids cf are measured as they appear on-screen and foreshortening is compensated by the inclusion of the face's first fundamental forms f.
+129	Lf is simply the average of optimal lengths for the three vertices in f.
+130	After deriving all measurements for curvature and edge lengths in screen-space, we formulate our screen-based remeshing.
+131	We start with a uniform triangulation of the pixel grid, where each foreground pixel is split into two triangles.
+132	Following previous remeshing methods [CITE], which are visualized in Figure 9, the mesh is iteratively refined by performing the following steps: Collapse short edges and split long edges.
+133	Flip non-Delaunay edges.
+134	Shift vertices (tangential smoothing).
+135	To determine whether an edge is too long or too short, we use the optimal edge lengths and the heuristic constants derived in [CITE].
+136	For normal integration, previous authors [CITE] have noted that a unified treatment of the orthographic and perspective case can be achieved by using the functional
+137	where r=ez and z the depth map in the orthographic case.
+138	In the perspective case, z is the logarithmic depth and r is the camera ray given by the intrinsics.
+139	Using this unified formulation, we do not differentiate between the orthographic and perspective cases for the rest of this section.
+140	The full derivation of the mesh-based normal integration contains a lot of details and the interested reader is referred to the supplementary material.
+141	In this section, we will summarize only the main results.
+142	In the mesh-based normal integration, we have one unknown depth value per vertex.
+143	Depth values within the triangle are obtained through linear interpolation using barycentric coordinates.
+144	By linearity, the derivatives in (14) are constant within each face [CITE] and so are the normals.
+145	The integral can then be split into a sum of integrals over faces which can be carried out explicitly.
+146	The result is a discretized energy that is quadratic in the vertex depths.
+147	Taking the derivative, the optimality condition is
+148	for each vertex i.
+149	Vi are the vertices adjacent to i and αf,ij is the angle in face f opposite to the edge (i,j) which is calculated in screen-space without foreshortening using the first fundamental form.
+150	The two constants are
+151	where Vf are the three vertices of a face f.
+152	Analogous to the pixel-based case, the linear system is underdetermined as (15) only contains depth differences, adding a constant offset does not change EInt.
+153	Readers familiar with the topic of mesh processing will notice the similarity to the seminal cotangent weights for the vertex [Laplacian|MODEL] [CITE].
+154	These weights ensure that our integration energy is independent of the triangulation.
+155	Generally, the cotan may diverge but as angles in isotropic meshes are close to 60°, the cotans are well-behaved and yield numerically stable linear systems [CITE].
+156	To our surprise and to the best of our knowledge, this discretized version of (14) and its derivation for triangle meshes, has not been published yet.
+157	Our meshing and integration algorithms rely on the [SurfaceMesh|MODEL] [CITE] data structure and are written in C[4] ++.
+158	To translate between pixels and triangles we rely on the nvdiffrast renderer [CITE].
+159	Before calculating pixel-curvatures, the normal maps are low-pass filtered with a Gaussian blur ([σ|HPARAM_NAME]=[2|HPARAM_VALUE]) in [OpenCV|MODEL] [CITE].
+160	The sparse linear systems of the normal integration part are solved with [Eigen|MODEL] [CITE].
+161	In all tests, we run ten iterations of mesh refinement with five iterations of tangential smoothing.
+162	The optimal edge lengths are clamped to lie within 1 and 100 pixels.
+163	A reference implementation can be found under moritzheep.github.io/adaptive-screen-meshing .
+164	Unlike previous work, our method is not bound to the image resolution.
+165	Instead, the mesh resolution is controlled by a user parameter ε.
+166	Therefore, we conduct all experiments at three quality settings: 'high' (0.1 mm), 'medium' (0.3 mm) and 'low' (1 mm), see Figure 1, Figure 12. With the 'high' setting, we aim for accurate reconstructions, ideally matching pixel-level methods.
+167	The 'low' setting focuses on high compression rates, while the 'medium' setting balances quality and compression.
+168	Our evaluation consists of three parts: First, we analyze the compression rates and runtime advantages of our meshing-first approach over pixel-based methods in 7.1. We continue by comparing the reconstruction error on samples of the [DiLiGenT-MV|DATASET] dataset [CITE] in 7.2. Finally, we discuss various design decisions of our algorithm in an ablation study and investigate the reliability of our single user-parameter, see 7.3. The [DiLiGenT-MV|DATASET] dataset contains 5 objects with 20 different views, leading to 100 normal maps of real data for the evaluation.
+169	It is an extensive and recent dataset but lacks high-resolution normal maps.
+170	We compensate for that by testing rendered normal maps of virtual objects with resolutions of up to 81922. Additional results are found in the supplemental material.
+171	The core motivation for our meshing-first approach is to substantially reduce the number of free variables prior to the integration step.
+172	We test all three quality settings of our screen-space meshing algorithm on all 20 views of the [DiLiGenT-MV|DATASET] dataset (Table 1) with ground truth normals as well as estimated normals from the photometric stereo methods in [CITE] and [CITE].
+173	Despite the relatively small image size of the [DiLiGenT-MV|DATASET] dataset, our mesh representation requires only 6-18% of free variables for high-resolution meshes.
+174	For some low-resolution meshes, our method requires only 1% the number of vertices compared to foreground pixels.
+175	The results are consistent across all test cases and robust even for less accurate normals.
+176	The image resolutions of the [DiLiGenT-MV|DATASET] dataset are comparatively low (less than 1 MP).
+177	To obtain resolutions ranging from 5122 to 81922 pixels, we render normal maps from three highly detailed meshes in Blender.
+178	In this application, we only use the high-resolution mesh setting.
+179	The resulting plots in Figure 10 suggest that the number of vertices grows sublinearly with the number of pixels, meaning that our compression factor increases at higher resolutions.
+180	For the female face, we obtain an impressive reduction by about 200 at 81922 pixels and maintain runtimes of a few minutes instead of hours.
+181	We compare the reconstruction error of our adaptive mesh integration against different pixel-based approaches [CITE].
+182	Even at the highest mesh resolution, we require on average less than 10% of free variables.
+183	Given this level of compression, it is not surprising that pixel-based approaches perform slightly better, see Table 2. Still, discontinuities remain the main source of integration errors.
+184	Our mesh refinement algorithm consists of three iterative steps, all described and evaluated in previous work or textbooks [CITE].
+185	The remaining design choice of the algorithm is our locally adaptive over a uniform triangulation, see Figure 11. We create uniform meshes as a baseline by directly setting a constant optimal edge length such that the resulting mesh roughly matches the vertex count of its adaptive counterpart.
+186	To exclude possible side-effects of the surface integration, the 2D meshes are non-rigidly fitted to ground truth depth maps.
+187	Thus, the remaining [RMSE|METRIC] quantifies the error introduced by the mesh representation alone.
+188	Although our locally adaptive triangulations always contain equal or fewer vertices than the uniform triangulations, they still achieve a lower alignment error in all cases, see Figure 11.
+189	Lastly, our method relies on a single user parameter to control the density of the mesh, namely ε, the permitted error of the surface.
+190	Throughout our evaluations, we consistently reported the results for three settings the parameter.
+191	In Figure 12, we set ε[0.1 mm,3 mm] and non-rigidly fit the 2D meshes to ground truth depth maps.
+192	The results show a strong correlation between the intended and achieved approximation error.
+193	After a dataset-dependent offset, the achieved error grows approximately linearly with ε.
+194	Additional results in the supplementary material suggest that this linear relation is still present after integration.
+195	We proposed a novel normal integration method, where normal maps are converted into triangle meshes before the integration.
+196	A single user parameter controls the mesh resolution.
+197	We showed that our data structure is substantially sparser, but well-suited to obtain detailed reconstructions.
+198	Our results show that the mesh representation is especially advantageous for high-resolution normal maps, where it facilitates enormous speed-ups.
+199	As with all work on normal integration, the resulting surfaces are only unique up to a global scale and absolute depth remains ill-posed.
+200	Furthermore, we do not handle depth discontinuities implicitly at the moment.
+201	For triangle meshes, we would need to control the mesh topology and align the triangle edges with the discontinuities along the surface.
+202	Developing such a method for our mesh-based integration is not straightforward and is an interesting research direction.
+203	Alternatively, depth discontinuities could be precomputed and introduced as small holes into the foreground masks.
+204	Anisotropic meshes to improve the handling of sharp corners are another interesting direction for future work.
+205	Here, skinny triangles might be a drawback as they may cause numerical instabilities due to diverging cotangents.
+206	Finally, our method can be easily integrated into most existing photometric stereo pipelines.
+207	The "David Head" by 1d_inc and the "Football Medal2 - PhotoCatch" by Moshe Caine were licensed under CC BY 4.0. This work has been funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) under Germany's Excellence Strategy, EXC-2070 – 390732324 (PhenoRob). splncs04

@@ -1,0 +1,243 @@
+# dev paper 17: 978-3-031-72633-0_12 | Avatar Fingerprinting for Authorized Use of Synthetic Talking-Head Videos
+0	Modern avatar generators allow anyone to synthesize photorealistic real-time talking avatars, ushering in a new era of avatar-based human communication, such as with immersive AR/VR interactions or videoconferencing with limited bandwidths.
+1	Their safe adoption, however, requires a mechanism to verify if the rendered avatar is trustworthy: does it use the appearance of an individual without their consent?
+2	We term this task avatar fingerprinting.
+3	To tackle it, we first introduce a large-scale dataset of real and synthetic videos of people interacting on a video call, where the synthetic videos are generated using the facial appearance of one person and the expressions of another.
+4	We verify the identity driving the expressions in a synthetic video, by learning motion signatures that are independent of the facial appearance shown.
+5	Our solution, the first in this space, achieves an average [AUC|METRIC] of [0.85|VALUE]. Critical to its practical use, it also generalizes to new generators never seen in [training|STAGE] (average [AUC|METRIC] of [0.83|VALUE]).
+6	The proposed dataset and other resources can be found at: [URL] Synthetic Media Verification Avatar Generators Avatar Attribution
+7	Recent digital avatar generators have fueled a myriad of computer vision and graphics applications, allowing anyone to synthesize real-time photorealistic personas.
+8	Major companies are now supporting avatar-driven remote interactions over immersive AR/VR ( Meta's [Pixel Codec Avatar|MODEL] [CITE], Apple's [Vision Pro Persona|MODEL] [CITE]) or video conferencing ( NVIDIA's [MAXINE|MODEL] [CITE], Microsoft's [Teams|MODEL] [CITE]), and selfie filters for altering and enhancing appearance ( by Snap and Tiktok).
+9	While the avatar generation technology today is still young, the legitimate use of synthetic avatars will be ubiquitous in the future.
+10	Without proper guardrails, this poses a real risk of unauthorized use and large-scale spread of visual disinformation.
+11	To ensure the safe use of such a technology, the relevant question is no longer whether the content is "real" or not–-since, by design, the videos and avatars are all synthetic–-but rather, whether the synthetically-generated videos and avatars are "trustworthy" or not.
+12	When video conferencing, for instance, a synthetic video portrait generator can be used to save valuable bandwidth by reconstructing a synthetic avatar of the sender at the receiver's end, using only a frame of the target identity and a compact representation of the speaker's facial motion.
+13	To ensure the authorized use of such synthetically-generated videos, we want to verify if the driving identity behind a synthetic video (ID1 or ID2 in Figure 1) is authorized to control the likeness, or the appearance, of the synthetic video (target identity in Figure 1).
+14	Crucially, we want to only leverage the synthetic video avatars to do so.
+15	We call this novel task avatar fingerprinting.
+16	We leverage a simple but fundamental observation: facial motions tend to be idiosyncratic, that is, individuals talk and emote in unique ways.
+17	For instance, someone may raise one of her eyebrows more than the other, or smile more while talking.
+18	These "dynamic identity signatures" [CITE] have been shown to carry enough information for humans to recognize other individuals, even when the physical appearance of their face is altered [CITE].
+19	This makes them attractive for our task, as they can be derived solely from the driving identity of a talking-head video, regardless of the appearance.
+20	Fortunately, modern avatar generators are becoming increasingly accurate at capturing the facial motion of a person and rendering it onto a target identity.
+21	As a first solution to avatar fingerprinting, we then propose to estimate a dynamic identity signature for an identity from the synthesized videos they drove–-regardless of the target identities shown.
+22	Specifically, we extract facial landmarks and their temporal dynamics from the video.
+23	We then introduce a novel contrastive loss to learn a dynamic identity embedding, a space where the dynamic identity signatures of a driving identity across multiple videos and target identities are close to each other, and far from those of other driving identities (see Figure 1).
+24	We show that this approach, albeit straightforward, is robust and generalizes to generators not seen in [training|STAGE].
+25	Avatar fingerprinting is a new task, and no existing datasets serve its training and validation requirements.
+26	There are two key requirements from a dataset.
+27	First, we need videos of multiple subjects delivering both scripted and free-form monologues, captured under realistic conditions, such as varying video quality and gaze direction.
+28	This allows us to assess if a model leverages talking styles, and not the specific choice of words.
+29	Second, to evaluate if the model learns to extract dynamic identity signatures effectively from synthetic videos, we need synthetic talking-head videos for the case in which the driving and target identities are different (cross-reenactment), and that in which they match (self-reenactment).
+30	Unfortunately, existing datasets of real videos only fulfill a subset of these requirements (Table 1 and Section 4).
+31	Further, no existing dataset of synthetic videos contain both self- and cross-reenactments per subject or use the state-of-the-art talking-head generation technology.
+32	To foster research in this new domain, then, we introduce the NVIDIA Facial Reenactment ([NVFAIR|DATASET]) dataset, containing real and synthetic face reenactment talking-head videos (Figure 2).
+33	Our dataset, which includes ethnically diverse subjects, provides 10× more synthetic facial reenactments than the second largest dataset, for a total of over 650,000 synthetic videos.
+34	It is also the only one using multiple state-of-the-art face reenactment generators [CITE], or to provide cross-reenactments driven by all identities, which is critical for [training|STAGE] and evaluating avatar fingerprinting algorithms.
+35	In summary: We introduce the novel task of avatar fingerprinting, which focuses on verifying the driving identity of synthetic talking-head avatars, rather than classifying them as real or synthetic (by design, all inputs to our model are synthetic).
+36	We release the first large-scale dataset of subjects delivering scripted and natural monologues, complete with self- and cross-reenactment videos synthesized with multiple state-of-the-art generators.
+37	We propose a solution for this novel task in the context of video conferencing by extracting person-specific motion signatures, and demonstrate its robustness to various distortions and avatar generators not seen in [training|STAGE].
+38	Our proposed avatar fingerprinting task aims to verify authorized use of synthetic avatars: this is fundamentally a different problem than traditional forensics research where one aims to detect synthetic media ( deepfake detection) or actively mark synthetic content.
+39	In our case, by design, the content being evaluated is always synthetic: we aim to evaluate its authorized use.
+40	Since this is a novel task, no methods exist to directly address it.
+41	No methods currently exist to directly address this novel task.
+42	Here we discuss the related areas of research.
+43	Learning-based approaches have been used to identify the origin of synthetic media, or to determine if it has been manipulated or altered in some way.
+44	Previous work used a [pre-trained|STAGE] GAN generator to attribute a synthesized image to its generator via GAN inversion by leveraging the fact that a real image is less invertible [CITE].
+45	Yet other works focus on attributing other forms of synthetic media, such as text [CITE].
+46	In contrast, our focus is to attribute a talking-head avatar to the identity driving it, regardless of the appearance of the avatars.
+47	Some existing works learn fingerprints associated with cameras to determine whether a video is manipulated [CITE], or embed watermarks into images and videos [CITE], which are also shown to transfer to GAN-generated images [CITE].
+48	Subsequent research introduced a watermark-based conditional GANs for scalable fingerprinting [CITE].
+49	Our method, in contrast, is a passive technique that does not rely on active watermarks.
+50	Deepfake detection ("is a video synthetic?") and avatar fingerprinting ("whose identity is used to generate this synthetic video?") are fundamentally different tasks.
+51	Most existing solutions for deepfake detection [train|STAGE] a real-vs-synthetic classifier [CITE], and therefore cannot be adapted to avatar fingerprinting (where all inputs are synthetic).
+52	However, a specific class of detectors leverage identity-specific features to detect synthetic videos by posing the detection problem as an identity-recognition problem.
+53	In our experiments, we evaluate some of these methods as baselines.
+54	Specifically, Agarwal exploit person-specific patterns in facial expressions to detect fake videos [CITE].
+55	ID-Reveal used facial shapes and motions encoded in a low-dimensional space of a 3D morphable model [CITE] to handle both face-swapping and face-reenactment deepfakes [CITE].
+56	Other works explored soft-biometric approaches such as leveraging vocal mannerisms [CITE], phoneme-viseme consistencies [CITE], word-facial expression consistencies [CITE], and dynamics of ears [CITE].
+57	While many of these works need person-specific training, previous works [CITE] extended this idea to [train|STAGE] a CNN-based detector using a large-scale in-the-wild video data [CITE] and variants of contrastive learning [CITE].
+58	Agarwal combined static facial appearance using a facial recognition model and dynamic facial behaviors using a CNN, and showed that this approach is effective for detecting face-swap deepfakes [CITE].
+59	Yet another line of research has explored temporal inconsistencies of face identities within a video [CITE], and identity inconsistencies of inner and outer face regions [CITE].
+60	Our experiments show that for avatar fingerprinting, such features that are designed to distinguish real from synthetic videos are not reliable, since we only have access to synthetic videos.
+61	Cognitive scientists have studied the impact of "dynamic facial identity signatures" (, characteristic or identity-specific movements of a face) for identity recognition for humans [CITE].
+62	In one experiment, scientists projected facial animations generated by human actors onto an average head and found that subjects discriminated between individuals based solely on facial motion [CITE].
+63	In another, subjects correctly attributed animations of synthetic faces to their morphed versions [CITE].
+64	While these studies point to the existence of "dynamic facial identity signatures" that humans rely on, ours is the first method that isolates these from videos.
+65	Existing talking-head datasets include those that contain only real videos showing a variety of emotions [CITE], and others that also contain synthetic videos [CITE].
+66	These datasets cater to traditional forensics and facial analysis tasks.
+67	Therefore, they do not contain self- and cross-reenactments driven by multiple identities, as well as scripted and free-form monologues across diverse capture settings.
+68	There novel requirements posed by the avatar fingerprinting task motivate us to design our own dataset.
+69	We focus specifically on face-reenactment talking-head avatar generators for synthetic video generation–-this class of generators are the most relevant to AR/VR interactions, video conferencing, and several other applications [CITE]–-and combine various modes of human expression for capturing real videos.
+70	Given a target facial image and a driving video, these generators reenact the target image using the facial expressions and head pose from the driving video [CITE].
+71	Another class of talking-head generators use person-specific models [CITE] and some models aim to preserve the style of the target identity in the synthesized video [CITE].
+72	However, these models require person-specific training, making them difficult to scale.
+73	We seek to verify the trustworthiness of a synthesized talking-head video, termed target video.
+74	We assume that an avatar-generation tool (, [CITE]) created it by animating an image (target image) using the expressions and head poses obtained from another video, the driving video.
+75	We call driving identity the identity of the person in the driving video, and target identity the identity of the person in the target image.
+76	When driving and target identities match, the target video is a self-reenactment, while the case of a driving identity used to animate a different target identity is cross-reenactment.
+77	In both cases, the appearance of the synthesized video is derived from the target identity.
+78	This terminology allows us to formally state our goal: we want to verify that a target video is a self-reenactment.
+79	With this terminology in mind, we introduce our dataset, which includes real videos as well as self- and cross-reenactment videos.
+80	[Recall|METRIC] that avatar fingerprinting is not about detection of synthetic media.
+81	Rather, we already know a video to be synthesized, and seek to verify that the driving identity is authorized.
+82	This new task dictates a set of requirements for the dataset to be effective for [training|STAGE] and evaluation.
+83	Specifically, we need a dataset that contains multiple real videos per identity, with scripted and free-form conversations, and with both natural and prescribed emotions, self- and cross-reenactments of target identities, with cross-reenactments driven by all subjects to allow for a variety of driving facial structures, and multiple face-reenactment generators.
+84	All relevant existing datasets only capture a subset of these requirements (see Table 1; the Supplement contains further discussion).
+85	Moreover they do not use the state-of-the-art talking-head generation technology to synthesize the self- and cross-reenactment videos.
+86	We introduce the [NVFAIR|DATASET] dataset that features all of the above properties.
+87	With over 650,000 synthetic videos, it provides 10× as many videos as the next largest dataset, and uses three different state-of-the-art generators for the self- and cross-reenactment videos.
+88	Figure 2 shows an overview of data capture and synthesis.
+89	Capturing videos of monologues delivered by different subjects for the purpose of identity verification introduces two conflicting goals.
+90	On the one hand a controlled evaluation of the trained models requires predictability of what is spoken to prevent identification algorithms from latching onto the spoken content itself.
+91	On the other, we want the subjects to act as they would in a casual conversation, rather than reciting memorized text, to capture their uniquely identifying mannerisms.
+92	We address this trade-off by recording the subjects while videoconferencing in pairs, which creates the impression of being in a natural conversation.
+93	This differs from existing datasets, in which the subjects look at the camera, but are not interacting with another person during the recording [CITE].
+94	We also design two distinct recording strategies: a free-form stage where the subjects are given only general guidance on the topics, and a more controlled scripted stage in which subjects speak short, memorized monologues of 2-3 sentences each, see Figure 2(a).
+95	To capture the variability of real-life scenarios, we provided minimal instructions on how to setup the video call, allowing for diverse face, scale, and lightning, bandwidth stability, and background scene clutter.
+96	In total we record 46 subjects of diverse genders, ages, and ethnicities, while strictly abiding by a pre-approved IRB protocol (see Supplement for details and privacy considerations).
+97	In this [first stage|STAGE], the two subjects on the call alternate between asking and answering seven pre-defined questions.
+98	The questions are designed to avoid sensitive or potentially inflammatory topics.
+99	This is critical because we later use sentences spoken by one individual to animate the video of a second individual, quite literally putting words in their mouths.
+100	The complete list of questions is in the Supplement.
+101	To further create a natural interaction, the subject listening is encouraged to actively but silently engage with the one speaking (, by nodding or smiling).
+102	For this stage, we prepared thirty short utterances consisting of two or three sentences each.
+103	We chose this length to allow for memorization, while still providing enough content to trigger facial expressions.
+104	However, to avoid inducing unnatural expressions, we do not prescribe specific emotions for each utterance.
+105	For instance, we do not ask to express anger for a sentence, but we do choose sentences that may naturally evoke it, and used punctuation to encourage it, , "Will you please answer the darn phone?
+106	The constant ringing is driving me insane!" We instruct the subjects to split their screens to show both this list and video call and encourage them to speak to their recording partner when reciting, see [Stage II|STAGE] in Figure 2(a).
+107	More details, including the full list of utterances can be found in the Supplement.
+108	Using the videos described in Section 4.1, as well as the original videos from the [CREMA-D|MODEL] [CITE] and RAVDESS [CITE] datasets, we generate synthetic talking-head videos to train and evaluate our avatar fingerprinting algorithm.
+109	Specifically, we pool the 91 identities from the original videos of [CREMA-D|MODEL] [CITE], the 24 identities from those of [RAVDESS|MODEL] [CITE], and the 46 from our own video-conferencing data capture, for a total of [161|VALUE] unique identities I. [Recall|METRIC] that we have several real videos for each identity IDi I. To avoid a combinatorial explosion of synthetic videos, for all pairs of identities IDi and IDj, we use IDj as the target identity and we randomly select 8 of the videos of IDi to generate 8 cross-reenactment videos, {IDik→IDj}k={1,..,8} (all 8 share the same target image).
+110	We also generate self-reenactment videos for each of the target identities, by animating their neutral-face images derived from captured videos with each of their real videos.
+111	We use three different generators for synthesizing the videos for all the 161 identities: face-vid2vid [CITE], [LIA|MODEL] [CITE], and [TPS|MODEL] [CITE].
+112	This allows us to test if our model generalizes across generators.
+113	We chose these talking-head generators because they are the state of the art and they preserve the identity-specific facial motion dynamics well.
+114	Nevertheless, the reconstruction is not perfect; for instance, in the third row of Figure 2(b) the person in the driving video (ID5) is squinting, but the eyes are shut in all the synthetic videos, including the self-reenactment video.
+115	In total we generate more than 650,000 synthetic videos, which required more than 2,500 RTX 3090 GPU hours.
+116	More details are in the Supplement.
+117	We seek to verify the driving identity of a synthetic video, independently of the target identity.
+118	We leverage the finding from cognitive science research that each person emotes in unique ways when communicating, and that this signal is sufficient for recognition, even when the actual appearance is artificially corrupted [CITE].
+119	We note that our method does not latch onto artifacts introduced by the generators–-a property that we demonstrate by showing generalization to new generators not seen during [training|STAGE].
+120	Rather, our features capture the dynamics of the expressions, like the way a person frowns, or the way she smiles.
+121	Notably, they are distinct from the temporal artifacts introduced by the generator, and that existing algorithms use to detect whether a video is synthetic or real [CITE].
+122	An overview of our algorithm for avatar fingerprinting is shown in Figure 3. To capture expressions, we extract the relative position of facial landmarks over time from the input video, as shown in Figure 3 (Section 5.1).
+123	We learn to project these temporal signatures onto a dynamic identity embedding in which features belonging to the same driving identity are close to each other regardless of the target identity, , independently of appearance (Figure 1).
+124	To learn this embedding we [train|STAGE] a 3DCNN (where the third dimension spans video frames–-a temporal CNN) with a novel contrastive loss that pulls together all embedding vectors of synthetic videos driven by an individual, while pushing away the embedding vectors of videos driven by all others individuals (Section 5.2).
+125	More implementation details are in Section 5.3.
+126	Our first step is to extract temporal features that summarize short segments of the video we wish to fingerprint.
+127	We identify the following guiding principles for the extracted features.
+128	We would like features that: have minimal dependency on the appearance of the face in the video (that is, the target identity), reflect the dynamics of the expressions, and capture subtle expressions.
+129	One choice could be per-frame [3DMM|MODEL] features [CITE]: a strategy also used by Cozzolino to detect synthetic videos [CITE].
+130	However, we empirically observe that [3DMM|MODEL] features are not sufficiently expressive, and do not satisfy desideratum 3 (see ablation experiments in Section 6).
+131	We observe a similar behavior for action units [CITE].
+132	Facial landmarks [CITE] address this issue, but are sensitive to the shape of the face in the video, and thus to the target identity.
+133	To leverage the expressiveness of facial landmarks while abstracting from the underlying facial shape, we compute the pairwise normalized Euclidean distances between each pair of landmarks of a frame.
+134	We concatenate these distances into a single vector for the frame, df.
+135	A subset of the facial landmarks and distances are shown in Figure 3.
+136	We then break the input video into clips, which are sequences consisting of F frames and offset by one frame (, [1,F], [2,[F+1|METRIC]], ), and concatenate the vectors from all the frames in each clip.
+137	Using the change in the relative position of the landmarks over a short period of time (the length of a clip) allows us to capture temporal dynamics with minimal dependence on the absolute position of each landmark, , independently of the shape of the face.
+138	We show empirically that our features are a good representation for our task, by comparing against alternative choices for input features such as [3DMM|MODEL] (Section 6).
+139	While the features described in Section 5.1 are designed to extract low-level motion dynamics, they cannot be used directly to disambiguate two target videos based on their driving identities.
+140	We tackle this problem by learning a dynamic identity embedding, a space where videos driven by one subject map to points that are close to each other and far from the videos driven by anybody else.
+141	Specifically, we use a temporal 3DCNN to extract an embedding vector from a clip, which, as described before, is a short segment of an input video.
+142	To [train|STAGE] the network we use a dataset of synthetic videos driven by different identities.
+143	We denote as CID1→ ID2k(t) the embedding produced by the network for the clip starting at time t in the k-th video, of a target identity ID2 driven by identity ID1. As stated above, we have two main objectives, which we capture with the following terms in our proposed loss function.
+144	To achieve this, we define the following term:
+145	where s(· ,·) = e- ·, · 2 is a similarity metric.
+146	Intuitively, Equation (1) takes two videos, j and k, both driven by ID1. Given a clip starting at time t in the first video, it looks for the most similar clip in the second video.
+147	Since the driving identity is the same for both videos, Equation (1) encourages an embedding where clips that capture a similar expression are closer to each other.
+148	Equation (1) is high even if only one clip from video k has a similar temporal signature to CID1→ ID2j(t).
+149	That is because even just one occurrence of the same expression is evidence that the driving identity may be the same.
+150	Of course, other driving identities may use similar expressions and we address that with the loss term described below.
+151	Additionally, we note that k spans the set of all videos driven by ID1, and IDl spans all identities, including IDl=ID1 and IDl=ID2.
+152	We define the following term:
+153	where, similarly to Equation (1), we take a clip from video j, and look for the most similar clip in video k.
+154	This time the two videos share the same target identity, but are driven by different identities: we want all the videos driven by identities different from ID1 to be pushed away from those driven by ID1, including videos where ID1 is the target identity.
+155	Note that ID2 spans all identities, including ID2=ID1 and ID2=IDl.
+156	Although we use a temporal CNN, the model could still learn to rely on static expressions, such as a snapshot of the person smiling, rather than the temporal progression of expression leading to, or following, the smile.
+157	To further encourage the model to learn from the temporal dynamics, we introduce an additional term:
+158	where ~CID1→ IDlk denotes a version of the clip CID1→ IDlk from Equation (1) with randomly shuffled frame ordering.
+159	We want such time-shuffled versions of the clips driven by ID1 to be pushed away from the pristine clips driven of ID1. Effectively, this means that the driving identity of the time-shuffled clips is regarded as different from ID1. In other words, we want to pull together video clips in the learned embedding space only when the temporal facial dynamics are characteristic of ID1. We further show the importance of this term in Section 6.3.
+160	Combining Equations (1), (2), and (3), we write the probability that the embedding vector CID1→ ID2j(t) lies close to the embedding vectors for all video clips driven by ID1 and far from all the videos driven by others as
+161	and the complete loss term as
+162	To extract the per-frame dynamic facial identity features df, we detect 126 facial landmarks for each frame [CITE], and compute the per-frame normalized pairwise Euclidean distances between these landmarks.
+163	The clip duration is set to 71 frames.
+164	We find that this is sufficient to capture the facial dynamics that are meaningful for avatar fingerprinting, while also maintaining a good trade-off between speed and [accuracy|METRIC].
+165	We also experiment with shorter-duration video clips (see Supplement).
+166	The input tensor to the temporal CNN is obtained by concatenating df across 71 frames.
+167	In each batch, we include 8 unique identities.
+168	For each identity IDi, the pull term (Equation (1)) comprises 16 clips: 8 are self-reenactments, randomly sampled from the full set, and the remaining are cross-reenactments with IDi as the driving identity.
+169	This allows the neural network to pull together videos based purely on the facial motion, regardless of the appearance of the video.
+170	The push term (Equation (2)) for IDi consists of clips with the remaining 7 identities in the batch serving as driving identities (8 clips per driving identity), as well as the time-shuffled self-reenactments of IDi (Equation (3)).
+171	Additional training details can be found in the Supplement.
+172	Of the 161 total identities (pooling together the identities from our dataset, RAVDESS, and CREMA-D, see Section 4.2), we reserve 35 for [testing|STAGE], 14 for validation, and 112 for [training|STAGE].
+173	We ensure that there are no cross-set cross-reenactments: that is, identities in the training set only drive other training-set identities (and similarly for the validation and test sets).
+174	This allows us to test the models on facial appearances and expressions that were not seen during [training|STAGE].
+175	To evaluate the generalization of trained models to new generators, we [train|STAGE] our network on videos generated for the training set identities using one generator, and evaluate on the synthetic videos of test-set identities synthesized using remaining two generators.
+176	We thoroughly evaluate our algorithm both qualitatively and quantitatively.
+177	Our algorithm outperforms reasonable baselines (Section 6.1), it generalizes to generators not seen in [training|STAGE] (Section 6.2), and it is robust to video compression (Supplement).
+178	We also perform a number of ablation studies to analyze our design choices: our input features, the importance of the time-shuffling term in the loss function (Section 6.3), and the impact of clip duration (Supplement).
+179	We begin by evaluating qualitatively our method's ability to extract embedding vectors based on the driving identity.
+180	Figure 4 shows a set of self- and cross-reenacted clips (please view the animation in a media-enabled viewer, such as Adobe Acrobat).
+181	For each row, we take one identity as reference and we compute the embedding vectors of clips that use it both as the driving and the target identity.
+182	We then compute the average Euclidean distance of the resulting embedding vectors against those of the self-reenactments by the same reference identity.
+183	We note that the average distance d is lower when the driving identity matches the reference identity (first two columns).
+184	We also note that the distances between the clips in the first two columns are similar: this confirms that the distance is a function of the facial motion, rather than the facial appearance.
+185	When the driving identity changes, the average distance increases, even if the target identity matches the reference identity, which is precisely our goal.
+186	More results are in the Supplement.
+187	To evaluate our approach more formally, we use the 35 unique test-set identities that are not used as driving or target identities in the training set (Section 5.3).
+188	One at a time, we treat each identity IDi as target and synthesize cross-reenactments using all the remaining identities as drivers.
+189	This is the set of "unauthorized" synthetic videos for IDi.
+190	The self-reenacted samples for IDi form the "authorized" set.
+191	Note that there are several self-reenacted videos of IDi, one per original video of IDi.
+192	For each target identity IDi, we extract the dynamic identity embedding vector of all the clips in the pool of its self- and cross-reenacted videos, and compute their Euclidean distances.
+193	That is, for clip k we compute
+194	We threshold these distances for each target identity to get an ROC curve, and average across the target identities to get the overall area under the curve ([AUC|METRIC]).
+195	We note that this [AUC|METRIC] measures one model's ability to classify a synthetic video as self-reenactment or as cross-reenacted.
+196	We conduct further analysis of our model's ability to classify other categories of videos–-such as, evaluating [AUC|METRIC] on same-utterance self- vs. cross-reenactments or on scripted vs. free-form monologues–-in the Supplement.
+197	Avatar fingerprinting is a novel task, and no existing methods directly address it.
+198	The closest related works aim at detecting real versus synthetic media.
+199	As discussed in Section 2, some of these detectors learn identity-specific features such as facial expressions and head poses [CITE], or facial shapes and motion [CITE] and can serve as baselines for the task of avatar fingerprinting with some adaptation.
+200	The work by Agarwal [trains|STAGE] a model to detect synthetic videos of a specific identity [CITE].
+201	To adapt it to our task, we train 35 different models, one for each identity in the evaluation, by splitting the corresponding original videos into two subsets.
+202	We then test each model on the self- and cross-reenactment videos of the corresponding identity.
+203	ID-Reveal, [trained|STAGE] on a large-scale dataset, learns an embedding space where real videos of a specific identity are grouped together [CITE].
+204	Since it shows good generalization to new identities, for the task of synthetic media detection, we directly use the [pre-trained|STAGE] model on our data to detect, once again, self- versus cross-reenactment.
+205	Figure 5 shows the ROC curves for our method compared to these baselines, on three face-reenactment generators (face-vid2vid [CITE], [LIA|MODEL] [CITE], and [TPS|MODEL] [CITE]).
+206	Our method ([AUC|METRIC]=[0.868|VALUE] on [face-vid2vid|DATASET]) outperforms by a wide margin both [ID-Reveal|MODEL] ([AUC|METRIC]=[0.720|VALUE] on [face-vid2vid|DATASET]), and the method by [Agarwal|MODEL] ([AUC|METRIC]=[0.726|VALUE] on [face-vid2vid|DATASET]).
+207	We also note that, unlike ID-Reveal and our method, Agarwal uses a different model per identity.
+208	For an avatar fingerprinting model algorithm to be broadly applicable, generalization to new talking-head generators that are not seen in [training|STAGE] is crucial.
+209	Since our dataset contains videos synthesized by three different generators, we can train three models, one with each generator, and test these models on all three generators.
+210	Figure 6 shows the resulting ROC curves and [AUC|METRIC] values: the overlap of the curves and similar [AUC|METRIC] values in each subplot confirms that our method generalizes well to new generators.
+211	Our method outperforms existing baselines by introducing two novel components: the dynamic facial identity features, which capture the facial dynamics in a compact and expressive way, and the loss function, which defines the shape of the identity embedding.
+212	Here we study the contribution of each, using the face-vid2vid generator for [training|STAGE] and testing.
+213	We evaluate the contribution of our dynamic facial identity features by swapping them with [3DMM|MODEL] features [CITE], a popular choice to capture facial dynamics.
+214	Since we use a temporal CNN backbone similar to the one from ID-Reveal, for this ablation we use the loss function proposed in their original paper [CITE].
+215	We re-[train|STAGE] the same network using our features and observe a jump from [0.718|VALUE] to [0.754|VALUE] in terms of [AUC|METRIC].
+216	Upon inspection we notice that the [3DMM|MODEL] features tend to over-smooth the facial motion, and are unable to capture subtle dynamics that prove critical to avatar fingerprinting, and which our features capture.
+217	We also evaluate the contribution of our dynamic identity embedding loss and observe a further improvement ([AUC|METRIC] [0.868|VALUE]).
+218	With our loss formulation, the advantage of Rj,ID1,ID2(t) in Eq. (5) is also evident when compared against a model trained without this term ([AUC|METRIC] [0.850|VALUE]).
+219	Table 2 summarizes this ablation study.
+220	Additional experiments in the Supplement show the impact of F, performance on scripted vs. free-from monologues, and robustness to video distortions.
+221	Our algorithm is less discriminative of subjects that are less emotive and more neutral.
+222	In the future, relying on more granular dynamic signatures that can extract micro-expressions can help alleviate this.
+223	The performance of our method degrades when expressions that are critical to verifying the driving identity are not captured by the synthetic portrait generator.
+224	Lastly, our dataset currently features only one style of interaction: one-on-one conversations.
+225	We plan to expand to other conversation styles, such as one-way speeches, in future.
+226	We acknowledge the societal importance of introducing guardrails when it comes to the use of talking-head generation technology.
+227	We present this work as a step towards trustworthy use of such technologies.
+228	Nevertheless, our work could be misconstrued as having solved the problem and inadvertently accelerate the unhindered adoption of synthetic talking-head technology.
+229	We do not advocate for this.
+230	Instead, we stress that this is the first work on this topic and underscore the importance of further research.
+231	Highly photo-real synthetic talking-head generators are becoming increasingly beneficial to applications such as video conferencing and AR/VR-based remote interactions.
+232	This trend raises the important new research question of how best to also ensure their safe use in such scenarios.
+233	To this end, we investigate the new problem of avatar fingerprinting, to authenticate legitimate talking-heads created by authorized users.
+234	We leverage the fact that driving individuals have uniquely identifying dynamic motion signatures, which are also preserved in the synthetic videos that they drive.
+235	Since none exists, we contribute a new large-scale dataset carefully designed for avatar fingerprinting and related tasks.
+236	We hope that our work lays the foundation for further research.
+237	We would like to thank the data-capture participants, and Desiree Luong, Woody Luong, and Josh Holland for their help with Figure 2. We acknowledge David Taubenheim for the voiceover in the demo video, and Abhishek Badki for help with the training infrastructure.
+238	We thank Joohwan Kim, Rachel Brown, Anjul Patney, Ben Boudaoud, Josef Spjut, Saori Kaji, Nikki Pope, and Kai Pong for their help with putting together the data capture protocols, informed consent form, photo release form, and agreements for data governance and third-party data sharing.
+239	Koki Nagano, Ekta Prashnani, and David Luebke were partially supported by DARPA’s Semantic Forensics (SemaFor) contract (HR0011-20-3-0005).
+240	This research was funded, in part, by DARPA’s Semantic Forensics (SemaFor) contract HR0011-20-3-0005. The views and conclusions contained in this document are those of the authors and should not be interpreted as representing the official policies, either expressed or implied, of the U.S. Government.
+241	Distribution Statement “A” (Approved for Public Release, Distribution Unlimited).

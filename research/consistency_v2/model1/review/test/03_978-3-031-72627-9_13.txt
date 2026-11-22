@@ -1,0 +1,332 @@
+# test paper 3: 978-3-031-72627-9_13 | BAM-DETR: Boundary-Aligned Moment Detection Transformer for Temporal Sentence Grounding in Videos
+0	Temporal sentence grounding aims to localize moments relevant to a language description.
+1	Recently, DETR-like approaches achieved notable progress by predicting the center and length of a target moment.
+2	However, they suffer from the issue of center misalignment raised by the inherent ambiguity of moment centers, leading to inaccurate predictions.
+3	To remedy this problem, we propose a novel boundary-oriented moment formulation.
+4	In our paradigm, the model no longer needs to find the precise center but instead suffices to predict any anchor point within the interval, from which the boundaries are directly estimated.
+5	Based on this idea, we design a boundary-aligned moment detection transformer, equipped with a dual-pathway decoding process.
+6	Specifically, it refines the anchor and boundaries within parallel pathways using global and boundary-focused attention, respectively.
+7	This separate design allows the model to focus on desirable regions, enabling precise refinement of moment predictions.
+8	Further, we propose a quality-based ranking method, ensuring that proposals with high localization qualities are prioritized over incomplete ones.
+9	Experiments on three benchmarks validate the effectiveness of the proposed methods.
+10	The code is available here .
+11	Temporal sentence grounding Detection transformer
+12	Recent years have witnessed a notable surge in the popularity of short-form video content on social media platforms like TikTok, YouTube Shorts, and Instagram Reels.
+13	As such, users prefer to selectively engage with short moments of interest rather than passively watch an entire long video.
+14	This trend highlights the importance of localizing desired moments.
+15	As a result, moment localization tasks have emerged as pivotal research topics in video understanding, including temporal action detection [CITE], video summarization [CITE], and highlight detection [CITE].
+16	Within this context, we tackle temporal sentence grounding [CITE], aiming to retrieve moments corresponding to free-form language descriptions.
+17	To address temporal sentence grounding, numerous efforts have been undertaken in the last decade [CITE].
+18	Especially, taking inspiration from [DETR|MODEL] [CITE], query-based approaches have become a promising research direction owing to the architectural simplicity [CITE].
+19	By decoding temporal spans (, moments) from a handful set of learnable queries, they achieve promising grounding performance while maintaining high [inference|STAGE] speed.
+20	Existing query-based models typically predict a moment using its center and width, , (c, l), under the assumption that the boundaries are equidistant from the center.
+21	However, such a formulation can be problematic as the center of a moment might be ambiguous.
+22	An illustrative example is presented in Figure 1 (top), where the frame at the center of the ground-truth moment is less relevant to the given sentence, as demonstrated by the low saliency label.
+23	Indeed, a moment center does not necessarily serve as the best representative of the sentence.
+24	This ambiguity can challenge the model's ability to precisely locate the centers, and the misaligned centers lead to low-quality predictions (Figure 1 a ).
+25	To probe the impact of center misalignment, we conducted a diagnostic experiment in Table 1. The results reveal that (i) existing methods struggle with detecting accurate center points and (ii) they suffer from significant performance drops when the predicted centers deviate from the ground-truth centers (, large center errors).
+26	To address this challenge, we present a novel boundary-oriented formulation for moments, as illustrated in Figure 1 b , where each moment is represented by a triplet consisting of an anchor point and its distances to the boundaries, , (p, ds, de).
+27	This asymmetric formulation liberates the model from the stringent requirement of predicting the center.
+28	Instead, it is sufficient for the model to predict any salient anchor within the target moment, and the distances from the anchor to the onset and offset are predicted subsequently.
+29	By directly locating the boundaries based on the anchor point, the model can achieve improved boundary alignment, even when the anchor point does not coincide with the actual center.
+30	Building upon the proposed moment modeling, we introduce a new framework equipped with a dedicated decoder design, dubbed Boundary-Aligned Moment Detection Transformer ([BAM-DETR|MODEL]).
+31	The design of its decoding layers originates from the intuition that the refining processes for an anchor and boundaries should be distinct from each other.
+32	That is to say, a model needs to scan over the whole video to find a potential anchor point that enables estimating the rough location of the target moment.
+33	On the other hand, it is required to focus on fine-grained details in the vicinity to refine the boundaries to be aligned with those of the target moments.
+34	From this motivation, in contrast to existing methods, our model adopts a dual-pathway decoding pipeline to predict an anchor point and boundaries in a parallel way.
+35	To be specific, we leverage two different types of queries respectively for anchor and boundary refinement.
+36	The former aggregates global information with standard attention, while the latter concentrates on the sparse local neighborhood of the boundaries using the proposed boundary-focused attention.
+37	These distinct designs of two pathways allow for effective moment localization with minimal computational overhead increase.
+38	In addition, we identify the problem of the conventional scoring method, where binary classification (or matching) scores are used for proposal ranking.
+39	This leads to suboptimal results for the grounding task since a fractional moment may have high matching scores with the given sentence.
+40	To handle this issue, we propose to rank proposals based on their localization qualities.
+41	Accordingly, we modify the typical matching function and training objectives of the query-based model to be localization-oriented by discarding the role of classification scores.
+42	In this way, our model can prioritize the moment proposals exhibiting high overlap with ground truths at [inference|STAGE], leading to improved grounding performance.
+43	The advantage of our [BAM-DETR|MODEL] is showcased in Table 1. It can be observed that the anchor points predicted by our model are evenly distributed within the ground-truth intervals.
+44	Importantly, our model consistently produces precise moments with high IoUs (> 0.7) across different groups, indicating that it does not depend on accurate center prediction.
+45	On average, our model shows superior grounding performance over the existing methods with the help of our moment formulation and quality-based scoring.
+46	In a later section, we validate the efficacy of the proposed methods through extensive experiments.
+47	Notably, our model outperforms previous methods by large margins on three public benchmarks.
+48	Temporal sentence grounding requires seeking temporal spans semantically relevant to the given sentence in a video.
+49	Proposal-based approaches adopt the two-stage pipeline, , proposal generation and ranking.
+50	They generate moment proposals by relying on sliding windows [CITE] or utilizing pre-defined anchors [CITE].
+51	Several works process all possible candidates at once with 2D maps [CITE].
+52	Meanwhile, proposal-free methods are developed for efficient grounding by directly predicting the moments [CITE] or estimating the probabilities of each frame being starting and ending positions [CITE].
+53	Some approaches perform dense regression by predicting the boundaries from individual frames [CITE].
+54	Recently, query-based models streamline the complicated sentence grounding pipeline by removing handcrafted techniques [CITE].
+55	There are also attempts to unify temporal sentence grounding with other video understanding tasks into a single framework [CITE].
+56	Our method belongs to the query-based group [CITE], inheriting the benefit of architectural simplicity.
+57	In contrast to others, we employ a boundary-oriented formulation of moments to relieve the heavy reliance on center predictions, leading to better boundary alignment.
+58	Our method also relates to dense regression methods [CITE] that predict boundaries from each frame as an anchor.
+59	Comparatively, our model leverages dynamic anchors that are gradually adjusted through decoding, enabling precise grounding using a small set of predictions.
+60	Query-based temporal sentence grounding models by design are closely related to the family of detection transformers (DETR) [CITE].
+61	Since the advent of DETR, a number of variants have been introduced to improve it from various perspectives [CITE].
+62	Some works focus on reducing the excessive computational costs of vanilla transformers in order to leverage multi-scale features [CITE].
+63	On the other hand, several methods attempt to speed up the model convergence by manipulating the attention operations [CITE] or incorporating the denoising process during the model training [CITE].
+64	The most relevant works to ours are those which propose explicit anchor modeling for object queries using center points [CITE] or boxes (center, width, and height) [CITE].
+65	In comparison to an object, a moment in temporal sentence grounding has its own challenges such as center ambiguity and indistinct boundaries.
+66	To accommodate the discrepancies, we propose a novel boundary-oriented modeling of moments to replace the conventional center-based 1D box modeling.
+67	The advantages of our approach are clearly verified in the experiments.
+68	Given an untrimmed video and a sentence, the goal of temporal sentence grounding is to localize relevant moments {n=(tsn, ten)}n=1N, where N denotes the number of ground truths in the video and n indicates the temporal interval of the n-th moment.
+69	Note that a video may have multiple moments that match the sentence, , N ≥ 1. During the test time, the model is expected to produce a total of M predictions, {(m, qm)}m=1M, where m = (tsm, tem) is the m-th prediction, while qm is its score for ranking.
+70	We tackle two main problems in the current prediction process.
+71	On one hand, existing query-based approaches adopt the symmetric design of (c, l) to predict a moment, , = (c - 0.5l, c+0.5l).
+72	As we discuss in 1, this strategy suffers from the issue of over-reliance on the center prediction, leading to unstable performance.
+73	To address this, we propose a boundary-oriented modeling with a triplet of (p, ds, de), where a moment is represented by = (p - ds, p + de).
+74	This asymmetric design enables direct alignment of boundaries without relying on precise center prediction.
+75	On the other hand, previous models use classification scores as qm.
+76	This scoring is prone to sub-optimal solutions since only a fraction of the moment may well match the sentence, leading incomplete predictions to be highly ranked.
+77	To handle this, we propose quality-based scoring to sort the proposals based on their localization qualities rather than the degree of matching.
+78	As shown in Figure 2 a , our [BAM-DETR|MODEL] follows the encoder-decoder pipeline.
+79	Briefly, it first extracts multimodal video features using the encoders.
+80	Taking them as memory, the dual-pathway decoder predicts temporal spans and their quality scores by progressively refining learnable initial spans.
+81	Following the convention [CITE], we employ [pre-trained|STAGE] encoders for token-level unimodal feature extraction.
+82	It is worth noting that all unimodal encoders are kept frozen during [training|STAGE] to avoid memory exploding.
+83	In this stage, we obtain Dv-dim video features Ev RNv × Dv and Dt-dim text features Et RNt × Dt, where Nv and Nt are the numbers of clips and words, respectively.
+84	We feed the unimodal features of the video and text to the multimodal encoder, so as to fuse them into text-aware video representations for temporal sentence grounding.
+85	While various multimodal encoders are explored [CITE], we adopt the text-to-video encoder design [CITE] consisting of cross- and self-attention blocks [CITE].
+86	Before getting into the encoder, unimodal features are projected into a shared space to facilitate cross-modal interaction, , V=fv(Ev) RNv × D, T=ft(Et) RNt × D, where D is the [embedding dimension|HPARAM_NAME].
+87	Afterward, multi-head cross-attention blocks are used to inject textual information into the clip-level video representations.
+88	In specific, we project V to QV (query) while T to KT (key) and VT (value).
+89	Then a cross-attention block can be formulated as:
+90	where FFN(·) is a feed-forward network.
+91	Although we here present the single-head attention block, it can readily generalize to a multi-headed version [CITE].
+92	We denote the resulting multimodal representations obtained after LE multi-head cross-attention blocks by V RNv × D.
+93	Subsequently, self-attention blocks are leveraged to enhance the representations by allowing the inter-clip interaction.
+94	Here we project V to QV, KV, and VV.
+95	We note that the query and the key are supplemented with fixed sinusoidal positional encoding [CITE] for temporal awareness.
+96	Then the self-attention block is defined in a similar way to (1) but with different inputs.
+97	The enhanced clip-level representations after LE multi-head self-attention blocks are denoted by V RNv × D, which will serve as the memory for the decoder.
+98	It is widely known that providing saliency guidance to the memory features helps the model to better understand the semantic relationship between the video and text [CITE].
+99	As in previous works [CITE], we impose saliency score constraints on the memory features.
+100	Specifically, we leverage a saliency predictor S(·) and [train|STAGE] the model with the following margin-based training objective.
+101	where α is a margin and (vlow, vhigh) is the sampled feature pair satisfying that the saliency label of vlow is lower than that of vhigh.
+102	In case of the absence of saliency labels, we collect clips within and outside the ground-truth moment intervals to build a pair.
+103	In addition, we employ the rank-aware contrastive loss Lcont and the negative relation loss Lneg, following Moon [CITE].
+104	Due to space limits, we refer the readers to Appendix for the loss formulations.
+105	In summary, the overall saliency loss is defined as Lsal = Lmargin + Lcont + Lneg.
+106	With the multimodal representations V as memory features, we aim to localize temporal spans corresponding to the sentence.
+107	We adopt the new boundary-oriented formulation for moment prediction, where each prediction is represented by a triplet of (p, ds, de), where p is the anchor point, while ds and de are the distances from the anchor to the starting and ending points, respectively.
+108	To make full use of the proposed formulation, we design a dual-pathway decoding layer with two parallel pathways (Figure 2 b ).
+109	Formally, the inputs of the l-th layer are anchor queries Cpl RM × D, boundary queries Csl, Cel RM × D, and previous moment predictions Al = pl; dsl; del RM × 3, where M is the number of queries (predictions).
+110	Note that the initial queries and spans, , {Cp0, Cs0, Ce0, A0}, are learnable parameters.
+111	We elaborate on the two pathways in the following.
+112	Given the predictions and the anchor queries from the preceding layer, the goal of this pathway is to adjust the anchor position so that the boundaries can be predicted based on it.
+113	Intuitively, in order to obtain a valuable anchor point without redundancy, an anchor query should communicate with other queries as well as the memory features.
+114	To this goal, the anchor updating pathway consists of a self-attention layer, a cross-attention layer, and a feed-forward network.
+115	In the self-attention layer, the anchor queries Cpl are first projected into QCpl, KCpl, and VCpl.
+116	Since an anchor query itself lacks positional information, we build positional encoding.
+117	Following the previous works [CITE], we extend the current spans Al to the positional information of the queries, , PAl=MLP(PE(Al)) RM × D, where PE(·) denotes the point-wise mapping from a position to the corresponding sinusoidal encoding while MLP(·) is multi-layer perceptron.
+118	The self-attention for anchor queries is defined as:
+119	After inter-query interaction, we employ a global cross-attention layer to aggregate multi-modal features from the memory.
+120	The anchor queries Cpl is projected into QCpl while the memory V is projected to KV and VV.
+121	To make the query location-aware, we leverage the sinusoidal encoding of current anchor positions, , Ppl=PE(pl) RM × D. Similarly, the memory leverages the positional encoding, , PV=PE(V) RNv × D. We use concatenation instead of summation to separate the roles of features and positional encoding [CITE].
+122	The cross-attention between anchor queries and the memory can be expressed as:
+123	After all, the anchor queries are updated with a feed-forward network, , Cp(l+1) = FFN(Cpl) + Cpl.
+124	Lastly, we adjust the anchor positions using sigmoid-based refinement [CITE]: Al = p(l+1); dsl; del where p(l+1) = σ(σ-1(pl) + Δ pl) with Δ pl = MLP(Cp(l+1)) RM and the sigmoid function σ(·).
+125	After the anchor update, we refine the boundaries of the predictions.
+126	It is widely perceived that a model needs to focus on fine-grained features in the neighborhood rather than far ones to adjust temporal boundaries [CITE].
+127	Inspired by this, we devise a boundary-focused attention layer (Figure 3).
+128	For brevity, we explain the process of starting boundary update.
+129	The plain memory V lacks the inductive bias due to the property of attentional layers [CITE].
+130	Thus we first build locality-enhanced memory features for effective boundary refinement.
+131	To this goal, we obtain boundary-sensitive features with several 1D convolutional layers, , Vs=fs(V).
+132	Then we encourage them to highly activate around the starting position of target moments.
+133	In detail, we impose regularization on the clip-wise activation scores obtained by channel-mean, , gs = mean(σ(Vs)) RNv.
+134	The regularization loss is defined as:
+135	where gis is the binary label obtained as gis = 1 [i Bs], where Bs is the neighbor clip set around starting points with a radius of rs (set to 1/10 of the moment length).
+136	We merge boundary-sensitive features with the plain ones to form locality-enhanced memory, , V's = [V Vs ] RNv × 2D.
+137	We can obtain Lregule and V'e in the same way.
+138	The total regularization term is Lregul = Lreguls + Lregule.
+139	Given the locality-enhanced memory, the boundary queries need to capture fine-grained details around the boundaries for refinement.
+140	To efficiently aggregate useful features near the boundaries, we employ deformable attention [CITE].
+141	Regarding the starting boundary, , p(l+1)-dsl, as the origin, we predict offsets and weights to select K neighbors, , os = φo(Csl) RM × K, ws = softmax(φw(Csl)) RM × K, where φ* are fully-connected layers.
+142	Features from the sampled neighbors are then aggregated into the starting queries as:
+143	where we denote the sampling process from memory by V's[·].
+144	Lastly, we adopt a feed-forward network to obtain the updated starting queries, , Cs(l+1)=FFN(Csl).
+145	We also obtain Ce(l+1) in the same way.
+146	With the updated queries, we refine the boundaries to be better aligned with those of ground truths using sigmoid-based refinement as similar in the anchor update, leading to the refined predictions A(l+1) = [p(l+1); ds(l+1); de(l+1) ].
+147	Note that we utilize the deformable attention for the purpose of local feature aggregation, which sharply differs from the original purpose of efficient multi-scale global operation [CITE].
+148	We provide comparison experiments regarding their roles in Appendix.
+149	We repeatedly update the predictions through a total of LD dual-pathway decoding layers.
+150	We denote the resulting predictions by A= p; ds; de , the anchor queries by Cp, and the boundary queries by Cs and Ce.
+151	Then we cast the predictions in the form of starting and ending timestamps, , = p-ds; p+de RM × 2, which serves as the final results.
+152	After producing the moment predictions, we opt to rank them for evaluation.
+153	In the convention, query-based models utilize classification scores as the measure, which exhibits how well the proposals semantically match the sentence.
+154	However, it does not necessarily represent the localization qualities of proposals.
+155	Hence we propose to estimate the localization quality of each moment prediction.
+156	Formally, the quality score can be derived as q = σ(MLP([Cp Cs Ce])) RM, where σ is sigmoid activation.
+157	Then the quality loss is defined as follows.
+158	where the objective of the quality head is to predict the maximum IoUs of the proposals with ground-truth moments.
+159	As in the standard of query-based models [CITE], we perform Hungarian matching [CITE] between predictions and ground truths.
+160	The optimal matching results * can be derived as follows.
+161	where GN denotes the combination pool and (n) is the index of the prediction matched by the n-th ground truth.
+162	Ll1 and Liou respectively represent the L1 distance and the generalized [IoU|MODEL] [CITE] between the moments, while λl1 and λiou are their weights.
+163	Note that in contrast to other works, the classification term is not involved in the matching process, leading to localization-oriented matching.
+164	Once the matching is completed, we minimize the matching cost between each pair of the matching results *.
+165	The localization loss is defined as:
+166	Our model is trained in an end-to-end fashion and the overall training objective is defined as follows.
+167	where λ* are the balancing parameters.
+169	[QVHighlights|DATASET] [CITE] is a recently built dataset, containing a total of 10,148 videos and 10,310 sentences from vlog and news domains.
+170	In addition to moments, it provides segment-level saliency score annotations within each moment.
+171	Importantly, it allows a single sentence corresponding to multiple disjoint moments (1.8 on average).
+172	Due to this practical setup, we utilize [QVHighlights|DATASET] as the main benchmark.
+173	[Charades-STA|MODEL] [CITE] includes 16,128 sentence-moment pairs with 9,848 indoor videos.
+174	The average duration of videos and moments is 30.6 and 8.1 seconds, respectively.
+175	[TACoS|MODEL] [CITE] contains 127 cooking videos encompassing a total of 18,818 sentence-moment pairs.
+176	This dataset is known to be challenging since the moments occupy only a small portion (6.1 sec on average) within considerably long videos (4.8 min on average).
+177	Evaluation metrics.
+178	Following the standard protocol, we measure the [Recall@1|METRIC] ([R1|METRIC]) under the [IoU|MODEL] thresholds of [0.3|VALUE], [0.5|VALUE], and 0.7 by default.
+179	Since [QVHighlights|DATASET] contains multiple ground-truth moments per sentence, we report the mean average [precision|METRIC] ([mAP|METRIC]) with [IoU|MODEL] thresholds of [0.5|VALUE] and [0.75|VALUE] as well as the average [mAP|METRIC] over a set of [IoU|MODEL] thresholds [0.5:[0.05|VALUE]:[0.95|VALUE]].
+180	Meanwhile, we compute the mean [IoU|MODEL] of [top-1|METRIC] predictions on Charades-STA and TACoS.
+181	Note that the performances at high [IoU|MODEL] thresholds (, 0.7) exhibit how well the predictions align with the ground truths.
+182	For a fair comparison, we adopt the same feature extraction strategy with the competitors [CITE].
+183	Specifically, we adopt the [CLIP|MODEL] [CITE] text features for text and the concatenation of [Slowfast|MODEL] [CITE] (ResNet-50) and [CLIP|MODEL] [CITE] ([ViT-B|MODEL]/32) features for videos unless otherwise specified.
+184	The video features are extracted every 1 second for Charades-STA and 2 seconds for QVHighlihgts and TACoS.
+185	To compare with audio-augmented models [CITE], we optionally employ audio features extracted by [PANNs|MODEL] [CITE] [pre-trained|STAGE] on [AudioSet|MODEL] [CITE].
+186	Due to the long video duration, we uniformly sample 200 feature vectors from each video for TACoS.
+187	We set the [embedding dimension|HPARAM_NAME] D to [256|HPARAM_VALUE], the number of attention heads to 8, the number of queries M to 10, the number of boundary points K to 3, and the margin α to 0.2. We determine the numbers of encoding and decoding layers as same with the prior work [CITE], , LE = LD = 2. The balancing parameters are set as: [λl1|HPARAM_NAME] = [10|HPARAM_VALUE], λiou = λsal = [λregul|HPARAM_NAME] = [1|HPARAM_VALUE], [λqual|HPARAM_NAME] = [2|HPARAM_VALUE]. As in previous works [CITE], we increase λsal to 4 when saliency labels are unavailable, , for Charades-STA and TACoS.
+188	Our model is [trained|STAGE] from scratch for [200|HPARAM_VALUE] [epochs|HPARAM_NAME] on [QVHighlights|DATASET] and [100|HPARAM_VALUE] [epochs|HPARAM_NAME] on the other datasets using the [AdamW|OPTIMIZER] optimizer [CITE] with a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE] and a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE].
+189	Results on [QVHighlights|DATASET].
+190	We compare our model with existing state-of-the-arts including recent query-based approaches [CITE] on the test split.
+191	As shown in Table 2, our [BAM-DETR|MODEL] consistently outperforms the comparative models under various settings.
+192	In detail, without [pre-training|STAGE], our model surpasses the previous state-of-the-art model [CITE] by large margins, , [3.66%|VALUE] in [R1@0.7|METRIC] and [6.45%|VALUE] in [mAP@0.75|METRIC]. These improvements under strict [IoU|MODEL] thresholds verify the superior localization ability of our method.
+193	When leveraging auxiliary audio features, the performance further boosts especially in R1@0.5 and mAPs, enlarging the gap between the competitors including those with audio features [CITE].
+194	To compare with the methods with [pretraining|STAGE], we [pretrain|STAGE] our model on middle-scale ASR caption data [CITE].
+195	Again, our [BAM-DETR|MODEL] achieves state-of-the-art results, while showing the least gap with the method [CITE] that leverages large-scale data for [pre-training|STAGE].
+196	Notably, our model even outperforms it in terms of mAPs with much fewer (about 18×) [pre-training|STAGE] data, manifesting the effectiveness of the proposed methods.
+197	Results on Charades-STA.
+198	Experimental results on the test split are shown in Table 3. Not only does our [BAM-DETR|MODEL] outperform the query-based competitors [CITE], but it achieves a new state-of-the-art by surpassing the best performing anchor-free model [CITE] for all metrics.
+199	Notably, a large gap of [3.73%|VALUE] is observed in [R1@0.7|METRIC], which confirms the strong localization ability of our model.
+200	Results on TACoS.
+201	We present the comparison results on the test set in Table 3. It can be observed that our [BAM-DETR|MODEL] achieves a new state-of-the-art with pronounced performances under the strict [IoU|MODEL] thresholds, which is consistent with the above results on other datasets.
+202	On this challenging benchmark, our model surpasses the previous best model [CITE] by [5.7%|VALUE] (relatively [27%|VALUE]) in [R1@0.7|METRIC]. These results clearly exhibit the superiority of the proposed model.
+203	Query-based models potentially have a temporal bias [CITE] against the locations and lengths of moments.
+204	To measure robustness, we evaluate our model on the anti-biased [Charades-STA|MODEL] [CITE] with distribution shifts of the moment location and length between training and test sets.
+205	Table 4 summarizes the results, where our model outperforms all competitors under both anti-biased settings.
+206	Especially, it shows significant performance gaps under the moment length bias.
+207	This can be expected since our model directly localizes boundaries instead of predicting lengths, which lessens the effect of bias.
+208	This robustness test corroborates the advantage of our boundary-oriented moment modeling.
+209	& [R1|METRIC] & & [mAP|METRIC] M &@0.5 &@0.7 & & Avg. 5 & [62.19|VALUE] & [49.03|VALUE] & & 45.18 10 & 65.10 & 51.61 & & 47.61 & 15 & 65.48 & 50.32 & & 48.23 20 & 65.23 & 51.61 & & 48.01
+210	& [R1|METRIC] & & [mAP|METRIC] M &@0.5 &@0.7 & & Avg. 5 & [62.19|VALUE] & [49.03|VALUE] & & 45.18 10 & 65.10 & 51.61 & & 47.61 & 15 & 65.48 & 50.32 & & 48.23 20 & 65.23 & 51.61 & & 48.01
+211	& [R1|METRIC] & & [mAP|METRIC] Memory & @0.5 & @0.7 & & Avg. plain & [63.74|VALUE] & 49.68 & & 46.21 sensitive & 63.81 & 49.87 & & 46.34 merged & 65.10 & 51.61 & & 47.61 &
+212	& [R1|METRIC] & & [mAP|METRIC] Memory & @0.5 & @0.7 & & Avg. plain & [63.74|VALUE] & 49.68 & & 46.21 sensitive & 63.81 & 49.87 & & 46.34 merged & 65.10 & 51.61 & & 47.61 &
+213	& [R1|METRIC] & & [mAP|METRIC] K & @0.5 & @0.7 & & Avg. 1 (fixed) & [63.23|VALUE] & 48.32 & & 45.17 1 & 64.32 & 49.87 & & 47.14 3 & 65.10 & 51.61 & & 47.61 & 5 & 64.90 & 50.45 & & 46.70
+214	& [R1|METRIC] & & [mAP|METRIC] K & @0.5 & @0.7 & & Avg. 1 (fixed) & [63.23|VALUE] & 48.32 & & 45.17 1 & 64.32 & 49.87 & & 47.14 3 & 65.10 & 51.61 & & 47.61 & 5 & 64.90 & 50.45 & & 46.70
+215	& & & [R1|METRIC] & & [mAP|METRIC] Cp & Cs & Ce & @0.5 & @0.7 & & Avg. ✓ & & & 62.97 & 49.03 & & 46.26 & ✓ & & 64.39 & 50.71 & & 46.66 & & ✓ & 64.58 & 49.23 & & 46.71 ✓ & ✓ & ✓ & 65.10 & 51.61 & & 47.61 &
+216	& & & [R1|METRIC] & & [mAP|METRIC] Cp & Cs & Ce & @0.5 & @0.7 & & Avg. ✓ & & & 62.97 & 49.03 & & 46.26 & ✓ & & 64.39 & 50.71 & & 46.66 & & ✓ & 64.58 & 49.23 & & 46.71 ✓ & ✓ & ✓ & 65.10 & 51.61 & & 47.61 &
+217	Anchor & Boundary & [R1|METRIC] & & [mAP|METRIC] query & query & @0.5 & @0.7 & & Avg. & & FLOPs & & [Params|METRIC] Global (shared) & [62.26|VALUE] & [49.03|VALUE] & & [44.18|VALUE] & & 0.71G & & 8.2M Global & Global & 63.61 & 49.81 & & 44.54 & & 0.72G & & 11.5M Global & Focused & 63.74 & 49.68 & & 46.21 & & 0.65G & & 9.5M & Focused & Focused & 62.48 & 49.16 & & 45.87 & & 0.62G & & 7.6M
+218	Anchor & Boundary & [R1|METRIC] & & [mAP|METRIC] query & query & @0.5 & @0.7 & & Avg. & & FLOPs & & [Params|METRIC] Global (shared) & [62.26|VALUE] & [49.03|VALUE] & & [44.18|VALUE] & & 0.71G & & 8.2M Global & Global & 63.61 & 49.81 & & 44.54 & & 0.72G & & 11.5M Global & Focused & 63.74 & 49.68 & & 46.21 & & 0.65G & & 9.5M & Focused & Focused & 62.48 & 49.16 & & 45.87 & & 0.62G & & 7.6M
+219	We conduct analytical experiments on the [QVHighlights|DATASET] validation split.
+220	Effect of each component.
+221	We analyze the effect of each component in Table 5. The direct adoption of our moment modeling solely improves the performance, particularly at strict thresholds, showcasing its advantage in boundary alignment.
+222	Employing the dual-pathway decoder leads to further gains, which suggests the essential role of separate pathways.
+223	Lastly, the quality-based scoring considerably elevates the scores, especially in terms of mAPs.
+224	Number of predictions.
+225	We experiment with varying numbers of predictions in Table 6, where the model achieves robust results when M is sufficiently large.
+226	By default, we set M to 10 for a fair comparison with the previous works [CITE].
+227	Locality-enhanced features.
+228	We analyze the effect of the choice of input features for boundary-focused attention in ?.
+229	The results indicate that boundary-sensitive features are slightly more helpful than plain ones in precise localization.
+230	In addition, the merged features achieve the best performance.
+231	Number of sampled boundary points.
+232	We analyze the effect of the number of sampled boundary points K in ?.
+233	For comparisons, we report the case where the fixed boundary features are sampled without using offsets (1st row).
+234	As shown in the table, the dynamic selection of neighborhoods rather than fixed boundaries is important for accurate moment localization.
+235	The performance improves when sampling multiple points, while it saturates at K=3.
+236	Query choices for quality prediction.
+237	Our model leverages both anchor and boundary queries for quality prediction.
+238	We investigate the effect of query choices in ?.
+239	As a result, utilizing all the queries shows better localization performance than using one of them.
+240	This might be trivial as different queries contain complementary information for quality prediction.
+241	Attention layers. ? compares different combinations of attention layers for updating pathways in terms of performances and costs.
+242	For an apple-to-apple comparison, we leverage the plain memory features for both attention layers.
+243	First of all, employing separate global cross-attention for different queries leads to a huge parameter increase yet limited score gains.
+244	Replacing the global one for boundary queries with our focused attention layer substantially reduces the cost, while achieving the best performance.
+245	Meanwhile, the use of focused attention for both types of queries leads to inferior results.
+246	Boundary alignment.
+247	Standard IoU-based metrics are indirect measures for boundary alignment.
+248	To precisely diagnose the ability, inspired by [Deeplab|MODEL] [CITE], we compute the boundary hit rate of predictions with varying band widths.
+249	We expand ground-truth boundary points with a band width to form starting/ending zones and regard a prediction as correct if both of its boundaries fall within the corresponding zones.
+250	More details can be found in Appendix.
+251	To disentangle the effect of ranking, we mark a video as correct if at least one prediction is correct and measure the video-level hit rate.
+252	As shown in Figure 4, our model greatly outperforms the recent competitors.
+253	The sharp increase in low band widths clearly validates the superiority of our model in boundary alignment.
+254	Qualitative results.
+255	As shown in Figure 4, previous models fail to localize accurate moments with misleading center predictions.
+256	Especially, [QD-DETR|MODEL] [CITE] accurately predicts the moment length but suffers from the misaligned center, leading to the limited [IoU|MODEL].
+257	In contrast, thanks to the novel moment modeling, our model predicts well-aligned boundaries without relying on center prediction.
+258	In this paper, we identified the center misalignment issue of existing query-based models for sentence grounding.
+259	To address it, we presented boundary-oriented moment modeling where boundaries are directly predicted without relying on centers.
+260	Based on the modeling, we designed the boundary-aligned moment detection transformer characterized by dual-pathway decoding.
+261	Further, we proposed localization quality-based scoring of predictions.
+262	The efficacy of the proposed methods is validated by thorough examinations.
+263	We hope this work sheds light on the issue of center-based moment modeling in detection transformers.
+264	This project was supported by the National Research Foundation of Korea grant funded by the Korea government (MSIT) (No. 2022R1A2B5B02001467; RS-2024-00346364).
+265	As mentioned in the main paper, we adopt saliency losses for effective multimodal alignment in the encoder as in the common practice [CITE].
+266	In specific, our total saliency-based loss is composed of three losses, , Lsal = Lmargin + Lcont + Lneg.
+267	The margin-based loss Lmargin, defined in (2) of the main paper, aims to encourage the model to produce higher saliency scores for the clips relevant to the given sentence compared to less related clips.
+268	Meanwhile, the rank-aware contrastive loss Lcont is utilized to preserve the ground-truth clip ranking in predicted saliency scores.
+269	To be concrete, we first define the positive and negative sets based on an arbitrary reference score r, , clips whose saliency score labels are higher than r belongs to the positive set Br+, and the remaining clips constitute the negative set Br-.
+270	The rank-aware contrastive loss is then formulated using a set of reference scores R as follows.
+271	where S(·) is a learnable saliency score predictor and τ is a [temperature|HPARAM_NAME] (set to 0.5).
+272	We define R to be the set of saliency score labels of positive clips within ground-truth moments.
+273	The negative relation loss is based on the assumption that all video clips should exhibit low saliency scores when paired with unmatched (negative) sentences.
+274	Formally, the loss can be defined as follows.
+275	where Vneg denotes the memory features obtained by processing the video with a negative sentence through the encoder.
+276	In our implementation, a negative sentence is sampled from a different video-sentence pair in the mini-batch.
+277	The proposed boundary-focused attention layer incorporates deformable attention, which is first proposed in [Deformable DETR|MODEL] [CITE].
+278	It was originally designed for computationally efficient global attention with multi-scale features in object detection.
+279	In contrast, we employ deformable attention for local aggregation of neighbor features, aiding precise boundary prediction in temporal sentence grounding.
+280	To elucidate the discrepancy in their roles, we conduct a comparative experiment.
+281	For this study, we implement a 1D variant of single-scale [Deformable DETR|MODEL], tailored for temporal sentence grounding.
+282	We apply the proposed quality-based scoring to this model for a fair comparison.
+283	Its key differences with our [BAM-DETR|MODEL] lie in the moment formulation (center-based vs. boundary-oriented) and the design of decoding layers (single-pathway vs. dual-pathway).
+284	To analyze the behavior of deformable attention, we look into the absolute values of predicted offsets, , how distant features are referenced during the attention process.
+285	These offsets can indicate whether the attention is responsible for global or local interaction.
+286	Figure 5 presents a visual comparison between the normalized histograms of predicted offsets from two comparative methods.
+287	In our [BAM-DETR|MODEL], the deformable attention primarily concentrates on the neighbor features near the boundaries, , over 80% of offsets are shorter than 5 seconds.
+288	Conversely, in the case of [Deformable DETR|MODEL], the deformable attention strives to aggregate global information, , about 45% of offsets are longer than 10 seconds.
+289	These results clearly confirm the different roles of deformable attention in the two models.
+290	In addition, we compare the grounding performance in Table 7, where our [BAM-DETR|MODEL] substantially outperforms [Deformable-DETR|MODEL].
+291	This underscores the importance of our boundary-oriented moment modeling as well as the design of dual-pathway decoding layers.
+292	We provide more details regarding the experimental setup of boundary alignment evaluation performed in Figure 4 of the main paper.
+293	Inspired by the trimap evaluation of [DeepLab|MODEL] [CITE], we propose a novel metric of boundary hit rate under varying band widths to evaluate the degree of boundary alignment.
+294	In detail, we expand boundary points of the n-th ground truth {tsn, ten} with a given band width of lw to form boundary zones.
+295	We can denote the starting and ending zones by Zsn = [tsn - 0.5lw, tsn + 0.5lw] and Zen = [ten - 0.5lw, ten + 0.5lw], respectively.
+296	Then, for the m-th proposal {tsm, tem}, we check whether both of its boundaries fall in the corresponding zones.
+297	We iterate this process for all combinations of ground truths and predictions, and mark a video as correct if any pair is positive.
+298	Formally, the binary variable of h of a video is defined as:
+299	Note that we measure the hit rate over the whole validation set.
+300	Ablation study on loss functions.
+301	Our model employs several loss functions for [training|STAGE].
+302	We conduct an ablative experiment to diagnose their effects.
+303	Table 8 summarizes the results, where the upper part adopts the typical classification-based scoring whereas the lower one leverages our proposed quality-based scoring.
+304	We first examine the benefit of saliency losses.
+305	Consistent with the recent findings [CITE], we observe that the saliency losses effectively guide the cross-modal alignment in the encoder, leading to notable performance improvements.
+306	Then we investigate the importance of our regularization loss designed for boundary-sensitive feature construction (, (5) of the main paper).
+307	It can be observed that regardless of the choice of scoring methods, the boundary regularization leads to significant performance boosts.
+308	Putting together the results in ? of the main paper, it becomes clear that boundary-sensitive features are essential for precise boundary updating.
+309	Lastly, the comparison between the two separate parts validates the efficacy of our quality-based scoring, especially in terms of mAPs.
+310	Comparison between scoring methods.
+311	We present the quality-based scoring method to replace the conventional classification-based one.
+312	To compare two scoring methods, we draw scatter plots of scores vs. IoUs with ground truths using all predictions on the [QVHighlights|DATASET] validation set.
+313	Figure 6 shows that classification scores correlate with IoUs to an extent.
+314	On the other hand, we observe in Figure 6 that our quality-based scoring shows a much stronger correlation with IoUs.
+315	These results validate its efficacy in estimating the localization qualities of proposals, indicating that it is more appropriate for proposal ranking.
+316	Generalizablity of the quality-based scoring.
+317	By design, our quality-based scoring method is generalizable to any query-based approach.
+318	To investigate this property, we conduct experiments by adopting the quality-based scoring on top of three representative models: [Moment-DETR|MODEL] [CITE], [QD-DETR|MODEL] [CITE], and [EaTR|MODEL] [CITE].
+319	The results are shown in Table 9, where the proposed scoring method brings consistent improvements over different baselines.
+320	Noticeably, we can observe the pronounced gains at high [IoU|MODEL] thresholds, which indicates better alignment of proposals with the ground truths.
+321	This corroborates our claim that moment proposals ought to be ranked based on their localization qualities rather than the degree of matching.
+322	Efficiency comparison.
+323	We perform an efficiency comparison with previous state-of-the-art methods in terms of computational costs (# of FLOPs) and memory (# of [Parameters|METRIC]).
+324	The comparison results on the [QVHighlights|DATASET] validation set are shown in Table 10. We can observe that our [BAM-DETR|MODEL] has a comparable model size with [EaTR|MODEL] [CITE].
+325	In terms of localization performance, it outperforms all the existing approaches by large margins, especially under strict evaluation metrics, which is consistent with the test split results (, Table 2 of the main paper).
+326	To make a fairer comparison, we also implement a small variant of our model equipped with slimmer encoding layers, namely [BAM-DETRslim|MODEL].
+327	In detail, we halve the [hidden dimension|HPARAM_NAME] of the encoder and reduce the number of fully-connected layers within each attention block.
+328	As a result, [BAM-DETRslim|MODEL] can achieve better efficiency with a cost of slightly sacrificing localization performance.
+329	Nevertheless, it is shown that [BAM-DETRslim|MODEL] suffices to largely surpass the existing approaches even with fewer parameters and FLOPs.
+330	These results confirm the effectiveness of the proposed method.
+331	We perform further qualitative comparisons with previous query-based methods in Figure 7 and Figure 8. The comparison results across various scenarios demonstrate the superiority of our [BAM-DETR|MODEL] over the strong competitors.

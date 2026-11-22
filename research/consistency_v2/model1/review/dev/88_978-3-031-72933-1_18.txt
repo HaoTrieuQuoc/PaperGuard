@@ -1,0 +1,233 @@
+# dev paper 88: 978-3-031-72933-1_18 | Regularizing Dynamic Radiance Fields with Kinematic Fields
+0	This paper presents a novel approach for reconstructing dynamic radiance fields from monocular videos.
+1	We integrate kinematics with dynamic radiance fields, bridging the gap between the sparse nature of monocular videos and the real-world physics.
+2	Our method introduces the kinematic field, capturing motion through kinematic quantities: velocity, acceleration, and jerk.
+3	The kinematic field is jointly learned with the dynamic radiance field by minimizing the photometric loss without motion ground truth.
+4	We further augment our method with physics-driven regularizers grounded in kinematics.
+5	We propose physics-driven regularizers that ensure the physical validity of predicted kinematic quantities, including advective acceleration and jerk.
+6	Additionally, we control the motion trajectory based on rigidity equations formed with the predicted kinematic quantities.
+7	In experiments, our method outperforms the state-of-the-arts by capturing physical motion patterns within challenging real-world monocular videos.
+8	[Dynamic|MODEL] radiance fields Kinematic fields 3D video
+9	Recognizing motion is crucial to how we visually perceive the world [CITE], and video is the medium that carries the motion to viewers in a remote place or at a different time.
+10	Through the lens of video, we watch and enjoy movies, user-generated contents, and remote video chats.
+11	While videos depict motion in a 2D format, transforming them into three-dimensional experiences can elevate our perception of the content to co-presence via applications such as teleportation [CITE].
+12	[Dynamic|MODEL] radiance fields [CITE] have been studied as a promising representation for reconstructing 3D dynamic scenes; it enables realistic novel view and time synthesis, which can upgrade 2D videos into 3D videos.
+13	Since multi-view cameras can give more information about the geometry in a scene, existing works have utilized camera rigs with dozens of cameras to capture multi-view video datasets [CITE].
+14	Although high-quality multi-view videos result in undeniably better quality than monocular videos do, the multi-view capturing devices and environments are prohibitive in most cases.
+15	Thus, there have been efforts to reconstruct dynamic radiance fields from monocular videos [CITE].
+16	Compared to multi-view videos, monocular videos provide sparser information, which makes the reconstruction more challenging.
+17	For instance, there is scale ambiguity in monocular video, making it difficult to accurately locate an object within a space [CITE].
+18	Thus, dynamic scene reconstruction from monocular videos has been considered an ill-posed problem.
+19	In this paper, we incorporate kinematics to fill the gap between sparse monocular videos and real-world physics, potentially enhancing novel view and time synthesis.
+20	Our core idea is that motion within the real-world is governed by the principles of kinematics in physics, implying that representations of the world, such as videos, are inherently anchored in kinematics.
+21	Building on this foundation, we generalize conventional displacement fields – often called scene-flow fields [CITE] – to kinematic fields.
+22	In prior work, motion in radiance fields has been controlled via the regularization in the frequency domain [CITE], displacement fields [CITE], and deformation fields [CITE].
+23	Different from these approaches, our kinematic field regulates motion in radiance fields using kinematics; it innately creates continuous trajectories and enables us to impose regularization based on kinematics.
+24	We integrate physics-based regularizers to make the kinematic field physically plausible and thus improve the dynamic radiance field accordingly.
+25	For instance, the rigidity regularizer based on the first and the second invariant of the strain rate is applied on the kinematic field, suppressing non-rigid motion in the field.
+26	We quantitatively and qualitatively validate the proposed regularizers on the NVIDIA Dynamic Scenes ([NDVS|DATASET]) dataset, showing the effectiveness of our method over the existing models.
+27	Lastly, the kinematic field uncovers the kinematics within a scene without a ground truth; it estimates not only point-wise 3D displacement within a scene, but also underlying velocity, acceleration, and jerk.
+28	Neural radiance fields.
+29	In recent years, neural radiance fields [CITE] have emerged as a promising approach for learning an implicit neural representation of a 3D scene.
+30	Combined with the differentiable volume rendering technique, it has enabled realistic novel-view synthesis [CITE].
+31	In essence, a radiance field FST maps a 5D vector (x,y,z,θ, φ) to a 4D output vector (cs, σs):
+32	where the view-dependent color cs = (r,g,b) and density σs are learned in relation to the spatial position (x, y, z) and the viewing direction (θ, φ).
+33	With the volumetric representation learned via an iterative optimization, volume rendering techniques [CITE] are employed to aggregate colors and densities along a cast ray.
+34	Consequently, this leads to realistic novel-view synthesis from the inferred radiance, after being [trained|STAGE] on dozens of images.
+35	[Dynamic|MODEL] radiance fields.
+36	Radiance fields also facilitate the novel-view synthesis of scenes with moving objects [CITE].
+37	While this is more challenging than the static case, dynamic radiance fields incorporating motion allow for the rendering of a frame at a desired time and viewpoint.
+38	As a result, it can be utilized to make visual effects such as bullet time, stabilized, dolly zoomed, and stereo videos.
+39	Commonly, the time-dependent radiance fields are referred to as dynamic radiance fields, a term we will adopt throughout this paper.
+40	In dynamic radiance fields, radiance is dependent on a varying time t.
+41	This modifies Eq. (1) by introducing a time-dependent term, resulting in:
+42	where the color and density are conditioned on time t.
+43	In this formulation, moving geometries of objects (e.g., translation and deformation) and changing radiance (e.g., moving shadows) can be learned via optimization.
+44	Learning a dynamic representation presents inherent challenges due to the introduction of temporal dimension.
+45	To optimize this representation, a high-quality multi-view dataset can be employed to obtain fine rendering results [CITE].
+46	Meanwhile, realistically captured imagery of a scene tends to be non-synchronized and is likely to be obtained with a limited number of cameras and restricted displacements; this often results in a monocular setup [CITE].
+47	Previous researches have delved into deformable models for monocular videos [CITE].
+48	In these methods, a deformation field maps a spatio-temporal coordinate to a reference canonical space.
+49	While the canonical space aids in maintaining radiance consistency across global time frames, it tends to exhibit reduced effectiveness in generic monocular videos, where new objects might appear within a video [CITE].
+50	In this study, we embrace the concept of scene flow fields [CITE], which is constructed without canonical space and deformation networks.
+51	Regularization with kinematic priors.
+52	Monocular videos present challenges in reconstruction due to the constrained viewpoints of moving objects.
+53	To address this, integrating auxiliary flow fields has proven to be effective [CITE].
+54	Existing studies employ either scene flow fields [CITE] or velocity fields [CITE] to capture spatial displacements between consecutive frames.
+55	Since the scene flows can give spatial correspondences of the dynamic radiance field, it can be used to promote photometric consistency between the renderings of a given ray and its time-deformed counterpart.
+56	Physical priors incorporated with scene flow fields play a pivotal role in regulating the radiance field.
+57	Regularization of motion has been applied to the dynamic field, bridging the gap between the sparse visual data and plausible real-world motion.
+58	For instance, a smoothness regularizer ensures that the displacements within close proximity are similar to each other, and kinetic energy regularizer promotes consistency between forward and backward flows, resulting in smoother displacement fields [CITE].
+59	More deeply integrated with physics, the elastic energy regularizer minimizes the deformation between the canonical space and the deformed space [CITE].
+60	In fluid reconstruction works [CITE], velocity fields grounded in physics have been shown to be critical in accurate 4D reconstruction.
+61	For instance, Navier-Stokes and transport equations can be integrated in reconstructing smoke [CITE] and fluid surfaces [CITE] with dynamic radiance fields to reconstruct more physically plausible structures.
+62	We integrate kinematics to reconstruct dynamic radiance fields from generic monocular videos.
+63	We introduce the kinematic field, which captures motion through kinematic quantities such as velocity, acceleration, and jerk.
+64	Different from existing velocity field-based methods [CITE], our method has higher-order terms (i.e., acceleration and jerk) as latent of spatio-temporal correspondences.
+65	Further enhancing our approach, we incorporate physics-driven regularizers based on a transport equation [CITE] and the strain rate tensor, addressing dynamics of moving particles and rigid motion.
+66	Our system takes as input a video sequence, denoted as (Ii, ti, Pi)i=1N, where N is the number of frames.
+67	For each frame, we have an image Ii RH × W × 3, a timestamp ti R, and a precomputed camera pose Pi SE(3) and intrinsic matrix Ki R3 × 3. From this input, our primary objective is to synthesize an image, denoted as Ik, corresponding to a novel time and viewpoint (tk, Pk, Kk).
+68	The parameters tk, Pk, and Kk are not restricted to those found in the original video input, allowing our system to render images from previously unobserved times and viewpoints.
+69	To achieve this image synthesis for novel times and views, we leverage the radiance-field-based volume rendering [CITE].
+70	Inspired by existing methods [CITE], we train two distinct radiance fields (Fig. 1): a dynamic radiance field, denoted as FDY (Eq. (2)), and a static radiance field, denoted as FST (Eq. (1)).
+71	To blend the two fields, we utilize a technique from [D2-NeRF|MODEL] [CITE], where rendering weights for dynamic and static samples are derived from the volume densities.
+72	Addressing the challenge of achieving physically plausible spatio-temporal structures, we introduce the novel kinematic field.
+73	The kinematic field accounts for the kinematic quantities (e.g., velocity and acceleration).
+74	These quantities can be converted into displacement (Eq. (8)), enabling us to use the photometric consistency loss (Eq. (14)) for spatio-temporal regularization, as used in previous work [CITE].
+75	With these kinematic estimations, we apply physics-based regularization techniques.
+76	These techniques involve density transport (Eq. (12)) and motion rigidity through the strain rate tensor (Eq. (11)).
+77	Combining the photometric loss (Eq. (14)) with these techniques enhances the reconstruction of radiance and geometry, leading to improved novel time and view synthesis performance from underdetermined data such as a monocular video.
+78	In monocular dynamic radiance field methods, it is common to decompose the radiance fields into dynamic and static fields [CITE] to prevent undesirable motion in the static area.
+79	We employ tensor-decomposition-based representations [CITE] for both dynamic and static fields.
+80	Specifically, for the dynamic radiance field FDY, we use [HexPlane|MODEL] [CITE], and for the static radiance field FST, we use [TensoRF|MODEL] [CITE].
+81	Further details on the tensor decomposition can be found in the supplementary material.
+83	The dynamic and static radiance fields are defined in Eq. (1)-(2) (FST and FDY).
+84	Here, the inputs correspond to the position (x, y, z), the timestamp t, and the viewing direction (θ, φ) from the camera origin.
+85	Each field yields the color c and the volume density σ.
+86	Note that the static field is independent of time t, ensuring a consistent structure throughout the whole time span.
+87	Composite rendering.
+88	We use a composite rendering method to obtain the final rendering with the two radiance fields.
+89	It is to be noted that individual components (i.e., dynamic-only and static-only) can be rendered using the standard volume rendering technique [CITE].
+90	To combine both fields, we employ an additive composition method in which each field influences the transmittance of a ray [CITE].
+91	Let's consider a camera ray r(τ)=o + τu, where o is the origin and u is the direction.
+92	With a predefined range for the ray distance [τn, τf], the rendering function is formulated as:
+93	Here, each notation for the sample point is simplified for concise representation (e.g., σs(τ) = σs(r(τ))).
+94	We visualize the example of the composite rendering and separate rendering in the first and second rows in Fig. 2.
+95	[Dynamic|MODEL] and static separation.
+96	To factorize a scene into static and dynamic parts, we use a metric indicating the likelihood that a point belongs to the dynamic fields [CITE].
+97	This metric is given by:
+98	where σd and σs are density values sampled from a spatio-temporal point.
+99	To facilitate the separation of the radiance fields, we employ the skewed binary entropy loss, as proposed by [CITE].
+100	The entropy loss is defined as:
+101	where the exponent k ≥ 1 is the skew factor, controlling a bias toward static explanation.
+102	This entropy-based loss can encourage the radiance fields to have a clearer distinction between the static and dynamic components.
+103	The kinematic field has a spatio-temporal structure to facilitate spatial and temporal queries.
+104	We use the tensor-decomposition-based representation [CITE] for the kinematic field.
+105	As depicted in Fig. 1, the kinematic field serves to regulate the radiance field, ensuring that the motion in the radiance field is physically plausible.
+107	The kinematic field is defined as:
+108	where each vector represents velocity, acceleration, and jerk, such that v=(vx, vy, vz), a=(ax, ay, az), and j=(jx, jy, jz).
+109	Note that we can extend the field into higher-order quantities such as snap (4th), crackle (5th), and so on.
+111	Using the provided kinematic quantities, we can approximate a particle's displacement at position (x,y,z) and time t + [Δ t|HPARAM_NAME] via the Taylor approximation, assuming that the kinematic quantities are consistent within a local temporal range [Δ t|HPARAM_NAME].
+112	The displacement d(x,y,z,t,[Δ t|HPARAM_NAME]) can be approximated by:
+113	Computing the displacement of a point within a temporal range allows for computing the photometric consistency loss (Eq. (14)) and scene flows from the kinematic field.
+114	Given the kinematic field, it is important to make sure the learned motion dynamics are physically plausible.
+115	As Fig. 5 indicates, learning kinematic fields without adequate regularization may result in a sub-optimal kinematic field.
+116	The subsequent sections elucidate regularization strategies.
+117	Integrity of kinematic fields.
+118	Learning the kinematic field FK naively does not guarantee the integrity of the kinematic quantities.
+119	During [training|STAGE], the quantities are supervised via the photometric consistency loss (Eq. (14)), which is applied upon the approximated displacement (Eq. (8)).
+120	It is important to note that even with supervision by the displacement, the physical relationships among the kinematic quantities may not be correct, since the higher-order terms in the displacement equation (Eq. (8)) make the system underdetermined.
+121	Given a velocity field, we can derive the acceleration field using the principle of advective acceleration.
+122	Given acceleration a and velocity v at a spatio-temporal coordinate, the partial derivative and advection yield a = v/ t + v · v.
+123	Similarly, we can formulate the relationship between v, a and j as: j = a/ t + v · a.
+124	To ensure kinematic consistency, we introduce the kinematic loss LK defined as:
+125	where is the Jacobian operation.
+126	To compute the partial derivatives and Jacobian matrices, we use a numerical method as presented in a neural surface reconstruction work [CITE].
+127	Physics-informed regularization.
+128	In the context of regularizing radiance fields through the use of an auxiliary kinematic field, it is important to acknowledge the highly underdetermined nature of the problem.
+129	Essentially, there exists a broad spectrum of possible potential kinematic field solutions that could perfectly fit the observed training views.
+130	This complexity necessitates the introduction of a regularization strategy that can guide the motion representation toward more accurately reflecting real-world physics.
+131	While not universally ideal, rigidity [CITE] and incompressiblility [CITE] have been identified as effective metrics for encapsulating real-world dynamics; in videos that we normally encounter, objects in a scene have nearly consistent density and are mostly rigid in a short time range.
+133	One benefit of having a velocity field is that we can measure the rate of deformation by its derivatives.
+134	A strain rate tensor D defines a kinematic property of a deformation; it captures the rate at which a material undergoes deformation, and it is crucial for ensuring that objects maintain their structural integrity during motion.
+135	In this paper, we propose using the invariants of strain rate tensor [CITE] as a measure of rigidity.
+136	The velocity gradient v sampled from the kinematic field, leads to the strain rate tensor D by:
+137	The rigidity loss function LR is formulated based on the first and second invariants of the strain rate tensor:
+138	where tr(·) denotes the trace operator and λdiv controls the balance between the two terms.
+139	Note that the first invariant of strain rate measures dilational change (i.e., volumetric change) with respect to time and the second invariant of strain rate measures distortional change.
+141	A transport equation has been adopted in physics-informed neural networks [CITE].
+142	By simplifying the Navier-Stokes equation, a transport loss can be defined as: σ t + v · [σ|HPARAM_NAME]=[0|HPARAM_VALUE]. We leverage the physics-informed regularizers based on the transport equation and the divergence of the velocity:
+143	where σd is the volume density used for volume rendering.
+144	This aligns the velocity field with the density field (i.e., Fig. 7), preventing a sudden disappearance or appearance of objects in the dynamic radiance field.
+145	Cycle consistency.
+146	The cycle consistency is essential to ensure that the trajectories derived from the kinematic field do not introduce misalignments [CITE].
+147	We use cycle constraints among four timestamps t, i, j, and γ.
+148	Given a reference time t, we randomly sample time i from the neighboring frames within a threshold.
+149	We define j=t + 2(i - t), making it twice the distance from t as i is from t. γ~U(t, i) is an intermediate time, uniformly sampled between t and i.
+150	With the time variables, we formulate our loss:
+151	where ρ denotes the generalized chabonnier loss [CITE].
+152	Here, we abbreviate the displacement d(·) (Eq. (8)) for conciseness: dt→ i is shorthand for d(x,t,i-t), and dt→ i → j simplifies d(x + dt→ i, i, j -i).
+153	Photometric consistency loss.
+154	To enhance temporal coherency, we deform rays into nearby frame times and enhance the consistency among them (Fig. 7).
+155	Specifically, given a reference ray rt at time t, a pixel color C(rt, t) can be obtained using the volume rendering (Eq. (3)).
+156	In addition to the reference ray, we apply ray deformation based on the predicted kinematic quantities.
+157	As in cycle consistency (Eq. (13)), we sample time i from neighboring frames, and time γ ~ U(t, i) between times t and i.
+158	Different from existing approaches [CITE], we deform rays with kinematic quantities using Taylor approximation.
+159	The deforming process results in two deformed rays rt→ i and rt→ γ, and two rendered colors C(rt→ i, i) and C(rt→ γ, γ), correspondingly.
+160	Based on the deformed rays, we apply the photometric consistency loss, comparing the rendered color with the ground-truth color.
+161	The loss function is formulated as:
+162	where λ is a loss weight for the temporal consistency, and α(rt) is the sum of rendering weights of the dynamic densities, representing the dynamic likelihood of the ray rt.
+163	Final objective.
+164	Our final objective function, denoted as L, is the weighted sum of the various loss terms discussed previously.
+165	To keep things simple with the variety of loss functions, we symbolize the losses to Lphoto, Lkinematic, and Lreg.
+166	This results in the final loss:
+167	Here, Lkinematic is the weighted sum of the kinematic integrity LK, transport LT, and rigidity LR.
+168	Note that Ert[Lkinematic] is computed with randomly sampled points along the ray rt from each minibatch.
+169	The additional regularization Lreg includes the skewed entropy Lb, the cycle consistency LC, total-variation loss [CITE], distortion loss [CITE], monocular depth supervision [CITE], normal regularization [CITE] and optical flow supervision [CITE].
+170	We use the NVIDIA dynamic view synthesis dataset ([NDVS|DATASET]) [CITE] to evaluate the effectiveness of our model.
+171	For the monocular setup, we adopt the preprocessing steps proposed by [NSFF|MODEL] [CITE] and [DynamicNeRF|MODEL] [CITE].
+172	This dataset has 8 scenes and is captured with 12 synchronized cameras.
+173	When used for a monocular video reconstruction task, the dataset shows relatively low effective multi-view factors (EMFs) [CITE], compared to other monocular datasets; this means that the dataset is more challenging to reconstruct due to the less camera motion and faster-moving objects.
+174	There are two widely used monocular [NDVS|DATASET] protocols: 12-frames [CITE] and 24-frames [CITE].
+175	Most papers opt for either protocol; however, we include both protocols for rigorous evaluation.
+176	Meanwhile, 24-frames-sparse is proposed by us, as neither existing protocol provides novel time evaluation; we leave out odd-numbered frames at unseen times for [testing|STAGE].
+177	For the `[Dynamic|MODEL] Only' marks in tables, we use the dynamic mask to evaluate only in terms of dynamic pixels; please refer to [CITE] for how to generate dynamic masks.
+178	We detail the protocols below.
+179	24-frames: this sequence is configured with 24 training frames, and 264 test frames from unseen multi-views.
+180	For a fair comparison, we utilize the dynamic mask, optical flow, and monocular depth, extracted by the same model with the prior work [CITE].
+181	24-frames-sparse: we reduce the 24-frames sequence into 12 frames by sampling the even-numbered frames for [training|STAGE].
+182	This sparse sampling allows for [testing|STAGE] novel view synthesis at both seen times and novel times.
+183	12-frames: this sequence has 12 training and 12 testing samples.
+184	We use the preprocessed dynamic mask, optical flow, and monocular depth downloadable from the code repository of [DynamicNeRF|MODEL] [CITE].
+185	Fields configuration.
+186	Our radiance and kinematic fields are configured with [HexPlane|MODEL] [CITE] and [TensoRF|MODEL] [CITE].
+187	After features are sampled from the point queries, small MLP decoders process the features to yield colors and kinematic outputs.
+188	For density outputs, we use a linear layer following the practices in [CITE].
+189	Further details on field configurations are available in the supplementary material.
+191	We use [70,000|HPARAM_VALUE] [steps|HPARAM_NAME] to optimize our models, which takes about 7 hours with one NVIDIA V100 or A100 GPU.
+192	We initialize the static field for [5,000|HPARAM_VALUE] [steps|HPARAM_NAME], taking approximately 5 minutes.
+193	After finishing the initialization of the static field, we jointly [train|STAGE] the fields: dynamic, static, and kinematic fields.
+194	During the joint training, we lower the [learning rate|HPARAM_NAME] of the static field by the factor of 0.1 at predefined iterations to prevent dynamic objects from being portrayed as static objects.
+195	Additional training details are provided in the supplementary material.
+196	Evaluation metrics.
+197	We report peak signal-to-noise ratio ([PSNR|METRIC]), structural similarity ([SSIM|METRIC]), and perceptual similarity ([LPIPS|METRIC]).
+198	These three metrics have been used as standard in prior studies to evaluate the quality of renderings.
+199	[Base|MODEL] architecture ([HexPlane|MODEL]).
+200	Since our model is based on tensor-decomposed radiance fields, we compare our models with [HexPlane|MODEL] [CITE].
+201	The baseline model is the dynamic radiance field FDY, without the static radiance field FST and the kinematic field FK.
+202	For a fair comparison, we use monocular depth supervision both to the baseline model and our models, although the original [HexPlane|MODEL] model does not support the supervision from monocular depth.
+203	Since the base [HexPlane|MODEL] model does not have an auxiliary flow field, we do not use the optical flow supervision and the photometric consistency loss.
+204	Ablation of kinematic losses.
+205	To show the effectiveness of our approach, we conduct a comprehensive ablation study on the Balloon1 scene of the [NDVS|DATASET] dataset, focusing on kinematic loss components.
+206	In Table 1, we show ablative results from seen and unseen frame times.
+207	Our findings indicate that the model achieves optimal performance when all components are integrated.
+208	Fig. 8 delves into the kinematic field analysis.
+209	Omitting higher order motion restricts the model to utilizing only the velocity field, which proves insufficient for capturing non-linear motion.
+210	This limitation hinders the model's ability to minimize kinematic losses, leading to a suboptimal flow representation.
+211	In the absence of Lkinematic, the radiance field suffers from reduced [PSNR|METRIC] scores, which can be attributed to the physically incorrect motion and geometry.
+212	Compared to the full model, the model without the rigidity loss results in noisy, non-rigid motion, resulting in incorrect motion and the worse reconstruction [accuracy|METRIC].
+214	Our study represents motion through various kinematic quantities.
+215	Adjusting the kinematic field to include different orders of motion, we can model our system using just velocity [CITE], or extend to higher orders – fourth (snap) and fifth (crackle) – by extending the Taylor series (Eq. (8)) and the kinematic integrity (Eq. (9)) equations.
+216	Fig. 9 illustrates the influence of motion order on reconstruction [accuracy|METRIC] for the [NDVS|DATASET] dataset.
+217	As motion order increases, the reconstruction [accuracy|METRIC] first improves, peaking at jerk, but further orders degrades the [accuracy|METRIC].
+218	We conjecture that the augmentation of model complexity with higher orders of kinematic quantities may render the model more susceptible to overfitting.
+219	Quantitative results.
+220	[NSFF|MODEL] [CITE] is a dynamic neural radiance field model, which utilizes scene-flow fields for the regularization of a dynamic radiance field.
+221	Since [NSFF|MODEL] is a neural model, the network training takes about 2 days on two V100 GPUs (96 GPU hours), using the official code by the authors.
+222	Note that optimizing a scene using our method takes about 7 hours per scene, which makes ours 12 times faster than [NSFF|MODEL] in terms of GPU hours.
+223	We compare our results with [NSFF|MODEL] [CITE] in Table 2b.
+224	In the table, our method shows better [accuracy|METRIC] in terms of all metrics.
+225	In addition, we report results on [NDVS|DATASET] (12-frames) in Table 2a.
+226	Qualitative results.
+227	Fig. 10 illustrates qualitative results, including the synthesized images, ground truth, and their overlaid images.
+228	As shown in the first and third rows, our method improves the visual quality of the rendered views.
+229	Additionally, the overlaid images demonstrate the geometrical [accuracy|METRIC] of our model, showcasing its better alignment with the ground truth.
+230	This enhanced performance is attributed to the kinematics and physics incorporated in our methodology, which is fundamental to the improvement.
+231	In this paper, we have presented a novel method to learn dynamic radiance fields with kinematic fields.
+232	We propose the kinematic field, where kinematic quantities are learned by joint learning with the radiance fields.
+233	Using the kinematic quantities from the kinematic fields, we propose physics-based loss functions that underpin our method.
+234	Lastly, we quantitatively and qualitatively show the effectiveness of our method on the monocular dataset.
+235	We believe that this work not only introduces the potential of incorporating kinematics into the learning of radiance fields but also sets a foundation for future direction in physics-based dynamic scene understanding.
+236	This project was partly supported by the NAVER Cloud Corporation.
+237	Additionally, this work received support from the Institute of Information & communications Technology Planning & Evaluation (IITP) grant (RS-2023-00237965) and the National Research Foundation of Korea (NRF) grant (No. RS-2023-00208506(2024)), funded by the Korea government (MSIT).
+238	Sung-Eui Yoon is a corresponding author.

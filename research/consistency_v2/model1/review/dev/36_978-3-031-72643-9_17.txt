@@ -1,0 +1,154 @@
+# dev paper 36: 978-3-031-72643-9_17 | Analytic-Splatting: Anti-Aliased 3D Gaussian Splatting via Analytic Integration
+0	The [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) gained its popularity recently by combining the advantages of both primitive-based and volumetric 3D representations, resulting in improved quality and efficiency for 3D scene rendering.
+1	However, [3DGS|MODEL] is not alias-free, and its rendering at varying resolutions could produce severe blurring or jaggies.
+2	This is because [3DGS|MODEL] treats each pixel as an isolated, single point rather than as an area, causing insensitivity to changes in the footprints of pixels.
+3	Consequently, this discrete sampling scheme inevitably results in aliasing, owing to the restricted sampling bandwidth.
+4	In this paper, we derive an analytical solution to address this issue.
+5	More specifically, we use a conditioned logistic function as the analytic approximation of the cumulative distribution function (CDF) in a one-dimensional Gaussian signal and calculate the Gaussian integral by subtracting the CDFs.
+6	We then introduce this approximation in the two-dimensional pixel shading, and present [Analytic-Splatting|MODEL], which analytically approximates the Gaussian integral within the 2D-pixel window area to better capture the intensity response of each pixel.
+7	Moreover, we use the approximated response of the pixel window integral area to participate in the transmittance calculation of volume rendering, making [Analytic-Splatting|MODEL] sensitive to the changes in pixel footprint at different resolutions.
+8	Experiments on various datasets validate that our approach has better anti-aliasing capability that gives more details and better fidelity. [3D Gaussian Splatting|MODEL] Anti-Aliasing View Synthesis Cumulative Distribution Function (CDF) Analytic Approximation
+9	Novel view synthesis of a scene captured from multiple images has achieved great progress due to the rapid advancements of neural rendering.
+10	As a prominent representative, Neural Radiance Field ([NeRF|MODEL]) [CITE] models the scene using a neural volumetric representation, enabling photorealistic rendering of novel views via ray marching.
+11	Ray marching trades off rendering efficiency with quality, and subsequent works [CITE] are proposed to have a better quality-efficiency balance.
+12	More recently, [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) [CITE] proposes a GPU-friendly differentiable rasterization pipeline that incorporates an explicit point-based representation, achieving high-quality and real-time renderings for novel view synthesis.
+13	In contrast to ray marching in [NeRF|MODEL], which renders a pixel by accumulating the radiance of samples along the ray that intersects the image plane at the pixel, [3DGS|MODEL] employs a forward-mapping technique that can be rasterized very efficiently.
+14	Specifically, [3DGS|MODEL] represents the scene as a set of anisotropic 3D Gaussians with scene properties; when rendering a pixel, [3DGS|MODEL] orders and projects these 3D Gaussians onto the image plane as 2D Gaussians, and then queries values and scene properties associated with the Gaussians that have overlaps with the pixel, and finally shades the pixel by cumulatively compositing these queried values and properties.
+15	[3DGS|MODEL] works for scene representation learning and novel view synthesis at constant resolutions; however, its performance degrades greatly either when the multi-view images are captured at varying distances, or when the novel view to be rendered has a resolution different from those of the captured images.
+16	The main reason is that the footprint of the pixel changes at different resolutions and [3DGS|MODEL] is insensitive to such changes since it treats each pixel as an isolated point ( merely pixel center) when retrieving the corresponding Gaussian values; Fig. 1a gives an illustration.
+17	As a result, [3DGS|MODEL] could produce significant artifacts ( blurry or jaggies) especially when pixel footprints change drastically ( synthesizing novel views with zooming-in and zooming-out effects).
+18	By delving into the details, we know that [3DGS|MODEL] represents a continuous signal in the image space as a set of α-blended 2D Gaussians, and the pixel shading is a process of integrating the signal response within each pixel area; artifacts in [3DGS|MODEL] are caused by the limited sampling bandwidth for the Gaussians that retrieves erroneous responses, especially when the pixel footprint changes drastically.
+19	It is possible to increase sampling bandwidth ( via super sampling) or use prefiltering techniques to alleviate this problem; for example, [Mip-Splatting|MODEL] [CITE] employs the prefiltering technique and presents a hybrid filtering mechanism to regularize the high-frequency components of 2D and 3D Gaussians to achieve anti-aliasing.
+20	While Mip-Splatting overcomes most aliasing in [3DGS|MODEL], it is limited in capturing details and synthesizes over-smoothing results.
+21	Consequently, solving the integral of Gaussian signals within the pixel window area as intensity responses is crucial for both anti-aliasing and capturing details.
+22	In this paper, we revisit pixel shading in [3DGS|MODEL] and introduce an analytic approximation of the window integral response of Gaussian signals for anti-aliasing.
+23	Rather than discrete sampling in [3DGS|MODEL] and prefiltering in Mip-Splatting, we analytically approximate the integral within each pixel area as shown in Figure 1b.
+24	We term our method as [Analytic-Splatting|MODEL].
+25	Compared with Mip-Splatting, which approximates the pixel window as a 2D Gaussian low-pass filter, our proposed method does not suppress the high-frequency components in Gaussian signals and can better preserve high-quality details.
+26	Experiments show that our method removes the aliasing existing in [3DGS|MODEL] and other methods while synthesizing more details with better fidelity.
+27	We summarize our contributions as follows.
+28	We revisit the causes of aliasing in [3D Gaussian Splatting|MODEL] from the perspective of signal window response and derive an analytic approximation of the window response for Gaussian signals; Based on the derivation, we present [Analytic-Splatting|MODEL] that improves the pixel shading in [3D Gaussian Splatting|MODEL] to achieve anti-aliasing and better detail fidelity.
+29	Our experiments on challenging datasets demonstrate the superiority of our method to other approaches in terms of anti-aliasing and synthesizing results.
+30	Neural Rendering.
+31	Recently, neural rendering techniques exemplified by Neural Radiance Field ([NeRF|MODEL]) [CITE] have achieved impressive results in novel view synthesis, and further enhanced several advanced tasks [CITE].
+32	Nevertheless, the backward-mapping volume rendering used in [NeRF|MODEL] hinders the real-time rendering performance, restricting the application prospects of [NeRF|MODEL].
+33	While several [NeRF|MODEL] variants adopt efficient sampling strategies [CITE] or use explicit/hybrid representations [CITE] with higher capacities, they still suffer from the tough sampling problem and struggle with real-time rendering.
+34	To overcome these limitations, [3DGS|MODEL] [CITE] employs forward mapping volume rendering technology and implements GPU-friendly tile-based rasterization to achieve real-time rendering and impressive rendering results.
+35	Due to its real-time rendering capability and impressive rendering performance, [3DGS|MODEL] has been widely used in advanced tasks such as Human/Avatar modeling [CITE], surface reconstruction [CITE], inverse rendering [CITE], physical simulation [CITE], etc. Although rasterization makes [3DGS|MODEL] avoid tough sampling problems along rays and achieve promising results, it also introduces aliasing caused by restricted sampling bandwidth when shading pixels using 2D Gaussians.
+36	And the aliasing will be noticeable when the pixel footprint changes drastically ( zooming in and out).
+37	In this paper, we study the errors introduced by the discrete sampling scheme used in [3DGS|MODEL] and introduce our advanced resolution.
+39	Aliasing is the phenomenon of overlapping frequency components when the discrete sampling rate is below the Nyquist rate.
+40	Anti-aliasing is critical for rendering high-fidelity results, which has been extensively explored in the computer graphics and vision community [CITE].
+41	In the neural rendering context, [MipNeRF|MODEL] [CITE] and [Zip-NeRF|MODEL] [CITE] pioneer the use of prefiltering and multi-sampling to address the aliasing issue in neural radiance fields ([NeRF|MODEL]).
+42	Recent works also explored the anti-aliased [NeRF|MODEL] for unbounded scenes [CITE], efficient reconstruction [CITE], and surface reconstruction [CITE].
+43	All these works are built upon the backward-mapping volume rendering to consider the pixel footprint, by replacing the original ray-casting with cone-casting.
+44	However, the backward-mapping volume rendering is too computationally expensive to achieve real-time rendering.
+45	On the other hand, [3DGS|MODEL] [CITE] introduced real-time forward-mapping volume rendering but suffers from aliasing artifacts due to the discrete sampling during shading pixels using projected Gaussians.
+46	To this end, [Mip-Splatting|MODEL] [CITE] presents a hybrid filtering mechanism to restrict the high-frequency components of 2D and 3D Gaussians to achieve anti-aliasing.
+47	Nevertheless, this low-pass filtering strategy hinders the capability to preserve high-quality details.
+48	In contrast, our approach introduces an analytic approximation of the integral within the pixel area to better capture the intensity response of each pixel, harvesting both aliasing-free and detail-preserving rendering results.
+49	In this section, we give the technical background necessary for presentation of our proposed method.
+50	[3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) explicitly represents 3D scene as a set of points {pi}Ni=1. Given any point p {pi}[Ni|HPARAM_NAME]=[1|HPARAM_VALUE], [3DGS|MODEL] models it as a 3D Gaussian signal with mean vector μ and covariance matrix :
+51	where μ R3 is the position of point p, and R3× 3 is an anisotropic covariance matrix, which is factorized into a scaling matrix S and a rotation matrix R as = RSSR.
+52	Note that S indicates a 3×3 diagonal matrix and R refers to a 3×3 matrix constructed from a unit quaternion q.
+53	Given a viewing transformation with extrinsic matrix T and projection matrix K, we get the projected position μ and covariance matrix in 2D screen space as:
+54	where J is the Jacobian matrix of the affine approximation of the perspective projection.
+55	Note that [3DGS|MODEL] only retains the second-order values of μ and as μ R2 and R2× 2 respectively.
+56	The projected 2D Gaussian signal for the pixel u is given:
+57	using the projected 2D Gaussian signal, [3DGS|MODEL] derives the volume transmittance and shades the color of pixel u through:
+58	where the symbols with subscripts i indicate the attributes related to the point pi.
+59	Specifically, αi and ci respectively denote the opacity and view-dependent color of point pi.
+60	For better understanding, we further formulate the 2D Gaussian signal g2D in (3) as a flattened expression.
+61	Considering is a real-symmetric 2× 2 matrix, we numerically express and -1 as:
+62	given the pixel u = [ux, uy] and the projected position μ = [μx, μy] in 2D screen space, (3) can be rewrited as:
+64	It is worth noting that [3DGS|MODEL] treats each pixel as an isolated, single point when calculating its corresponding Gaussian value, as shown in Eq. (6).
+65	This approximating scheme functions effectively when training and testing images to capture the scene content from a relatively consistent distance.
+66	However, when the pixel footprint changes due to focal length or camera distance adjustments, [3DGS|MODEL] renderings exhibit considerable artifacts, such as thin Gaussians observed during zooming in.
+67	As a result, it becomes crucial to define the pixel as a window area and calculate the corresponding intensity response by integrating the Gaussian signal within this domain.
+68	Rather than using the intuitive but time-consuming super sampling, it would be better to tackle the problem more analytically, given that the Gaussian Signal is a continuous function.
+69	In 3, we observe that [3DGS|MODEL] ignores the window area of each pixel, and only considers the Gaussian value corresponding to the pixel center as its intensity response.
+70	This approach would inevitably produce artifacts due to fluctuations of the pixel footprint under different resolutions.
+71	To address this problem, we are motivated to derive an analytical approximation of a 2D Gaussian signal within the pixel window area to accurately describe the intensity response of the imaging pixel.
+72	Subsequently, we plan to apply this derived integration to replace g2D in the [3DGS|MODEL] framework.
+73	Before describing our proposed method, we first revisit the example of the integrated response of a one-dimensional Gaussian Signal within a window area for better understanding.
+74	Given a signal g(x) and a window area [x1, x2], we aim to get the response by integrating the signal Ig = x2x1 g(x) dx within this domain as shown in Figure 7. For an unknown signal, Monte Carlo sampling within the window area is a feasible approach to approximate the integral as demonstrated in Figure 7 and Figure 7, and the approximation result Ig ≈ x2 - x1N [Ni|HPARAM_NAME]=[1|HPARAM_VALUE] g(xi), xi [x1, x2] will be more accurate as the number of samples N increases.
+75	Nonetheless, increasing the number of samples (i.e., super sampling) increases the computation burden significantly.
+76	Fortunately, our goal in the [3DGS|MODEL] framework is to obtain the intensity response of the Gaussian signal within the window area [x1, x2].
+77	Given that the Gaussian signal is a continuous real-valued function, it is natural to derive an analytical approximation to the Gaussian definite integral (Figure 7) which is more accurate compared to the numerical integration (Figure 7 and Figure 7).
+78	For instance, in Mip-Splatting, the window area is treated as a Gaussian kernel gw, and the integral is approximated as the result of sampling after convolving the Gaussian signal with the Gaussian kernel Ig ≈ g gw as shown in Figure 7. While this prefiltering uses the great convolution properties of Gaussian signals, this approximation will introduce a large gap when the Gaussian signal g mainly consists of high-frequency components (, with small standard variation σ).
+79	To overcome these shortcomings, we are motivated to calculate the integral within the window area analytically.
+80	Specifically, the problem of evaluating the definite integral within [x1, x2] can be simplified to the subtraction of two improper integrals by applying the first part of the fundamental theorem of calculus.
+81	Let G(x) be the cumulative distribution function (CDF) of the standard Gaussian distribution g(x) defined by,
+82	and the definite integral of g(x) within [x1, x2] can be expressed as,
+83	However, this CDF of the Gaussian function (defined as the error function erf) is not closed-form.
+84	We start by approximating the CDF G(x) and find an important corollary, i.e., The logistic function S(x) is the analytic approximation of the CDF G(x) with standard deviation [σ|HPARAM_NAME] = [1|HPARAM_VALUE], which is defined as,
+85	and could be derivative-friendly.
+86	This analytic approximation also contains similar properties of the CDF G(x): S(x) is non-decreasing and right-continuous, satisfying
+87	The curve of S(x) has 2-fold rotational symmetry around the point (0, 12),
+88	For any Gaussian signals with different standard deviations, we can approximate their CDFs by scaling x in (9) by the reciprocals of their standard deviations.
+89	Once x in S(x) scales by the reciprocal of σ, we express it as Sσ(x).
+90	For more details, please refer to the supplementary material.
+91	In summary, given the sample u and setting the window area as 1, the integral Ig(u) of Gaussian signal g(x) within the area [u - 12, u + 12] is defined as:
+92	Besides, according to ?, we apply (9) and approximate the integral of (10) as:
+93	In the following section, we will discuss how to employ the above approximation to 2D-pixel shading in [Analytic-Splatting|MODEL].
+94	After revisiting the one-dimensional Gaussian signal integration, we tend to approximate the integral of projected 2D Gaussians within each pixel window area in [Analytic-Splatting|MODEL].
+95	Mathematically, we replace the sampled g2D(u) in (4) with the approximated integral Ig2D(u).
+96	For the pixel u = [ux, uy] in 2D screen space, which corresponds to the window area Ωu as shown in Figure 10, the integration of Gaussian signal in (3) is represented as:
+97	Notably, handling the correlation term in this integral is intractable.
+98	To unravel the correlation term and thus feasibly solve the integral, we diagonalize the covariance matrix of the 2D Gaussian g2D and slightly rotate the integration domain as shown in Figure 10, thus approximating the integral by multiplying two independent 1D Gaussian integrals.
+99	In detail, we first perform eigenvalue decomposition on the covariance matrix (refer to (5)) to obtain eigenvalues {λ1, λ2} and the corresponding eigenvectors {v1, v2}.
+100	After diagonalization, for better description, we take μ = [μx, μy] (the mean vector of g2D) as the origin and the eigenvectors {v1, v2} as the axis to construct a new coordinate system.
+101	In this coordinate system, given a pixel u = [ux, uv], we rewrite the g2D in (6) as the multiplication of two independent 1D Gaussians:
+102	where u = [ux, uy] denotes the diagonalized coordinate of the pixel center.
+103	After diagonalization, we further rotate the pixel integration domain Ωu along the pixel center to align it with the eigenvectors and get Ωu for approximating the integral.
+104	Thus the integral in (12) can be approximated as:
+105	where σ∗ subscripts of G and S respectively correspond to Gaussian signals with the standard deviation σ∗. σ1 = λ1 and σ2 = λ2 denote the standard derivations of the independent Gaussian signals along two eigenvectors respectively.
+106	In summary, the volume shading in [Analytic-Splatting|MODEL] is given by:
+107	In this section, we first comprehensively explore the approximation errors in our scheme and then conduct an elaborate comparison against other schemes.
+108	It is worth noting that during [training|STAGE], the pruning and densification schemes proposed in [3DGS|MODEL] tend to maintain the standard deviations of Gaussian signals within an appropriate range ( σ [0.3, 6.6]), and each Gaussian signal only responds to pixels within the 99% confidence interval ( |x| < 3σ) for shading.
+109	Therefore, we only consider the Gaussian signals with standard deviations in [0.3, 6.6], and merely discuss the approximation error of pixels within the 99% confidence interval.
+110	Referring to (7) and (9), we get the approximation error function about the CDF of the Gaussian function:
+111	and referring to (10) and (11), the approximation error function regarding the 1-width window area integral response is:
+112	the approximation error ECDF and EInt referring to different standard deviations are shown in Figure 13 and Figure 13 respectively.
+113	Please note that the errors shown in Figure 13 are scaled by a tiny factor of 1e-4.
+114	For approximating the integral response over the 1-width window area, our scheme significantly outperforms other schemes.
+115	Figure 17 and Figure 17 respectively show that one-dimensional approximation error with different standard deviations and variable distributions.
+116	Our scheme is robust to these two conditions, especially when the standard deviations of Gaussian signals become smaller, our advantage becomes more obvious, which means that our scheme is better at capturing the high-frequency signals ( details) of the scene, and our subsequent experimental results also verify this.
+117	Last but not least, we employ this scheme to approximate the window integral responses of two-dimensional Gaussian signals, which requires rotating the integration domain from Ωu to Ωu as shown in Figure 10 and inevitably introduces additional errors.
+118	To study this error, we record the approximation errors caused by rotating the integration domain from 0° to 45° under different standard deviations of Gaussian signals and distributions, as shown in Figure 17. Although the approximation error of our scheme slightly increases as the rotation angle becomes larger, our scheme still surpasses other schemes.
+119	To verify the anti-aliasing capability and versatility of [Analytic-Splatting|MODEL], we conduct experiments against state-of-the-art methods under the multi-scale training & multi-scale testing (MTMT) setting on [Blender Synthetic|DATASET] [CITE] and [Mip-NeRF 360|DATASET] [CITE] datasets.
+120	We further evaluate the performance of [3DGS|MODEL] and its variants under the super-resolution setting.
+121	Dataset & Metric.
+122	We conduct experiments using benchmark datasets of multi-scale [Blender Synthetic|DATASET] [CITE] and multi-scale [Mip-NeRF 360|DATASET] [CITE].
+123	They respectively contain 8 objects and 9 scenes, each object and scene is compiled by downscaling the original dataset with a factor of 2, 4, and 8, and combining.
+124	For the [Blender Synthetic|DATASET] dataset, each object contains 100 images for [training|STAGE] and 200 images for [testing|STAGE].
+125	For the [Mip-NeRF 360|DATASET] dataset, we select 1 image from every 8 images for [testing|STAGE] and the remaining images for [training|STAGE].
+126	To verify the efficacy of our method, we evaluate the synthesized novel view at multiple scales on both datasets in terms of Peak Signal-to-Noise Ratio ([PSNR|METRIC]), Structural Similarity Index Measure ([SSIM|MODEL]), and Learned Perceptual Image Path Similarity ([LPIPS|METRIC]) [CITE].
+127	Implementation.
+128	We implement [Analytic-Splatting|MODEL] upon [3DGS|MODEL] [CITE] and custom our shading module with CUDA extensions.
+129	Following [3DGS|MODEL], we train [Analytic-Splatting|MODEL] using the same parameters, training schedule, and loss functions, ensuring the efficacy of our scheme.
+130	To achieve super sampling of Gaussian signals, we implement [3DGS-SS|MODEL], which first renders an image at twice the target resolution and obtains the final image at the target resolution through average pooling.
+131	For the MTMT setting, we follow previous works [CITE] and tend to select more full-resolution images as supervision samples during [training|STAGE].
+132	Please refer to supplementary material for more details on the backpropagation implementation of rendering.
+133	Evaluation on [Blender Synthetic|DATASET] Dataset.
+134	We compare our [Analytic-Splatting|MODEL] with several state-of-the-art methods [NeRF|MODEL] [CITE], [MipNeRF|MODEL] [CITE], [Plenoxels|MODEL] [CITE], [TensoRF|MODEL] [CITE], [Instant-NGP|MODEL] [CITE], [Tri-MipRF|MODEL] [CITE], [3DGS|MODEL] [CITE] and its variants ( [3DGS-SS|MODEL], [Mip-Splatting|MODEL] [CITE]) on the [Blender Synthetic|DATASET] dataset.
+135	The quantitative results in Table 1 show that [Analytic-Splatting|MODEL] outperforms other methods in all aspects.
+136	The qualitative results in Figure 18 demonstrate that [Analytic-Splatting|MODEL] can better capture high-frequency details while being anti-aliased.
+137	More results can be found in the supplementary material.
+138	Evaluation on [Mip-NeRF 360|DATASET] Dataset.
+139	We compare our [Analytic-Splatting|MODEL] with several cut-edge methods [Mip-NeRF 360|DATASET] and its iNGP encoding version [CITE], [Zip-NeRF|MODEL] [CITE], [3DGS|MODEL] [CITE] and its variants ( [3DGS-SS|MODEL], [Mip-Splatting|MODEL] [CITE]) on the challenging [Mip-NeRF 360|DATASET] dataset.
+140	The results of [Zip-NeRF|MODEL] are reported from the available official implementation .
+141	Please note that [Mip-NeRF 360|DATASET] and [Zip-NeRF|MODEL] struggle with real-time rendering, especially [Zip-NeRF|MODEL] performs supersampling techniques in the rendering phase.
+142	The quantitative results in Table 2 show that our method is second only to [Zip-NeRF|MODEL], and we outperform other methods with real-time rendering capability ( [3DGS|MODEL] and its variants).
+143	The qualitative comparisons in Figure 19 demonstrate that our method has better anti-aliasing capability and detail fidelity despite facing complex scenes.
+144	More results can be found in the supplementary material.
+145	Super-Resolution Evaluation on [Mip-NeRF 360|DATASET] Dataset.
+146	We further evaluate our method against other [3DGS|MODEL] and its variants under the super-resolution setting (2× Res.) on the [Mip-NeRF 360|DATASET] dataset.
+147	All methods are [trained|STAGE] on the Multi-Scale [Mip-NeRF 360|DATASET] dataset.
+148	The quantitative results are shown in Table 3 and the qualitative results are shown in Figure 20. Both results demonstrate the superior performance of our method, further supporting the capability of [Analytic-Splatting|MODEL] in capturing details.
+149	Conversely, Mip-Splatting is insufficient in capturing details due to pre-filtering.
+150	In this paper, we first revisit the window response of one-dimensional Gaussian signals and reason about an analytical and accurate approximation using a conditioned logistic function.
+151	We then introduce this approximation in the two-dimensional pixel shading and present [Analytic-Splatting|MODEL], which approximates the pixel area integral response to achieve anti-aliasing capability and better detail fidelity.
+152	Our extensive experiments demonstrate the efficacy of [Analytic-Splatting|MODEL] in achieving state-of-the-art novel view synthesis results under multi-scale and super-resolution settings.
+154	Compared with [3DGS|MODEL] and Mip-Splatting, our shading implementation introduces more root and exponential operations, which inevitably increases the computational burden and reduces the frame rate.
+155	Despite this, our frame rate is only 10% lower than Mip-Splatting, which is also an anti-aliasing approach.

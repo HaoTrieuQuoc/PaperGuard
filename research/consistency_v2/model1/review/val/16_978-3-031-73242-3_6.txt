@@ -1,0 +1,225 @@
+# val paper 16: 978-3-031-73242-3_6 | FreeMotion: A Unified Framework for Number-free Text-to-Motion Synthesis
+0	Text-to-motion synthesis is a crucial task in computer vision.
+1	Existing methods are limited in their universality, as they are tailored for single-person or two-person scenarios and can not be applied to generate motions for more individuals.
+2	To achieve the number-free motion synthesis, this paper reconsiders motion generation and proposes to unify the single and multi-person motion by the conditional motion distribution.
+3	Furthermore, a generation module and an interaction module are designed for our [FreeMotion|MODEL] framework to decouple the process of conditional motion generation and finally support the number-free motion synthesis.
+4	Besides, based on our framework, the current single-person motion spatial control method could be seamlessly integrated, achieving precise control of multi-person motion.
+5	Extensive experiments demonstrate the superior performance of our method and our capability to infer single and multi-human motions simultaneously.
+6	Text-to-motion synthesis Diffusion models
+7	Human motion synthesis aims at generating human motions driven by the input text, audio, scene, etc., and has extensive applications in areas like robotic control, movies, and animation production.
+8	Among these input signals, text, i.e., natural language, can provide rich semantic details and is the most user-friendly and convenient signal for motion synthesis.
+9	Generating single-person motion, as a fundamental task in text-to-motion ([T2M|MODEL]), has received significant attention in the research community .
+10	Some methods [CITE] aligned the text and motion in the same space by utilizing the [VAE|MODEL] structure, while others [CITE] utilized the diffusion model conditioned on text to make the generated motion more diverse and realistic.
+11	Recently, some works have begun to explore two-person motion synthesis.
+12	[ComMDM|MODEL] [CITE] [fine-tuned|STAGE] a [pre-trained|STAGE] single-human motion generation model on a dataset with only 20 two-person text-annotated motions by few-shot learning.
+13	[InterGen|MODEL] [CITE] further introduced a large annotated two-person motion dataset, [InterHuman|DATASET], and employed a shared-weight diffusion network and cross-attention to model the interaction of two-person motion.
+14	Although the aforementioned methods have demonstrated remarkable achievements in both single-person and two-person motion generation, their applicability remains limited in terms of universality.
+15	Specifically, these limitations include: (1) their models are tailored either for fitting the marginal motion distribution of single-person or the joint motion distribution of two-person scenarios and cannot support motion [inference|STAGE] for both cases simultaneously.
+16	(2) Moreover, due to the unavailability of text-annotated multi-person motion datasets , as well as the non-scalability of network design , none of these methods can be applied to generate motion for more than two individuals during the [inference|STAGE] phase.
+17	(3) While some studies have accomplished spatial control for single-person motion generation, incorporating the spatial signal into the current multi-person motion generation model remains a non-trivial challenge.
+18	To address these problems, we rethink the process of multi-person motion synthesis and propose [FreeMotion|MODEL], a novel unified framework that enables motion generation for any number of individuals and achieves fine-grained spatial control of multiple human motions.
+19	Our key insight is to build a bridge between the marginal and joint distribution with the conditional distribution.
+20	Without loss of generality, for the n-person motion generation task, we need to model the joint distribution probability p(x1,...,xn).
+21	According to the formula of conditional probability, we can decompose the joint distribution as p(x1,...,xn) = p(x1)i=1n-1p(xi+1|xi,...,x1).
+22	Therefore , if we can model the conditional motion distribution, we can generate motions for n individuals in a recursive process, as shown in Fig. 1. Through the conditional probability formula, we reduce the task of multi-person motion synthesis to the single-person motion synthesis under the guidance of other people's motions , i.e., conditional single-person motion synthesis.
+23	To this end, we design a conditional motion diffusion network, which can generate the target motion conditioned on the motion s of any number of other individuals.
+24	We decouple the modeling of conditional motion distribution into single-person motion generation and multi-person motion interaction, which correspond to the two modules of our network, namely the generation module and the interaction module.
+25	The generation module aims to generate diverse and vivid single-person motion according to the text prompt.
+26	While the interaction module aims to inject condition motions into the human motion generation by extracting the interactive information between condition motions and the current motion to be generated.
+27	To accommodate the variability in the number of motion conditions in the interaction module, we leverage the length-independent characteristics of self-attention and deliberately design the interactive block to be entirely based on global self-attention.
+28	Besides, to describe the motion of each person, we design prompts and employ a large language model [CITE] to transform multi-person motion descriptions into corresponding descriptions of each person.
+29	Furthermore, we enhance the fine-grained spatial control of multi-person motion generation.
+30	Previous work s [CITE] add accurate control on the joint of a single-person motion.
+31	Nevertheless, these control signals are not easy to be applied to multi-person motion generation.
+32	In our work, we incorporate flexible spatial signals into the interaction module to control the global location of human motions while maintaining the realism of the motion result s .
+33	As demonstrated in Fig. 1, although our model is only [trained|STAGE] on two-person motions, it has the ability to predict the movement s of more than two individuals in the [inference|STAGE] phase.
+34	In summary, our contributions are as follows: (1) We rethink the process of motion synthesis and propose a new paradigm to unify the synthesis of motions for both single and multiple people .
+35	(2) We propose a decoupled generation and interaction module for conditional motion generation , which is the first attempt to achieve high-fidelity number-free motion generation under text conditions.
+36	(3) We further achieve precise control of multi-person motion based on flexible spatial control signals utilizing explicit and implicit guidance .
+37	Extensive experiments demonstrate that our method outperforms prior works, and achieves vivid multiple motions result s .
+38	At present, the mainstream text2motion methods are mainly divided into two categories: align-based model and the condition-based model.
+39	The align-based model mainly aligns text and motion into a shared latent space.
+40	In the [inference|STAGE] stage, features are extracted based on the given text, and the Features are regarded as corresponding motion features for action generation.
+41	[TEMOS|MODEL] [CITE] and Guo et al. [CITE] leverage the [VAE|MODEL] architecture to learn a joint latent space of motion and text constrained on a normal distribution.
+42	However, natural language and human motions are quite different with misaligned structure and distribution, which makes the alignment process quite difficult.
+43	Condition-based models are usually based on the diffusion model architecture.
+44	It uses [pre-trained|STAGE] text encoders, such as [CLIP|MODEL], to extract text features, and inject text features as conditions into the diffusion reconstruction network to guide the network to generate corresponding motions.
+45	[MDM|MODEL] [CITE] and [Motion Diffuse|MODEL] [CITE] are the first works to introduce the diffusion model into the motion generation field.
+46	[MDM|MODEL] additionally introduces a geometric loss to improve the model performance.
+47	[MLD|MODEL] [CITE] further leverages the latent diffusion model to significantly drop the training and [inference|STAGE] cost.
+48	However, Xie et al. [CITE] points out that the latent dimension affects the performance of the model.
+49	It cascades two diffusion models with different latent dimensions, promoting the details and the modal consistency.
+50	[ReMoDiffuse|MODEL] [CITE] proposes an enhancement mechanism based on data set retrieval to refine the denoising process of Diffusion.
+51	[FineMoGen|MODEL] [CITE] and [Motion-X|MODEL] [CITE] further propose a new large-scale data set to introduce more detailed descriptions, such as hand joints, expression, etc.
+52	[GMD|MODEL] [CITE] and [OminiControl|MODEL] [CITE] explore precise trajectory control by the impainting technique or both implicit and explicit spatial guidance.
+53	However, these methods are all networks designed for single-person models, and it is difficult to achieve motion synthesis for two or even multiple individuals.
+54	Multi-person motion synthesis is more difficult than single-human motion generation, which involves an interactive process between multiple individuals.
+55	Early works tend to use motion graphs [CITE] and [momentum|HPARAM_NAME]-based inverse kinematics [CITE].
+56	Guo et al. [CITE] propose s the Extreme Pose Interaction dataset as well as a two-stream network with cross-interaction attention for interaction modeling.
+57	[InterFormer|MODEL] [CITE] uses an attention-based interaction transformer to generate sparse-level reactive motions on the [K3HI|MODEL] [CITE] and the DuetDance [CITE] datasets.
+58	[SocialDiffusion|MODEL] [CITE] proposes the first diffusion-based stochastic multiperson motion anticipation model.
+59	[BiGraphDiff|MODEL] [CITE] further introduces bipartite graph diffusion for geometric constraints between skeleton nodes.
+60	Tanaka et al. [CITE] introduces a PIT module the diffusion network, which enables the model to automatically distinguish actors and receivers, thereby better learning the interaction process.
+61	To broaden the applications, [ReMos|MODEL] [CITE] and Le et al. [CITE] further propose new datasets that contain hand movements or music.
+62	However, these methods depend on either historical motion, action label, or music to give the motion prediction, and can not support the task of [T2M|MODEL].
+63	[ComMDM|MODEL] [CITE] annotates [3DPW|DATASET] manually to obtain a small scale of samples.
+64	Furthermore, it fine-tunes a [pre-trained|STAGE] single-person [T2M|MODEL] model in a few-shot manner and attempted multi-person motion generation for the first time.
+65	However, since it only contains 27 two-person motion sequences, The model's ability to generate two-person interactions is greatly restricted.
+66	Therefore, [InterGen|MODEL] [CITE] first contribute s a large-scale text-annotated two-person motion dataset called [InterHuman|DATASET], and based on this, it proposed a diffusion model with shared weights and multiple regularization losses, outperforming the ComMDM.
+67	[InterControl|MODEL] [CITE] attempts to complete the interaction process by controlling the joints of two individuals to a certain position.
+68	It uses LLM to generate planning for two individuals during their movements by designing prompts.
+69	However, since it was not [trained|STAGE] on two individuals, the model can not model the interaction process explicitly.
+70	In short, these [T2M|MODEL] models almost all directly predict the actions of a single person or a pair of individuals, and cannot support the [inference|STAGE] of single and double persons at the same time, let alone support the [inference|STAGE] of motion for multiple individuals at the same time.
+71	Diffusion probabilistic models [CITE] are a class of neural generative models based on the stochastic diffusion process.
+72	Compared to VAE-based pipelines, the most popular motion-generative models in previous works, diffusion models strengthen the generation capacity through a stochastic diffusion process, as evidenced by the diverse and high-fidelity generated results.
+73	Some works have made great progress in accelerating the denoising process [CITE] and improving the generation quality [CITE].
+74	Dhariwal et al. [CITE], introduce s classifier-guided diffusion for a conditioned generation.
+75	The Classifier-Free Guidance approach [CITE] enables conditioning while trading-off fidelity and diversity, and achieves better results.
+76	In this paper, we implement our model condition ed on the input text in a classifier-free manner.
+77	[ControlNet|MODEL] [CITE] copies the trainable parameters of a diffusion model to process the condition and freezes the original model to avoid degeneration of generation ability.
+78	Its generality in enabling various control signals has been largely proven.
+79	Inspired by this, we achieve conditional motion modeling by leveraging the [ControlNet|MODEL] structure.
+80	The diffusion Model[CITE] is a probabilistic model that gradually denoises a Gaussian noise to generate a target output.
+81	The key point is to generate a target output by gradually denoising Gaussian noise.
+82	It is formulated as a diffusion process and a reverse process and is utilized to approximate the posterior q(x1:T x0), where T is the total time steps, and x1,...,xT are the real data x0 with t steps of noise added.
+83	The diffusion process follows a Markov chain to gradually add Gaussian noise to the data until its distribution is close to the latent distribution N(0, I), according to variance schedules given by βt:
+84	During [training|STAGE], the mean-squared error loss is used to optimize the parameters.
+85	During [inference|STAGE], we can generate the target output by sampling the initial noise ε and denoising it by predicting the added noise, mean, or x0 recursively.
+86	To fit the arbitrary length of time, the transformer-based denoiser block is commonly preferred in motion generation.
+87	To maintain generality, we model multi-person motion generation as a motion sequence X = (xp), p {1, 2, ..., N}, where N represents the total number of individuals.
+88	For simplicity, we use x to represent the motion of a specific individual.
+89	In the context of generating motion for a single person, the canonical representation proposed by [HumanML3D|MODEL] [CITE] has proven to be well-suited for neural network processing.
+90	However, its normalization operation loses the relative position relationship in multi-person scenarios, making it unsuitable for such use cases.
+91	To address this limitation, [InterGen|MODEL] [CITE] introduced a non-canonical representation that maintains the relative positions between different individuals.
+92	The formulation of this representation is as follows:
+93	where the i-th pose of xp is defined as a collection of global joint positions jgp R3J, velocities jgv R3J in the world frame, local rotations jr R6J in the root frame, and binary foot-ground contact features cf R4, where J denotes the joint number.
+94	Since this representation preserves the global coordinates of joints, it well represents the spatial relationship of interactions.
+95	In this paper, we follow the non-canonical representation proposed by InterGen.
+96	In this paper, we propose a unified framework for number-free human motion generation.
+97	By reconsidering the generation process via decomposing the joint motion into a conditional distribution through the conditional probability formula, our framework can generate arbitrary number of motion s in a recursive manner, as shown in Fig. 1. Specifically, we model the multi-person joint motion distribution as p(x1,...,xn) =p(x1)i=1n-1p(xi+1|xi,...,x1).
+98	Given a text d, we first predict the motion of the first individual.
+99	Subsequently, the motion of the second individual is inferred, condition ed upon the motion of the first individual, and the process iterates until the motion of the n-th individual is generated.
+100	Therefore, this method essentially transforms a multi-person motion generation process into a sequence of conditional single-person motion generation.
+101	Based on this, we can further achieve multi-human spatial motion control by separately controlling the spatial motion of each individual.
+102	As introduced before, we consider the multiple motions generation as a conditional generation process.
+103	From the perspective of conditional motion distribution, we decouple the modeling process into a motion generation process and a motion interaction process.
+104	To start with, we first design a generation module which has the capability of single motion generation.
+105	Then we design an interaction module to inject condition signals (motions of N-1 individuals) into the human motion generation process by modeling the interaction between condition signals and the current motion to be generated.
+106	The detailed architecture of the generation and the interaction module are shown in Fig. 2.
+107	Generation Module.
+108	The generation module is designed to synthesize diverse single motion according to the text prompt.
+109	Similar to previous text-to-motion methods [CITE], the module is a Transformer-based diffusion network, containing several denoiser blocks.
+110	During [training|STAGE], at timestep t, we add noise to a motion x and get the noised motion xt, and then use the generation module to denoise xt to xt-1. During the [inference|STAGE], the generation module is able to generate a clean motion x0 starting from the pure Gaussian noise xT.
+111	Interaction Module.
+112	Inspired by [ControlNet|MODEL] [CITE], we design a neural network named Interaction Module to inject the condition signals into the human motion generation.
+113	Specifically, we denote the N-1 motion s in the condition signal as x2, x3, .., xN, and the noised motion obtained by adding noise to x1 as xt1. Firstly, we feed xt1 and N-1 motion conditions xi, i{2,...,N} into a shared linear layer to encode each motion in to a hidden state, denoted as ht1,0 and hi,0, i {2,...N}.
+114	Secondly, to model the interaction information between variable number of motion conditions and the motion to be generated, we design a novel Interactive Block, which is sequentially stacked for K times.
+115	The interactive block at the k-th stage (k {1,...,K}) takes the ht1,k-1 and hi,k-1 as inputs and outputs the ht1,k and hi,k .
+116	Each interactive block contains two sequential self-attention modules and a mask module, and the whole calculation process in the k-th interactive block is formulated as:
+117	where k {1,..., K} and SA represents the self-attention operation.
+118	Specifically, in the k-th interactive block, we firstly randomly mask some hidden states hi,k-1, to enable our model to infer the motion under any number of motion conditions.
+119	Then, t he noised hidden state h1,k-1 is input into the first SA module.
+120	We concatenate the masked N-1 hidden states , and the output of the first SA module along the channel dimension, and feed the concatenated result to the second SA module, so that the model learns the interactive information between the noised motion and motion conditions.
+121	And the outputs of the second SA module, i.e., ht1,k and hi,ks, will be further input to the next interactive block.
+122	By leveraging the global self-attention, ht1,k successfully fuses the information from the motion conditions .
+123	The output from the interactive block will then be added to the output of each denoiser block in the generation module after going through a linear layer.
+124	The linear layers are initialized with zero, thereby ensuring that the interactive module does not impact the generation module at the onset of training.
+125	Compare d with cross-attention, self-attention is more flexible for modeling the interaction between motions regardless of the number of motion s in the condition.
+126	We decompose our training process into two stages.
+127	In the [first stage|STAGE], w e [train|STAGE] the generation module for single-person motion generation.
+128	To enable the generation module to synthesize the single-person motion, it is necessary to provide a single-person motion description as its input during [training|STAGE].
+129	Therefore, for a given interactive description of multi-person motion, we utilize the ability of the Large Language Model (LLM) [CITE] to generate N motion description s, one for each individual.
+130	We use the separated single-person description for the training of the generation module.
+131	The text feature is extracted by a [pre-trained|STAGE] [CLIP|MODEL] [CITE] model and is injected in to the adaptive layer normalization in all attention layers.
+132	In the [second stage|STAGE], we [train|STAGE] the interaction module for conditional motion modeling and multi-human motion generation.
+133	Inspired by the success of [ControlNet|MODEL], we first freeze the parameters of the generation module and utilize the parameters to initialize the interaction module.
+134	Then we use multi-human motions data to [train|STAGE] the interaction module.
+135	Denote the motion s of N individuals as [x1,x2,...,xN].
+136	We initially randomize the order of these N motions and the corresponding descriptions, and then select the first one as the motion to be noised and reconstructed, leaving the other N-1 motions as the clean motion condition. 1) We add t steps of noise to x1 to obtain x1t and input it to the generation module. 2) For the interaction module, x1t and the remaining N-1 motion conditions xp, p {2,..., N} are input into a shared linear layer and K interactive blocks to extract the interactive information. 3) The output of each interactive block is added to the output from the corresponding denoiser block in the generation module after going through a linear layer. 4) Finally, the denoised motion x1t-1 can be obtained from the generation module.
+137	Our proposed framework based on conditional motion generation enables effortless spatial control over multi-human motions.
+138	It allows for the integration of the current single-person motion control method without the need for carefully designing the spatial representation of multiple individuals.
+139	Inspired by [OmniControl|MODEL] [CITE], we concurrently utilize explicit and implicit guidance to realize our spatial control.
+140	Explicit guidance.
+141	Given a desired spatial location s RF× 3J, where F represents the valid motion length and J denotes the joint number.
+142	We utilize the [L2|METRIC] distance d= snj - xnj 2 to measure the bias between target position s and the predicted motion x for joint j at frame n.
+143	Then we leverage the mechanism of classifier guidance to perturb the predicted motion at each denoising step t to correct the bias, which is formulated as xt = xt - η xt d, where η controls the step of the guidance.
+144	Implicit guidance.
+145	In addition to explicit guidance, as the red lines shown in Fig. 2, we further employ implicit spatial guidance.
+146	The whole training process is almost the same as the number-free motion generation.
+147	A minor difference is that we first input the spatial signal s into an independent linear layer, and add the output together with the noised motion hidden state .
+148	Some frames and joints are randomly selected and the others are subsequently masked out for the whole training process.
+149	After injecting the spatial control signal under explicit and implicit guidance, our proposed unified framework has the capability to control the spatial location s of multi-human motions independently, which further enhances the controllability of our method.
+150	In addition to reconstruction loss Lrec, we also incorporate some regularization losses, which include the contact loss Lfoot and joint velocity loss Lvel mentioned in [MDM|MODEL] [CITE] and the bone length loss Lbl as well as the masked joint distance map (DM) loss Ldm mentioned in [InterGen|MODEL] [CITE].
+151	For the [first stage|STAGE] of single-motion generation, the total loss is formulated as:
+152	where the DM loss is not included.
+153	For the [second stage|STAGE] of conditional single-motion generation, we further introduce DM loss to model the interactions, where the total loss is formulated as:
+154	where λ1,λ2,λ3, and λ4 are used to balance the effect of corresponding loss.
+156	We evaluate our proposed framework on the [InterHuman|DATASET] dataset, which is the first text-annotated two-person motion dataset, consisting of 6,022 motions derived from various categories of human actions, labeled with 16,756 unique descriptions composed of 5,656 distinct words.
+158	We utilize the same evaluation metrics as InterGen.
+159	(1) [FID|METRIC]: measuring the latent distribution distance between the generated dataset and the real dataset.
+160	(2) R [Precision|METRIC]: measuring the text motion matching, indicates the probability that the real text appears in the Top-k (1, 2, and 3) after sorting.
+161	(3) [Diversity|METRIC]: measuring latent variance.
+162	(4) Multimodality ([MModality|METRIC]): measuring diversity within the same text.
+163	(5) Multi-modal distance ([MM Dist|METRIC]): measuring the distance between motions and text features.
+164	We employ a frozen [CLIP-ViT-L-14|MODEL] model as the text encoder.
+165	The number of diffusion timesteps is set to 1,000 during [training|STAGE] and the [DDIM|MODEL] [CITE] sampling strategy with 50 timesteps is applied in the [inference|STAGE] stage .
+166	For number-free motion generation, the [batch size|HPARAM_NAME] is set to [80|HPARAM_VALUE] and 30 for the first and the second [training stage|STAGE] on each GPU.
+167	The epoch number s are 2,500 and 1,000 separately for the two stages.
+168	Both [training stages|STAGE] are [trained|STAGE] with 1e-4 [learning rate|HPARAM_NAME] and [2e-5|HPARAM_VALUE] [weight decay|HPARAM_NAME].
+169	For spatial control, the epoch number and [learning rate|HPARAM_NAME] are set to [1,000|HPARAM_VALUE] and 1e-5. Other hyper-parameters remain the same as aforementioned.
+170	All experiments are [trained|STAGE] on eight Tesla V100 GPUs.
+172	We mainly compare our method against the current state-of-the-art approach InterGen that models the interaction relationship of two people by a cross-attention mechanism.
+173	However, it by default can only support the two-person motion [inference|STAGE] and cannot generate single-person motion .
+174	Thus, we make minor modifications to its model structure and retrain it to make it adapt to the [inference|STAGE] of both single and double human motion, ensuring a fair comparison.
+175	The corresponding output of cross-attention is set to zero with a 10% probability, thereby gaining some capacity for single-person generation.
+176	Our re-annotated single-person texts are utilized during the [training phase|STAGE].
+177	Since the performance of other methods is inferior to the InterGen on two-person motion synthesis, we directly take the results reported by InterGen for the experiments of two-person motion synthesis.
+178	Comparison Results.
+179	For evaluation on two-person motion synthesis, we follow the settings given by InterGen.
+180	As for single-person motion synthesis, we take the corresponding re-annotated two single-person descriptions given by LLM to synthesize two separate single-person motions and concatenate them together for performance evaluation.
+181	It can be seen from Tab. 1 and Tab. 2 that although the InterGen* can generate both single and two-person motions, the performance is inferior to ours in almost all terms of metrics.
+182	Besides, the remaining models in Tab. 1 are only [trained|STAGE] on the interactive descriptions and have no ability for single-motion [inference|STAGE], their performance on two-person motion synthesis is still inferior to our method.
+183	This fully demonstrates the powerful generality of our proposed framework.
+184	We investigate the influence of several designs on two-person motion generation.
+185	Initially, we remove the interaction module, solely employing the generation module (GM).
+186	During the second [training stage|STAGE], we [finetune|STAGE] the parameters of GM.
+187	To endow the network with both single-person and two-person motion capabilities, we drop the motion condition with a 10% probability in the second SA module within each denoiser block.
+188	In addition, we exclusively use our re-annotated single-person motion texts, without the interactive description (InterDes) provided in the [InterHuman|DATASET] dataset.
+189	Subsequently, we incorporate high-quality two-person interactive motion descriptions (2nd row) during the second [training stage|STAGE].
+190	Furthermore, we introduce the interaction module as well as InterDes to get our [FreeMotion|MODEL]* (3rd row ) and [FreeMotion|MODEL] (4th row).
+191	Compar ing [FreeMotion|MODEL]* with GM*, we found it almost gets the same results in all metrics.
+192	However, after introducing the high-quality interactive description (InterDes), our FineMotion achieved a significant improvement while the performance of GM dropped a great deal.
+193	We analyzed this and found that it is because when using only GM, the GM network parameters need to be updated in the second [training stage|STAGE].
+194	When using only single-person text, the text used in the [second stage|STAGE] of training was consistent with the [first stage|STAGE] and did not produce a large gap, so that the update process was able to ensure that GM* learned as well as FineMotion*.
+195	However, when InterDes was introduced, the differences between single and double text prevented the GM from effectively adapting its parameters after the [first stage|STAGE] of training.
+196	However, as can be seen from the FineMotion results, the introduction of high-quality two-person texts is of great significance in improving the model performance.
+197	Overall, the decoupled generation module and interaction module we designed can utilize all the information for [training|STAGE] more efficiently.
+198	Single Person Motion Synthesis.
+199	To illustrate the effectiveness, we provide a qualitative comparison between the InterGen* and our [FreeMotion|MODEL] on single-motion synthesis.
+200	As shown in Fig. 3, the synthesized single-person motion given by the proposed method are more consistent with the description.
+201	For example, in the second column, our model can produce an obvious squatting pose, which is more consistent with the textual command of grabbing others' waists.
+202	This fully demonstrates that the decomposition of the generation and interaction process we proposed can more adequately fit the mapping from text to single motion than randomly mask the interaction process in the [training phase|STAGE].
+203	Two Person Motion Synthesis.
+204	We further exhibit the comparison of two -person motion synthesis in the 3rd and 4th columns in Fig. 3.
+205	Our approach performs better in two-person interaction coordination and comprehensibility in complex text.
+206	It can be seen that InterGen* does not achieve simultaneity when generating the rock-paper-scissors motion at the third column, and even switches the mainly used hands.
+207	In the fourth column, InterGen* only focuses on the kicking motion, which results in both people making kicks.
+208	In contrast, our method can perform better.
+209	We believe that this is also due to the decoupling of the generation and interaction processes.
+210	The generation module makes the comprehension of complex text better, and the interaction module enables better two-person synchronization.
+211	Three Person Motion Synthesis.
+212	We manually designed the text with three different levels of interaction (low, middle, and high), corresponding to the results from left to right in Fig. 4. Our interactive block is designed with global self-attention, which allows our network to have the ability to support more people's motions as conditions, thus generating three people's motions.
+213	More importantly, although our approach is [trained|STAGE] using only two people's motions due to data scarcity, the way we decouple the generation and interactive processes enables our network to have the ability to directly reason about three people's motions.
+214	The generation module enables our network to generate semantically consistent one-person motions under weak interaction text.
+215	The interaction module enables the extraction of motion interaction features under strong interaction text.
+216	The above results further illustrate that the interactive block we designed can extract interaction information effectively.
+217	Controllable Motion Synthesis.
+218	Thanks to our proposed paradigm of conditional motion modeling, we can seamlessly integrate existing single motion control models into spatial control of multi-person motions.
+219	We use both implicit and explicit spatial guidance to control our generation module (i.e., controlling the single-person motion generation).
+220	As shown in Fig 5, even though the spatial control module is [trained|STAGE] for single motions, mounting the interaction module when generating multi-person motions has no obvious damage to the spatial control and performs well from two to four-person.
+221	In this paper, we present [FreeMotion|MODEL], a novel motion generation framework for number-free motion synthesis.
+222	We rethink the way of multi-person motion generations and propose to recursively generate multi-person motions based on conditional motion modeling.
+223	We further propose the decoupled generation module and interaction module, and conduct a large number of quantitative as well as qualitative experiments to prove that our framework can support motion synthesis for any number of motions.
+225	First, we directly utilize the capability of the large language model to separate single-motion text from the interactive description.
+226	Inevitably, there might be some instances where text and movements do not match well, which limits our ability to generate single-person motion.
+227	Secondly, although our model can generate multi-person motions, due to the limited understanding of interactions from training only on two-person motions, there might be some interpenetration among different individuals when the number gets large or the text prompt is too complex.

@@ -1,0 +1,219 @@
+# test paper 1: 978-3-031-72624-8_23 | Large Motion Model for Unified Multi-Modal Motion Generation
+0	Human motion generation, a cornerstone technique in animation and video production, has widespread applications in various tasks like text-to-motion and music-to-dance.
+1	Previous works focus on developing specialist models tailored for each task without scalability.
+2	In this work, we present Large Motion Model (LMM), a motion-centric, multi-modal framework that unifies mainstream motion generation tasks into a generalist model.
+3	A unified motion model is appealing since it can leverage a wide range of motion data to achieve broad generalization beyond a single task.
+4	However, it is also challenging due to the heterogeneous nature of substantially different motion data and tasks.
+5	LMM tackles these challenges from three principled aspects: 1) Data: We consolidate datasets with different modalities, formats and tasks into a comprehensive yet unified motion generation dataset, [MotionVerse|MODEL], comprising 10 tasks, 16 datasets, a total of 320k sequences, and 100 million frames. 2) Architecture: We design an articulated attention mechanism [ArtAttention|MODEL] that incorporates body part-aware modeling into Diffusion Transformer backbone. 3) [Pre-Training|STAGE]: We propose a novel [pre-training|STAGE] strategy for LMM, which employs variable frame rates and masking forms, to better exploit knowledge from diverse training data.
+6	Extensive experiments demonstrate that our generalist LMM achieves competitive performance across various standard motion generation tasks over state-of-the-art specialist models.
+7	Notably, LMM exhibits strong generalization capabilities and emerging properties across many unseen tasks.
+8	Additionally, our ablation studies reveal valuable insights about training and scaling up large motion models for future research.
+9	Motion Generation Unified Model Multi-Modality
+10	Humans perform a variety of motions in response to environmental changes, personal thoughts, and emotions to achieve their goals.
+11	These intricate motions often serve as the most information-rich element within videos and animations that feature characters, making motion generation a critical component of Generative AI, significantly influencing visual experiences and content quality.
+12	Automated human motion generation, aimed at producing continuous, natural, and logical human movements based on specific commands and control conditions, has attracted considerable attention in the computer vision field.
+13	These specific sub-tasks are characterized by their defined inputs and outputs, with clear objectives.
+14	For instance, action-to-motion generates movements based on the category of the motion [CITE]; text-to-motion takes textual descriptions and produces corresponding movements [CITE]; music-to-dance creates dance moves in tune with the style and beat of the music input [CITE].
+15	Dividing tasks allows for a more focused approach to each sub-task: constructing dedicated datasets and devising methods tailored to the task at hand.
+16	However, these approaches, when designed for a singular sub-task or modality, face challenges due to limited data quantity and a narrow data domain, which in turn can lead to models with restricted capabilities and poor generalization performance.
+17	In contrast, the objective of this work is to build a unified yet versatile foundation model for human motion generation, leveraging resources from a wide range of applications and achieving strong performance across the board.
+18	Leveraging multi-modal and multi-task motion generation datasets presents significant challenges.
+19	First, disparate datasets feature varying motion formats and evaluation metrics, such as keypoint-based or rotation-based formats, and metrics assessing realism or diversity.
+20	Consequently, employing a single model to tackle multiple tasks and perform evaluations across different datasets is exceedingly difficult.
+21	Furthermore, transferring motion knowledge across tasks within these datasets is challenging, complicating the model's ability to integrate useful knowledge from various data sources to enhance its capabilities.
+22	For instance, differences in frame rates and the number of keypoints (sometimes even missing parts of the body) make it hard to unify the learned knowledge.
+23	Although some studies attempt to address multiple tasks simultaneously, they often utilize only two or three datasets with the same motion format, which limits their ability to achieve enhanced controllability and generalizability.
+24	In summary, integrated motion generation models for multi-modal and multi-task applications encounter the following problems: 1) Non-uniformity of motion data formats; 2) Different evaluation metrics due to varying task objectives; 3) Difficulty in transferring action knowledge across multiple tasks.
+25	To deal with these challenges, we first amass multiple cross-modal motion datasets, encompassing 16 datasets with a total of 320k sequences and 100 million frames.
+26	These datasets span seven standard tasks: text-to-motion, action-to-motion, motion prediction, speech-to-gesture, music-to-dance, motion imitation, and motion in-betweening.
+27	Additionally, based on the standard tasks and multi-modal control signals, we introduce three new tasks: conditional motion prediction, conditional motion in-betweening, and multi-condition motion generation.
+28	Together, these datasets and tasks form our cross-modal motion benchmark, [MotionVerse|MODEL].
+29	To align the diverse formats of motion data, we employ a two-step approach: 1) We use the TOMATO representation [CITE] as a unified intermediary format, and then divide the entire representation into 10 parts.
+30	All kinds of motion representations are aligned to this format, with annotations indicating which body parts are present in each sequence; 2) We [train|STAGE] a series of representation translators to convert the unified motion representation into the specific representations of each dataset during the [testing phase|STAGE].
+31	With [MotionVerse|MODEL], we can smoothly use training data from various tasks and modalities, and conduct tests across different datasets.
+32	Building on [MotionVerse|MODEL], we introduce the multi-modal Large Motion Model (LMM), which is built on a transformer-based diffusion model.
+33	Addressing the motion format inconsistency,
+34	we developed a body part-aware motion generation model.
+35	This model divides the human body into 10 segments and employs a specialized attention mechanism [ArtAttention|MODEL], featuring multi-conditioning, spatial-temporal independence, and mask injection,
+36	allowing for distinct control over different body parts.
+37	Furthermore, body part-aware modeling decomposes motion data from various datasets into relatively independent segments, thereby enabling the model to more effectively leverage knowledge learned across different datasets.
+38	Lastly, we adopt learning strategies from large language models (LLM), proposing a training method for LMM that combines unsupervised and supervised learning.
+39	In unsupervised learning, we enhance model robustness to frame rates through random frame rate augmentation and improve control over the continuity of body part movements by applying random masks to sequences and body parts in various ways.
+40	This training approach significantly leverages large amounts of multi-modal data to bolster [LMM's|MODEL] capabilities.
+41	In supervised learning, we refine the capabilities of models to enhance their performance on specific tasks.
+42	Experimental results show that LMM achieves state-of-the-art results across various tasks, demonstrating its exceptional generalization performance, as shown in Fig. 1. Furthermore, LMM has the ability to process multi-modal inputs simultaneously, enabling it to accomplish unseen tasks.
+43	In summary, our core contributions are as follows:
+44	1. We present [MotionVerse|MODEL], a mega-scale, multi-modal, multi-task motion generation dataset that features a unified motion representation across a wide range of tasks and motion formats.
+45	2. We introduce a Large Motion Model (LMM) that incorporates an advanced attention mechanism [ArtAttention|MODEL], allowing for precise and robust control, achieving finer results.
+46	3. We devise a [pre-training|STAGE] strategy for the LMM, including random frame rates and various masking techniques to fully leverage extensive motion datasets and enhance the model's capabilities.
+47	Additionally, through ablation studies on our training approach, we explored certain characteristics inherent in [LMM's|MODEL] training process, laying a foundation for future research on the LMM.
+48	Subtasks of motion generation are differentiated based on the types of control signals they utilize.
+49	Some tasks require the algorithm to synthesize motion sequences based on the given uncompleted motion sequences.
+50	For example, in the motion prediction task [CITE], the control condition is the first several poses, and the generated motion must logically follow the preceding sequence to ensure the extended sequence appears natural and reasonable.
+51	There are also works focusing on recovering the whole body motion with the given sparse upper-body tracking signals [CITE].
+52	[Action-to-motion|MODEL] [CITE] is an inverse task derived from the motion recognition task.
+53	While the latter identifies the action category from a motion sequence, the former involves generating a corresponding action sequence from an input action category.
+54	In the music-to-dance task [CITE], the control signal is music, and the motion sequence (dance) should be in accordance with the style and rhythm of the music.
+55	[Bailando|MODEL] [CITE] addresses crucial spatial constraints and temporal coherence in dance generation by utilizing a codebook to store standardized dancing units, confining spatial constraints.
+56	It achieves temporal fluidity through a GPT designed to detect music beats.
+57	Another task based on audio is speech-to-gesture [CITE], where the input is the speaker's audio and the output is the corresponding gestures of the speaker, taking into account the speech's pauses, emotional fluctuations, etc. [GestureDiffuCLIP|MODEL] [CITE] utilizes [CLIP|MODEL] to extract style information from the input and then employs a diffusion model to generate gestures.
+58	Text-to-motion is one of the most attracting topic in conditional motion generation [CITE], where motions are generated based on textual descriptions.
+59	This requires the model to comprehend the meaning of the text and produce a corresponding sequence of motions.
+60	Previous works attempted to apply advanced generative model [CITE] to improve performance.
+61	While some other works focused on enhancing controllability [CITE].
+62	Physical reality [CITE] and out-of-domain performance [CITE] are also vital topics in this field.
+63	In addition, some works focus on human-scene interaction generation [CITE], human-object interaction generation [CITE] and human-human interaction generation [CITE].
+64	These tasks greatly expanded the scope of motion generation applications.
+65	However, action generation targeting a single task often struggles with limited data volume and a singular data domain, leading to models with restricted capabilities and poor generalization.
+66	Our paper integrates various motion generation tasks, designing the Large Motion Model (LMM) to utilize multi-modality data from different tasks for model training.
+67	This enables the model to learn from various domains, enhancing its generalization capabilities.
+68	As diffusion models have made remarkable strides in image generation tasks, researchers have extended their application to a broader array of fields, including video generation [CITE], image editing [CITE], and motion generation [CITE], etc. Moreover, given the limited functionality and control over generation provided by single-modal conditions, multi-modal inputs have been introduced into diffusion models to enhance their versatility and control capabilities.
+69	In the realm of image generation, [UNIMO-G|MODEL] [CITE] takes both images and text as inputs, utilizing the subjects in pictures and textual prompts to generate realistic images that match complex semantics.
+70	For video generation, [MM-Diffusion|MODEL] [CITE] incorporates audio and video in a multi-modal manner, enabling the harmonious adaptation of audio and visuals to produce realistic videos with sound.
+71	In image editing tasks, the integration of multi-modal inputs with diffusion models has made image editing more flexible and convenient.
+72	[Control-color|MODEL] [CITE] combines text, strokes, exemplars, and other conditions to achieve interactive, multi-modal controlled image coloring.
+73	[InstructAny2pix|MODEL] [CITE] uses similar conditions for multi-modal control over inpainting.
+74	Likewise, in the field of motion generation, works like [MotionDiffuse|MODEL] [CITE] and [MDM|MODEL] [CITE] have tackled text-to-motion and action-to-motion.
+75	[MCM|MODEL] [CITE], [UDE|MODEL] [CITE] has addressed text-to-motion and music-to-dance.
+76	In summary, across different domains, multi-modal diffusion models enrich the content and enable more precise control of generation tasks.
+77	Previous dual-modal motion generation methods often utilize similar annotation formats, such as [SMPL|MODEL] [CITE], facilitating easy data alignment.
+78	However, the multi-modal datasets we collected cover a broader domain span, and the formats for motion annotation are extremely diverse.
+79	Thus we propose a comprehensive benchmark, [MotionVerse|MODEL], to unify the motion representation, ultimately leading to the development of LMM.
+80	Large models have been extensively studied in fields such as language, image, and video.
+81	These models, by absorbing common knowledge from vast amounts of data and leveraging a unified task format, demonstrate outstanding performance across multiple tasks.
+82	However, on the path towards large motion models, a significant challenge lies ahead: the inconsistent motion formats across datasets.
+83	Specifically, there are three types of inconsistencies: Inconsistent pose representations: For instance, the UESTC [CITE] benchmark adopts a 6D rotation representation based on [SMPL|MODEL] [CITE], while the [Human3.6M|MODEL] [CITE] motion prediction benchmark uses keypoint coordinates.
+84	Inconsistent number of keypoints: For example, TED-Gesture++ [CITE] only includes upper body keypoints, while [NTU-RGBD 120|MODEL] [CITE] lacks fine-grained keypoints for the hands.
+85	Inconsistent frame rates: [KIT-ML|MODEL] [CITE] operates at 12.5 fps, whereas [Motion-X|MODEL] [CITE] runs at 30 fps.
+86	Such differences not only demand models capable of handling diverse data formats but also pose significant challenges in acquiring common knowledge.
+87	To address this challenge, we introduce the first unified and comprehensive motion-centric benchmark [MotionVerse|MODEL], the workflow of which is shown in Fig. 2. [MotionVerse|MODEL] possesses three advantages: Unified Problem Formulation: we describe mainstream tasks within a unified framework, reducing the need to consider task-specific properties during model design.
+88	Unified Motion Representation: we convert the motion formats of various datasets into a unified intermediate representation, enabling the model to acquire common knowledge from the originally diverse data formats and to be evaluated on different datasets smoothly.
+89	Systematicness and Comprehensiveness: we encompass 10 tasks across 16 datasets, comprising 320K sequences and nearly 100M frames of motion data, as shown in Tab. ?, which enables us to explore large motion models.
+90	Task & [Mask|MODEL] & Condition T2M & None & Text A2M & None & Action M2D & None & Music S2G & None & Speech MIm & None & Video MP & m= 0 & if x>k 1 & Otherwise & None MIn & m= 0 & if k1<x ≤ k2 1 & Otherwise & None CMP & m= 0 & if x>k 1 & Otherwise & Any single modal CMI & m= 0 & if k1<x ≤ k2 1 & Otherwise & Any single modal MMG & None & Multi-modal tableTask definitions. x and k* are the frame indices, and k* represents the boundary of the mask.
+91	Dataset & #Seq & #Frames & Repr & [Condition HumanML3D|MODEL] [CITE] & 14614 & 2M & H3D & Text KIT-ML [CITE] & 2485 & 245K & H3D & Text Motion-X [CITE] & 50863 & 9M & SMPLX & Text BABEL [CITE] & 5123 & 7M & SMPLX & Text UESTC [CITE] & 25600 & 10M & SMPL & [Action HumanAct12|MODEL] [CITE] & 1191 & 90K & Kpt3D & Action [NTU-RGB-D 120|MODEL] [CITE] & 139656 & 10M & Kpt3D & [Action AMASS|MODEL] [CITE] & 14244 & 20M & SMPLX & - 3DPW [CITE] & 81 & 140K & SMPL & Video Human3.6M [CITE] & 210 & 530K & Kpt3D & Video TED-Gesture++ [CITE] & 34491 & 10M & Kpt3D & [Speech TED-Expressive|MODEL] [CITE] & 27221 & 8M & Kpt3D & [Speech Speech2Gesture-3D|MODEL] [CITE] & 1047 & 1M & Kpt3D & [Speech BEAT|MODEL] [CITE] & 1639 & 18M & Kpt3D & Speech AIST++ [CITE] & 1408 & 1M & SMPL & [Music MPI-INF-3DHP|MODEL] [CITE] & 16 & 1M & Kpt3D & Video Total & 320K & 100M & - & - tableDataset information.
+92	We collect 16 widely used dataset, process all motion data into our intermediate format.
+93	Motion generation encompasses a variety of sub-tasks with differing objectives.
+94	To standardize the data for these tasks, we first formalize the input format for motion generation tasks as:
+95	where x RF × D represents the motion data, m {0,1}F × D defines the model's visibility scope, which is used in motion completion tasks, such as motion prediction and motion in-betweening.
+96	Here F is the number of frames of the target motion sequence.
+97	D is the dimensionality of each pose state. c is a set of condition control signals, including text, speech, music, and video.
+98	We have included seven standard tasks: action-to-motion (A2M), text-to-motion (T2M), music-to-dance (M2D), speech-to-gesture (S2G), motion prediction (MP), motion in-betweening (MIn) and motion imitation (MIm), along with three multi-modal tasks: conditional motion prediction (CMP), conditional motion in-betweening (CMI), and multi-condition motion generation (MMG).
+99	For each specific task, we can align their inputs using Eq.(1).
+100	Tab. ? lists the details of these ten tasks.
+101	For data formats with varying inputs and outputs across different tasks, we preprocess to ensure format consistency.
+102	The basic unit of general motion datasets can be defined as <input-output> pairs.
+103	For inputs, we consider multi-modalities including text, speech, music, and video.
+104	To align these modalities, we employ [Imagebind|MODEL] [CITE] to encode different inputs into unified features of the same dimension, which ensures semantic consistency across modalities.
+105	As for the output, it encompasses motion sequences in various formats, such as keypoints and [SMPL|MODEL] [CITE].
+106	To standardize motion representation, we define a unified format similar to [TOMATO|MODEL] [CITE].
+107	Our representation is described as:
+108	where r denotes information related to the root.
+109	Specifically, ra R is the angular velocity along the Y-axis, (rx,rz R) represent linear velocities on the XZ-plane, and ry indicates the root's height. jp R3(J-1), jv R3J, and jr R6(J-1) correspond to the position, velocity, and rotation of local keypoints relative to the root, with J denoting the number of joints (J-1 means all joints without the root joint).
+110	Here we follow [SMPL-X|MODEL] [CITE] and consider 22 main body joints and 30 hand joints.
+111	Lastly, f denotes facial expression [CITE].
+112	We further divide this representation into ten independent parts: global orientation and trajectory, face expression, head, spine, left arm, right arm, left leg, right leg, left hand, and right hand.
+113	When processing raw data, we allow for missing body parts and annotate them in the metadata.
+114	For missing keypoints, we utilize prior knowledge of the human body for completion, while extra keypoints are discarded in this process.
+115	We then [train|STAGE] a series of motion translators to map our unified motion representation to each dataset's specific one.
+116	Thus, in the testing process of different tasks, once the model outputs in our unified format, we can map the output to the corresponding motion format through the translator, facilitating smooth metric evaluation.
+117	Our model architecture closely follows the literature [CITE], built upon a transformer-based diffusion model.
+118	We primarily reference the [FineMoGen|MODEL] [CITE] as our baseline and extend it to support various condition signals, multi-tasking, multiple frame rates, and various mask forms.
+119	The overall workflow is illustrated in Fig. 3 while the detailed architecture is shown in Fig. 4.
+120	The diffusion model is a powerful generative model, capable of producing high-quality, diverse outcomes, garnering widespread attention, and demonstrating formidable generative capabilities in many fields.
+121	Its essence lies in two intertwined processes: the forward diffusion process and the reverse diffusion process.
+122	More details are provided in the supplementary materials.
+123	The read-in layer is responsible for transforming noised motion data into feature representations of the form F × H × D, while the read-out layer generates clean motion data from the feature space.
+124	Here, the first dimension represents the number of frames in the motion sequence, and the second dimension represents the number of body parts.
+125	Although we standardize all motion data into a unified motion format, the differences in distribution among various datasets cannot be completely ignored.
+126	Therefore, in the backbone network's read-in and read-out stages, we employ dataset-dependent motion encoders and decoders.
+127	Additionally, to obtain more comprehensive knowledge for practical applications, during [training|STAGE], there is a 10% probability of replacing the original dataset name with "all".
+128	Consequently, the corresponding read-in and read-out layers can be better applied in real-world application scenarios.
+129	To achieve outstanding zero-shot continuous generation capability, our model builds upon the SAMI module from [FineMoGen|MODEL] [CITE], incorporating upgrades to address three new requirements: multi-modal condition, various frame rates, and allowance for missing body parts, as shown in Fig. 4.
+130	For multi-modal signals, we preprocess all signals into token sequences using the [ImageBind|MODEL] [CITE] model.
+131	To better integrate these features into our network, we further refine them with two learnable transformer encoder layers.
+132	This process transforms text, speech, music, and video into feature sequences Ct RLt × (H · D), Cs RLs × (H · D), Cm RLm × (H · D), Cv RLv × (H · D), where Lt,Ls,Lm,Lv represent the lengths of the corresponding condition sequences, and H · D denotes the feature length of each element.
+133	Our attention mechanism can be divided into two main components: body-part attention(spatial attention) and temporal attention.
+134	Assuming the feature representation of our motion sequence is X RF × H × D. In the body-part attention section, due to the presence of inherent missing body parts in our data and the masked body parts introduced artificially during [pre-training|STAGE], we cannot utilize a fixed set of coefficients to determine the mutual contributions among body parts.
+135	Therefore, unlike the design in FineMoGen, for each frame, we opt to use an attention structure to obtain a set of refined features Ys RF × H × D.
+136	In the temporal attention section, we aim to leverage the self-correlation inherent in the motion features X and guidance obtained from the condition signals Ct,Cs,Cm,Cv to generate higher-quality features for each body part in every frame.
+137	Here, we employ a Multi-head Attention mechanism, with each head focusing on a specific body part, emphasizing the utilization of temporal correlations to optimize features.
+138	We begin by utilizing Mixture-of-Expert to obtain a set of features K RL × D from these condition features, where L represents the sequence length of the corresponding feature source.
+139	Empirically, we found that directly concatenating motion sequences and condition sequences like FineMoGen and then applying Softmax processing hinders the modeling of self-correlation in multi-condition scenarios, resulting in lower motion quality, especially when the condition feature sequence is much longer than the motion sequence.
+140	Therefore, we independently normalize the motion feature Kx RF × D obtained and then normalize condition features.
+141	To support unconditional generation, we introduce 64 learnable tokens as placeholders.
+142	These tokens are concatenated with all condition signals for normalization, resulting in Kc R(64+Lt+Ls+Lm+Lv) × D. This approach also facilitates better blending of the model across different conditions.
+143	The remaining processing is similar to FineMoGen.
+144	After obtaining a series of time-varying signals, for each frame's pose, we use time as the sole query feature to calculate the correlation between each frame and each time-varying signal, as well as the values at each signal point.
+145	Unlike FineMoGen, which uses frame indices to represent time, we use real time to support different frame rates.
+146	More details are introduced in the supplementary material.
+147	Suppose the output of the temporal attention section is Yt RF × H × D, then the output of the entire [ArtAttention|MODEL] is Y=Ys+Yt.
+148	Leveraging [MotionVerse|MODEL], we have collected a vast array of <input-motion> data pairs.
+149	Disregarding the inputs, the abundant motion data inherently contains valuable information, which can enable the model to comprehend numerous characteristics of human motion, such as coherence, balance, and joint-based rotations, among others.
+150	To enable the model to better acquire common knowledge across datasets, we divide the entire training process into two main parts: Unsupervised [Pre-Training|STAGE] and Supervised [Fine-Tuning|STAGE].
+151	In the [first stage|STAGE], we require our model to learn motion priors independent of conditions.
+152	While in the [second stage|STAGE], the model is supposed to learn the correlation between condition signals and motion sequences.
+153	As illustrated in Fig. 3, in the unsupervised [pretraining|STAGE] phase, to enrich the model's prior knowledge from these motion sequences, we employ random downsampling and random masking strategies for data augmentation.
+154	Since our representation includes terms related to velocity, when downsampling, we need to recalculate the velocity values to match the downsampling rate, while the terms related to states remain unchanged.
+155	This approach enables the model to better learn from data with different original frame rates.
+156	As mentioned earlier in the data preprocessing part, some body parts in the sequences are masked out, such as the detailed keypoints of the left and right hands in the KIT dataset.
+157	We denote this original mask as Ms {0,1}F × H. Based on this, we additionally apply masking with a certain probability to obtain a new mask Mt {0,1}F × H. After the model performs the read-in operation, we replace the body parts marked as 1 in Mt with learnable empty tokens.
+158	When calculating the loss, we only ignore the parts marked by Ms.
+159	This means that the model not only needs to restore the noised sequence to its clean parts but also utilize the visible part to infer the rest.
+160	With this modeling, the knowledge embedded in the data with missing body parts can be better absorbed by the model.
+161	In the supervised [fine-tuning|STAGE] phase, our goal is to enable the model to learn the relationship between condition signals and motion sequences.
+162	Here, we pass the preprocessed condition token sequences as additional inputs to the model.
+163	To support classifier-free guidance, during [training|STAGE], we randomly mask out the condition signals with a probability of 10%.
+164	We designed four variants: [LMM-Tiny|MODEL], [LMM-Small|MODEL], [LMM-Base|MODEL], and [LMM-Large|MODEL], which have 90M, 160M, 410M, 760M parameters respectively.
+165	We use all data in [MotionVerse|MODEL] for both pretraing and [finetuning|STAGE], except for the sequences used in evaluation.
+166	We maintained a fixed total [batch size|HPARAM_NAME] of [512|HPARAM_VALUE]. For the Tiny model, we conducted training directly on 8 NVIDIA V100 GPUs with 32GB memory each, with a [batch size|HPARAM_NAME] of [64|HPARAM_VALUE] per GPU.
+167	For larger models, we FP16 and gradient accumulation to achieve training effects equivalent to a [batch size|HPARAM_NAME] of [512|HPARAM_VALUE] without exceeding 32 V100 GPUs.
+168	During the [pre-training|STAGE] phase, we employed the [Adam|OPTIMIZER] optimizer with a fixed [learning rate|HPARAM_NAME] of [2×10-4|HPARAM_VALUE] for [80K|HPARAM_VALUE] [iterations|HPARAM_NAME].
+169	In the [fine-tuning|STAGE] phase, we used the same optimizer, initially iterating for [20K|HPARAM_VALUE] [steps|HPARAM_NAME] with a [learning rate|HPARAM_NAME] of [2×10-4|HPARAM_VALUE], followed by [20K|HPARAM_VALUE] [steps|HPARAM_NAME] with a [learning rate|HPARAM_NAME] of [2×10-5|HPARAM_VALUE]. For more details, please refer to the supplementary material.
+170	We evaluate our LMM variants on three tasks: text-to-motion, music-to-dance, motion prediction, and four datasets: [HumanML3D|MODEL] [CITE], 3DPW [CITE], [AMASS|MODEL] [CITE], and AIST++ [CITE], as shown in Tab. 1, Tab. 2 and Tab. 3. More experimental results are reported in the supplementary material.
+171	Text-to-Motion.
+172	Tab. 1 demonstrates that our [LMM-Large|MODEL] surpasses other existing works in terms of [accuracy|METRIC] and fidelity while maintaining comparable diversity.
+173	On the other hand, [LMM-Tiny|MODEL], which shares a similar structure with FineMoGen, performs worse than it.
+174	This discrepancy can be attributed to the significant challenges posed by the large amounts of diverse data and the trade-offs across different tasks during model training, especially for smaller models like [LMM-Tiny|MODEL].
+175	Additionally, it's worth noting that the representation dimension used in HumanML3D is 263, whereas ours is 669, significantly increasing the learning difficulties for [LMM-Tiny|MODEL].
+176	Motion Prediction.
+177	Tab. 2 reports the performance on AMASS and 3DPW test splits.
+178	The superior performance of [LMM-Large|MODEL] can be attributed to its robust motion prior, which is obtained from the mega-scale data.
+179	It is worth noting that due to the errors introduced by the motion translation step, the [accuracy|METRIC] of [LMM-Large|MODEL] is still lower than other methods in short-distance prediction.
+180	However, it exhibits a significant advantage in long-distance prediction.
+181	Furthermore, we observed that the advantage of [LMM-Large|MODEL] is more pronounced on 3DPW.
+182	This is because the 3DPW benchmark demands higher generalization ability from the model.
+183	After extensive learning of motion priors, our [LMM-Large|MODEL] exhibits a more prominent performance on out-of-distribution tests.
+184	Music-to-Dance.
+185	Our Large model achieves comparable performance to the current state-of-the-art, as shown in Tab. 3. In terms of diversity-related metrics, our approach demonstrates a significant advantage.
+186	Our performance in the metrics FIDk and FIDg did not surpass existing methods.
+187	One possible reason could be the relatively small proportion of the music2dance dataset in the current dataset composition, leading to the model not fully grasping the correlation between the music condition and motion.
+188	Tab. 4 shows the ablation results.
+189	We observed that random masking is a necessary component.
+190	When the model's expressive power is strong enough, it can directly recover the clean motion sequence from the noised motion sequence.
+191	Consequently, during the [fine-tuning|STAGE] stage, our condition signal may not play its expected role.
+192	Introducing random masking during [training|STAGE] will make it more difficult for the model to solely restore the original sequence from the motion sequence, leading it to rely more on the additional information provided by the condition signal.
+193	Additionally, we found that both downsampling and random masking strategies are beneficial for improving the multimodality metrics in the text-to-motion task.
+194	This implies that the model can better absorb knowledge from different datasets with the help of these two strategies.
+195	These strategies also significantly impact the effectiveness of motion prediction.
+196	Finally, we compared our proposed [ArtAttention|MODEL] with the original SAMI and found that our proposed method is more suitable for the scenario of large motion models.
+197	As shown in Fig. 5 (a)-(d), [LMM-Large|MODEL] can response to diverse textual descriptions with fine-grained control, which benefits from the large-scale training data and the well-designed architecture.
+198	In addition, Fig. 5 (e)-(f) provide examples for motion generation under both text description and music rhythms.
+199	Our generated motions successfully execute the given commands and follow the music beats simultaneously.
+200	For more visualization results, please kindly refer to the demo video in our homepage.
+201	In Figure 6, we show two videos that are generated based on our synthesized motion sequences.
+202	As a vital application direction, users can leverage our large motion model to customize their desired motion data by providing personalized condition signals, such as text commands or accompanying music.
+203	With the assistance of off-the-shelf motion-guided video generation technology, users can freely create videos for their favorite characters.
+204	In this paper, we establish a comprehensive motion-centric benchmark, [MotionVerse|MODEL], comprising then conditional motion generation and motion completion tasks.
+205	We align all motion data to a unified intermediate format and convert all condition signals into token sequences that are closer in feature space.
+206	Building upon this foundation, we introduce the first large motion model, LMM, capable of generating high-quality actions under multi-condition guidance.
+207	We identify and address three challenges encountered in constructing large motion models through careful model structure design, especially our used novel attention module, [ArtAttention|MODEL].
+208	Our proposed LMM model achieves comparable performance and even surpasses existing state-of-the-art methods.
+210	The intermediate representation we propose can only address scenarios where entire body parts are missing, but it struggles to effectively handle cases where individual keypoints within a body part are missing.
+211	Our method of using motion translators introduces additional noise in downstream tasks, leading to a decrease in motion quality.
+212	A more flexible approach to motion representation and modeling needs to be explored and researched.
+213	Additionally, due to practical limitations in memory, our model needs to employ zero-shot methods for long-sequence motion generation, which may pose challenges for users in practical applications.
+214	Boarder Impact.
+215	The ability to generate natural human motion under flexible condition signals can highly enhance productivity.
+216	However, it may also be misused for malicious activities such as creating deceptive deepfake videos or generating realistic-looking but false evidence in legal cases.
+217	Acknowledegment.
+218	This study is supported by the Ministry of Education, Singapore, under its MOE AcRF Tier 2 (MOET2EP20221- 0012), NTU NAP, and under the RIE2020 Industry Alignment Fund – Industry Collaboration Projects (IAF-ICP) Funding Initiative, as well as cash and in-kind contribution from the industry partner(s).

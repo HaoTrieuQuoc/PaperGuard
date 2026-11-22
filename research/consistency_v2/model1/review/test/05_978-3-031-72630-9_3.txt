@@ -1,0 +1,239 @@
+# test paper 5: 978-3-031-72630-9_3 | The Hard Positive Truth about Vision-Language Compositionality
+0	Several benchmarks have concluded that our best vision-language models (, [CLIP|MODEL]) are lacking in compositionality.
+1	Given an image, these benchmarks probe a model's ability to identify its associated caption amongst a set of compositional distractors.
+2	In response, a surge of recent proposals show improvements by [finetuning|STAGE] [CLIP|MODEL] with distractors as hard negatives.
+3	Our investigations reveal that these improvements have, in fact, been significantly overstated –- because existing benchmarks do not probe whether [finetuned|STAGE] vision-language models remain invariant to hard positives.
+4	By curating an evaluation dataset with 112,382 hard negatives and hard positives, we uncover that including hard positives decreases [CLIP|MODEL]'s performance by [12.9%|VALUE], while humans perform effortlessly at [99%|VALUE].
+5	[CLIP|MODEL] [finetuned|STAGE] with hard negatives results in an even larger decrease, up to [38.7%|VALUE].
+6	With this finding, we then produce a 1,775,259 image-text training set with both hard negative and hard positive captions.
+7	By [training|STAGE] with both, we see improvements on existing benchmarks while simultaneously improving performance on hard positives, indicating a more robust improvement in compositionality.
+8	Our work suggests the need for future research to rigorously test and improve [CLIP|MODEL]'s understanding of semantic relationships between related "positive" concepts.
+9	Compositionality is a fundamental characteristic of both human vision as well as natural language.
+10	It suggests that "the meaning of the whole is a function of the meaning of its parts"[CITE].
+11	For instance, compositionality allows people to differentiate between a photo of "a brown dog holding a white frisbee" and "a white dog running after a brown frisbee".
+12	For a while now, research on vision-language models has sought to inject such compositional structure as inductive priors so that models can comprehend scenes and express them using compositional language [CITE].
+13	However, with the rise of large-scale [pretraining|STAGE], vision-language models today are [trained|STAGE] from image-text pairs scraped from the internet [CITE], and thus, are not explicitly given structural priors.
+14	To probe whether large-scale [pretrained|STAGE] vision-language models, such as [CLIP|MODEL] [CITE], are capable of compositional reasoning, a number of contemporary benchmarks have been released [CITE].
+15	Evaluation is primarily conducted through an image-to-text retrieval task formulation [CITE]: by measuring how often models pick the description, "a brown dog holding a white frisbee" when presented with an image of it, and avoid choosing the incorrect hard negative description, "a white dog running after a brown frisbee".
+16	This second sentence is considered a hard negative because the colors are swapped and the verb is replaced.
+17	Surprisingly, these benchmarks unanimously find that state-of-the-art models demonstrate little to no compositionality [CITE].
+18	As a natural follow up, many approaches have been proposed to remedy this lack of compositionality [CITE].
+19	The most common method finetunes the [CLIP|MODEL] model with similar hard negatives.
+20	Intuition suggests that by exposing [CLIP|MODEL] to hard negatives, it will learn when such perturbations change the semantic meaning of the caption, and therefore should be sensitive to them [CITE].
+21	With hard negative [finetuning|STAGE], results on benchmarks appear to suggest that [CLIP|MODEL] models become more compositional [CITE].
+22	However, our results indicate otherwise.
+23	We create a new evaluation dataset of 56,191 images with 28,748 swap and 27,443 replace hard positives.
+24	Hard positives, in contrast to their negative counterparts, make semantic-preserving changes to concepts in an original caption.
+25	For example, "a brown dog holding …" and "a brown dog grasping …" are replaced hard positives.
+26	Ideally, models should be invariant to semantics-preserving perturbations.
+27	We validate this evaluation set with a human evaluation, where our participants effortlessly achieved [99%|VALUE].
+28	Our experiments reveal that the default [CLIP|MODEL] model [CITE] performs [14.9%|VALUE] worse on our data versus on existing benchmarks.
+29	Worse, we test 7 [CLIP|MODEL] [finetuning|STAGE] approaches [CITE] to find even sharper decreases in performance, up to [38.7%|VALUE].
+30	We find that hard negative-[finetuned|STAGE] models are "oversensitive", , they more often rank hard negatives higher than one but not both the original caption and the hard positive.
+31	We summarize these ideas in Figure ?.
+32	To mitigate oversentitivity and this general degradation of performance, we curate a larger training set of 591,753 hard positives and explore a simple data-augmentation training technique wherein [CLIP|MODEL] models are [finetuned|STAGE] simultaneously with both hard negatives and positives, in addition to the original caption.
+33	Compared to the original [CLIP|MODEL] model, exposure to both improves performance in existing benchmarks and our evaluation data.
+34	When compared to models [finetuned|STAGE] only on hard negatives, our model retains most of the performance improvements on existing benchmarks while improving on our evaluation set.
+35	We also find that exposure to only swap positives mitigates oversensitivity on the swap evaluation set and not on replace evaluation set, and vice versa.
+36	Taken together, our investigations expose another dimension of compositionality which was previously unexplored by existing benchmarks.
+37	We lay out a number of implications of our findings in our discussion.
+38	We release our code, datasets and models at [URL] .
+39	We contextualize our study within research aiming to evaluate and improve the compositionality of vision-language models.
+40	Benchmarks for vision-language compositionality.
+41	There has been a surge of benchmarks to assess how well vision-language models represent compositional concepts [CITE].
+42	These tools often reveal that, despite achieving impressive results in various applications [CITE], these models struggle with basic compositional tasks.
+43	Issues include difficulty in processing sentences with the same words in a different order [CITE], and in recognizing relationships between objects or associating objects with their attributes [CITE].
+44	Benchmarks also reveal that many models struggle with spatial reasoning [CITE].
+45	Our evaluation dataset complements these benchmarks by introducing the notion of hard positives which allows us to uncover that hard negative [finetuning|STAGE] induces behaviors that bring into question their semantic understanding of concepts.
+46	Hard negative [finetuning|STAGE] for compositionality.
+47	Efforts to bolster the compositional capabilities of vision-language models have introduced strategies that incorporate new data, methodologies, and loss functions [CITE].
+48	A key strategy involves training models to differentiate between correct captions and procedurally-generated hard negatives [CITE].
+49	However, it remains uncertain whether these approaches genuinely foster a deeper understanding of compositionality or merely enable models to perform well on dataset biases [CITE].
+50	Our study explores this question to provide evidence that models do in fact appear to perform better on existing benchmarks, but produce the undesirable side effect of being overly sensitive even to semantic-preserving perturbations.
+51	Mitigating biases in datasets.
+52	The challenge of biased datasets, which can artificially inflate the perceived effectiveness of models, has been well-documented [CITE].
+53	Several studies propose methods for de-biasing these datasets to ensure evaluations more accurately reflect model capabilities [CITE].
+54	Techniques like adversarial filtering [CITE] use a set of classifiers to eliminate easily guessable instances, creating a tougher benchmark.
+55	AFLite builds on this by offering a simplified approach to filtering without needing iterative model retraining, leading to benchmarks that more closely align with the intended tasks [CITE].
+56	In the context of vision-language compositionality evaluation, SugarCrepe identifies and fixes several textual biases exhibiting in procedurally-generated hard negatives in prior benchmarks, yet it only uses hard negatives as in prior benchmarks [CITE].
+57	We complement these benchmarks by introducing hard positives to allow a comprehensive evaluation of vision-language compositionality.
+58	Augmenting model [training|STAGE] with rewritten captions.
+59	In addition to hard negative mining, several recent works have explored augmenting data with caption-rewriting methods to improve vision-language models' performance [CITE].
+60	These works typically utilize large language models [CITE] to rewrite a given caption into a very different, new caption describing the same scene, in the hope that the generated captions enrich language supervision for model learning.
+61	In this work, we show that even by augmenting model [training|STAGE] with the rewritten positive captions, the oversensitivity introduced by hard negative [finetuning|STAGE] [CITE] is so dire that models still fail to correctly identify hard positives from negatives.
+62	However, we show that by [training|STAGE] with hard positives, we are able to better mitigate models' oversensitivity issue.
+63	This section formalizes the principle of compositionality to a well-defined evaluation scheme [CITE].
+64	First, we establish how vision-language compositionality is defined (Section 3.1).
+65	Then, we explain how existing benchmarks evaluate compositionality (Section 3.2) and their limitations under this definition (Section 3.3).
+66	Finally, we explain how we overcome this limitation by developing a new evaluation dataset (Section 3.4).
+67	To evaluate the compositionality of vision-language models, most existing benchmarks define a compositional language consisting of scene graph visual concepts [CITE] or a subset of scene graphs ( some focus only on spatial relationships [CITE]).
+68	Within this language, an atom a is defined as a singular visual concept, corresponding to a single scene graph node.
+69	A compound c is defined as a primitive composition of multiple atoms, which corresponds to connections between scene graph nodes.
+70	Scene graphs admit two compound types: the attachment of attribute to objects ("brown dog”), and the attachment of two objects via a relationship ("dog runs after frisbee”).
+71	In most cases, we use entire captions to represent compounds c found in existing vision-language datasets.
+72	Conversely, captions can be parsed to become scene graphs.
+73	It has been shown that scene graphs, through this compositional language, are capable of capturing a number of linguistic phenomena [CITE], including the existence of concepts ("a photo with dog"), spatial relationships ("a grill on the left of a staircase"), action relationships ("a dog holding a frisbee"), prepositional attachment ("A brown dog"), and negation ("There are no cats").
+74	A majority of existing compositionality benchmarks for vision-language models formulate the evaluation task as image-to-text retrieval [CITE].
+75	Given an image, the model is probed to select text that correctly describes the image from a pool of candidates.
+76	Unlike standard retrieval tasks where the negative (incorrect) candidates differ significantly from the positive (correct) text, compositionality benchmarks intentionally design hard negative texts that differ minimally from the positive text, in order to test whether the model understands the fine-grained atomic concepts that compose the scene.
+77	Under the definition above, hard negatives are defined as compounds with an atom either swapped or replaced.
+78	Both operations modify the compound such that their semantic interpretation violates the visual concepts in their corresponding image.
+79	Re-using the example from the introduction, we have an image of "a brown dog holding a white frisbee".
+80	In comparison, "a white dog running after a brown frisbee" is a compound with multiple negative operations.
+81	The attributes white and brown are swapped and the relationship holding is replaced by running after.
+82	Most benchmarks curate evaluation sets with multiple hard negatives per image-text pair.
+83	Using such a benchmark, they define the compositionality evaluation protocol as follows: Given a query image i, the model is tasked with retrieving its corresponding compound caption c amongst a set of distractors.
+84	Without loss of generality, assume there is one distractor cn per image.
+85	The protocol first estimates a matching score between the image and each of the captions (image-text matching score): s(c,i), s(cn,i).
+86	If a model is compositional, s(c,i) > s(cn,i), resulting in retrieving the correct caption over the hard negative.
+87	The assumption made by existing benchmarks is that all atomic swaps or replacements necessarily cause a change in semantics.
+88	However, this is not the case with language.
+89	For example, "a brown dog holding …" and "a brown dog grasping …" are replaced hard positives since the replacement of holding to grasping does not alter the caption's grounding with respect to the image.
+90	As such, we posit that existing benchmarks are incomplete.
+91	They have left out a vital component of compositionality: hard positives.
+92	Compositional models should be able to reason about two kinds of operations: (1) when a modification to c produces a hard negative cn, the s(cn,i) should reduce when compared to s(c,i); and (2) when a modification to c produces a hard positive cp, then s(cp,i) should remain relatively similar to s(c,i).
+93	In summary, hard positives should not alter the score s(c,i) ≈ s(cp,i).
+94	We respond to this incomplete evaluation by curating an evaluation dataset with hard positives.
+95	We focus on the two main types of perturbations in existing work: replacing one word or phrase in the caption; or swapping two words or phrases within the caption.
+96	Although other forms of perturbations exist, we choose these two as they are the most well-represented in prior benchmarks.
+97	Therefore, we can consider each image in our dataset to be associated with three captions: the original caption c, a hard negative cn (sourced from an existing hard negative benchmark) and a hard positive cp (generated by us).
+98	Figure 1 shows examples from our benchmarks.
+99	Generating replacements.
+100	The most popular type of hard negative considered by existing work is [REPLACE|DATASET], where one word or phrase in the caption is replaced with another in a way that changes the meaning of the caption [CITE].
+101	To create hard positives, we replace one word or phrase in a way that does not change the meaning of the caption.
+102	We begin with examples from [VL-Checklist|MODEL] [CITE].
+103	This benchmark contains [REPLACE|DATASET] hard negatives targeting either objects, attributes or relations.
+104	We focus on attributes and relations, as they have been shown to be more challenging for vision-language models to understand [CITE], and select the subset of VL-Checklist based on [Visual Genome|MODEL] [CITE] to stay consistent with our [SWAP|DATASET] benchmark.
+105	The VL-Checklist Relations benchmark has two types of relations: actions and spatial.
+106	The VL-Checklist Attributes benchmark has five types of attributes: action, color, material, size, and state.
+107	For each of these types, we collect the ten most common relations/attributes, and hand-write a fixed replacement that holds for the various word senses of each original word.
+108	If no replacement can be found, we discard the sample.
+109	Finally, we replace 14 relations and 24 attributes, resulting in a benchmark of 16,868 hard positives targeting relations, and 10,575 hard positives targeting attributes, for a total of 27,443 examples (details in Appendix B).
+110	E.g., for the Visual Genome caption "cutting board next to pan", VL-Checklist constructs a hard negative by replacing the relation with an antonym: "cutting board far from pan".
+111	We construct a hard positive by replacing the relation with a synonym: "cutting board near pan".
+112	While there may be minor differences between the original and hard positive captions (e.g., "next to" may imply a closer spatial relation than "near"), they are both a match for the image, while the hard negative caption is not.
+113	Generating swaps.
+114	The other popular type of hard negative considered by existing work is [SWAP|DATASET], where two words or phrases in a caption are swapped with each other in a way that changes the meaning of the caption [CITE].
+115	To create hard positives, we swap two phrases in a way that does not change the meaning of the caption.
+116	We begin with the Visual Genome Attribution (VGA) set from the Attribute-Relation-Order benchmark [CITE], which switches object-attribute associations in a Visual Genome caption to create a hard negative, e.g., "the crouched cat and the open door" "the open cat and the crouched door".
+117	To create a hard positive, we switch the word order while retaining the object-attribute associations, thus retaining the meaning of the caption, e.g., "the open door and the crouched cat".
+118	While there are small linguistic differences between the original and hard positive captions (e.g., people tend to describe the most salient object first), they are both a match for the image, where the hard negative caption is not.
+119	We create a hard positive for each example in the VGA dataset, resulting in a benchmark of 28,748 examples.
+120	In this section we investigate existing models' performance, utilizing our more complete evaluation.
+121	We especially focus on evaluating whether recently introduced methods that train models with hard negatives indeed improve compositionality.
+122	The goal of hard negative [finetuning|STAGE] is to encourage [CLIP|MODEL] models to understand how structural changes in language can affect the semantic interpretation of the caption.
+123	For example, [finetuning|STAGE] on hard negatives targeting swaps should, in intuition, teach models that the directionality of a relationship between objects matters; [finetuning|STAGE] on hard negatives targeting replacement should teach models to be sensitive to changes to any single word in the caption.
+124	Ideally, we want the model to understand that perturbations to the caption (e.g., swaps, replacements) are important, and to recognize when a perturbed sentence has the same meaning as the original sentence, and when it does not.
+125	However, we posit that solely emphasizing on hard negatives does not teach the model when perturbations to the caption change meaning, they teach the model that perturbations do change meaning, always.
+126	To validate our hypothesis, we benchmark a suite of [CLIP|MODEL] models, trained regularly or with different hard negative augmentation strategies in Section 4.1. We uncover that hard negative [finetuning|STAGE] improves performance on hard negative evaluations at the cost of performance degradation on hard positives in Section 4.2. We finally discuss why this happens in Section 4.3.
+128	To evaluate model understanding of hard positives in addition to hard negatives, we use the image-text matching (ITM) task, consistent with existing benchmarks discussed in Section 3.2. In our benchmark, the input is an image paired with three captions: two captions match the image (the original caption and the hard positive), and the third does not match the image (the hard negative).
+129	The model must return a high image-text matching score s for the correct matching captions, and a low score for the incorrect one.
+131	The first metric we use is the percentage of images in the benchmark for which the model-assigned score of the correct captions is higher than that of the incorrect caption.
+132	For an image i, let the original caption be c, the hard negative from the existing benchmark (VGA for [SWAP|DATASET] and VL-Checklist for [REPLACE|DATASET]) be cn, and the hard positive that we construct (per Section 3.4) be cp.
+133	The vision-language model returns an image-text matching score s(C|I) for some caption C and image I. We measure Augmented Test [Accuracy|METRIC]: the fraction of instances in the benchmark where:
+134	We do not require s(c|i) to be equal to s(cp|i), as there are minor linguistic differences between the original caption and hard positive (c.f.
+135	Section 3.4), and it is reasonable to predict that one of these captions matches the image slightly better than the other.
+136	However, as these two captions are both correct matches for the image and the hard negative is not, their model-assigned score should be higher than that of the hard negative caption.
+137	The second metric we use is the percentage of images in the benchmark where the model treats c and cp differently when ranking with respect to cn: ranking one of them above cn and one below.
+138	We measure this oversensitivity as [Brittleness|METRIC] (↓): the fraction of instances in the benchmark where:
+139	Random Chance Performance.
+140	For Original Test [Accuracy|METRIC], random chance is [50%|VALUE], as there are only two possible rankings for the two captions (original and hard negative).
+141	For Augmented Test [Accuracy|METRIC], random chance is [33.3%|VALUE], as two of six possible rankings for the three captions (original, hard negative and hard positive) satisfy Condition ((1)).
+142	For [Brittleness|METRIC], random chance is again [33.3%|VALUE], as two of six possible rankings for the three captions satisfy Condition ((2)).
+143	Human-estimated performance.
+144	We estimate human performance on our benchmark.
+145	We sample 100 data points each from the [SWAP|DATASET] and [REPLACE|DATASET] benchmarks and solicit two expert annotations per data point.
+146	Each data point contains the image, the original caption, the hard negative and the hard positive.
+147	We ask the annotators to rank the captions based on the match for the image, allowing them to give multiple captions the same rank.
+148	The annotators have all taken at least one graduate-level course in NLP or Machine Learning.
+149	A point is awarded to the example if both annotators agree on the correct rank.
+150	Models evaluated.
+151	Without loss of generality, we adopt the [ViT-B/32|MODEL] architecture for all our experiments.
+152	So, [CLIP ViT-B/32|MODEL] is our baseline [CLIP|MODEL] model [CITE].
+153	We then evaluate several training interventions that [finetune|STAGE] [CLIP ViT-B/32|MODEL] using different types of hard negatives: [NegCLIP|MODEL] [CITE] is [finetuned|STAGE] on hard negatives targeting word order shuffling; [CREPE-Swap|MODEL] [CITE] is [finetuned|STAGE] on hard negatives targeting single-phrase swaps; [CREPE-Replace|MODEL] [CITE] is [finetuned|STAGE] on hard negatives targeting single-phrase replacements; [SVLC|MODEL] [CITE] is [finetuned|STAGE] on hard negatives targeting single-phrase replacements generated by LLMs and rule-based methods; [SVLC|MODEL]+Pos [CITE] is [finetuned|STAGE] on the aforementioned hard negatives as well as paraphrases of the caption;
+154	[DAC-LLM|MODEL] [CITE] is [finetuned|STAGE] on several LLM-generated captions of the image as well as hard negatives generated by the [SVLC|MODEL] method; and [DAC-SAM|MODEL] [CITE] is [finetuned|STAGE] on SAM-generated captions of the image as well as hard negatives generated by the [SVLC|MODEL] method.
+155	It is worth noting that [SVLC|MODEL]+Pos,
+156	[DAC-LLM|MODEL] and [DAC-SAM|MODEL]
+157	contain "positives" in their [finetuning|STAGE], , alternate captions that also match the image.
+158	However, these are not hard positives, as in our work.
+159	Our alternate captions are minimal perturbations to the original caption, swapping or replacing only single phrases while retaining the caption's meaning.
+160	Hard negative [finetuning|STAGE] doesn't help models understand when perturbations matter.
+161	In Table 1, we first compare ITM model scores on only the original caption c and the hard negative cn, given an image i –- as is done in existing work (Original Test Score).
+162	We then introduce the hard positive cp central to our work, and check: is the model score for the hard positive caption greater than that of the hard negative caption?
+163	Per Section 4.1, we evaluate the cases when s(c|i) > s(cn|i) and s(cp|i) > s(cn|i) (Augmented Test Score).
+164	We find that, when including hard positives, the performance of models [finetuned|STAGE] on hard negatives drops (Aug.
+165	Test Score < Orig.
+166	Test Score, difference depicted in red) by an average of [24.4|VALUE] points for [REPLACE|DATASET] and 12.5 points for [SWAP|DATASET] –- greater than the base model [CLIP|MODEL]'s 14.9 point and 10.9 point drops respectively.
+167	In fact, we see that as much as 39 points of model performance on hard negative benchmarks is misleading, as the model did not understand the underlying concept (e.g., word order) enough to recognize when the perturbation retained caption semantics.
+168	Hard negative [finetuned|STAGE] models are oversensitive.
+169	Per Section 4.1, to evaluate model brittleness, we calculate the percentage of instances in the benchmark where s(c|i) > s(cn|i) > s(cp|i) or s(cp|i) > s(cn|i) > s(c|i).
+170	In these instances, it is clear that the model does not understand that c and cp have the same meaning and cn has a different meaning from both of them, , it is oversensitive to the perturbation.
+171	In Table 1, we see that in almost all cases, [Brittleness|METRIC] increases after [finetuning|STAGE] (rows (a) vs (b)) –- , that hard negative [finetuning|STAGE] makes the models more oversensitive to perturbations.
+172	Oversensitivity transfers across pertubation types.
+173	We see that, for each type of hard positive ([SWAP|DATASET], [REPLACE|DATASET]), the most oversensitive models are those [finetuned|STAGE] on the corresponding hard negative (the purple cells in Table 1), e.g., [NegCLIP|MODEL] and [CREPE-SWAP|MODEL] are [finetuned|STAGE] on [SWAP|DATASET] hard negatives, and are the most oversensitive models under the [SWAP|DATASET] hard positives, and similarly for the other models on [REPLACE|DATASET].
+174	This is unsurprising, as the [finetuning|STAGE] has taught the model to be sensitive to that specific type of perturbation.
+175	However, we see that models [trained|STAGE] on [REPLACE|DATASET] hard negatives are still brittle to [SWAP|DATASET] hard positives (with an average score of [23.2|VALUE]), more so than the original [CLIP|MODEL] baseline.
+176	We also see that models [trained|STAGE] on [SWAP|DATASET] hard negatives are brittle to [REPLACE|DATASET] hard positives (with an average score of [20.7|VALUE]), although less so than the original [CLIP|MODEL] baseline –- potentially because a swap can be seen as two replacements.
+177	In essence, we see that the oversensitivity introduced by [finetuning|STAGE] on hard negatives of one type of perturbation transfer to the other type of perturbation (blue cells in Table 1).
+178	"Non-hard" positive [finetuning|STAGE] increases oversensitivity.
+179	Three of the models we evaluate include [finetuning|STAGE] on multiple correct captions ("positives") for the image.
+180	For [SVLC|MODEL]+Pos and [DAC-LLM|MODEL], these are generated by LLMs that see the caption alone, and for [DAC-SAM|MODEL], these are generated by [BLIP2|MODEL] [CITE] which sees segments of the image extracted by [SAM|MODEL] [CITE].
+182	Table 1, this addition of positives to training does not improve model understanding of hard positives compared to models [finetuned|STAGE] on hard negatives alone; in fact, these models usually perform much worse.
+183	Comparing [SVLC|MODEL] with [SVLC|MODEL]+Pos, where the only difference is the addition of positives to training, it is clear that positive [finetuning|STAGE] significantly increases oversensitivity.
+185	The alternate captions tend to be structurally very different from the original caption, and in the case of SAM-generated captions, contain different focuses entirely, as they only describe a segment of the image.
+186	Thus, they may give the model a more holistic understanding of the overall image [CITE],
+187	but not the fine-grained understanding we evaluate with our hard positives.
+188	Hard Negative [finetuning|STAGE] lowers scores of the original captions too.
+189	Image-text matching scores are used to filter out data during web-scale corpora curation [CITE], to evaluate captions for images [CITE], to evaluate text-to-image generation [CITE], and to evaluate text-to-video generation [CITE].
+190	Thus, while our evaluations focus on ranking, it is worth paying attention to the absolute value of the image text matching score itself.
+191	Across all benchmarks, models with hard negative [finetuning|STAGE] lower the image-text matching score of the original caption with the image as well –- not just the negative caption (c.f.
+192	Table 2 and Appendix E.2).
+193	In fact, the model that achieves one of the the highest performance on VL-Checklist, [DAC-LLM|MODEL], reduces the original caption scores on [REPLACE|DATASET] from [0.23|VALUE] to [0.16|VALUE], a very large drop.
+194	This could cause significant errors in the aforementioned downstream applications.
+195	Examples are shown in Section E.4.
+196	Different variants of [CLIP|MODEL] all perform poorly.
+197	In Appendix C, we study the performance of [CLIP|MODEL] with different model sizes, text encoders, [pre-training|STAGE] data, and vision encoders.
+198	However, none of these variants significantly improve [CLIP|MODEL]'s poor compositionality on our benchmarks.
+199	From these results, it is clear that hard negative [finetuning|STAGE] does not improve vision-language models' compositionality holistically.
+200	Performance on hard negatives is necessary but insufficient for compositionality, and by focusing on hard negatives alone, hard negative [finetuning|STAGE] exacerbates poor performance on hard positives.
+201	We now discuss why the hard negative [finetuning|STAGE] setup leads to worse performance on hard positives, as shown by our evaluation.
+202	Let there be a set P of all possible small perturbations to the caption.
+203	During [training|STAGE] on original captions and hard negatives alone, all perturbations P P to the caption c seen by the model M change the label of the caption.
+204	The loss always penalizes M if P(c) matches the image under M, , the model is taught to reduce s(P(c)|i) for all seen P.
+205	Thus, it is consistent with the training data to identify whether a text input c somewhat matches the image and comes from the original caption distribution C, and award it a high score if so, and a low score if not, , if the caption appears to have been perturbed.
+206	Essentially, it is sufficient for M to learn perturbation detection.
+207	We see empirical proof of this in two ways (c.f.
+208	Section 4.2): firstly, we see that M awards low scores to all perturbed captions, whether the meaning of the caption has changed or not; secondly, we see that this behavior transfers across types of perturbations –- a model [trained|STAGE] with [SWAP|DATASET] hard negatives awards low scores to [REPLACE|DATASET] hard negatives and hard positives, and vice versa.
+209	Thus, by only showing models that perturbations do change the input, not when they change the input, we fail to attain improved compositionality.
+210	After establishing that [finetuning|STAGE] on hard negatives alone teaches models that perturbations always change meaning, which causes poor compositionality, we explore a more well-rounded [finetuning|STAGE] technique, incorporating hard positives into [finetuning|STAGE] to determine whether that improves compositionality.
+211	We first generate hard positives using [LLAMA-2|MODEL] 70B-Chat [CITE].
+212	We prompt this text-only model to modify a given caption without changing the meaning, either with word replacements, or swaps (if the caption contains the word "and").
+213	The inputs we provide the model are [COCO-train|DATASET] captions.
+214	Prompting and generation details are provided in Appendix D.
+215	We then add these hard positives to model [finetuning|STAGE].
+216	We [finetune|STAGE] [CLIP ViT-B/32|MODEL] on COCO-[train|STAGE] with hard positives, generated as discussed above, and hard negatives, generated by the [CREPE|MODEL] [CITE] process, as in [SugarCrepe|MODEL] [CITE].
+217	One hard positive and one hard negative is generated for each of the 591,753 [COCO-train|DATASET] captions, resulting in an overall train set of 1,775,259 examples.
+218	We release this data to support further research in compositionality.
+219	The [finetuning|STAGE] follows the procedure outlined in [SVLC|MODEL] [CITE].
+220	We separately [finetune|STAGE] [CLIP ViT-B/32|MODEL] on COCO-[train|STAGE] with hard negatives only, to serve as a direct comparison for how the inclusion of hard positives in [finetuning|STAGE] impacts model performance.
+221	We also [finetune|STAGE] [CLIP ViT-B/32|MODEL] on [COCO-train|DATASET] alone to serve as a control.
+222	Refer to Appendix E.1 for implementation details.
+223	Adding hard positives to [finetuning|STAGE] improves model performance.
+224	On [REPLACE|DATASET] and [SWAP|DATASET], our model [finetuned|STAGE] on hard positives and hard negatives achieves the highest augmented test [accuracy|METRIC] and lowest brittleness, compared to our model [finetuned|STAGE] on hard negatives alone (Table 1(c)).
+225	On [REPLACE|DATASET], our model also outperforms all hard negative [finetuned|STAGE] models in Table 1(b) in augmented test [accuracy|METRIC] and brittleness.
+226	On [SWAP|DATASET], our model outperforms [NegCLIP|MODEL], the CREPE-[finetuned|STAGE] models, and [DAC-SAM|MODEL], but has slightly worse brittleness than the other models and slightly worse augmented test [accuracy|METRIC] than [SVLC|MODEL].
+227	This could be due to the inherent difficulty of the [SWAP|DATASET] task –- not only could it be considered two replacements, but the word identities are unchanged, which causes added difficulty [CITE].
+228	Table 2 shows the mean image-text matching scores of [CLIP|MODEL], [DAC-LLM|MODEL], and our [finetuned|STAGE] model for the original, hard negative, and hard positive captions in [REPLACE|DATASET].
+229	[CLIP|MODEL] awards similar scores to all, seeming to ignore the replacement for both hard negatives and hard positives.
+230	For [DAC-LLM|MODEL], the model recognizes the replacement for hard negatives and lowers the score significantly –- however, it incorrectly lowers the score of the hard positives by an even greater amount, although the meaning of the caption has not changed.
+231	Our [finetuned|STAGE] model exhibits the correct behavior –- it reduces the score of the hard negative but maintains the score of the hard positive compared to the original caption.
+232	Moreover, unlike [DAC-LLM|MODEL], it does not lower the score of all captions, which could otherwise have repercussions downstream (c.f.
+234	Oversensitivity transfers across perturbations, but improved invariance does not.
+235	We additionally [finetuned|STAGE] two [CLIP ViT-B/32|MODEL] models on hard positives and hard negatives targeting only [SWAP|DATASET] and only [REPLACE|DATASET] respectively (c.f.
+237	While neither of these models perform significantly better than the multi-task version on their respective evaluations (purple cells), we see that the Swap-Only [finetuned|STAGE] model performs poorly on [REPLACE|DATASET], and likewise for the Replace-only [finetuned|STAGE] model on [SWAP|DATASET] (blue cells).
+238	As such, while we saw that oversensitivity transferred across types of perturbations (Section 4.2), it appears that improved invariance to a certain type of perturbation does not.
+239	Performance on standard benchmarks.
+240	In order to ensure that models do not experience catastrophic forgetting while [finetuning|STAGE] on our data, we evaluate our [finetuned|STAGE] models on standard benchmarks.
+241	As in [CITE], we evaluate on [ImageNet-1K|MODEL], [CIFAR-10|DATASET], [CIFAR-100|DATASET], [COCO Retrieval|DATASET] and [Flickr30K Retrieval|DATASET].
+242	Our models improve at hard positives and hard negatives while not losing overall performance.
+243	Refer to Appendix F for further details.

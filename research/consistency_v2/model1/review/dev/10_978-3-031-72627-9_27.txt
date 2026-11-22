@@ -1,0 +1,211 @@
+# dev paper 10: 978-3-031-72627-9_27 | LayeredFlow: A Real-World Benchmark for Non-Lambertian Multi-Layer Optical Flow
+0	Achieving 3D understanding of non-Lambertian objects is an important task with many useful applications, but most existing algorithms struggle to deal with such objects.
+1	One major obstacle towards progress in this field is the lack of holistic non-Lambertian benchmarks–-most benchmarks have low scene and object diversity, and none provide multi-layer 3D annotations for objects occluded by transparent surfaces.
+2	In this paper, we introduce [LayeredFlow|DATASET], a real world benchmark containing multi-layer ground truth annotation for optical flow of non-Lambertian objects.
+3	Compared to previous benchmarks, our benchmark exhibits greater scene and object diversity, with 150k high quality optical flow and stereo pairs taken over 185 indoor and outdoor scenes and 360 unique objects.
+4	Using [LayeredFlow|DATASET] as evaluation data, we propose a new task called multi-layer optical flow.
+5	To provide training data for this task, we introduce a large-scale densely-annotated synthetic dataset containing 60k images within 30 scenes tailored for non-Lambertian objects.
+6	[Training|STAGE] on our synthetic dataset enables model to predict multi-layer optical flow, while [fine-tuning|STAGE] existing optical flow methods on the dataset notably boosts their performance on non-Lambertian objects without compromising the performance on diffuse objects.
+7	Data is available at https://layeredflow.cs.princeton.edu .
+8	Non-Lambertian Object Optical Flow Benchmark Dataset
+9	Achieving 3D understanding of non-Lambertian objects is an important task because they appear in many real world applications.
+10	In autonomous navigation, correct 3D geometry of glass walls and reflective road patches is crucial for path planning.
+11	In robotics, accurate depth information for plastic and metal materials is necessary for precise and dexterous manipulation of common household items.
+12	However, many techniques which perform well on diffuse surfaces struggle to capture accurate information about non-Lambertian surfaces.
+13	Conventional depth measurement methods, like lighting [CITE] and time-of-flight techniques [CITE], are highly sensitive to the reflective properties of surfaces and cannot generate reliable 3D information for non-Lambertian objects.
+14	Similarly, data-driven algorithms for problems like optical flow [CITE] and stereo matching [CITE] perform well for diffuse objects, but often catastrophically fail for non-Lambertian objects.
+15	This is because most image datasets used for [training|STAGE] [CITE] or evaluation [CITE] contain significantly more Lambertian objects than non-Lambertian objects, which downplays the importance of non-Lambertian objects within the benchmark evaluation.
+16	In addition, existing real world benchmarks designed directly for non-Lamber-tian objects suffer from data diversity issues.
+17	Most benchmark scenes are confined to a limited number of indoor environments.
+18	Additionally, the non-Lambertian objects are typically small, tabletop objects.
+19	This is because in order to obtain accurate 3D ground truth data for these objects, some works [CITE] utilize pre-scanned 3D models of the objects they use, while other works [CITE] physically paint their objects with Lambertian paint to aid correspondence detection.
+20	These benchmark design choices limit the diversity of potential objects and make the data collection process hard to scale.
+21	More importantly, existing non-Lambertian benchmarks do not provide multi-layer 3D geometry data when transparent surfaces are present.
+22	However, when imaging transparent objects, an individual pixel can now capture information about multiple 3D points in the scene: one point on a transparent surface as well as points on occluded objects behind it.
+23	In these settings, humans are often able to infer 3D information at multiple layers of depth.
+24	If we wish to build algorithms with a similar level of 3D scene comprehension, it is imperative to include multi-layer 3D data in our real world benchmarks.
+25	In this work, we introduce [LayeredFlow|DATASET], our real world benchmark of non-Lambertian objects with ground truth annotation of multi-layer 3D geometry.
+26	We use [AprilTag|MODEL] [CITE], a visual fiducial system, as well as a stereo camera system to triangulate tagged 3D points within a scene.
+27	This allows for the capture of multi-layer ground truth geometry, as tags positioned behind transparent objects still remain detectable by cameras.
+28	We capture each scene with our stereo camera system before and after a rearrangement of objects in the scene.
+29	Using this method, we capture 2k images of 360 distinct objects in 185 indoor and outdoor scenes, ranging from household to laboratory settings.
+30	Using the tagged version of images, we generate 150k high quality ground truth optical flow and stereo pair annotations.
+31	Our benchmark is significantly more diverse than any existing non-Lambertian objects datasets and is the only one that has real world optical flow annotations.
+32	A gallery of our benchmark is showcased in Figure 1.
+33	Using [LayeredFlow|DATASET] as evaluation data, we propose a new task called multi-layer optical flow, which requires flow prediction for all visible surfaces even when they are behind transparent objects.
+34	To provide training data for this task, we introduce a large-scale synthetic dataset that contains 60k images on 30 high-quality artist-made indoor scenes, with multi-layer optical flow and 3D position ground truth.
+35	See Figure 2 for examples.
+36	To increase the diversity and frequency of transparent and reflective materials, we modify the scenes by randomly modifying scene lighting and materials, and also by randomly placing additional non-Lambertian objects like glass bottles and windows.
+37	Per-pixel ground truth is generated via ray tracing.
+38	Experiments show that [fine-tuning|STAGE] on our synthetic dataset indeed helps existing optical flow methods achieve better single-layer results on the benchmark, especially for the non-Lambertian surfaces.
+39	We further offer a baseline method for multi-layer optical flow based on [RAFT|MODEL] [CITE], providing a starting point for multi-layer non-Lambertian object perception.
+40	In summary, our contributions are as follows: We provide a diverse real world multi-layer benchmark for non-Lambertian objects with 150k high quality optical flow and stereo pairs in 185 scenes, and evaluate state-of-the-art optical flow methods on it.
+41	We provide a large-scale synthetic dataset for non-Lambertian objects with 60k images in 30 scenes, enriched with random placement of objects and random alternation of materials.
+42	[Fine-tuning|STAGE] on the dataset helps existing optical flow methods achieve better single-layer results on the benchmark.
+43	We propose a novel task, multi-layer optical flow estimation and offer a [RAFT-based|MODEL] baseline method.
+44	have been introduced in previous works [CITE] to serve as training data for downstream vision tasks.
+45	While it has been shown that models [trained|STAGE] on synthetic data can generalize to real world scenarios, synthetic data cannot serve as a satisfactory benchmark due to the visual gap between synthetic and real world images.
+46	In contrast, we collect 2000 real world images of 185 indoor and outdoor scenes and 360 different objects to form a comprehensive non-Lambertian benchmark.
+47	exist for 2D tasks such as segmentation [CITE] and image matting [CITE].
+48	While these are useful tasks, our benchmark is geared towards 3D tasks, as we include multi-layer optical flow annotations and camera poses.
+49	Other real world benchmarks have been developed for 3D tasks such as pose estimation [CITE] and depth estimation [CITE].
+50	However, the techniques these works use to acquire accurate 3D information for non-Lambertian objects greatly limits the scene and object diversity of their benchmarks.
+51	Some works align 3D models of pre-scanned non-Lambertian objects with the images they appear in.
+52	But this limits the objects used to those that can be 3D scanned, and scenes are often constrained to small objects placed on a desk.
+53	[Booster|MODEL] [CITE] paints non-Lambertian objects with Lambertian paint and projects random patterns onto the paint to aid ground truth stereo computation.
+54	However, this procedure is hard to scale because it requires intensive manual labor, and is also limited to indoor scenes due to the use of structured lighting.
+55	[Liang|MODEL] [CITE] sparsely paste opaque covers on glass walls and interpolate the measurements to derive ground truth 3D, but this limits the approach to planar surfaces.
+56	Our benchmark does not face these limitations of scene and object diversity, as the AprilTag system can be used in most scenes and can be applied to non-Lambertian objects of most scales.
+57	See Tab. 1 for a detailed comparison of our benchmark to these works.
+58	such as [CITE] focus on the task of predicting 3D geometry of objects placed behind glass or other highly specular and transparent surfaces.
+59	However, these works focus solely on evaluating geometry of diffuse objects behind the initial transparent surface, and also only use one layer of transparent material for occlusion.
+60	In contrast, our benchmark provides ground truth measurements on layers including the initial transparent layer , and we also consider cases where multiple layers of transparent surfaces are present.
+61	A large number of synthetic optical flow datasets have been proposed [CITE], but these are not sufficient to serve as benchmarks due to the sim-to-real gap.
+62	Our benchmark consists of real world ground truth optical flow and stereo pair annotations.
+63	are much rarer compared to their synthetic dataset counterparts.
+64	Notable examples include [CITE], but they only capture data from automotive scenes.
+65	Our benchmark covers a greater variety of scenes and objects.
+66	In addition, the techniques employed by these existing benchmarks such as structured lighting [CITE] and time-of-flight [CITE] struggle to accurately capture characteristics of non-Lambertian objects, and are unable to capture ground truth data behind transparent objects.
+67	In contrast, our data acquisition pipeline is able to effectively deal with these challenging cases.
+68	Optical flow has been a long-standing fundamental task in the field of computer vision.
+69	Strategies for this problem include optimizing for visual similarity [CITE], using deep learning and CNNs [CITE], performing iterative refinement [CITE], using transformer-based architectures for feature matching [CITE], and using coarse-to-fine stretgies for handling large displacements [CITE].
+70	However, none of these works solve the problem setting of predicting optical flow on multiple layers.
+71	On the other hand, our proposed baseline, which is [trained|STAGE] on our comprehensive multi-layer optical flow synthetic dataset, is able to produce multi-layer predictions.
+72	Through our real world dataset benchmark, we aim to achieve three main goals.
+73	First, we wish to capture highly accurate optical flow ground truth for non-Lambertian objects.
+74	Second, in the presence of transparent objects, we wish to record multi-layer information.
+75	Finally, we wish to have high diversity of objects and scenes within the dataset.
+76	Historically, these goals have been hard to achieve through frequently employed 3D ground truth acquisition methods.
+77	In this section, we describe how we utilize [AprilTag|MODEL] [CITE], a visual fiducial system, within a stereo camera system to overcome these challenges.
+78	[AprilTag|MODEL] [CITE] is a visual fiducial marker system used to collect precise 3D positions and orientations of real world objects.
+79	The system consists of two components: AprilTag markers, which are easily-identifiable 2D bar code-style tags, and AprilTag detection software which conducts the desired measurements.
+80	In our approach, AprilTag markers are printed in various sizes on matte vinyl stickers, which can be easily peeled off surfaces without leaving any residue.
+81	By capturing images both with and without the AprilTag markers in place, we are able to generate stereo and motion image pairs along with corresponding multi-layer ground truth measurements.
+82	Our real world images are captured by two 4k webcams fixed to a dual camera mount on top of a tripod.
+83	Each image is captured at a resolution of 3840 × 2160. Our benchmark contains a wide range of object sizes, from small items like cups and tubes to large items like cars or glass walls.
+84	As a result, it is necessary to adjust the focal length of our cameras to guarantee that the subjects are in focus.
+85	Before each image capture, we manually select appropriate focal lengths to keep the object of interest in focus, and we perform both single-camera and stereo calibrations using [OpenCV|MODEL] [CITE].
+86	For each object in the benchmark, our image capturing pipeline consists of four steps which correspond to Figure 3(a)-(d).
+87	Each object's image set consists of eight images: two stereo image pairs of the scene without AprilTag markers, and two stereo image pairs with AprilTags that help provide ground truth measurements.
+88	First, we deploy our calibrated stereo camera system to capture the first pair of images (a) without AprilTag markers.
+89	Next, we carefully attach AprilTag markers to scene objects to avoid altering object placements and capture our next stereo pair (b).
+90	Each tag, associated with a unique identifier, provides stereo correspondence for the initial image pair.
+91	We then re-arrange the scene by changing the location and orientation of movable objects and the cameras; this allows us to take the next stereo pair (c) with AprilTags still attached.
+92	Finally, we carefully remove AprilTag markers and take the last unmarked image pair (d).
+93	By using the AprilTag measurements from (b) and (c), we can compute ground truth for optical flow for the unmarked image pairs (a) and (d).
+94	Traditionally, each pixel in an image corresponds to the first object or surface its corresponding camera ray intersects in a scene.
+95	However, when transparent objects are present in images, camera ray intersections with objects behind the first object may be visible as well.
+96	Specifically, pixels may contain information about multiple layers, where each layer represents a point at which the pixel's camera ray makes contact with the surface of a visible object.
+97	Accurately perceiving information of layers is challenging due to the complexities of light reflection and refraction at the interface between air and transparent surfaces.
+98	Our data collection method's flexibility allows the placement of AprilTag markers behind transparent surfaces, effectively capturing ground truth while preserving inherent refraction and distortion effects.
+99	As shown in Figure 3, markers placed on the desk behind the glass door remain visible and easy to detect.
+100	Remarkably, even under extreme refraction conditions, many markers are still identifiable and provide reliable ground truth.
+101	This enables the acquisition of ground truth data from various depth layers, thus preserving the effects of light refraction and producing annotations aligned with human perception.
+102	Using our stereo camera calibration, we rectify the stereo images and conduct point triangulation to obtain 3D position of each marker.
+103	While the primary focus of this paper is 2D correspondences, our benchmark is also capable of serving as a benchmark for depth and scene flow.
+104	We also manually annotate each marker with its material property and layer index.
+105	The flexibility of our data collection procedure allows us to collect data from a diverse set of scenes.
+106	We captured 1000 stereo image pairs with optical flow, including 400 validation and 600 test scenes.
+107	The dataset contains 360 distinct objects placed in 155 indoor and 30 outdoor scenes under different lighting conditions.
+108	Objects include common indoor elements such as glass walls, doors, and staircases; household items like knives, sinks, pots, and washing machines; laboratory equipment like robots, printers, beakers, and tubes; and outdoor items like cars, fire hydrants, and bus stop shelters.
+109	The number of AprilTag markers placed in each scene determines how many correspondence ground truth provided by each image pair, varying from 20 to 500 correspondences.
+110	Overall, we provide approximately 150k correspondences for both stereo and optical flow.
+111	Detailed statistics can be found in supplementary.
+112	Due to the inherent challenges in annotating non-Lambertian objects, acquiring a real world dataset with multi-layer ground truth annotations that are sufficiently dense for [training|STAGE] purposes is improbable.
+113	To address this limitation, we created a comprehensive synthetic dataset of 60k images of non-Lambertian objects via [Blender|MODEL] [CITE].
+114	These images are rendered from modified versions of 30 high-quality indoor [BlendSwap|MODEL][CITE] scenes designed by artists, including 10 kitchens, 5 bathrooms, 5 offices, 5 living rooms and 5 bedrooms, shown in Figure 4.
+115	Although the original BlendSwap scenes contain some non-Lambertian objects, these objects may not be in view at all viewpoints.
+116	To boost the frequency of non-Lambertian objects and the diversity of collected images, we utilize the following image generation process which is done via [Blender|DATASET] Python API.
+117	See Figure 5 for an illustration of this process.
+118	Camera Selection.
+119	A camera can be defined by its position, orientation, and focal length.
+120	For each image, we randomly select camera settings from a manually specified subset of parameter combinations for each scene.
+121	By carefully pruning the parameter space, we preserve viewpoint diversity while avoiding trivial images, such as views of a blank wall.
+122	Lighting Randomization.
+123	We randomly assign colors and intensities to all light sources in the scene.
+124	We further modify the environment textures, randomly selecting from 50 different HDR images sourced from [HDRi Haven|MODEL][CITE].
+125	Material Randomization.
+126	We randomly select some objects and alter their material properties to be glass or metal with varying color and roughness.
+127	Add Flying Objects.
+128	We add several random objects to scene, sampled from 100 distinct BlendSwap object categories including bottles, pots, sculptures, windows, etc. These objects also are randomly assigned material properties and are randomly placed to be in the field of view of the camera.
+129	We also provide multi-layer ground truth 3D annotations, as shown in Figure 2. These annotations are visually aligned with the camera's view of the scene, as we take into account visual distortions due to refraction as opposed to directly projecting objects' ground truth positions onto the imaging plane.
+130	We modified [Blender|DATASET]'s ray tracing source code to embed our ground truth collection in the rendering process.
+131	During ground truth rendering, we only consider materials with sufficiently low roughness value to be transparent–-this threshold is set to make sure we provide multi-layer data only for surfaces that appear transparent to human observers.
+132	To ensure we only track rays emanating from real objects instead of their reflections, we disable reflective rays in the scene.
+133	We determine the layer corresponding to each ray by tracking the number of transparent surfaces it hits.
+134	By aggregating all this information, we generate ground truth data that is consistent with human perception of multi-layer scenes.
+135	Given two images I1 and I2 with dimensions H × W × 3 and a query pixel p = (x, y) as input, the goal of multi-layer optical flow is to produce a sequence of ordered per-layer optical flow predictions F = {f1, ..., fn}, where n can be chosen by the model to vary with respect to the query pixel.
+136	Each layer's optical flow prediction fi is a 2D vector which represents the displacement of the ith layer of surface from pixel (x, y) of I1 to its corresponding pixel in I2.
+137	Consider a pixel p = (x, y) with ground truth optical flow annotations on k arbitrary layers, with layer indices m1 ≤ m2 ≤ ... ≤ mk.
+138	Let F={fm1, ...,fmk} denote the ground truth optical flow vectors, and let {tm1, ..., tmk } be ground truth transparent material indicators where tmi = 1 if the material of layer mi is transparent and tmi = 0 otherwise.
+139	Then, given n flow predictions F = {f1, ..., fn} for pixel p, we consider the following per-pixel criteria:
+140	Layer Count Correctness denotes whether the predicted [number of layers|HPARAM_NAME] |F| for pixel p is plausible with respect to p's ground truth annotations.
+141	If the last ground truth layer mk is annotated as transparent, then there should be at least mk predicted layers.
+142	Conversely, if layer mk contains non-transparent material, no layer can exist behind it and so the number of predicted layers should equal mk.
+143	Thus the predicted layer count of a pixel is correct only if
+144	Flow Prediction τ-[Accuracy|METRIC] denotes whether the predicted optical flows for pixel p are all within an [L2|METRIC] radius of τ of their corresponding ground truth optical flows, if known.
+145	Specifically, when n ≥ mk, pixel p's multi-layer flow prediction is considered τ-accurate if
+146	In our benchmark, each annotated pixel is annotated with one layer l of optical flow ground truth along with the material.
+147	So the flow prediction τ-[accuracy|METRIC] reduces to whether the following inequality holds:
+148	Using these two criteria, we define the following evaluation metrics for predicted multi-layer optical flow over all pixels in I1: 1) Multi-Layer bad-τ denotes the percentage of pixels with flow prediction that is not τ-accurate; and 2) Multi-Layer Count-Aware bad-τ denotes the percentage of pixels with either incorrect layer count or flow prediction that is not τ-accurate.
+149	Taking inspiration from [RAFT|MODEL][CITE], our baseline method contains three main parts: a feature encoder that extracts per-pixel features from both input images to construct a 4D correlation volume, context encoders that extract features from only the first image, and an update operator which recurrently updates optical flow.
+150	Unlike [RAFT|MODEL], we utilize n context encoders instead of 1 to separately extract context features for each layer.
+151	Each context encoder shares the same architecture but has independent weights.
+152	The n outputs are then separately fed into a ConvGRU-based update block to produce n optical flow predictions F.
+153	During [training|STAGE], for a training sample provides k layers of optical flow ground truth, we duplicate the last layer n-k times to meet the n predictions and utilize the common optical flow training loss [CITE] for each layer.
+154	This approach can apply to both our multi-layer synthetic dataset and existing single-layer datasets.
+155	During [inference|STAGE], after obtaining n raw optical flow predictions, we perform pruning heuristics to avoid repetitive predictions.
+156	For each layer, we discard flow predictions that are within a radius of δ pixels of the previous layer's corresponding flow prediction.
+157	Performing this pruning simultaneously for each layer produces final prediction F. We set n=4, [δ|HPARAM_NAME] = [0.5|HPARAM_VALUE] for our baseline.
+158	To evaluate effectiveness of existing methods and to show the usefulness of our synthetic dataset for non-Lambertian optical flow, we compare the performance of [RAFT|MODEL] [finetuned|STAGE] on our dataset against representative optical flow models on the benchmark.
+159	Our multi-layer benchmark serves as a single-layer optical flow benchmark here by limiting evaluation to points on a single layer subset.
+160	We adopt the commonly-used average end-point-error ([EPE|METRIC]) and single-layer bad-τ metrics.
+161	[EPE|METRIC] measures the average [L2|METRIC] distance between predicted and ground truth optical flow.
+162	Bad-τ represents the percentage of pixels having [L2|METRIC] error larger than a threshold of τ.
+163	Evaluation is done on [LayeredFlow|DATASET] with images downsampled to a resolution of 540 × 960 due to memory constraints.
+164	For existing optical flow models, we directly use their publicly available implementations [CITE].
+165	We use [pre-trained|STAGE] weights [fine-tuned|STAGE] for [Sintel|MODEL] [CITE] if accessible; otherwise, we use [FlyingThings3D|MODEL] [CITE] weights.
+166	Test-time optimizations such as tiling technique are disabled for a fair comparison.
+167	For [fine-tuning|STAGE] [RAFT|MODEL], we start with its [pre-trained|STAGE] weights for Sintel.
+168	From here, we employ one of three [fine-tuning|STAGE] approaches: 1) L: directly [fine-tuning|STAGE] on our synthetic dataset; 2) S: directly [fine-tuning|STAGE] on Sintel; and 3) S+L: jointly [fine-tuning|STAGE] on both our synthetic dataset and Sintel.
+169	We perform [fine-tuning|STAGE] and evaluation on a single NVIDIA RTX 3090 GPU.
+170	Under this setting, we only evaluate methods' optical flow predictions for [LayeredFlow|DATASET]'s first layer points.
+171	For transparent objects, methods must predict the optical flow of the transparent occluder rather than the background, similar to setting of other non-Lambertian benchmarks [CITE].
+172	We [fine-tune|STAGE] [RAFT|MODEL] on first layer points in our synthetic dataset.
+173	We report evaluation results for all first layer points and material-specific subcategories, as shown in Table 8. All methods incur significantly greater error on our benchmark compared to performances on other optical flow benchmarks [CITE], proving the challenging nature of our benchmark.
+174	Overall, [fine-tuning|STAGE] [RAFT|MODEL] with our synthetic dataset boosts the model's performance on non-Lambertian surfaces.
+175	Jointly [fine-tuning|STAGE] with Sintel (S+L) makes the performance more stable and better maintains the performance on diffuse points, thereby delivering the best results.
+176	The S+L [fine-tuned|STAGE] [RAFT|MODEL] reduces the overall [EPE|METRIC] and bad-τ for all non-Lambertian surfaces, while [fine-tuning|STAGE] solely on Sintel does not yield any improvements, proving the usefulness of our synthetic dataset.
+177	For this set of experiments, we only evaluate methods' optical flow predictions for [LayeredFlow|DATASET]'s last layer points.
+178	To guarantee the points are on the last layer, we only consider points that are associated with non-transparent materials.
+179	In addition to reporting results for all last layer points and material-specific subcategories, we also consider a new category called Behind Transparent.
+180	This category contains last layer points that are behind at least one transparent layer, testing the capacity of the methods to see through transparent surfaces, bearing resemblance to the "see-through" problem [CITE].
+181	We [fine-tune|STAGE] [RAFT|MODEL] on last layer points in our synthetic dataset.
+182	Results are shown in Table 3. Compared to first layer experiment errors, the errors for last layer are significantly smaller, demonstrating that first layer optical flow estimation is a challenging problem due to the misalignment between visual appearance and 3D geometry.
+183	When transparent objects are present, existing methods often see through and fail to consider their structure.
+184	Overall, [fine-tuned|STAGE] [RAFT|MODEL] outperforms the original version, reducing the overall [EPE|METRIC] from [8.28|VALUE] to [7.72|VALUE] and all bad-τ for all non-Lambertian surfaces.
+185	The improvement on the [Behind Transparent|DATASET] category is particularly notable–-[fine-tuning|STAGE] reduces [EPE|METRIC] from [8.48|VALUE] to [4.34|VALUE]. These results highlight the effectiveness of our synthetic dataset, especially in its ability to help enhance models' ability to see through specular and reflective effects.
+186	In conclusion, our synthetic dataset greatly aids data-driven optical flow techniques in handling non-Lambertian objects.
+187	See our supplementary material for additional single-layer experiments.
+188	In this section, we evaluate our baseline method, which essentially is a multi-headed [RAFT-base|MODEL] architecture ([Multi-RAFT|MODEL]).
+189	Similar to how we [fine-tune|STAGE] [RAFT|MODEL] on our synthetic dataset, we have several strategies to [train|STAGE] our baseline method.
+190	First, each head's weights are initialized to [pre-trained|STAGE] Sintel weights, and we experiment with [fine-tuning|STAGE] all heads with either the L or S+L policy.
+191	We compare our baseline model [Multi-RAFT|MODEL] to the original [RAFT|MODEL] [CITE], and we evaluate using multi-layer count-aware bad-τ with [τ|HPARAM_NAME] = [1|HPARAM_VALUE], 3, 5, ∞.
+192	Note that τ = ∞ corresponds to the degenerate case of only caring about pixel layer prediction [accuracy|METRIC].
+193	As [RAFT|MODEL] only provides single optical flow prediction, the [number of layers|HPARAM_NAME] predicted |F| is always 1, which means it will automatically get 0% error rate on τ=∞ setting of Layer 1. However, [Multi-RAFT|MODEL] beats [RAFT|MODEL] on all other metrics on first layer, proving the strength of our synthetic dataset and our baseline model design.
+194	We categorize ground truth points in our benchmark by the layer they are on and show evaluation results in Table 4.
+195	We also compare our baseline model to existing single-layer optical flow methods directly using multi-layer bad-τ.
+196	By default, these existing methods are unable to predict multiple layers, incurring 100% error rate for layers beyond the first.
+197	To enable fairer comparisons, we apply a workaround for existing optical flow methods.
+198	Specifically for each pixel, we take the model's single flow vector prediction and pretend that the model produced that flow prediction for each layer that has ground truth optical flow annotation.
+199	This adjustment helps us perform evaluation with existing methods on every annotated pixel in our benchmark, regardless of which layer it is on.
+200	Because we disregard layer count [accuracy|METRIC], we disable the flow pruning of our baseline method.
+201	Results are shown in Table 5. Even in this unfair setting, our baseline outperforms all existing optical flow methods on non-Lambertian surfaces by a large margin and maintains comparable performance on diffuse surfaces.
+202	Qualitative results are shown in Figure 6. Our baseline model has better understanding of non-Lambertian surfaces; for example, only our [Multi-RAFT|MODEL] model accurately predicts optical flow on both transparent materials and opaque regions.
+203	However, our baseline still has much room for improvement, and we hope [LayeredFlow|DATASET] will encourage further research on non-Lambertian optical flow.
+204	We proposed [LayeredFlow|DATASET], a diverse multi-layer real world benchmark for non-Lambertian optical flow, a large-scale synthetic dataset and a baseline.
+205	We believe our data will fuel the field of 3D non-Lambertian object understanding.
+206	This work was partially supported by the National Science Foundation.
+207	Erich Liang was supported by NSF GRFP (2146752).
+208	We additionally thank support from and helpful discussions with friends and colleagues at Princeton University.
+209	We extend our special thanks to Professor Yibin Kang and his students for their assistance with data collection in the molecular biology laboratory.

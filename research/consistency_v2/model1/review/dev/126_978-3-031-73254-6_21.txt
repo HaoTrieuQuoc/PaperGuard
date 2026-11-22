@@ -1,0 +1,151 @@
+# dev paper 126: 978-3-031-73254-6_21 | RadEdit: stress-testing biomedical vision models via diffusion image editing
+0	Biomedical imaging datasets are often small and biased, meaning that real-world performance of predictive models can be substantially lower than expected from internal testing.
+1	This work proposes using generative image editing to simulate dataset shifts and diagnose failure modes of biomedical vision models; this can be used in advance of deployment to assess readiness, potentially reducing cost and patient harm.
+2	Existing editing methods can produce undesirable changes, with spurious correlations learned due to the co-occurrence of disease and treatment interventions, limiting practical applicability.
+3	To address this, we [train|STAGE] a text-to-image diffusion model on multiple chest X-ray datasets and introduce a new editing method, [RadEdit|MODEL], that uses multiple image masks, if present, to constrain changes and ensure consistency in the edited images, minimising bias.
+4	We consider three types of dataset shifts: acquisition shift, manifestation shift, and population shift, and demonstrate that our approach can diagnose failures and quantify model robustness without additional data collection, complementing more qualitative tools for explainable AI.
+5	[Image|MODEL] editing diffusion models biomedical imaging
+6	Developing accurate and robust models for biomedical image analysis requires large and diverse datasets that are often difficult to obtain due to ethical, legal, geographical, and financial constraints [CITE].
+7	This leads to biased training datasets that affect the performance of trained models and generalisation to real-world scenarios [CITE].
+8	Such data mismatch may arise from genuine differences in upstream data acquisition as well as from the selection criteria for dataset creation, which materialise as various forms of dataset shifts (population, acquisition, annotation, prevalence, manifestation) [CITE].
+9	Biomedical vision models, when put into real-world use, can be unhelpful or potentially even harmful to patients if they are affected by dataset shifts, leading to missed diagnoses [CITE].
+10	For example, the COVID-19 pandemic led to hundreds of detection tools being developed, with some put into use in hospitals; yet [CITE] found that "none of the models identified are of potential clinical use due to methodological flaws and/or underlying biases." It is therefore crucial to properly assess models for bias, prior to real-world use.
+11	Recent deep generative models have made remarkable improvements in terms of sample quality, diversity, and steerability [CITE].
+12	These models have been shown to generalise to out-of-distribution domains [CITE], opening up avenues for new applications.
+13	One such application is generating synthetic data for stress-testing models [CITE].
+14	This involves creating data that is realistic, yet can represent settings, domains, or populations that do not appear (enough) in the real training/test data.
+15	In this work, we investigate how deep generative models can be used for stress-testing biomedical imaging models.
+16	We consider three dataset shift scenarios: Acquisition shift: classifying COVID-19 cases when the positive and negative cases were acquired at different hospitals (?).
+17	Manifestation shift: detecting if pneumothorax was resolved when chest drains (inserted to treat pneumothorax) are present (5.3).
+18	Population shift: segmenting lungs in the presence of abnormalities rarely or never seen in the training dataset (?).
+19	For each of these scenarios, we simulate dataset shifts, producing stress-test sets which can occur in the real world but do not appear or are underrepresented in the original training/test sets.
+20	Following prior work, these test sets are synthesised using generative image editing, which unlike generating images from scratch, only minimally modifies the images, hence, better retains fidelity and diversity [CITE].
+21	For the above scenarios, we use generative editing to remove only COVID-19 features while keeping visual indicators of the different hospitals; remove only pneumothorax while keeping the chest drain; and add abnormalities that occlude lung structures in the image.
+22	We [train|STAGE] a generative diffusion model [CITE] on a large number of chest X-rays from a variety of biomedical imaging datasets (5.1).
+23	The diversity within this training data enables us to add and remove a wide variety of pathologies and support devices when editing.
+24	Despite the diversity within these datasets, substantial biases are still present, some of which are learned by the generative model.
+25	As a result, when using diffusion models for image editing, correlated features may also be modified.
+26	For example, in Scenario t2, removing the pneumothorax might also remove the chest drains as both features typically co-occur in datasets [CITE], since chest drains are used to treat pneumothorax.
+27	Furthermore, when editing only within editing masks, artefacts often appear at the border of the masks.
+28	Lastly, artefacts occur when editing images outside of the training dataset domain of the diffusion model used for editing.
+29	To overcome these challenges, we propose using multiple masks to break existing correlations.
+30	This involves defining which regions must change, and explicitly forcing correlated regions to remain unchanged.
+31	In addition, we allow the area outside of the masks to be modified by the diffusion model to ensure image consistency.
+32	Since our proposed editing method, which we call [RadEdit|MODEL], leads to only minimal overall changes of chest X-rays, we are able to generate synthetic datasets that can be used to stress-test segmentation models (Scenario t3), which, to the best of our knowledge, we are the first to demonstrate.
+33	In summary, our contributions are as follows: We introduce a novel editing approach that reduces the presence of artefacts in edited images and simplifies prompt construction compared to prior work [CITE].
+34	Our editing approach allows us to construct synthetic datasets with specific data shifts by performing zero-shot edits on datasets/abnormalities not seen in [training|STAGE].
+35	We conduct a broad set of experiments using these synthetic datasets to stress-test and expose biases in biomedical classification and, for the first time, segmentation models, introducing a new use case of synthetic data into the medical setting.
+36	With advances in deep generative modelling, several approaches to image editing have emerged.
+37	Many of these early approaches use compressed latent manipulation [CITE] where fine-grained edits are difficult to achieve and can result in unwanted changes.
+38	More recently, the unparalleled flexibility of diffusion models, together with advances in plain text conditioning, have opened up new avenues for editing techniques.
+39	Here, we describe some notable diffusion editing methods.
+40	[SDEdit|MODEL] [CITE] shows that diffusion models trained solely on real images can be used to generate images from sketches by perturbing sketches with noise, then running the reverse diffusion process.
+41	[Palette|MODEL] [CITE] is an image-to-image diffusion model that can be used for inpainting by filling a masked region with noise and denoising that region.
+42	Blended diffusion [CITE] uses masks with [CLIP|MODEL] [CITE] conditioning to guide local edits.
+43	Multiple works show that injecting [U-Net|MODEL] activations, obtained by encoding the original image into the generation process, makes the global structure of the source and edited images closely match [CITE].
+44	[DiffEdit|MODEL] [CITE] uses text prompts to determine the appropriate region to edit.
+45	[CITE] improve diffusion inversion quality by optimising the diffusion trajectory.
+46	Crucially, in the works which use masks for editing, a single type of mask is always used to define the region of interest.
+47	In this work, we argue that a second type of mask is required to avoid the loss of features caused by spurious correlations.
+48	As better editing approaches are developed, this requirement should be kept in mind.
+49	Several approaches have used non-deep-generative-model methods to stress-test networks.
+50	[CITE] evaluate classification models' robustness to corruptions such as blurring, Gaussian noise, and [JPEG|MODEL] artefacts.
+51	[CITE] stress-test a segmentation model for roads by using an optical model to add synthetic fog to scenes.
+52	[CITE] collate a dataset presenting various distribution shifts.
+53	More recent models have made use of conditional generative models to simulate shifts.
+54	[CITE] propose LANCE, which stress-tests classification models by using diffusion-based image editing to modify image subjects via caption editing with a LLM; [CITE] do similar, but instead modify the background.
+55	[CITE] use diffusion models with a single subject mask to separately edit backgrounds and subjects. vanbreugelcan2023 use generative adversarial networks to simulate distribution shifts on tabular data.
+56	This line of research is partially related to adversarial attacks [CITE], where the focus is on minimally modifying images such that they are visually indistinguishable to a human, but the attacked model fails.
+57	Generative models have also been applied to biomedical counterfactual generation.
+58	[CITE] manipulate causes of multiple sclerosis in brain MRI with deep structural causal models [CITE].
+59	[CITE] and [CITE] use editing to remove pathologies for abnormality detection.
+60	[CITE] generate out-of-distribution samples to improve classifier performance.
+61	[CITE] [train|STAGE] a diffusion model to model disease progression by conditioning on a prior X-ray and text progression description.
+62	Unlike our approach, these methods do not use masks to enforce which regions may or may not be edited, meaning that spurious correlations might affect edits.
+63	Additionally, these methods use synthetic data to augment and improve model performance whereas we focus on using synthetic medical data for stress-testing.
+64	In this section, we introduce background context for stress-testing biomedical imaging models: failure modes of biomedical imaging models caused by different dataset shifts; diffusion models as versatile generative models; and diffusion-based image editing.
+65	Dataset shift refers to a discrepancy between the training and test data distributions due to external factors [CITE].
+66	Such shifts are regularly observed in machine learning for biomedical imaging, often due to data scarcity.
+67	For example, collected training datasets might consist primarily of healthy patients.
+68	However, when the model is used in practice after training, there could be a shift towards unhealthy patients.
+69	A taxonomy of different types of dataset shifts in the context of biomedical imaging was developed by [CITE].
+70	In this paper, we consider three dataset shifts of particular interest.
+71	results from the use of different scanners (manufacturer, hardware, and software) or imaging protocols as often encountered when using data from multiple cohorts.
+72	These changes affect factors such as image resolution, contrast, patient positioning, and image markings.
+73	results from the way the prediction targets physically manifest in anatomy changes between domains.
+74	For example, training datasets could consist of more severe pathological cases than observed in practice, or a pathology may co-occur with different visual features, e.g., support devices.
+75	results from differences in intrinsic characteristics of the populations under study, changing the anatomical appearance distribution.
+76	This definition encompasses examples such as age, sex, ethnicity, and comorbidities, but also abnormalities such as pleural effusion and support devices.
+77	In contrast to manifestation shift, the shift in anatomical appearance is not affected by prediction targets.
+78	[DDPM|MODEL] [CITE] are a versatile and effective class of generative models that enable sampling from the data distribution by learning to denoise samples corrupted with Gaussian noise.
+79	[DDPM|MODEL] are formed by defining a forward time process that gradually adds noise to data points x0 through the recursion
+80	where ε1:T, ε1:T ~ N(0, I), β1:T is a predefined noise schedule that determines how quickly to corrupt the data and ensures that xT contains little to no information about x0, and αt=s=1t (1-βs).
+81	To form a generative model, the process is reversed in time, gradually transforming Gaussian noise into samples from the learned distribution.
+82	While the exact reversal is intractable, a variational approximation is defined by [CITE]:
+83	where c is a conditioning signal such as a text description, fθ(xt, t, c) is a learned approximation of the noise εt that corrupted the image x0 to obtain xt, z1:T ~ N(0, I), and σ1:T controls how much noise is introduced.
+84	The process is Markovian and known as a [DDPM|MODEL] [CITE] when σt=(1-αt-1)(1-αt)1-αtαt-1, while for [σt|HPARAM_NAME]=[0|HPARAM_VALUE] the process is deterministic and is called a [DDIM|MODEL] [CITE].
+85	The deterministic nature of DDIMs leads to samples having a one-to-one correspondence with latent vectors xT.
+86	As a result, we can deterministically map data points to latent vectors by running the [DDIM|MODEL] generative process in reverse [CITE], called [DDIM|MODEL] inversion.
+87	Several approaches [CITE] have shown that images can be edited by running the reverse diffusion process augmented by the latent vectors and a modified prompt c.
+88	However, editing with [DDIM|MODEL] inversion can lead to undesired artefacts in the edited images.
+89	For example, structures unrelated to the desired edit may also change shape, size, or location.
+90	To address this, [CITE] propose [DDPM|MODEL] inversion, which better retains structure when editing.
+91	Here, the original forward process defined in (1) is adapted, replacing the correlated vectors ε1:T with statistically independent vectors ε1:T (Figure 3).
+92	These noise vectors are then used in the generative process, retaining the structure of the original image better than [DDIM|MODEL] inversion.
+93	[DdpmInversionDdpmInversion|MODEL] [1] #1
+94	Our objective is to create synthetic test data through image editing that simulates specific data shifts, to rigorously evaluate biomedical imaging models.
+95	This synthetic data is used to predict model robustness, eliminating need for additional real-world test data.
+96	Recent advancements in diffusion modelling have drastically improved image editing.
+97	However, two prevalent approaches, [LANCE|MODEL] [CITE] and [DiffEdit|MODEL] [CITE], produce artefacts in medical images, making them unsuitable for stress-testing biomedical vision models.
+98	LANCE only uses a global prompt (no mask) for image editing.
+99	While effective in the natural image domain, it leads to artefacts in the biomedical domain.
+100	For example in ?, we add pathologies and support devices to images of healthy lungs to stress-test lung segmentation models.
+101	Since we want to use the original lung mask in combination with the edited image for [testing|STAGE], we need to ensure that the position and shape of the lung borders are not altered during editing.
+102	In Figure 7, we show that LANCE changes the position and shape of the lung border thus the edited images become unsuitable for stress-testing segmentation models.
+103	In addition, we find that LANCE potentially removes support devices when prompted to remove pathologies, which is a direct effect of the correlations in the datasets used to [train|STAGE] the diffusion model in 5.1, making LANCE unsuited for [testing|STAGE] the robustness of biomedical vision models to manifestation shift, see B for an in-depth analysis.
+104	DiffEdit (Figure 3) addresses these issues by editing only inside an automatically predicted mask medit.
+105	However, its automatic mask prediction often mismatches the manually annotated ground-truth, especially for small and complex abnormalities like pneumothoraxfoot:terms (?).
+106	Moreover, spurious correlations learned by the diffusion model can lead to the inclusion of support devices in the automatically predicted masks.
+107	Furthermore, even when relying on manually annotated masks, DiffEdit can introduce sharp discrepancies at mask boundaries, leading to unrealistic artefacts, such as when adding consolidation that should partially occlude the lung border (Figure 15).
+108	Therefore, DiffEdit is also unsuitable for the segmentation experiments in ?.
+109	To address the issues outlined in the previous section, we propose [RadEdit|MODEL]: by introducing `keep' and `edit' masks into the editing process, [RadEdit|MODEL] explicitly specifies which areas must remain unchanged (keep) and which should be actively modified based on the conditioning signal (edit).
+110	Crucially, these masks need not be mutually exclusive, allowing changes in the unmasked regions to ensure global consistency.
+111	Using masks, we assume that spurious correlations are mostly non-overlapping [CITE].
+112	[RadEdit|MODEL] is detailed in ?, where a number of key properties make [RadEdit|MODEL] more suitable for biomedical image editing than prior editing methods.
+113	Firstly, since we aim to edit only within the edit mask medit, [CFG|MODEL] [CITE] is used only within this region, with high guidance values (following [CITE], we use a value of 15) ensuring that pathologies are completely removed without drastically changing the rest of the image.
+114	This approach also simplifies choosing a prompt for editing since we do not have to take into account the effect of the prompt on the rest of the image.
+115	Secondly, we allow the area outside medit to be modified via unconditional generation to ensure image consistency.
+116	Lastly, from the edited xt-1, any changes made within the region of the keep mask mkeep are reverted, ensuring that this region remains the same.
+117	Note that instead of initiating our generating process from pure noise we set xT = xT, where xT is the last output of the [DDPM|MODEL] inversion.
+118	[RadEdit|MODEL] (ours) uses multiple masks to decouple spurious correlations original image x0, inversion prompt cinv, editing prompt c, edit mask medit, keep mask mkeep, CFG weight w, diffusion model fθ
+119	(x1:T, z1:T) DdpmInversion(x0, cinv) xT xT t T to 1 εcond, t fθ(xt, t, c) Predict conditional noise εuncond, t fθ(xt, t, c = ) Predict unconditional noise εt εuncond, t + w (εcond, t - εuncond, t) Combine noise predictions with CFG εt medit εt + (1 - medit) εuncond, t Use CFG only within medit xt-1 μt(xt, εt) + σt zt Move to next time step xt-1 mkeep xt-1 + (1 - mkeep) xt-1 Undo edits within mkeep edited version of x0
+120	In Fig. 5, 15, we show that [RadEdit|MODEL] enables artefact-free editing while preserving structures of interest.
+121	Because the anatomical layout remains intact after editing, masks still correspond to the same structures, therefore the same masks can be reused to stress-test segmentation models (?).
+122	In practice, we use a latent diffusion model [CITE], therefore all operations in ? are performed in the latent space of a [VAE|MODEL] [CITE]; this does not limit the generality of the approach.
+123	Despite advancements in biomedical computer vision, recent studies have shown that bias in [training|STAGE] and test data can lead to unrealistically high performance of machine learning models on the test set [CITE].
+124	In our experiments, we use [RadEdit|MODEL] to create high quality synthetic test datasets that realistically capture specific dataset shifts, allowing us to quantify the robustness of models to these dataset shifts.
+125	By using masks, we can precisely edit the original training data to represent either acquisition shift, manifestation shift, or population shift [CITE] (sec:covidexpsec:segexp).
+126	These synthetic test sets are used to stress-test (potentially biased) biomedical vision models by comparing performance to the real (biased) test set; a significant drop in performance indicates that the vision model is not robust to the dataset shift that can occur in clinical settings.
+127	This serves as a complementary tool to visual explainable AI tools like [Grad-CAM|MODEL] [CITE] and saliency maps [CITE], which offer qualitative insight into the robustness of models.
+128	IrealIreal TrealTreal IeditIedit TeditTedit
+129	Since generative models result in samples of varying quality, poor-quality samples can be filtered out using image–text alignment scores, which quantitatively assess how closely related image–text pairs are via a [pre-trained|STAGE] model that embeds similar images and text to nearby vectors [CITE].
+130	For image editing, we instead assess how similar the change in text and image embeddings are after editing: for a real image–text pair (Ireal, Treal), edited image–text pair (Iedit, Tedit), image encoder EI, and text encoder ET, the editing score is defined based on directional similarity [CITE]:
+131	Given the focus on biomedical data, we use the [BioViL-T|MODEL] [CITE] image and text encoders: domain-specific vision–language models trained to analyse chest X-rays and radiology reports, therefore well suited to measure changes in the edited image, such as removed pathologies.
+132	Following [CITE], we discard images with SBioViL-T < 0.2. This is not only effective for filtering out poor quality edits but is also able to detect whether the original image Ireal does not match the original text description Treal well.
+133	Our editing method is heavily dependent on a latent diffusion model [CITE] that can generate realistic chest X-rays.
+134	We use the [VAE|MODEL] [CITE] of [SDXL|MODEL] [CITE] which can adequately reconstruct chest [X-rays|MODEL] [CITE].
+135	The VAE is frozen, and the denoising [U-Net|MODEL] is [trained|STAGE] on three datasets downsampled and centre-cropped to 512 × 512 pixels: [MIMIC-CXR|MODEL] [CITE], [ChestX-ray8|MODEL] [CITE], and [CheXpert|MODEL] [CITE], totalling 487680 training images.
+136	This data diversity allows us to perform zero-shot edits on datasets not seen during [training|STAGE].
+137	For MIMIC-CXR, we only include frontal view chest X-rays, and condition the denoising [U-Net|MODEL] on the corresponding impression section in the radiology report (a short clinically actionable outline of the main findings).
+138	We employ the tokeniser and frozen text encoder from [BioViL-T|MODEL] [CITE].
+139	For ChestX-ray8 and CheXpert, we condition on a list of all abnormalities present in an image as indicated by the labels, e.g., `Cardiomegaly.
+140	Pneumothorax.'.
+141	If the list of abnormalities is empty, we use the string `No findings'.
+142	An overview of the labels for each dataset alongside more details on the diffusion model training can be found in D, and more experimental details for the following sections in app:detailscovidexpapp:detailssegexp.
+143	In this section, we show how [RadEdit|MODEL] can be used to quantify the robustness of models to acquisition shift.
+144	We closely follow the experimental setup of [CITE], who show that deep learning systems built to detect COVID-19 from chest X-rays rely on confounding factors rather than pathology features.
+145	This problem arises when COVID-19-positive and -negative images come from disparate sources.
+146	In our setup, all COVID-19-positive cases come from the [BIMCV|DATASET] dataset [CITE] (denoted [BIMCV|DATASET]+), and all COVID-19-negative cases from [MIMIC-CXR|MODEL] [CITE] (see Figure 16).
+147	A model [trained|STAGE] on these datasets to classify COVID-19 will rely on spurious features indicative of the data's origin, e.g., laterality markers or the field of view, instead of learning visual features caused by the pathology.
+148	A synthetic test set is created by applying [RadEdit|MODEL] to remove COVID-19 featuresfoot:terms from [BIMCV|DATASET]+ images using the prompt `No acute cardiopulmonary process' (Figure 4); the included bounding boxes of COVID-19 features are used as the edit mask medit.
+149	Since this is the only mask available, we set the keep mask as mkeep=1-medit.

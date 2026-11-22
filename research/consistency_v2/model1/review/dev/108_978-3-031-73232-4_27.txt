@@ -1,0 +1,180 @@
+# dev paper 108: 978-3-031-73232-4_27 | Learning to Generate Conditional Tri-plane for 3D-aware Expression Controllable Portrait Animation
+0	In this paper, we present [Export3D|MODEL], a one-shot 3D-aware portrait animation method that is able to control the facial expression and camera view of a given portrait image.
+1	To achieve this, we introduce a tri-plane generator with an effective expression conditioning method, which directly generates a tri-plane of 3D prior by transferring the expression parameter of 3DMM into the source image.
+2	The tri-plane is then decoded into the image of different view through a differentiable volume rendering.
+3	Existing portrait animation methods heavily rely on image warping to transfer the expression in the motion space, challenging on disentanglement of appearance and expression.
+4	In contrast, we propose a contrastive [pre-training|STAGE] framework for appearance-free expression parameter, eliminating undesirable appearance swap when transferring a cross-identity expression.
+5	Extensive experiments show that our [pre-training|STAGE] framework can learn the appearance-free expression representation hidden in 3DMM, and our model can generate 3D-aware expression controllable portrait images without appearance swap in the cross-identity manner.
+6	Portrait Image Animation Facial Expression Control 3D-aware Synthesis
+7	Portrait image animation aims to generate a video of a given source identity with the driving motion.
+8	It has received a lot of attention due to the potential of virtual human services, such as cross-lingual film dubbing [CITE], virtual avatar chatting [CITE], and video conferencing [CITE].
+9	In these scenarios, it is essential to transfer the facial expression (e.g., eye-blinking, lip motion, etc.) from different person, i.e., cross-identity transfer, while preserving the source identity.
+10	However, it is challenging due to the ambiguity between appearance and expression [CITE] and the lack of paired data (e.g., different faces with the same expression) for disentanglement representation learning [CITE].
+11	Most 2D-based methods rely on image warping [CITE], which warps the source image to the driving image by estimating the motion between them.
+12	To impose a bottleneck for the motion representation, they encode the motion into the difference between sparse key-points [CITE] or latent codes [CITE], which are trained in an unsupervised manner.
+13	However, in this scenario, the facial expressions are encoded into the motion space as well, in terms of local motion, which tends to be neglected due to the relatively large head motions.
+14	Furthermore, since the facial expression and the appearance are highly entangled in the image space, cross-identity expression transfer often involves the source appearance change.
+15	[DPE|MODEL] [CITE] tackles this entanglement issue by proposing a self-supervised disentanglement learning framework based on cycle-consistency learning [CITE].
+16	However, it shows temporal inconsistency in the generated video due to its instability of cycle-consistency learning.
+17	Another line of works [CITE] explores facial expression control in 3D space using the neural radiance fields ([NeRFs|MODEL]) [CITE].
+18	They leverage [pre-trained|STAGE] latent representation of 3D GAN [CITE] for 3D facial prior where they design the expression in terms of latent code [CITE] or predict deformation field [CITE] to deform the well-constructed 3D representation, such as tri-plane [CITE].
+19	However, the latent code cannot faithfully reconstruct the source identity [CITE], and the point-wise deformation fields to those 3D representations yield video-level artifacts, such as flickers [CITE].
+20	In this paper, we address the appearance-expression entanglement issue by proposing a contrastive [pre-training|STAGE] framework over video datasets that produces appearance-free facial expressions with an orthogonal structure.
+21	Armed with this representation, we build a one-shot 3D-aware portrait image animation method, namely [Export3D|MODEL], which controls the facial expression and 3D camera view of a given source image without appearance swap.
+22	To achieve this, we design a generator architecture consisting of vision transformer ([ViT|MODEL]) and convolution layers [CITE] that directly generates the tri-planes from the source image and driving expression parameters.
+23	Instead of predicting the deformation fields for the expression, we introduce an expression adaptive layer normalization (EAdaLN) which can effectively transfer the driving expression to the source image.
+24	The main contributions of this work are summarized as follows: We present [Export3D|MODEL], a one-shot 3D-aware portrait image animation method that can explicitly control the facial expression and camera view of the source image only using the expression and camera parameters.
+25	We propose a contrastive [pre-training|STAGE] framework for the appearance-free facial expression distilled from the 3DMM parameters where they form an orthogonal structure for different facial expressions.
+26	Extensive experiments demonstrate that our [pre-training|STAGE] framework can learn the appearance-free expression, which enables our method to transfer the cross-identity expression without undesirable appearance swap.
+27	3D-aware image synthesis aims to generate images with explicit camera pose control [CITE].
+28	This is achieved by conditioning the camera pose parameter into generative features, which are then rendered into an RGB image through differentiable volume rendering [CITE].
+29	This rendering technique has integrated with adversarial learning [CITE] to learn 3D view consistency from the unposed dataset.
+30	[GRAM|MODEL] [CITE] generates a multi-view consistent image by learning the radiance field on a set of 2D surface manifolds.
+31	[AniFaceGAN|MODEL] [CITE] further learns the deformation fields [CITE] for the facial expression on these manifolds [CITE] for explicit facial expression control.
+32	[EG3D|MODEL] [CITE] introduces a tri-plane representation that provides a strong 3D position encoding with neural volume rendering and become the one of the most prominent representation in this field.
+33	However, these methods generate portrait images from noise, requiring further process for real image manipulation.
+34	Relying on the generateive power of [EG3D|MODEL], several works [CITE] extend 2D [GAN-inversion|MODEL] [CITE] methods, which is challenging due to the multi-view consistency for a single-view image.
+35	Specifically, based on facial symmetry, [SPI|MODEL] [CITE] utilizes horizontally flipped images for pseudo supervision to the occluded facial region.
+36	However, it requires multi-stage latent code optimizations.
+37	[GOAE|MODEL] [CITE] proposes an encoder-based inversion for [EG3D|MODEL] which enhances multi-view consistency via an occlusion-aware tri-plane mixing module.
+38	[Live3DPortrait|MODEL] [CITE] can reconstruct multi-view consistent portrait images by leveraging the synthetic data of [pre-trained|STAGE] [EG3D|MODEL] to provide multi-view supervision.
+39	However, these methods cannot explicitly manipulate the expression of the source image.
+40	We propose a tri-plane generator architecture that can generate the tri-plane of a given source image with explicit expression control.
+41	Inspired by [CITE], we design this generator with [ViT|MODEL] and convolution layers [CITE], and directly inject expression parameters into the tri-plane generating process through the expression adaptive layer normalization (EAdaLN).
+42	By leveraging the strong power of [NeRF|MODEL] [CITE], we decode the generated tri-plane into multi-view images with explicit expression manipulation.
+43	Portrait image animation, or face reenactment, is a task that animates a given source image according to the input driving condition, either audio [CITE] or image [CITE].
+44	Specifically, image-driven methods transfer the motion of the driving image into the source image by learning the motion between them.
+45	Most works [CITE] use facial key-points as a pivot representation to be aware of motion via the key-point displacement.
+46	[FOMM|MODEL] [CITE] estimates facial key-points in an unsupervised manner, approximating the motion through the first-order Taylor expansion.
+47	[LIA|MODEL] [CITE] encodes a motion in terms of latent codes by introducing an orthonormal basis as a motion dictionary.
+48	However, the local motion (e.g., facial expression) and the global motion (e.g., head motion) are still entangled in those representations.
+49	[DPE|MODEL] [CITE] proposes a bidirectional cyclic training strategy to decouple the pose and expression within the latent codes, while it produces video-level artifacts due to the instability of the cycle-consistency learning.
+50	To explicitly control the facial expression, several works leverage the expression parameters of 3D morphable models (3DMM) [CITE] in 2D [CITE] or 3D spaces [CITE].
+51	[StyleHEAT|MODEL] [CITE] uses 3DMM to warp 2D spatial features of [pre-trained|STAGE] [StyleGAN2|MODEL] [CITE] while yielding texture sticking.
+52	[OTAvatar|MODEL] [CITE] proposes a one-shot test-time optimization method that optimizes identity codes of a single source image and learns expression-aware motion latent codes in the latent space of [pre-trained|STAGE] [EG3D|MODEL].
+53	[HiDe-NeRF|MODEL] [CITE] and [NOFA|MODEL] [CITE] take a different way by predicting an expression-aware deformation field [CITE] that deforms the tri-plane [CITE] reconstructed from the source image.
+54	Our method belongs to image-driven approaches, distinguishing itself by not depending on 2D image warping or 3D deformation fields.
+55	Toward this, we propose the generator architecture that uses a source image and driving expression parameters to produce an expression-transferred tri-plane, wherein the expression parameters directly modulate the source visual features through the expression adaptive layer normalization (EAdaLN).
+56	Furthermore, we mitigate the appearance swap issue inherent in transferring other person's expression by introducing a contrastive [pre-training|STAGE] method to obtain appearance-free expression representations.
+57	First of all, we formulate our portrait animation method, [Export3D|MODEL].
+58	Given a source image S R3 × H × W, our method transfers the facial expression and camera view of a driving image D R3× H × W with the expression and camera parameters, respectively.
+59	We employ a tri-plane [CITE] as the intermediate feature representation, providing a strong 3D position information for differentiable volume rendering [CITE].
+60	We directly generate an expression-transferred tri-plane from the source image and the driving expression parameter [CITE] through expression adaptive layer normalization (EAdaLN) (3.2).
+61	Based on the observation that the expression parameter still contains the appearance information, we propose a [pre-training|STAGE] framework using contrastive learning to obtain the appearance-free expression, which forms an orthogonal structure for different expressions (3.1).
+62	The expression-transferred tri-plane is rendered into a 3D-aware image through the differentiable volume rendering, and then super-resolved into the final output (3.3).
+63	Natural speaking style comes from the the non-verbal component, such as eye blinking.
+64	To explicitly control the expression of the generated face, we utilize the expression parameter β R64 from the widely used 3D morphable models (3DMM) [CITE] in 3D face reconstruction.
+65	However, simply using those parameters for transferring the other person's expression fails to preserve the facial identity of the source face.
+66	Disentangling Expression and Appearance.
+67	In 3DMM-based face reconstruction, the identity-appearance has been rarely explored.
+68	However, [CITE] shows that a 3D face shape can be reconstructed only using the expression parameters not using the shape parameters, or vice versa.
+69	We also observe that the expression parameter of 3DMM is highly entangled with the appearance (Fig. 10), resulting in an undesirable appearance swap when transferring the cross-identity expressions.
+70	We assume that the expression parameter needs to be refined to represent pure facial expressions.
+71	To address this issue, we propose a contrastive learning based [pre-training|STAGE] framework [CITE] on video dataset to discard the appearance information hidden in the expression parameter.
+72	Specifically, given a video sequence {Xi}i=1N and its corresponding expression sequence {βi}i=1N, we sample an aligned image-expression pair (Xk, βk) for the positive and the non-aligned pairs for the negatives as illustrated in Figure 2. The images and the expressions are mapped into d-dimensional representations, and the distance between the positive (or negative) representation pairs is minimized (or maximized) via the following contrastive objective Lcl:
+73	where fI(·) is an image encoder, fe(·) is an expression encoder, τ is the [temperature|HPARAM_NAME], and (·, ·) is the cosine similarity, respectively.
+74	Since all samples are from the same video, they share the same appearance, thereby (1) enforces the encoders to learn appearance-free expression.
+75	Moreover, for designing the expression encoder fe(·), we focus on the orthogonal structure of 3DMM [CITE] that controls different expressions along different orthogonal directions.
+76	To provide the appearance-free expression with the orthogonal structure, we introduce a learned orthonormal basis V:
+77	spanning our new expression sub-space (δij is the Kroneker delta function).
+78	More precisely, we convert the expression β R64 into the low-dimensional coefficient λ = (λ1, λ2, …, λn) Rn (n 64) and then scales the learned orthonormal basis V Rd to produce the appearance-free expression representation β' Rd:
+79	We apply [QR-decomposition|MODEL] [CITE] to a learned weight ( Rd × n) to explicitly compute the orthonormal basis V Rd × n.
+80	In this space, an expression is a linear combination of the basis V = { vi}i=1n where the coefficient λ = (λ1, λ2, …, λn) is responsible for the intensity of each expression direction.
+81	We call our encoder fe(·) a learned basis scaling (LeBS) module with contrastive [pre-training|STAGE] (CLeBS).
+82	Once CLeBS is [pre-trained|STAGE] with (1), no further training is required as illustrated in Figure 1 and Figure 3, and the image encoder fI (·) is never used after then.
+83	We employ the tri-plane as the intermediate feature representation for 3D prior to volume rendering.
+84	Tri-plane T consists of features assigned on the 3 axis-aligned planes (i.e., xy, yz, zx planes):
+85	where Tij R32× H2× W2 is the 32-dimensional feature of H2×W2 resolution on the ij-plane.
+86	[EG3D|MODEL] [CITE] utilizes [StyleGAN2|MODEL] [CITE] to generate the tri-plane from a noise, forming the style latent space W R512. Several works [CITE] extend the 2D [GAN-inversion|MODEL] methods [CITE] to 3D [GAN-inversion|MODEL] in terms of reconstructing the tri-plane from the style latent code.
+87	However, these methods often face challenges in preserving facial identity since the style latent code lacks the capacity for encoding spatial information and person-specific visual details.
+88	We directly generate the expression-transferred tri-plane TβD(S) from the source S and the driving expression βD R64 to reconstruct the driving D. Inspired by [Live3DPortrait|MODEL] [CITE], we construct the tri-plane generator with [ViT|MODEL] and convolution [CITE].
+89	Specifically, we convert S R3 × H × W into a visual feature in Rh4 × H23 × W23 through a stack of convolutional blocks, and then merge it into the h-dimensional H · W28 visual tokens through a overlap patch merge operator [CITE].
+90	These tokens and driving expression are processed through a conditional [ViT|MODEL] [CITE] blocks, namely EAdaLN-ViT, where the expression modulates [CITE] the visual tokens through expression adaptive layer normalization (EAdaLN) as illustrated in Figure 3. EAdaLN is applied right before the multi-head self-attention (MSA) and the mix feed-forward network (Mix-FFN)[CITE] of each [ViT|MODEL] block to inject the semantic expression into the visual tokens:
+91	where x is the input visual token, LN(·) is the layer normalization [CITE], σ(β'D) and μ(β'D) are the h-dimensional scale and shift factors computed from β'D = fe(βD) Rd, respectively.
+92	To efficiently propagate the visual tokens to the higher resolution, we upsample the visual tokens with pixel shuffle [CITE] followed by the Gaussian low-pass filter [CITE].
+93	We experimentally find that the tokens and the pixel shuffle produce grid artifacts, challenging to eliminate in the image space.
+94	Employing low-pass filters effectively mitigates these artifacts by smoothing the borderline artifacts over the coordinate.
+95	Lastly, we use [ViT|MODEL] and convolutional blocks to output the tri-plane TβD(S):
+96	Note that our method does not query the expression parameter to estimate the motion [CITE], rather it is used as the multi-dimensional label.
+97	To stabilize the tri-plane generation, we incorporate the online exponential moving average (EMA) over tri-plane TEMA which is added to the generated tri-plane.
+98	Please refer to supplementary materials for detailed architectures.
+99	The tri-plane can be rendered into a 2D RGB image through the differentiable volume rendering [CITE].
+100	The expression-transferred tri-plane TβD(S) is projected onto 3 orthogonal planes (xy, yz, zx-planes) and then aggregated through average [CITE]:
+101	where FβD, ij(S) are the projected features of TβD(S) onto the ij planes.
+102	A light-weight MLP assigns a color c and density σ to each point (x,y,z) using the aggregated feature FβD(S):
+103	The differentiable volume rendering [CITE] composites each color c and density σ into a RGB value C along the camera ray r:
+104	where r(t) = o + t d, t [tn, tf], with camera center o R3, viewing direction d R3, and T(t) is the accumulation measure along the ray r from tn to t:
+105	Note that the ray r is determined by the driving camera parameter pDR25 to render the generated tri-plane TβD(S) into a image of the same view with D. As the appearance and the expression are already encoded in the tri-plane generation, the volume rendering can determine the view-consistent images.
+106	Directly rendering a target high-resolution image requires high computational cost.
+107	One promising approach to address this issue is to incorporate super-resolution blocks [CITE] that upsamples the rendered image of low resolution.
+108	Following this approach, we first render a Draw R3 × H4 × W4 and then apply the super-resolution to obtain the target resolution D R3 × H × W, as illustrated in Figure 1. Instead of using style-modulated convolution [CITE], we use plane convolutional blocks for super-resolution, as we do not leverage the style latent code.
+109	Detailed architecture is provided in supplementary materials.
+110	We [train|STAGE] our model on real video dataset [VFHQ|MODEL] [CITE].
+111	Following the video pre-processing strategies in [CITE], we convert the original video into 25 fps and crop the facial regions of resolution 256 × 256, ensuring that the nose is located at the center of the image.
+112	We use a 3DMM extractor [CITE] to obtain the expression parameter β R64. We adopt the pre-preprocesing strategy of [EG3D|MODEL] [CITE] for the camera parameter p R25 (the concatenation of the camera intrinsic parameters in R9 and the inverse extrinsic parameter in R16).
+113	After the video pre-processing, 6196 video clips are used for [training|STAGE], and 50 videos are used for test.
+114	We also evaluate our model on the test dataset of [TalkingHead-1KH|MODEL] [CITE].
+115	After the same pre-processing, remaining 20 videos of different identities are used.
+116	We compare our model against 2D-based [CITE] and 3D-based [CITE] image-driven portrait animation methods whose official implementations are available.
+117	[StyleHEAT|MODEL] [CITE] warps the 2D spatial features of [pre-trained|STAGE] [StyleGAN2|MODEL] using 3DMM parameters, [DPE|MODEL] [CITE] disentangles the pose and the expression in the motion latent space without using 3DMM parameters.
+118	[ROME|MODEL] [CITE] is a mesh-based method transferring the expression and pose using 3DMM.
+119	[OTAvatar|MODEL] [CITE] leverages [pre-trained|STAGE] [EG3D|MODEL] [CITE] by modeling head motion in terms of latent codes.
+120	[HiDe-NeRF|MODEL] [CITE] deforms the source tri-plane by predicting expression-aware deformation fields.
+121	For evaluation, we employ peak signal-to-noise ratio ([PSNR|METRIC]) and structural similarity index measure ([SSIM|METRIC]) for image quality, average key-point distance ([AKD|METRIC]) [CITE] for facial structure based on the 68 facial key-points, cosine similarity of identity embedding ([CSIM|METRIC]) [CITE] for identity preservation, average expression distance ([AED|METRIC]), and average pose distance ([APD|METRIC]) [CITE] for expression transferring and pose matching.
+122	For the cross-identity experiments, we only measure [CSIM|METRIC], [AED|METRIC] and [APD|METRIC] as no ground-truth image is available.
+123	Same-identity experiments.
+124	We report the same-identity transfer experiment results in Table 1 and Table 3, and illustrate the qualitative results in Table 2. For a fair comparison, [ROME|MODEL] [CITE], [OTAvatar|MODEL] [CITE], and [HiDe-NeRF|MODEL] [CITE] are evaluated on the foreground facial region with different field of view.
+125	[DPE|MODEL] [CITE] shows the stable performance in the same-identity experiments with the fine-grained expression controls.
+126	Among the 3D-based methods, [HiDe-NeRF|MODEL] [CITE] scores the highest in the identity preservation ([CSIM|METRIC]).
+127	Our method scores the best result in the majority of evaluation metrics.
+128	Especially, it has an advantage in expression controls ([AKD|METRIC] and [AED|METRIC]).
+129	Cross-identity experiments.
+130	In Table 1 and Table 3, we also conduct the cross-identity transfer experiments that transfers the expression and pose of different identity into the source identity.
+131	As illustrated in Table 4, [DPE|MODEL] [CITE] shows visual artifacts and appearance swap, such as face contours and eye shape, due to the insufficient disentanglement of expression and pose in the motion space.
+132	[HiDe-NeRF|MODEL] [CITE] scores the highest identity preservation ([CSIM|METRIC]) while un-predictable light changes are involved due to the point-wise deformation field on the tri-plane.
+133	Our method can transfer the driving expression without appearance swap and generates a video without video-level artifacts such as light changes and flickers.
+134	Please refer to our supplementary videos.
+135	Ablation studies on the expression encoding.
+136	In Table 5, we conduct ablation studies on different expression encoding strategies.
+137	In [Direct 3DMM|MODEL], we replace our CLeBS with fully-connected layers to directly inject the expression parameters of 3DMM through EAdaLN.
+138	As illustrated in Table 6, the direct injection does not change appearance when transferring same-identity expression however, it changes appearance (e.g., eyebrows and facial contour) when transferring cross-identity expression.
+139	Furthermore, since the raw expression parameters inherently contain noise, the generated image also exhibits visual artifacts.
+140	In [E2E LeBS|MODEL], we decrease the the number of basis vectors n in LeBS for appearance bottleneck to validate the proposed contrastive [pre-training|STAGE].
+141	Each LeBS with n = 25, 10, 5 is jointly trained (i.e., E2E) with entire model without any [pre-training|STAGE].
+142	Due to the entanglement of appearance and expression, both appearance and expression are changed as a whole as the the number of basis vector n decreases.
+143	LeBS alone is insufficient for extracting appearance-free expression from the expression parameters.
+144	Ablation studies on EAdaLN.
+145	In Table 8, we conduct ablation studies on EAdaLN (w.
+146	EAdaLN) by comparing it with cross-attention (w.
+147	Cross-attention), which is a widely used conditioning method in transformer-based architectures [CITE].
+148	Specifically, we replace all the EAdaLN blocks in G (Figure 3) with cross-attention blocks.
+149	In both scenarios, CLeBS serves the refined expression β'.
+150	As shown in Table 8 and Table 7, the cross-attention fails to handle the expression accurately, which verifies the effectiveness of our EAdaLN for the expression conditioning.
+151	Visualization of facial expression parameters.
+152	In Figure 10, we sample 10 random frames from 10 different videos of distinct individual in [VFHQ|MODEL] [CITE] and visualize the low-dimensional t-SNE [CITE] results of the two expression parameters: β R64 and β' Rd.
+153	In Figure 10, the 3DMM expression parameters show strong entanglement with respective to their identities, indicating the hidden appearance information in them.
+154	On the other hand, as shown in Figure 10, our contrastive [pre-training|STAGE] mitigates the entanglement, thereby resolving the appearance swap in the cross-identity expression transfer in Table 6.
+155	Linear scaling along the orthogonal directions.
+156	In Figure 10, we verify that β' Rd has the orthogonal structure where the learned basis V determines the different expressions even if trained in unsupervised manner and the coefficients {λi}i=1n scale their intensities.
+157	Specifically, we visualize two orthogonal directions v4 and v8 and linearly scale their coefficients λ4 and λ8 from 1 to 10. As shown in Figure 10, v4 controls eye closing and mouth closing, while Figure 10 illustrates that v8 controls mouth opening.
+158	Notably, the orthogonal basis does not influence head movements.
+159	Novel-view synthesis with expression transfer.
+160	In Figure 10, we compare the results of novel-view synthesis with expression transfer to those of [HiDe-NeRF|MODEL] [CITE].
+161	Both methods utilize the tri-plane and differentiable volume rendering to generate novel-view images.
+162	However, while [HiDe-NeRF|MODEL] transfers the driving expression by deforming the generated tri-plane into a canonical tri-plane based on driving conditions [CITE], our method relies on the hybrid generator G with EAdaLN.
+163	In both same-identity and cross-identity transfer scenarios, our method synthesizes more view-consistent results, highlighting the effectiveness of our method in expression transfer without relying on deformation.
+164	Please refer to supplementary videos.
+165	We presented [Export3D|MODEL], a 3D-aware portrait image animation model that controls the facial expression and the camera view of a source image by leveraging the driving 3DMM expression and camera parameters.
+166	Since the expression parameters are still entangled with appearance information, we proposed a contrastive [pre-training|STAGE] framework to extract appearance-free expressions from the parameters.
+167	These refined expressions are injected into our generator through expression adaptive layer normalization (EAdaLN) that produces a tri-plane of source identity and driving expression.
+168	Finally, differentiable volume rendering renders the tri-plane into 2D images of different views.
+169	Extensive experiments show that our contrastive [pre-training|STAGE] framework removes the appearance information from the 3DMM expression parameters, enabling our model to transfer the cross-identity expressions without undesirable appearance swap.
+170	Limitations and future work.
+171	While our method can generate realistic face videos with driving expressions and views, it still has several limitations.
+172	First, our method cannot separately generate the foreground and background regions as the tri-plane representation construct them as a whole.
+173	Several works address this limitation by extending the tri-plane representation [CITE], restricting rendering points in the ray marching process [CITE], or leveraging the off-the-shelf segmentation model [CITE] to manually separate them [CITE].
+174	Second, our method cannot control non-facial body parts (e.g., neck and shoulders) and eye gazing as they are beyond the capability of the 3DMM parameters.
+175	We plan to address these limitations for future work.
+176	Ethical consideration.
+177	Since our method can generate a realistic video using a single portrait image, it has the potential for misuse, such as fake news creations.
+178	We have planned to attach visible and invisible watermarks to the generated videos and restrict the source identities for [inference|STAGE] in research demonstration.

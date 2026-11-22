@@ -1,0 +1,264 @@
+# test paper 38: 978-3-031-73464-9_24 | SPVLoc: Semantic Panoramic Viewport Matching for 6D Camera Localization in Unseen Environments
+0	In this paper, we present [SPVLoc|MODEL], a global indoor localization method that accurately determines the six-dimensional (6D) camera pose of a query image and requires minimal scene-specific prior knowledge and no scene-specific training.
+1	Our approach employs a novel matching procedure to localize the perspective camera's viewport, given as an RGB image, within a set of panoramic semantic layout representations of the indoor environment.
+2	The panoramas are rendered from an untextured 3D reference model, which only comprises approximate structural information about room shapes, along with door and window annotations.
+3	We demonstrate that a straightforward convolutional network structure can successfully achieve image-to-panorama and ultimately image-to-model matching.
+4	Through a viewport classification score, we rank reference panoramas and select the best match for the query image.
+5	Then, a 6D relative pose is estimated between the chosen panorama and query image.
+6	Our experiments demonstrate that this approach not only efficiently bridges the domain gap but also generalizes well to previously unseen scenes that are not part of the training data.
+7	Moreover, it achieves superior localization [accuracy|METRIC] compared to the state of the art methods and also estimates more degrees of freedom of the camera pose.
+8	Our source code is publicly available at: [URL] .
+9	Localization 6D pose estimation Multimodal matching
+10	Indoor camera localization is a fundamental challenge of computer vision, aiming to precisely determine a camera's position and orientation within an indoor environment.
+11	Applications include navigation [CITE], augmented reality ([AR|METRIC]) [CITE], building management, and building digitization [CITE].
+12	Current methods often depend on extensive scene-specific data, acquired through manual creation of databases with localized images, depth information, or point clouds [CITE].
+13	However, this limits their applicability, especially in situations where exploring the building is impractical or data acquisition is costly and time-consuming.
+14	Recent methods incorporate synthetic data during [training|STAGE], but these localization models require retraining or [fine-tuning|STAGE] for new scenes using detailed BIM (Building Information Modeling) models [CITE].
+15	The adoption of the Structured3D format [CITE] streamlines and standardizes 3D structure annotation by simplifying complex models into their most fundamental geometric representations.
+16	Methods that match a query image to this simplified structural representation exhibit robustness in unexplored, dynamic environments [CITE].
+17	However, existing methods [CITE] mainly focus on 2D perspective camera localization with respect to floor plans, missing two degrees of freedom for rotation and one degree of freedom for position.
+18	Also, some methods solely rely on panoramic queries [CITE].
+19	These queries are typically captured under controlled conditions, involving a tripod-mounted camera with a precise horizontal alignment, and a fixed camera height [CITE].
+20	However, in [AR|METRIC] applications or scenarios where archived photos must be accurately registered, e.g. to annotate visible building details into a digital building model, idealized capture conditions cannot always be guaranteed.
+21	In such cases, the demand for precise 6D localization becomes imperative.
+22	In this paper, we present [SPVLoc|MODEL], a novel method for indoor 6D camera localization in unseen environments.
+23	It represents a 3D scene with a set of synthetically generated omnidirectional panorama images depicting fundamental semantic labels such as door, window, wall, floor, and ceiling.
+24	The core idea involves correlating the deep embedding of a perspective RGB camera image with the embeddings of panoramas to estimate the camera viewport – the precise region visible to the camera within the panorama.
+25	Leveraging a RetinaNet-like architecture [CITE], the 2D-bounding box around the viewport is predicted and classified.
+26	Retrieval of the closest panorama is performed by selecting the panorama with the globally highest classification score.
+27	The exact 6D pose is then found via relative pose estimation with an MLP starting from the panorama's position.
+28	Our method offers several advantages.
+29	It relies solely on a minimalist 3D semantic building model [CITE], which could even be automatically extracted from simple 2D plans[CITE].
+30	By bridging the domain gap between semantic representation and real images, it facilitates matching in unseen environments.
+31	Our approach (Figure 1) learns wide baseline relative pose estimation and accurately predicts poses with few reference renderings.
+32	In our experiments, we evaluate our method using publicly available datasets, including [Structured3D|MODEL] [CITE] and [Zillow Indoor|MODEL] [CITE], encompassing both photorealistic synthetic data and real-world data.
+33	By sampling perspective query images from equirectangular panoramas, we efficiently augment the dataset, generating an almost infinite amount of training data.
+34	Compared to the state of the art, our method excels in estimating all degrees of freedom of the camera pose, enabling precise localization even in uncontrolled recording conditions.
+35	To summarise, we make the following contributions.
+36	0em We introduce a model-based 6D camera pose estimation system for unseen indoor environments without the need for scene-specific training.
+37	We present a novel perspective-to-panoramic image matching concept with high retrieval [accuracy|METRIC] even under wide camera baselines.
+38	Demonstrating superior localization [accuracy|METRIC] compared to the state of the art, our method estimates more degrees of freedom concurrently.
+39	Indoor Camera Localization.
+40	Indoor camera localization is a longstanding challenge in the computer vision community and in recent years, with the advance of neural networks, several deep learning based approaches have been proposed.
+41	Typically, these methods rely on prior scene acquisition to built a detailed scene representation and estimate a relation to a query image.
+42	Some methods use a 3D model generated via [Structure-from-Motion|MODEL] [CITE] from registered camera images of the indoor environment and calculate the pose from 2D-3D correspondences, which might be either sparse [CITE] or dense [CITE].
+43	Alternatively, encoding the entire scene within a neural network and performing regression to determine the absolute pose is a frequently used strategy [CITE].
+44	By leveraging synthetic renderings from a detailed 3D BIM model, Acharya eliminated the need for real-world reference data.
+45	Their approaches achieve real-time indoor localization [CITE] and an [accuracy|METRIC] of approximately 1 meter [CITE] but are limited to the building of their origin, lacking generalizability to other structures.
+46	[Liu|MODEL] [CITE] pioneered floor plan-based image localization, predicting the facing wall within a cuboidal layout without estimating a full 3D pose.
+47	Howard achieved 2D panorama localization in unseen scenes by aligning inferred room layouts with panoramic reference renderings [CITE] or encoded floor plans [CITE].
+48	Several methods estimate the 2D position and 1D rotation of a perspective camera relative to a floor plan.
+49	[PF-net|MODEL] [CITE] uses a recurrent neural network optimized for a differentiable particle filter, designed for sequential updating but suboptimal for single images [CITE].
+50	[F3Loc|MODEL] [CITE] improves sequential 2D localization against a floorplan by integrating multiview geometry cues.
+51	[LASER|MODEL] [CITE] localizes the camera with respect to a semantic floor plan, and considers both perspective and panoramic queries.
+52	The rendering code book scheme efficiently encodes floor plan information but is limited to 2D data, which constrains the network's ability to estimate the remaining degrees of freedom.
+53	To sum up, existing methods either depend on accurate scene specific data for a detailed 3D representation or do not estimate the 6D camera pose.
+54	In contrast, our method neither depends on real-world reference images, a detailed 3D model, or scene specific training but is still able to estimate the 6D perspective camera pose by introducing a new cross-domain panoramic-to-perspective image registration approach between RGB images and semantic panoramas.
+55	Relative Pose Regression.
+56	Relative pose regression (RPR) aims at estimating the relative motion between a query image and reference images with known poses.
+57	These frameworks, relying on image comparisons, often enhance generalizability.
+58	Typically, they directly utilize localized examples at [inference|STAGE] time [CITE].
+59	Retrieval-based methods like [NetVLAD|MODEL] [CITE] and [DenseVLAD|MODEL] [CITE] start by identifying the most similar images in a database, providing a starting point for RPR.
+60	[PixLoc|MODEL] [CITE] predicts multiscale deep features for direct alignment of reference and query image with a CNN and uses geometric optimization for calculating the pose.
+61	[Turkoglu|MODEL] [CITE] employ a GNN to re-localize cameras with respect to multiple frames.
+62	A graph links the query image to training counterparts, and a GNN refines representations for a consistent camera pose estimate.
+63	Our method shares similarities with [CITE] but goes further by addressing the domain gap between simplified synthetic and real data, and by incorporating multimodal matching between panoramic reference and perspective query images.
+64	Perspective-to-Panorama Matching.
+65	Matching between perspective query and panoramic reference images is a crucial aspect of localization, yet it has received limited attention in the literature.
+66	Most systems avoid multimodal matching and instead either match perspective crops to perspective querys [CITE] or panoramic to panoramic images [CITE].
+67	While the past discussed geometric fundamentals for integrating catadioptric and perspective camera systems into hybrid stereo setups, including concepts like epipolar constraints [CITE] and calibration [CITE], these ideas have not yet found their way into contemporary AI-based localization systems.
+68	In the domain of CNNs and panoramic image processing, distortion-aware convolutional filters were proposed by [Tateno|MODEL] [CITE] and further refined by [Fernandez|MODEL] [CITE], particularly for indoor equirectangular images.
+69	Unlike traditional convolutions, these distortion-aware filters target the differences betweeen perspective and panoramic images, making them particularly valuable for cross-modal matching.
+70	Recently, perspective-to-panoramic matching advanced, due to sliding window approaches in feature space [CITE].
+71	It improved visual recognition compared to methods that simply sampled perspective reference images from panoramas [CITE].
+72	[Orhan|MODEL] [CITE] explored leveraging semantic segmentation similarity to address appearance variations between reference and query images.
+73	Our approach enhances perspective-to-panorama matching using virtual scene renderings as panoramic references.
+74	Inspired by multimodal zero-shot retrieval [CITE] and object detection, particularly Mercier .'s work [CITE], it utilizes the panorama as a global context for query matching.
+75	[SPVLoc|MODEL] conducts 6D indoor localization of a 2D RGB query image within a simple semantic textureless 3D scene model.
+76	The model adheres to the Structured3D annotation format [CITE], containing walls, doors, windows, ceiling, and floor as planes.
+77	It can be derived from straightforward from building models [CITE], or from floor plans using contemporary AI tools [CITE].
+78	[SPVLoc|MODEL] first estimates the image's viewport within rendered panoramas from the semantic scene model using cross-domain image-to-panorama matching (3.1).
+79	It then ranks these predictions based on classification [accuracy|METRIC] ([3.4|VALUE]) and performs relative 6D pose regression with respect to the best-matching reference panorama (3.2).
+80	Problem Definition.
+81	Our objective is to precisely estimate the 6D camera pose denoted as P for a given query RGB image Iq relative to a semantic 3D model S. To achieve this, we reformulate the 6D indoor localization of Iq within S as a cross-domain image-to-panorama matching problem.
+82	The model is represented by a set of N equirectangular reference layouts L = {Li | i = 1, … N} consisting of semantic labels in a single channel.
+83	Each rendering comprehensively captures the entire environment around a specific vantage point.
+84	The viewport V is a distinct cutout section from a panorama, defining the exact region a camera positioned nearby can see.
+85	The perspective distortion of VPi contains information about the relative pose offset Pi between Li and Iq.
+86	Scoring and ranking viewports helps in choosing the optimal panorama L⋆.
+87	The absolute pose P is then formed by concatenating P⋆ with Pi.
+88	Identifying the viewport and the corresponding pose offset poses several challenges.
+89	First, with increasing distance between the two cameras the perspective distortion between image and panorama increases.
+90	Second, the matching involves a severe domain gap as a photographic RGB image is matched against a rendered semantic panorama.
+91	Viewport Prediction.
+92	[Semantic|DATASET] panorama reference renderings are created utilizing a ray-tracing-based renderer [CITE].
+93	The viewport mask VP is a binary image that signifies the visibility of points within the equirectangular image from the view of the perspective camera.
+94	The calculation involves projecting all 3D points from the panorama in the perspective view.
+95	The projection is performed based on the known underlying layout during the [training phase|STAGE].
+96	The mask VP is determined by identifying pixels projecting into the perspective image, taking into account the 3D camera pose, and excluding those covered by occlusion.
+97	Additionally, the 2D bounding box vbb is the minimal axis-aligned frame around VP.
+98	This bounding box is circularly defined within the 360° panorama, allowing the overlap on the right image side to re-enter on the left side of the panorama.
+99	Each predicted bounding box is associated with a confidence score cbb, which quantifies the probability of the bounding box being a valid match.
+100	The network's objective is to predict VP, vbb and cbb for each pair of input semantic panorama and query RGB image.
+101	The optimal viewpoint corresponds to the predicted bounding box with the highest overall confidence score, cbb, when presented with a set of panorama images.
+102	Network Architecture.
+103	Our matching is inspired by the object detection strategy of [DTOID|MODEL] [CITE].
+104	Figure 2 illustrates the network architecture.
+105	Initially, Iq is encoded with an EfficientNet-S backbone.
+106	The features obtained after the fourth and the last downsampling layer are preserved.
+107	Subsequently, both outputs are rescaled to a tensor of spatial size of 7 × 7 and concatenated to a tensor F.
+108	L is encoded using a DenseNet-121 backbone, extending up to the fifth downsampling block to extract features R. The information extracted from the input image guides the panorama branch to estimate the viewport mask and bounding box.
+109	This guidance is achieved through the application of a depth-wise correlation technique (denoted as ⋆d) [CITE].
+110	F is processed through two consecutive convolution blocks, each incorporating convolution, batch normalization, and [ELU|MODEL] activation, resulting in a set of 3 × 3 filters F used during the depth-wise correlation R⋆dF.
+111	Furthermore, F undergoes compression via global max pooling and is both multiplied and subtracted from R, resulting in three feature tensors with injected image information.
+112	The features are individually processed with an additional convolution block and then concatenated.
+113	The concatenated features further undergo a final convolution block, leading to the correlated features R⋆.
+114	A decoder estimates the viewport of the perspective camera projected in the layout of the omnidirectional panorama.
+115	The viewport in the panorama is estimated as a bounding box with a BBox Class. and BBox Reg. head, similar to [RetinaNet|MODEL] [CITE].
+116	The BBox Class. head's output is optimized using focal loss LVP1, while the BBox Reg. head is optimized with a smooth l1 loss LVP2. The BBox Class. provides a score for a given estimation, ensuring that the bounding box with the highest probability corresponds to the best estimate.
+117	Additionally, VP representing the exact viewport of the perspective camera is estimated with the aid of another convolutional decoder head and optimized with binary cross entropy loss LVP3.
+118	Perspective Supervision.
+119	The encoded image features IE are connected to a convolutional decoder, outputting the underlying semantic and normal map to ensure that features closely corresponding to the image content are extracted.
+120	The semantics are learned with cross entropy loss LVP4 and the normals are learned with cosine loss LVP5.
+121	The correlated features, denoted as R⋆, encode information about the viewport of Iq within a Li, but should also lead to relative pose offset Pi between them.
+122	Given that L is synthetically generated, the precise position of Li is known.
+123	Therefore, determining the relative position of Iq in relation to Li is equivalent to establishing its absolute position.
+124	All rendered panoramas exhibit identity orientation, due to horizontal alignment and a northward orientation.
+125	Consequently, the rotation delta directly corresponds to the absolute rotation of the camera.
+126	An additional [Pose|MODEL] head processes R⋆ to estimate the relative pose offset of the camera concerning a panorama rendering (Figure 3).
+127	We first utilize three convolution blocks, whereby the first two are followed by a max-pooling layer, to compress the features.
+128	The flattened features form an 1D embedding r⋆ RC.
+129	Here, [C|HPARAM_NAME] = [640|HPARAM_VALUE] for a panorama of dimensions 256 × 128. Optionally, to handle different camera field of views during [training|STAGE] and testing, r⋆ is normalized and multiplied by the horizontal field of view angle in radians.
+130	The result is fed into a four-layer MLP, producing the 3D offset to the query image location ti R3 and a rotation given as the logarithm of the unit quaternion ri = (q)ij [R3|MODEL] [CITE].
+131	The MLP is evaluated using two loss functions.
+132	LP1 assesses the [precision|METRIC] of the relative translation, and LP2 evaluates the [accuracy|METRIC] of the final rotation estimation.
+133	Both losses are computed using the l1 distance.
+134	The training loss is the sum of the two losses of the MLP and the five losses of the viewport estimation.
+135	With seven losses, our multi-task learning has to be balanced by using a different weight for each loss.
+136	As in [CITE], we use an exponential mapping and weight multiple loss functions by considering the homoscedastic uncertainty of each task and learned weighting factors.
+137	The final loss is given as:
+138	During [inference|STAGE], panorama positions are determined from a fixed 2D grid superimposed on the floor plan, with virtual cameras set at a constant height denoted as hpano, and the grid's dimensions specified as xypano.
+139	Virtual cameras are exclusively sampled above floors to ensure valid reference images inside rooms.
+140	Setting xypano as large as possible is advantageous in order to minimize the number of references, given that feature correlation and bounding box regression are executed for every panorama.
+141	For pose estimation, we select reference positions with the top-n highest bounding box classification scores.
+142	The absolute pose is determined by the result of the [Pose|MODEL] head, where the selected reference position is added to the translation.
+143	To eliminate the necessity for rendering during [inference|STAGE], we propose pre-generating reference panoramas for a floor plan.
+144	Additionally, the encoding of these panoramas can be precomputed.
+145	This ensures that only the encoded features R need to be stored, significantly streamlining the [inference|STAGE] process.
+147	Without altering the network architecture or training process, [SPVLoc|MODEL] can enhance an estimated pose by rendering a new reference panorama at the estimated position and re-executing the relative pose regression.
+148	The smaller step to the actual target position in this second iteration simplifies the problem, allowing for increased [precision|METRIC] in the refined pose estimation.
+149	To validate our method we conduct several experiments and make use of two publically available and frequently used datasets.
+150	Structured3D (S3D) [CITE] consists of 3500 near-photorealistic professionally modeled indoor environments, each annotated with ground truth 3D structure information.
+151	It encompasses 21835 panoramic images, each provided in both furnished and unfurnished configurations.
+152	The authors define a unified representation that describes scenes using geometric primitives such as planes, lines, junction points, and semantic annotations including floor, ceiling, wall, door, and window classes.
+153	Zillow Indoor (ZInD) [CITE] includes 67,448 panorama images from 1,575 unfurnished residential homes, globally aligned and registered to floor plans.
+154	The 3D annotations of panoramas within a scene are adequate for transforming them into the S3D representation format.
+155	Before training, we transform all data to that format.
+156	Figure 4 shows an example reference model generated from ZInD annotations.
+157	Unlike S3D, ZInD includes room openings such as corridors connected to rooms without doors, enhancing structural variation in semantic renderings.
+158	For both datasets, we employ the official train-test scene split.
+159	To enhance control over the field of view and angle variation, we sample perspective test images from the RGB panoramas.
+160	They are registered in the 3D model, so the semantics are known for each perspective image.
+161	We compile test-sets suitable for 6D pose estimation and structured evaluation.
+162	The test sets consist of square perspective images with a viewing angle of 60, 90, and 120°, respectively, along with variations in roll and pitch, and random yaw angles for ZinD and S3D.
+163	To ensure meaningful views, we apply two criteria on the sampled yaw.
+164	First, the images contain a minimum of three semantic classes, like wall-floor-ceiling or wall-window-floor.
+165	Second, the camera faces inside the room rather than towards the next wall.
+166	The criteria are applied to the 60° images (4420 for ZiND and 1133 for S3D).
+167	Subsequent variations in opening angles and roll-pitch configurations are generated from this starting point.
+168	For evaluation, we report the fraction of frames localized correctly within a threshold τ.
+169	We also list the median rotation and translation error, as well as the fraction of frames localized within τ and an additional angle threshold .
+170	In the retrieval process, the top-3 best matches are selected, and we report [recall|METRIC] metrics for both [top-1|METRIC] and the best among the top-3.
+172	For the state of the art comparison, we [train|STAGE] a model with a variable field of view, while other experiments use a model [trained|STAGE] with a fixed opening angle of 90°.
+173	The model with variable viewing angles randomly samples views between 45 and 135° during [training|STAGE].
+174	We consistently render s randomly positioned panoramas around the query within a radius of ± r1 in xy direction and ± r2 in z (upward) direction.
+175	For a single query, the viewport and relative pose offset is therefore calculated against multiple references.
+176	In our experimental setup, we set s to 4, r1 to 1.4 meters, and r2 to 30 centimeters.
+177	Additionally, one random negative example is generated outside r1, likely in a different room, with the target to enhance the network's ability to distinguish subtle room differences.
+178	Images are sampled with random yaw and ± 10° random pitch and roll angle.
+179	The [batch size|HPARAM_NAME] is set to [40|HPARAM_VALUE], comprising 40 query images and 200 panoramas, and the training is performed on a single NVIDIA A100 GPU.
+180	Query images with fewer than three semantic classes are disregarded during the loss calculation process.
+181	Training runs for approximately [42,000|HPARAM_VALUE] [steps|HPARAM_NAME] with an [initial learning rate|HPARAM_NAME] of [2.5 × 10-4|HPARAM_VALUE], halved two times during [training|STAGE].
+183	During [testing|STAGE], panoramas are sampled on a 1.2 × 1.2 m grid, requiring significantly fewer samples than other rendering-based approaches such as [LaLaLoc|MODEL] [CITE], which uses a 0.5 × 0.5 m grid.
+184	Additionally, for a scene, all panoramic views can be encoded initially, and during [inference|STAGE], only the query image needs to be encoded.
+185	If not otherwise noted the studies are conducted on ZInD with fixed 90 degree FoV, reporting the 3D rotation and translation error.
+186	To our knowledge, [SPVLoc|MODEL] is the first method to perform 6D localization in unseen scenes with respect to semantic 3D models.
+187	The state of the-art method for scene-independent global localization, [LASER|MODEL] [CITE], takes perspective views as input and matches them against a semantic floor plan.
+188	Hence, it estimates only two position and one rotation degree of freedom.
+189	Nonetheless, it serves as a strong baseline to assess the localization [accuracy|METRIC] of our method.
+190	Table 1 shows the results on ZInD and S3D.
+191	Given that we compare against a 2D method, our evaluation also includes [recall|METRIC] based on 2D distance and angular error derived from the yaw angle.
+192	The yaw angle is extracted from the estimated rotation matrix.
+193	Notably, [SPVLoc|MODEL] without refinement outperforms [LASER|MODEL] in terms of localization [accuracy|METRIC], exhibiting higher [recall|METRIC] across all categories, an increased inlier rate, and significantly reduced median translation error.
+194	In terms of 2D rotation, our method is slightly less precise.
+195	This is because [LASER|MODEL] estimates yaw directly while we estimate a full rotation matrix.
+196	Estimating camera height and roll and pitch angle is an advantage of our method.
+197	In each last row (Ours†), we evaluate our method on an alternate test set with roll and pitch variations (± 10°).
+198	The results suggest that these variations do not substantially impact the [accuracy|METRIC] of our method for 2D localization.
+199	Regarding further methods, [LASER|MODEL] has showcased a significant performance improvement over [PF-net|MODEL] [CITE] and non-AI-based Monte-Carlo Localization (MCL)[CITE].
+200	[PF-net|MODEL], originally designed for sequential time updating, does not perform well in single-query localization scenarios.
+201	MCL neglects semantic annotations, uses LIDAR instead of images, which also has been shown to drastically reduce performance [CITE].
+202	Our substantial improvement over [LASER|MODEL] therefore also illustrates a performance gain over aforementioned methods.
+203	Another experiment using the pre-rendered perspective images of S3D, including a comparison to [F3Loc|MODEL] [CITE], is part of the supplementary material.
+204	Ablation Study.
+205	We commence our experimentation with the full network ([base|MODEL]) configuration.
+206	Subsequently, we modify the network by removing specific components (Table 2).
+207	Initially, we test the influence of perspective supervision (-query dec.) and the view segment task head (-view dec.) by excluding them during [training|STAGE].
+208	Their exclusion reduces network performance, likely because the network's ability to understand the image content and establish correspondences is diminished.
+209	Removing both (-view/query dec.) further reduces [accuracy|METRIC].
+210	We then exclude the negative samples from different rooms during [training|STAGE] (-neg. samples).
+211	This significantly reduces the amount of correctly localized images.
+212	It supports the hypothesis that teaching the network to recognize spaces where there is no match helps to improve the [accuracy|METRIC] of predictions.
+213	To modify the architecture, the image encoder EfficientNet-S is replaced with a smaller [ResNet-18|MODEL][CITE] (Δ Resnet18), resulting in a performance drop.
+214	This suggests an increased demand for network capacity to analyze the images.
+215	In the panorama encoder, replacing all convolutional layers with [Equiconv|MODEL] [CITE] (Δ Equiconv), a specialized convolution for panorama images that remaps query locations from Euclidean to spherical space, does not result in a performance gain.
+216	This suggests that the capacity of the small DenseNet-121 is sufficient for analyzing the low-resolution semantic inputs.
+217	Lastly, we incorporate additional input modalities for the panoramas into the panorama encoder.
+218	While the addition of world coordinate normals (+normals) did not improve the result, including an extra depth map slightly enhanced the outcome (+depth).
+219	This suggests that there are cases where additional information is encoded in the depth that cannot be inferred from semantics alone.
+220	Qualitative Results.
+221	Figure 5 shows selected [SPVLoc|MODEL] outcomes.
+222	The top row displays camera images, and the second row shows renderings from the semantic 3D model with estimated [top-1|METRIC] poses.
+223	All green boxed images are correctly localized for the [top-1|METRIC] match.
+224	In the yellow box, the [top-1|METRIC] match fails, but the top-2 match is accurate.
+225	The red box example cannot be localized.
+226	Across all examples, a pose with high visual similarity is found.
+227	Ambiguous examples arise from similar layouts occurring in multiple rooms.
+228	Failure cases are attributed to either images lacking sufficient structural information for matching or outliers in the data, such as those taken on balconies or in dark cellars.
+229	The third row displays the chosen reference panorama, the selected viewport bounding box corresponding to the camera image, and a semi-transparent overlay representing the estimated viewport mask.
+230	Additional detailed visualizations are part of the supplementary material.
+231	Influence of Sampling Grid Sizes and Refinement.
+232	Reference positions result from overlaying a grid onto the floorplan, and the grid density significantly affects [SPVLoc|MODEL]'s efficiency and [inference|STAGE] time.
+233	Minimizing references reduces rendering effort and requires the model to estimate larger offsets.
+234	E.g. to increase the grid from 0.7m to 2m reduces the number of samples per m2 by a factor of 10. We vary the grid size to analyze its impact on performance.
+235	We also experiment with a local grid per room substituting the global grid (Adv.) reducing the risk of missing rooms entirely.
+236	The local grid is centered on the room outline and additionally places one camera in the middle of each opening.
+237	Table 4 shows different grids for an example plan.
+238	Table 3 illustrates the relationships among grid size, global and local sampling, and refinement.
+239	Refinement notably improves [10cm|METRIC] [recall|METRIC] across configurations.
+240	For the largest local grid with refinement, the [1m recall|METRIC] only decreases by [1.18%|VALUE] compared to the baseline configuration.
+241	In summary, a trade-off between refinement and dense/sparse scene sampling exists, yet our method consistently delivers strong results with very sparse sampling, making it suitable for large scenes.
+242	Influence of Focal Length.
+243	Table 5 depicts the performance difference between a variant [trained|STAGE] with a known camera focal length and a focal length-independent network [trained|STAGE] with varying focal lengths (ranging from 45 to 135 degrees).
+244	The fixed focal length network performs slightly better with matching images but loses [precision|METRIC] with test images of different focal lengths.
+245	In contrast, the focal length-independent network demonstrates the capability to handle such differences.
+246	We argue that the significantly enhanced flexibility of the latter justifies the minor performance degradation in practical, real-world scenarios.
+247	Influence of Camera Rotation Angles.
+248	The range of pitch and roll angles the network is able to handle is determined by the variations of angles seen during [training|STAGE].
+249	We [train|STAGE] the network for ZInD using a angle variation of ± 22° and test with images where the range of variation increases from 0° to 20° in steps of ± 5°.
+250	Table 6 shows only a slight increase in median errors for rotation and translation as the rotation angles in test images increase.
+251	The chosen ranges represent a significant coverage and offer substantial improvements over existing methods.
+252	In indoor scenes, larger camera tilt often results in images dominated by the ceiling or floor, rendering them unsuitable for semantic matching.
+254	In large spaces with repeating room layouts, the approach's effectiveness may be constrained by the limited level of detail in the semantic reference model.
+255	However, enhancing the S3D format by adding more semantic classes and structural information, such as staircases or sanitary installations, could reduce ambiguities.
+257	We split the measured time into scene sampling/preparation time, including position sampling, panorama rendering and encoding, and [inference|STAGE]/query time, including query image encoding, feature correlation with bounding box classification, and the [Pose|MODEL] task head, but no refinement.
+258	Table 7 shows that our method exhibits a considerably lower query time than [LASER|MODEL] [CITE] and [PF-net|MODEL] [CITE].
+259	This difference places our approach close to real-time for moderately sized scenes.
+260	Currently, scene sampling time is slower than [CITE], mainly due to rendering on the CPU without parallelization [CITE].
+261	Parallelizing this process using GPU or CPU could significantly accelerate scene preparation.
+262	This paper introduces a method for scene-independent model-based 6D localization for indoor scenes, involving a novel method for multimodal image matching (panorama to perspective, RGB to semantic).
+263	The matching and retrieval is efficient and scalable under sparse reference sampling.
+264	The localization [accuracy|METRIC] and [inference|STAGE] speed outperform state of the art methods and the inclusion of the 3D-model, reduces ambiguities to precisely estimate 6D poses.
+265	Future work involves combining localization and image analysis to enhance digital building models or exploring applications in augmented reality scenarios.
+266	Acknowledgements.
+267	This work is partially funded by the German Federal Ministry of Economic Affairs and Climate Action (BIMKIT, 01MK21001H) and the German Federal Ministry for Digital and Transport (EConoM, 19OI22009C).

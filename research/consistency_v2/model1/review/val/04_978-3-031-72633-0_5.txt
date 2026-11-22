@@ -1,0 +1,235 @@
+# val paper 4: 978-3-031-72633-0_5 | A Simple Latent Diffusion Approach for Panoptic Segmentation and Mask Inpainting
+0	[Panoptic|MODEL] and instance segmentation networks are often [trained|STAGE] with specialized object detection modules, complex loss functions, and ad-hoc post-processing steps to manage the permutation-invariance of the instance masks.
+1	This work builds upon [Stable Diffusion|MODEL] and proposes a latent diffusion approach for panoptic segmentation, resulting in a simple architecture that omits these complexities.
+2	Our training consists of two steps: (1) [training|STAGE] a shallow autoencoder to project the segmentation masks to latent space; (2) [training|STAGE] a diffusion model to allow image-conditioned sampling in latent space.
+3	This generative approach unlocks the exploration of mask completion or inpainting.
+4	The experimental validation on [COCO|DATASET] and [ADE20k|DATASET] yields strong segmentation results.
+5	Finally, we demonstrate our model's adaptability to multi-tasking by introducing learnable task embeddings.
+6	The code and models will be made available.
+7	Latent Diffusion Panoptic Segmentation Dense Prediction
+8	The image segmentation task [CITE] has gained popularity in the literature, encompassing three popular subfields: semantic, instance, and panoptic segmentation.
+9	Over the years, segmentation tools have proven their usefulness for a wide range of applications, such as autonomous driving [CITE], medical imaging [CITE], agriculture [CITE], and augmented reality [CITE].
+10	Current methods are built upon convolutional networks [CITE] and transformers [CITE] to learn hierarchical image representations, and to simultaneously leverage large-scale datasets [CITE].
+11	Earlier segmentation approaches relied on specialized architectures [CITE], such as region proposal networks [CITE] and dynamic convolutions [CITE].
+12	More recent approaches [CITE] advocate for an end-to-end strategy but introduce complex loss functions, e.g., bipartite matching.
+13	Some works have shown promising results without the necessity for labels [CITE], but likewise require highly-specialized modules, such as region proposal networks or clustering.
+14	Differently, we seek to leverage generative models to bypass the aforementioned components.
+15	This observation aligns with recent works [CITE] advocating for general computer vision models in an attempt to unify the field.
+16	These pioneering works limit the adoption of task-specific components but instead use a generative process.
+17	In a similar vein, we take inspiration from recent text-to-image diffusion models [CITE] to tackle the segmentation task in a generative fashion.
+18	In addition to the diffusion model's general architecture, we further motivate this decision as follows: (i) diffusion models generate images with high photorealism and diversity; (ii) perform on par with autoregressive priors while being more computationally efficient [CITE]; (iii) learn high-quality spatial representations, advantageous for dense prediction tasks; (iv) naturally exhibit image-editing capabilities.
+19	We now aim to build upon these properties.
+20	To realize this objective, we introduce [LDMSeg|MODEL], a simple Latent Diffusion Model for Segmentation, visualized in Figure 1. Our contributions are fourfold: Generative Framework: We propose a fully generative approach based on [Latent Diffusion Models|MODEL] ([LDMs|MODEL]) for panoptic segmentation.
+21	We build upon [Stable Diffusion|MODEL] [CITE] to strive for simplicity and computational efficiency.
+22	General-Purpose Design: As a result, we circumvent specialized architectures, complex loss functions, and object detection modules, present in the majority of prevailing methods.
+23	Here, the denoising objective omits the necessity for object queries, region proposals, and Hungarian matching [CITE] to handle the permutation-invariance of the instances.
+24	Mask Inpainting: We apply our method to scene-centric datasets.
+25	In contrast to prior art, we demonstrate mask inpainting for different sparsities.
+26	Multi-Task Framework: Our simple and general approach can easily be extended to [train|STAGE] a single generative model for multiple tasks, like instance segmentation, semantic segmentation and depth prediction.
+27	Querying the model for a different task merely requires changing the task embedding.
+28	To the best of our knowledge, this paper presents the first latent diffusion approach that achieves strong results for panoptic segmentation, while also extending to mask inpainting and multi-task learning.
+29	Panoptic Segmentation.
+30	[Panoptic|MODEL] segmentation [CITE] has lately gained popularity as it combines semantic and instance segmentation.
+31	In particular, its goal is to detect and segment both stuff-like (e.g., vegetation, sky, mountains, etc.) and thing-like (e.g., person, cat, car, etc.) categories.
+32	Earlier works modified instance segmentation architectures to additionally handle (amorphous) stuff categories as they are hard to capture with bounding boxes.
+33	For instance, Kirillov et al. showed promising results by making independent predictions using semantic and instance segmentation architectures [CITE], and later by integrating a semantic segmentation branch with a feature pyramid network ([FPN|MODEL]) into [Mask R-CNN|MODEL] [CITE].
+34	Other works [CITE] extend this idea by relying on specialized architectures and loss functions from both segmentation fields.
+35	More recent works [CITE] handle things and stuff categories in a unified way via object queries and Hungarian matching [CITE].
+36	These works generally depend on specialized modules – such as anchor boxes [CITE], non-maximum suppression [CITE], merging heuristics [CITE], or bipartite matching algorithms [CITE], etc. – to generate panoptic masks.
+37	Instead, we propose a task-agnostic generative framework to bypass these components.
+38	Consequently, we refrain from using task-specific augmentations, such as large-scale jittering or copy-paste augmentations [CITE].
+39	General-purpose Frameworks.
+40	Similar to our work, a few task-agnostic solutions have been suggested that cast vision problems as a generative process.
+41	Kolesnikov et al. [CITE] minimized task-specific knowledge by learning task-specific guiding codes with an LLM, to [train|STAGE] a separate vision model.
+42	Chen et al. [CITE] simplified this procedure by framing vision tasks as language modeling tasks, within a single model.
+43	Lu et al. [CITE] also follow this route and show promising results for a large variety of vision and language tasks using a unified framework.
+44	Each work presents the input as a sequence of discrete tokens which are subsequently reconstructed via autoregressive modeling.
+45	Other works [CITE] leverage masked image modeling to [train|STAGE] a single model for multiple vision tasks.
+46	Differently, we leverage the denoising process in continuous latent space, which is well-suited to handle dense prediction tasks with high-dimensional inputs [CITE].
+47	Denoising Diffusion Models.
+48	Denoising diffusion models [CITE] were introduced as a new class of generative models.
+49	Recent strategies [CITE] additionally leverage text as guidance, e.g., via [CLIP|MODEL] embeddings, to achieve results with impressive realism and control.
+50	Building upon its success, a few diffusion-based solutions appeared in the segmentation literature.
+51	However, they have undesirable properties: (i) the inability to differentiate between instances [CITE], (ii) the necessity for specialized architectures and loss functions [CITE], or (iii) the dependence on object detection weights and bit diffusion [CITE].
+52	The closest related work from Chen et al. [CITE], presents a framework for panoptic segmentation by leveraging the diffusion process in pixel-space.
+53	In contrast, we rigorously follow latent diffusion models by relying on continuous latent codes without the necessity for object detection data.
+54	Importantly, we can effortlessly leverage public image-diffusion weights [CITE] as we keep the architecture task-agnostic.
+56	This paper aims to [train|STAGE] a fully generative model for panoptic segmentation via the denoising diffusion paradigm [CITE].
+57	While this generative approach results in longer sampling times than discriminative methods, we justify this decision through four different lenses: (i) ease of use – diffusion models omit specialized modules, such as non-maximum suppression or region proposal networks, are stable to train, and exhibit faster sampling than autoregressive models [CITE]; (ii) compositionality – this generative approach captures complex scene compositions with high realism and diversity, while also enabling image editing [CITE]; (iii) dataset-agnostic – we rely on spatially structured representations that are not tied to predefined classes or taxonomies; (iv) computational cost – latent diffusion models [CITE] reduce the computational requirements by modeling latents instead of pixels with an autoencoder [CITE].
+58	Motivated by these points, we create a framework that builds upon latent diffusion models' generative power [CITE] for the segmentation task.
+60	The considered segmentation task requires a dataset of images X = {x1, …, xn} and corresponding ground truth panoptic segmentation masks Y = {y1, …, yn}.
+61	We don't make any distinction between things or stuff classes but handle all classes identically.
+62	We start by focusing on predicting panoptic IDs without the classes, rendering the method class-agnostic.
+63	Later, we extend our approach to also include class labels via task embeddings.
+64	Assume that all images are of size H × W. We [train|STAGE] a segmentation model to realize the mapping R3 × H× W → RN × H× W. For each pixel the model performs a soft assignment over the instances {1, …, N }.
+65	Let the latent representations zi and zt respectively refer to the image and target features after the projection to D-dimensional latents RD × H/f × W/f, where f N denotes the resizing factor.
+66	From a high-level perspective, our method has two key components: learning the prior over segmentation latents zt and learning a conditional diffusion process in latent space.
+67	First, we [train|STAGE] a shallow autoencoder to capture the prior distribution p(zt) that learns to compress the labels into compact latent codes zt.
+68	Second, we [train|STAGE] a diffusion process – conditioned on the image and target features p(y | zt, zi).
+69	This component is responsible for decoding noisy target features, guided by image features zi.
+70	We make a similar derivation as [CITE] but condition the generative process on images.
+71	Formally, this two-step procedure allows us to construct the conditional distribution p(y | x) via the chain rule as p(y | x) = p(y | zt, zi) · p(zt).
+72	Both terms, p(zt) and p(y | zt, zi), are reflected in our framework as two separate [training stages|STAGE] (see Figure 2).
+73	In particular, Section 3.1 discusses the learning of the prior via autoencoding and Section 3.2 leverages this prior to [train|STAGE] a latent diffusion model.
+74	In the first step, we [train|STAGE] a network to compress the task-specific targets into latent codes.
+75	While we will focus on panoptic segmentation masks, we note that a similar strategy is applicable to other dense prediction targets (see Section 4.2).
+77	The motivation to design a shallow autoencoder stems from the observation that segmentation maps differ fundamentally from images as they are lower in entropy.
+78	First, these masks typically contain only a small number of unique values as they only capture the object's general shape and location in the scene.
+79	Second, neighboring pixels are strongly correlated and often identical, resulting in largely spatially redundant information.
+80	We conclude that the segmentation task only necessitates a shallow network to efficiently compress the task's targets and to reliably capture the prior distribution p(zt).
+81	We hypothesize that this observation holds for a myriad of dense prediction tasks, such as panoptic segmentation, depth prediction, saliency estimation etc. This also justifies why we refrain from using more advanced autoencoders that rely on computationally demanding architectures with adversarial or perceptual losses [CITE], e.g., [VQGAN|MODEL] [CITE], typically used to encode images [CITE].
+83	We analyze several encoding strategies to represent the input segmentation map y, latents zt and output y. 1. Input y: Let N denote the maximum number of instances per image.
+84	RGB-encoding (3 channels), bit-encoding (2N channels), one-hot-encoding (N channels), or positional-encoding [CITE] seem all justifiable options.
+85	However, one-hot encoding unnecessarily expands the input dimensions and bit encoding avoids the need for a fixed color palette for semantic segmentation.
+86	Hence, we follow [CITE] in representing the instances as bits.
+87	2. Latent code zt: No vector quantization or dimensionality reduction is applied to the latent codes.
+88	We empirically found that directly using the continuous latents resulted in a simple architectural design with a small memory footprint (shallow) while simultaneously demonstrating encouraging segmentation results for both reconstruction and generation. 3. Output y: The output is one-hot encoded to [train|STAGE] the autoencoder with a standard cross-entropy loss.
+89	In practice, we define N output channels to reconstruct N different instances in a scene, e.g., 128.
+90	Architectural Design.
+91	The architecture of the autoencoder follows a simple and shallow design.
+92	It comprises an encoder ft and decoder g, yielding the overall function g ° ft.
+93	The encoder ft includes only a few strided convolutions to compress the targets and is inspired by [ControlNet|MODEL] [CITE].
+94	For instance, targets with size 512×512 can be resized efficiently to 64×64, in order to leverage the latent space of [Stable Diffusion|MODEL] [CITE] by stacking 3 convolutions of stride 2. Similarly, the decoder g consists of one or more transpose convolutions to upscale the masks and minimize a loss at pixel-level.
+95	As a consequence, the number of trainable parameters is at least 2 orders of magnitudes smaller than the amount of parameters in the diffusion model h (≈ 2M vs. 800M).
+96	The model's shallow design brings several advantages to the table: fast training, good generalization across datasets, and applicability to inpainting without architectural changes.
+98	The autoencoder aims to minimize the reconstruction error Lrec between the outputs y and the one-hot encoded segmentation masks y.
+99	While regression losses are a valid choice, we opt for a categorical loss due to the segmentation task's discrete nature.
+100	The reconstruction loss comprises two loss terms: (i) the cross-entropy loss Lce enforces unique and confident predictions for each pixel; (ii) the mask loss Lm further refines the segmentation masks by treating each instance individually, alleviating the need for exhaustively labeled images, in contrast to prior generalists [CITE].
+101	This term is implemented via the BCE and [Dice|METRIC] losses [CITE].
+102	Note that this autoencoding strategy prevents the need for Hungarian matching [CITE].
+103	Typically, latent diffusion models incorporate a penalty term Ω into the loss formulation to align the bottleneck latents with a standard Gaussian distribution N(0, I).
+104	This term generally takes the form of a [KL|MODEL] divergence, resulting in a variational autoencoder [CITE].
+105	However, we empirically observed that [weight decay|HPARAM_NAME] regularization suffices to keep the weights w, and by extension the latents zt, bounded (see Section 4.3).
+106	Consequently, the magnitude of the model's weights ||w||2 is penalized, resulting in the final loss formulation:
+107	where y denotes the reconstructed segmentation map.
+108	Furthermore, we follow [PointRend|MODEL] [CITE] to select logits that correspond with uncertain regions.
+109	This strategy limits the memory consumption as well as the total training time.
+110	Image-Conditioned Diffusion Process.
+111	The [second stage|STAGE] of the framework models the function h via a conditional diffusion process.
+112	We aim to learn a diffusion process over discrete timesteps by conditioning the model on images and noisy segmentation masks for each individual timestep.
+113	We further follow the formulation of [Stable Diffusion|MODEL] [CITE].
+114	This process is carried out in a joint latent space – using our trained segmentation encoder ft and given image encoder fi [CITE] – in order to project the targets and images to their respective latent representations zt and zi.
+115	Next, we will discuss the training and [inference|STAGE] procedures.
+116	During [training|STAGE] we linearly combine the noise ε with the latents zt for a randomly sampled timestep j [1, T]:
+117	where αj is defined by the noise schedule, following Rombach et al. [CITE].
+118	The latents are subsequently fused {ztj, zi} via channel-wise concatenation as zc R2D × H/f × W/f, before feeding them to the [UNet|MODEL] [CITE] hθ, parameterized with weights θ.
+119	Despite the examination of various fusing techniques (i.e., fusing intermediate features via cross-attention or via modality-specific branches) we found that straightforward concatenation at the input works surprisingly well.
+120	At the output, the reconstruction error between the added Gaussian noise ε~N(0, I) and the predicted noise ε is minimized [CITE] as
+121	where each timestep j is uniformly sampled from [1, T].
+122	To reduce training time, we downscale the loss for small timesteps, i.e. j < 25%· T. These latents have a high signal-to-noise ratio ([SNR|MODEL]) and are thus relatively easy to denoise without modeling semantics.
+123	We refer to Algorithm ? for an overview of the forward pass.
+124	During sampling, the denoising process is traversed from right to left (see Figure 3).
+125	It starts from Gaussian noise and progressively adds more details to the segmentation map as controlled by the input image.
+126	We can rely on the [DDIM|MODEL] scheduler [CITE] to apply this denoising process over a small number of sampling timesteps Ts << T. Here, the previous sample is computed as
+127	which follows directly from Equation (2).
+128	[Recall|METRIC] that this strategy allows us to model p(y | zt, zi).
+129	Finally, Algorithm ? provides the details of the sampling process and Figure 3 serves as an illustration.
+130	Image Descriptors.
+131	Complementary, we briefly experimented with adding guidance via [Stable Diffusion|MODEL]'s cross-attention layers to improve sample quality.
+132	This mechanism was initially intended for text embeddings, but can be used to feed any image descriptor.
+133	We didn't immediately observe improvements with self/weakly-supervised priors, like image embeddings from [CLIP|MODEL] [CITE], or when using captions from [BLIP|MODEL] [CITE].
+134	Hence, we can bypass the cross-attention layers with a skip connection in the class-agnostic setup.
+135	Task Embeddings.
+136	To extend our framework to multiple tasks, we add learnable embeddings.
+137	We query the model for a certain task via its cross-attention layers.
+138	In particular, (class-aware) panoptic masks can be obtained by merging the semantic and instance predictions, which necessitates two task embeddings.
+140	Our image-conditioned diffusion model is well-suited to complete partial segmentation masks.
+141	This is potentially useful for completing sparse segmentation masks obtained from projected point clouds or for interactive image labeling with rough brush strokes.
+142	In contrast to image editing [CITE], the considered segmentation maps contain empty regions, which we initialize with 0's.
+143	We simulate different sparsities in Section ?.
+144	Existing state-of-the-art approaches are not designed for these applications as they decouple the output from the input via bipartite matching [CITE].
+145	They require additional steps to match predictions with the given partial segmentation IDs (e.g., via majority voting).
+146	In contrast, diffusion models act on the corrupted masks by default.
+147	Inpainting Process.
+148	Ideally, we can tackle inpainting problems out-of-the-box, i.e., without [finetuning|STAGE].
+149	To achieve this goal, the [inference|STAGE] loop, previously discussed in Algorithm ?, is modified.
+150	Assume that we have a dataset of pairs (y, m).
+151	Each pair contains a sparse segmentation mask y {0, 1}2 N× H× W, represented as a bit map, and a valid mask m {0, 1}H× W, represented as a boolean mask.
+152	Now, the diffusion process should fill in the missing regions in y, determined by the zeros in m.
+153	At each step of the denoising process, the latents corresponding to the given pixels in m are fixed.
+154	The key differences with the sampling process are highlighted in Algorithm ?.
+156	We conduct the bulk of our experiments on [COCO|DATASET] [CITE] by relying on the panoptic masks with stuff and things classes.
+157	It contains 118k and 5k images for [training|STAGE] and evaluation respectively.
+158	Architecture and Training Setup.
+159	The maximum number of detectable segments N is set to 256. We resize the input to 512 × 512, apply random horizontal flipping, and randomly assign integers from [0, N-1] to the segments.
+160	The segmentation encoder ft processes the panoptic mask y by leveraging 3 convolutional layers with stride 2 and [SiLU|MODEL] [CITE] activations.
+161	This results in a resizing factor f of 8 and latents with size 4 × 64 × 64. We rely on the image encoder fi from Rombach et al. [CITE] ([VAE|MODEL]) to convert the image x into latents.
+162	We adopt [Stable Diffusion|MODEL]'s [pretrained|STAGE] weights to initialize the [UNet|MODEL] h, and its rescaling factor s to lower the [SNR|MODEL] as s · zc [CITE].
+163	Notably, 4 zero-initialized channels are appended to the first convolutional layer of h, allowing us to operate on the concatenated input zc.
+164	Further, self-conditioning [CITE] is used to improve sample quality.
+165	Our segmentation decoder g consists of 2 transpose convolutions, resulting in an upscaling factor of 4. We randomly sample j from 1000 discrete timesteps and linearly decay the loss for the bottom 25% to lower the impact of samples with high [SNR|MODEL].
+166	The [AdamW|OPTIMIZER] [CITE] optimizer is adopted with a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE] and [weight decay|HPARAM_NAME] of [1e-1|HPARAM_VALUE]. Finally, the [first stage|STAGE] is [trained|STAGE] for [60k|HPARAM_VALUE] [iterations|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [8|HPARAM_VALUE] while the [second stage|STAGE] is [trained|STAGE] for [50k|HPARAM_VALUE] [iterations|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [256|HPARAM_VALUE] unless stated otherwise.
+167	[Inference|STAGE] Setup and Evaluation Protocol.
+168	During [inference|STAGE], the [DDIM|MODEL] scheduler [CITE] generates samples with 50 equidistant timesteps in latent space.
+169	At the end of the denoising process, we decode and upscale the segmentation logits (output of g) with a factor of 2 using bilinear interpolation.
+170	The arg max operator produces the final (discrete) per-pixel segmentation masks.
+171	We benchmark our approach with the [Panoptic Quality|METRIC] ([PQ|METRIC]) evaluation protocol, defined by Kirillov et al. [CITE].
+172	[PQ|METRIC] is the product of two quality metrics: the segmentation quality which measures the intersection-over-union of matched segments ([IoU|MODEL]) and the recognition quality which measures the [precision|METRIC] and [recall|METRIC] ([F-score|METRIC]).
+173	Image-conditioned Mask Generation.
+174	The model directly divides an image into non-overlapping semantic masks, capturing different objects in the scene, such as persons, horses and cars.
+175	Figure 4 showcases the predictions.
+176	As our model is inherently stochastic, we show the predictions when sampling different seeds in Figure 6 (first column).
+177	Rows 2 and 3 show the predictions when starting from the same noise map.
+178	The key observation is that different maps generate different segmentation IDs.
+179	Compared to other frameworks, the sampled noise resembles the object queries in [Mask2Former|MODEL] or [DETR|MODEL] [CITE], and the regions proposals in [Mask R-CNN|MODEL] [CITE].
+180	Table 1 quantitatively compares [LDMSeg|MODEL] with prior art for the class-agnostic setup.
+181	We obtain [50.8%|VALUE] [PQ|METRIC] on [COCO|DATASET] val.
+182	However, there is still a gap with specialized methods, e.g., [Mask2Former|MODEL] [CITE] reaches [59.0%|VALUE] [PQ|METRIC].
+183	Mask Inpainting.
+184	Next, we mask random regions in the ground truth to simulate global and local completion tasks.
+185	Figure 5 shows the inpainting performance for two different granularity levels in mask m.
+186	The results demonstrate that [LDMSeg|MODEL] is able to complete panoptic masks via the diffusion process, and without requiring additional components.
+187	Figure 9 displays the [PQ|METRIC] metric for a wide range of drop rates d and block sizes B. While our model is able to complete global regions, there is still room for improvement when considering sparse inpainting tasks (e.g., dropping 16× 16 pixels with a drop rate of [90%|VALUE]).
+188	For drop rates above 70% and small block sizes, the reduction rate (negative slope) in [PQ|METRIC] increases.
+189	Further improvements can be obtained by [finetuning|STAGE] or modifying the autoencoder.
+190	For instance, shallower encoders ft could adapt better to sparse inputs, in exchange for lower reconstruction quality.
+191	[Others|MODEL] [CITE] are not designed to complete partial masks without complex post-processing.
+192	[1] #1 [0pt][l][0pt][l]
+193	State-of-the-art Comparison.
+194	As the panoptic task combines instance and semantic segmentation, we introduce two learnable task embeddings.
+195	Additionally, we adopt a [ViT-B|MODEL] [CITE] as the image encoder to improve the performance (see Supplement B for a component analysis).
+196	Table 2 compares [LDMSeg|MODEL] with state-of-the-art methods after [training|STAGE] for [100k|HPARAM_VALUE] [iterations|HPARAM_NAME]: [LDMSeg|MODEL] Specialists: Our generative approach is competitive with several specialized approaches [CITE].
+197	For instance, we can match the performance of [PanopticFPN|MODEL] [CITE] while not requiring region proposals.
+198	Instead, we rely on the diffusion process to solve the permutation-invariance of the instances.
+199	[LDMSeg|MODEL] Generalists: (i) [Painter|MODEL] necessitates two separate encoding schemes for things and stuff categories, as well as non-maximum-suppression ([NMS|MODEL]).
+200	[LDMSeg|MODEL] outperforms [Painter|MODEL] ([44.3%|VALUE] [41.3%|VALUE]) while not relying on these components, nor on complex merging strategies.
+201	This renders our approach more general.
+202	In fact, our post-processing time is an order of magnitude smaller (see Supplement B).
+203	(ii) Additionally, [LDMSeg|MODEL] is competitive with [UViM|MODEL]'s [CITE] public model ([44.3%|VALUE] [43.1%|VALUE]).
+204	We hypothesize that the disparities in UViM's results could be attributed to its reliance on specific code lengths and code [dropout|HPARAM_NAME] [CITE], in order to [train|STAGE] its autoregressive language model (LM).
+205	In contrast, we leverage latent codes centered around zero using a shallow autoencoder, enabling better control.
+206	To increase the denoising difficulty, we simply lower the scaling factor (see Section 3.2).
+207	[Pix2Seq-D|MODEL] [CITE] relies on a [ResNet|MODEL] backbone that is [pretrained|STAGE] with additional bounding-box annotations ([Objects365|MODEL] [CITE]) and achieves [50.3%|VALUE] [PQ|METRIC].
+208	However, its unreleased weights poses a challenge in adopting this paradigm.
+209	To our knowledge, [LDMSeg|MODEL] is first in demonstrating that a latent diffusion process can bypass object detection data and its related modules.
+210	Larger datasets and a higher resolution will help in closing the gap.
+211	Finally, we tackle semantic segmentation and show results for [ADE20k|DATASET] [CITE].
+212	This dataset contains 20k training images and 2k validation images, covering 150 semantic classes.
+213	[LDMSeg|MODEL] surpasses well-performing methods [CITE], reaching [52.2%|VALUE] [mIoU|METRIC] on the validation set.
+214	Interestingly, our model is able to capture the mapping from latents to the respective classes without making changes to its design.
+215	While [DDP|MODEL] [CITE] performs slightly better ([52.2%|VALUE] [53.2%|VALUE]), it can not handle the permutation-invariance of the instance masks.
+216	This limitation stems from relying on the diffusion process as a refinement step and its necessity for a direct mapping between inputs and outputs (e.g., in semantic segmentation).
+217	We now broaden the scope and extend our approach to a multi-task setting.
+218	Table 3 reports the results when [training|STAGE] on 3 vision tasks for [100k|HPARAM_VALUE] [iterations|HPARAM_NAME] on [COCO|DATASET] in total.
+219	We handle all tasks identically, including the same scaling factor and augmentations.
+220	Given that the single-task setup has been [trained|STAGE] for 3 × longer, it serves as an upperbound (e.g., [44.2%|VALUE] [44.3%|VALUE] for [PQ|METRIC]).
+221	Most importantly, we conclude that [LDMSeg|MODEL] can be [trained|STAGE] on multiple dense prediction tasks simultaneously by leveraging task embeddings.
+222	We refer to Supplement A for more details and visualizations.
+223	We ablate [LDMSeg|MODEL] in the class-agnostic setting after [training|STAGE] for [50k|HPARAM_VALUE] [iterations|HPARAM_NAME].
+224	The impact of the number of [inference|STAGE] steps is shown in Figure 9. We observe that the [PQ|METRIC] starts plateauing at [20|HPARAM_VALUE] [iterations|HPARAM_NAME].
+225	Longer [inference|STAGE] schedules can further improve the recognition quality (a reduction in false positives and negatives), while keeping the segmentation quality constant (~ 80%).
+226	Figure 9 demonstrates the impact of adding a [KL|MODEL] loss to the autoencoding objective in Equation (1).
+227	While it aligns the latents with a standard Gaussian distribution, increasing its loss weight beyond 1e-5 hurts the reconstruction quality.
+228	We conclude that [weight decay|HPARAM_NAME] suffices to keep the latents bounded.
+229	Table 1 verifies the hypothesis that panoptic masks don't require a powerful [VAE|MODEL].
+230	In particular, we [finetuned|STAGE] [Stable Diffusion|MODEL]'s [VAE|MODEL] [CITE] instead of our shallow autoencoder (see Section 3.1).
+231	However, this results in a similar [PQ|METRIC] ([50.9%|VALUE] [50.8%|VALUE]).
+232	Our shallow autoencoder contains 40× less parameters, which reduces the training time of [stage 2|STAGE] up to 20% (see Section 3.2).
+233	We presented [LDMSeg|MODEL], a simple yet powerful latent diffusion approach for panoptic segmentation and mask inpainting.
+234	In contrast to prior art, we leverage plain latent diffusion models by building upon [Stable Diffusion|MODEL] [CITE].
+235	In summary, the proposed image-conditioned diffusion process has the following advantages: (i) it bypasses specialized modules, such as region proposals and bipartite matching; (ii) our model unlocks sparse panoptic mask completion without [finetuning|STAGE]; (iii) the approach can easily be extended to a multi-task setting by introducing task embeddings.
+236	The experiments show that [LDMSeg|MODEL] is versatile while also outperforming the majority of prior generalists.
+237	Due to its simple and general design, we believe there is still room for improvement in terms of [accuracy|METRIC] and sampling speed.
+238	Evident future directions include: training [LDMSeg|MODEL] on larger datasets and incorporating more dense prediction tasks (e.g., edge detection).
+239	Hence, we hope that this work will spark further interest in designing general-purpose approaches for dense prediction tasks.
+240	We discuss the implementation details in Supplement A, additional results in Supplement B, limitations in Supplement C and the broader impact in Supplement D.

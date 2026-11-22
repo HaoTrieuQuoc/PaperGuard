@@ -1,0 +1,240 @@
+# dev paper 45: 978-3-031-72652-1_17 | Text-Guided Video Masked Autoencoder
+0	Recent video masked autoencoder ([MAE|MODEL]) works have designed improved masking algorithms focused on saliency.
+1	These works leverage visual cues such as motion to mask the most salient regions.
+2	However, the robustness of such visual cues depends on how often input videos match underlying assumptions.
+3	On the other hand, natural language description is an information dense representation of video that implicitly captures saliency without requiring modality-specific assumptions, and has not been explored yet for video [MAE|MODEL].
+4	To this end, we introduce a novel text-guided masking algorithm (TGM) that masks the video regions with highest correspondence to paired captions.
+5	Without leveraging any explicit visual cues for saliency, our TGM is competitive with state-of-the-art masking algorithms such as motion-guided masking.
+6	To further benefit from the semantics of natural language for masked reconstruction, we next introduce a unified framework for joint [MAE|MODEL] and masked video-text contrastive learning.
+7	We show that across existing masking algorithms, unifying [MAE|MODEL] and masked video-text contrastive learning improves downstream performance compared to pure [MAE|MODEL] on a variety of video recognition tasks, especially for [linear probe|STAGE].
+8	Within this unified framework, our TGM achieves the best relative performance on five action recognition and one egocentric datasets, highlighting the complementary nature of natural language for masked video modeling.
+9	The success of masked language modeling [CITE] has recently inspired the adoption of the masked autoencoder ([MAE|MODEL]) for masked image and video modeling.
+10	Masking out random image patches [CITE] and reconstructing the missing image patches via an asymmetric encoder-decoder architecture achieves promising results in image recognition.
+11	In a similar fashion, works such as [VideoMAE|MODEL] [CITE] and [ST-MAE|MODEL] [CITE] achieve promising results in video recognition by extending random masking from 2D image patches to 3D video cubes.
+12	These initial works demonstrate the strong potential of masked visual modeling.
+13	Subsequent works have further explored the question of "where to mask?" While simple and effective, random masking assumes that input information density is uniformly distributed.
+14	Several new masking strategies have been proposed which challenge this assumption and attempt to directly mask visual saliency.
+15	For instance, in image domain, [SemMAE|MODEL] [CITE] decomposes foreground into coarse semantic parts and then masks visual patches from each semantic segment according to a defined sampling probability.
+16	[AutoMAE|MODEL] [CITE] utilizes adversarial [training|STAGE] with bounding boxes to learn an object-centric mask.
+17	Both of these works intend to mask the foreground more often than background.
+18	These masking algorithms achieve better performance on image recognition benchmarks than the random masking baseline.
+19	However, there exists a trade-off point: masking information dense regions too aggressively degrades performance on downstream tasks [CITE].
+20	In video domain, [MGM|MODEL] [CITE] and [MGMAE|MODEL] [CITE] leverage motion as a video-specific prior for saliency.
+21	Specifically, they mask the patches with highest motion over time, where motion is obtained either from motion vectors in the video codec [CITE] or optical flow [CITE].
+22	Motion-guided masking achieves better performance than random masking in video domain, suggesting that masking saliency is also important for masked video modeling.
+23	These previous works exploit various visual priors with the goal of masking objects and motion.
+24	However, their robustness depends on how often input videos match the underlying statistical assumptions.
+25	For instance, not all videos have higher foreground motion than background motion.
+26	On the other hand, natural language captions are an information dense representation of video that describe both "nouns" (e.g. humans and objects) and "verbs" (e.g. actions), without the need to make any prior assumptions.
+27	Provided a well-aligned vision-language model, it is possible to directly mask salient regions according to the input text.
+28	This makes natural language a promising source of saliency for masked video modeling that has not yet been explored.
+29	Thus, this work explores a new direction of improving masked video modeling with natural language, and presents a strong baseline composed a novel masking algorithm and additional loss.
+30	First, we discard visual priors used in previous works and ask whether the content within captions can already capture the most salient regions of video.
+31	To that end, we first introduce a novel text-guided masking () algorithm, which masks the video regions with highest correspondence to a given caption that is either machine-generated or human-annotated.
+32	We present the interesting insight that text-guided masking is competitive with state-of-the-art motion-guided masking, despite using no explicit motion guidance.
+33	This confirms the intuition that captions can capture video saliency without prior assumptions.
+34	Second, to further leverage the semantics of natural language for masked video modeling, we introduce a general unified framework for [MAE|MODEL] and masked video-text contrastive learning.
+35	For any given masking algorithm, introducing an optional contrastive loss aligns the masked encoder representation with the text.
+36	To our knowledge, we are the first to unify the generative nature of [MAE|MODEL] [pretraining|STAGE] and discriminative nature of masked contrastive learning for video and obtain benefits from both [pretraining|STAGE] paradigms.
+37	[Training|STAGE] from scratch without any bells and whistles, our text-guided masking outperforms [MGM|MODEL] by up to [1.3%|VALUE] on [Kinetics-400|DATASET] (K400) and [0.5%|VALUE] on [Something-Something V2|DATASET] ([SSv2|DATASET]) in [finetuning performance|METRIC], and by up to [1.7%|VALUE] in [linear evaluation|METRIC].
+38	We show that text-guided masking generalizes to smaller action recognition datasets as well as egocentric action recognition.
+39	Lastly, we demonstrate that the synergistic nature of masked contrastive learning also applies to other masking algorithms such as random and motion-guided masking.
+40	In summary, our contributions are:
+41	Text-guided masking () – a simple yet effective masking algorithm.
+42	Unifying masked video modeling and video-text contrastive learning.
+43	Empirical evidence for the synergistic nature of masked contrastive learning and masked video modeling on five action recognition datasets and one egocentric understanding dataset.
+44	Introducing a new area of research into language-guided masked video modeling and detailed insights that will help inspire future work.
+45	Early work such as iGPT[CITE] performs masked image modeling at the pixel-level.
+46	[BEIT|MODEL] [CITE] elevates the reconstruction target from individual pixels to [pretrained|STAGE] dVAE tokens.
+47	[MAE|MODEL] [CITE] reconstructs normalized pixel patches instead and demonstrates the efficacy of an asymmetric encoder-decoder design with high [masking ratio|HPARAM_NAME].
+48	Recent work addresses the question of whether random masking is ideal.
+49	[SemMAE|MODEL] [CITE] uses attention maps to obtain a coarse segmentation and masks patches based on a sampling distribution defined over each semantic class.
+50	[AutoMAE|MODEL] [CITE] utilizes adversarial [training|STAGE] with bounding boxes to learn an object-centric mask.
+51	Both SemMAE and AutoMAE find that masking higher proportion of foreground tokens improves image representations, up until a certain point where masking too aggressively degrades performance.
+52	In contrast to these works, our work is designed for video and leverages textual information as the primary proxy for video saliency.
+53	Some works use tokenization-based reconstruction targets.
+54	VIMPAC and BEVT use [pretrained|STAGE] [VQ-VAE|MODEL] [CITE] tokens.
+55	However, these works require extra [pretraining|STAGE].
+56	MaskFeat instead uses HoG features.
+57	[VideoMAE|MODEL] [CITE] and [ST-MAE|MODEL] [CITE] directly reconstruct randomly masked 3D video patches, achieving promising results on video benchmarks.
+58	Recent work explores whether motion-based priors can lead to improved masking algorithms for video.
+59	[MGM|MODEL] [CITE] and [MGMAE|MODEL] [CITE] mask the video patches with highest motion, under the assumption that higher motion co-occurs with higher saliency.
+60	These motion-guided masks enhance video representations compared to random masking.
+61	In contrast to these works, our work leverages textual information as a guide for where to mask, and also introduces a masked video-text contrastive loss that has not been explored yet by video [MAE|MODEL] works to the best of our knowledge.
+62	[MOCO|MODEL] [CITE] and [SimCLR|MODEL] [CITE] introduce contrastive learning as an image representation learning paradigm.
+63	The encoder is trained by forcing invariance between the encoded representation for two views of the same image, which are typically generated through image augmentations.
+64	In video domain, [CVRL|MODEL] [CITE] and ρ-MoCo [CITE] extend contrastive learning to video domain by sampling two subclips from the same video and applying video augmentation.
+65	[BRAVE|MODEL] [CITE] and [LSTCL|MODEL] [CITE] sample overlapping short and long clips to enforce temporal correspondence.
+66	These works all use intra-instance positive samples which are generated from the same image/video either through augmentation or re-sampling.
+67	Other works go beyond intra-instance positives to explore inter-instance positive pair sampling.
+68	[NNCLR|MODEL] [CITE] uses nearest-neighbor images as positive samples to the anchor.
+69	Similarly, [IIVCL|MODEL] [CITE] uses multiple nearest-neighbor videos as the positive samples to the anchor.
+70	In contrast to these works, we do video-text contrastive learning rather than visual contrastive learning, and we apply masking on top of the video.
+71	[CLIP|MODEL] [CITE] and related works such as [ALIGN|MODEL] [CITE] popularized image-to-text contrastive learning on hundreds of millions of image-text pairs.
+72	[FLIP|MODEL] [CITE] scales [CLIP|MODEL] to higher throughput by introducing image masking.
+73	A second line of works such as [CoCa|MODEL] [CITE] and [Florence|MODEL] [CITE] have explored captioning as a vision-language [pretraining|STAGE] task.
+74	[CoCa|MODEL] additionally introduces an optional image-text contrastive loss.
+75	Other works apply masked modeling on both image and text.
+76	For example, [M3AE|MODEL] [CITE] combines image patches and text tokens as the input to a unified masked autoencoder.
+77	In contrast to these works, we unify video [MAE|MODEL] and masked video-text contrastive learning, do not use captioning as a task, and do not apply masking to text.
+78	We also [pretrain|STAGE] from scratch on only ~200K videos.
+79	We additionally propose our novel text-guided masking strategy.
+80	Another line of work attempts to recreate the success of [CLIP|MODEL] for video-text [pretraining|STAGE].
+81	[CLIP4CLIP|MODEL] [CITE] takes [pretrained|STAGE] [CLIP|MODEL] and applies it frame-wise to video and explores different temporal aggregation strategies such as mean pooling and Transformer encoder to achieve a video-level embedding.
+82	[CLIP4CLIP|MODEL] only explores retrieval tasks.
+83	[ViCLIP|MODEL] [CITE] upgrades the [ViT|MODEL] image encoder from [CLIP|MODEL] with spatiotemporal attention to make it a video encoder, and [trains|STAGE] on a self-curated high-quality dataset with 200M video-text pairs.
+84	[InternVideo|MODEL] [CITE] alternates between video [MAE|MODEL] [pretraining|STAGE] and video-text contrastive learning using a different visual backbone for the contrastive learning.
+85	In contrast, our approach jointly optimizes the video [MAE|MODEL] and video-text contrastive loss with the same visual backbone and the contrastive loss operates on the masked [MAE|MODEL] encoder output.
+86	We do not use any cross-attention layers nor multimodal fusion.
+87	We additionally introduce our novel text-guided masking algorithm.
+88	Given a video V RT × H × W × C, where T,H,W,C denote the number of frames, height, width, and RGB-channels, the video is typically first split into cubes of size t × h × w × C and processed with a patch embedding layer P to obtain a sequence of cube embeddings Vp.
+89	Typically t = 2 and h = w = 16.
+90	Next, a masking function η (e.g. random [CITE], tube [CITE], or motion-guided [CITE]) generates a binary mask M to select a set of visible patches with [mask ratio|HPARAM_NAME] γ.
+91	The encoder φ then processes only the visible patches Vp_visible while the decoder processes the full set of encoded patches and masked tokens φ(Vp_visible) Vp_masked to reconstruct the video.
+92	This work uses the same asymmetric encoder-decoder design as [CITE].
+93	Finally, the model is [trained|STAGE] with the [MSE|METRIC] reconstruction loss LMSE, which is computed between V and V'.
+94	In this work, we propose a novel mask generator η(γ) which is guided by text.
+95	Because Kinetics-400 and Something-Something v2 do not have human annotated captions, we utilize [BLIP-2|MODEL] [CITE] offline to generate video-text pairs for [pretraining|STAGE].
+96	For each [pretraining|STAGE] video, we uniformly sample 3 keyframes and [inference|STAGE] a caption per frame, for a total of 3 captions per video.
+97	During [pretraining|STAGE], we randomly sample from these 3 captions per video to form the text-video pair.
+98	Note that the captioning model is only used offline to obtain captions and does not receive any gradients during [training|STAGE].
+99	Note that using off-shelf captioning models for video is convenient but leads to noisier captions than human annotation.
+100	Other caption sources are ablated in ?.
+101	We leverage the aligned representation space of [CLIP|MODEL] [CITE] to compute a text-guided mask.
+102	First, we compute the visual features.
+103	For each frame ft, we compute the feature map Vt RHh × Ww × D using [ViT-B|MODEL]/32. This is done by patchifying each frame and resizing each patch to full input resolution.
+104	We then take the CLS token as the embedding per patch.
+105	To get the text embedding w RD, we follow [CLIP|MODEL] and take the activation map from the last layer of the transformer at the [EOS] token.
+106	We then compute the cosine similarity between Vt and w and take the top k patches by text-video cosine similarity to form the binary mask Mt, where k = Hh · Ww · γ and Mt / (Mt) = γ to satisfy the [masking ratio|HPARAM_NAME] γ.
+107	We then apply Mt per frame ft to obtain the visible Vp_visible and masked Vp_masked.
+108	The video-text contrastive loss is a standalone module that can be optionally applied on top of the [MAE|MODEL] pipeline for improved performance.
+109	The [MAE|MODEL] encoder φ already processes only the visible patches Vp_visible, so no additional computation from the encoder is required for the video-text contrastive loss, as shown in Figure 6. Let i index the mini-batch.
+110	The global video embedding vi for video i is computed by mean pooling φ(Vp_visible) across all patches.
+111	We then compute (LNCE(vi, ti, tj ≠ i) + LNCE(ti, vi, vj ≠ i)) / 2 over the mini-batch of size N, where the negative samples are all other text embeddings tj ≠ i and video embeddings vj ≠ i respectively.
+112	Similar to [SimCLR|MODEL] [CITE], we use a prediction head with global batch norm.
+113	We note that one convenience of masking is that we get large [batch size|HPARAM_NAME] by design, which is beneficial for contrastive learning.
+114	The InfoNCE loss [CITE] LNCE maximizes the similarity of a given sample q with its positive key k+, while minimizing similarity to negative samples N-:
+115	where τ > 0 is a [temperature|HPARAM_NAME] hyper-parameter and sim(·) denotes the similarity function –- which in this work is the dot product (cosine) similarity between two 2 normalized vectors: sim(q, k) = q · k = qTk / ( q k ).
+116	The final loss is either LMSE in the case of pure [MAE|MODEL], or LMSE + LNCE when [MAE|MODEL] and video-text contrastive loss are combined.
+117	After this self-supervised [pretraining|STAGE], the model is then transferred to downstream tasks such as classification via [finetuning|STAGE] and [linear probe|STAGE] with cross-entropy loss.
+118	We conduct experiments on six commonly used datasets:
+119	Something-Something V2 ([SSv2|DATASET]) [CITE] contains 220K videos with 174 action classes.
+120	[SSv2|DATASET] is considered a motion heavy dataset, as most of the labels are defined by the motion and directionality of the actual action.
+121	[Kinetics-400|DATASET] (K400) [CITE] is the de-facto standard dataset used to evaluate video recognition.
+122	It contains 240K Internet videos with 400 action classes.
+123	[UCF101|MODEL] [CITE] is a dataset containing 13K Internet short videos with 101 action classes.
+124	[HMDB51|MODEL] [CITE] is a dataset containing 5K short movie clips from 51 action classes.
+125	[Diving48|MODEL] [CITE] contains 18K untrimmed video clips from 48 action classes, all of which are types of dives.
+126	We report the [top-1|METRIC] [accuracy|METRIC] on the evaluation set for all datasets following standard practices [CITE].
+127	Only [UCF101|DATASET] and HMDB51 have multiple split versions; we use split 1. [Epic-Kitchens 55|MODEL] [CITE] contains around 30K egocentric first-person video clips from nearly 3K action classes.
+128	Egocentric videos feature heavy occlusion, camera motion, and jitter.
+129	Model Configuration: The default backbone is [ViT-Base|MODEL] [CITE] with global joint space-time attention.
+130	For fair comparison, we use the same input [patch size|HPARAM_NAME] of [2|HPARAM_VALUE] × 16 × 16 for all models following [CITE].
+131	Pre-Processing: We [pretrain|STAGE] with clips of 16 frames sampled at a temporal stride of 4 for K400 and stride of 2 for [SSv2|DATASET] respectively following [CITE].
+132	We use a fixed spatial resolution of 224 × 224 for all experiments.
+133	We apply multi-scale-crop and horizontal flip augmentation by default (flip is not applied to [SSv2|DATASET]).
+134	We follow [CITE] to use [AdamW|OPTIMIZER] [CITE] optimizer with a [base learning rate|HPARAM_NAME] [1.5e-4|HPARAM_VALUE], [weight decay|HPARAM_NAME] of [0.05|HPARAM_VALUE], β=[0.9, 0.95], and [cosine|HPARAM_VALUE] [learning rate|HPARAM_NAME] decay.
+135	[Finetuning|STAGE] and [Linear Probe|STAGE]: We use the same 16-frame clip for [finetuning|STAGE] and multi-view evaluation protocol following standard practice [CITE].
+136	We use TSN-style sampling [CITE] on [SSv2|DATASET] dataset with 2 temporal × 3 spatial views during test-time following [CITE] for fair comparison.
+137	For [Kinetics-400|DATASET], [UCF101|DATASET], HMDB51, Diving48, and Epic-Kitchens 55, we use 5 temporal × 3 spatial views during test-time following [CITE] for fair comparison.
+138	See the supplementary material for hyperparameter details which are mostly the same as [CITE].
+139	We first apply our to pure [MAE|MODEL] (no contrastive learning) on [SSv2|DATASET] and K400 in Table 1 and compare to random tube masking [CITE] and motion-guided masking [CITE].
+140	We chose [MGM|MODEL] [CITE] over [MGMAE|MODEL] [CITE] due to the higher scalability of motion vectors than optical flow.
+141	On [SSv2|DATASET], our achieves better [finetune|STAGE] and [linear probe|STAGE] performance than tube masking.
+142	On K400, our achieves better [finetune|STAGE] performance than both motion-guided masking and tube masking, and better [linear probe|STAGE] performance than motion-guided masking.
+143	We do not claim state-of-the-art results, but instead emphasize the surprising and useful insight that text-guided masking is already competitive with other state-of-the-art masking algorithms –- without leveraging any explicit visual cues for saliency such as motion vectors.
+144	Next, we introduce the masked video-text contrastive loss as a mask-agnostic module that can be used both by itself, or optionally combined with [MAE|MODEL].
+145	We evaluate downstream [finetune|STAGE] and [linear probe|STAGE] performance for three masking algorithms on [SSv2|DATASET] in Table 2. [Recall|METRIC] that previous video [MAE|MODEL] works do not explore masked video-text contrastive learning, so our results and insights for random tube masking and motion-guided masking are new.
+146	Comparing within same masking algorithm.
+147	In this section, we focus on each masking algorithm individually for an apple-to-apple comparison.
+148	First, note that pure masked video-text contrastive learning does not achieve competitive results for any masking algorithm.
+149	For instance, with random tube masking, pure masked video-text contrastive learning trails pure [MAE|MODEL] with random tube masking by over [20%|VALUE] in [finetune|METRIC] and [8%|VALUE] in [linear probe|METRIC] performance.
+150	Second, we note that when [MAE|MODEL] and contrastive loss are combined, [linear probe|STAGE] performance improves notably compared to pure [MAE|MODEL] with the same masking algorithm.
+151	For example, this boost is [12.5%|VALUE] for tube masking, [4.1%|VALUE] for motion-guided masking, and [7.2%|VALUE] for our .
+152	[Finetune performance|METRIC] also improves by [0.6%|VALUE] for tube masking and by [0.4%|VALUE] for .
+153	In the case of motion-guided masking, a small drop of [0.3%|VALUE] in [finetune performance|METRIC] is counterbalanced by a [4.1%|VALUE] improvement in [linear probe performance|METRIC].
+154	Overall, the results indicate that the masked video-text contrastive algorithm is synergistic with [MAE|MODEL] [pretraining|STAGE], and that this benefit is general across multiple masking algorithms.
+155	Comparing across different masking algorithms.
+156	With the combined [MAE|MODEL] and contrastive loss, we see that achieves the highest [finetune performance|METRIC] (+[0.5%|VALUE] over [MGM|MODEL] and +[2.0%|VALUE] over tube masking), while [MGM|MODEL] achieves the highest [linear probe|STAGE] performance.
+157	However, still achieves a reasonable trade-off which is competitive with both tube and motion-guided masking.
+158	Thus, in subsequent experiments, we primarily focus on our to evaluate its generalizability to other downstream tasks and yield additional insights.
+159	We next evaluate [pretrained|STAGE] on K400 when transferred to smaller action recognition datasets: [UCF101|MODEL] [CITE] (13K videos), [HDMB51|MODEL] [CITE] (5K videos), and [Diving48|MODEL] [CITE] (18K videos).
+160	These datasets range greatly in content diversity; [UCF101|DATASET] contains Internet videos, HDMB51 contains cinematic clips, and Diving48 contains sports videos.
+161	Motivated by the poor [linear probe|STAGE] performance of previous [MAE|MODEL] works in both image and video domain [CITE], we focus on evaluation methods that do not [finetune|STAGE] the backbone.
+162	Specifically, we use both linear evaluation and zero-shot retrieval to see whether has learned sufficient semantics to generalize even when limited labeled data is available.
+163	First, we compare without contrastive learning to tube masking and motion-guided masking, and see that is competitive in both the [linear probe|STAGE] and zero-shot retrieval settings.
+164	When combined with contrastive learning, achieves a notable performance boost of up to [22.7%|VALUE] in [linear probe|METRIC] over without contrastive learning, as well as up to a [18%|VALUE] boost in [recall@1|METRIC]. Thus, we see that the findings from Table 1 and Table 2 still hold true in this small dataset setting.
+165	To further challenge , we shift to a new task of egocentric action recognition which is uniquely challenging due to featuring first-person perspectives.
+166	Egocentric video contains high occlusion, camera motion, and jitter, so it is an interesting setting for evaluating whether our text-guided masking can still be competitive with motion-guided masking –- despite not leveraging any visual cues.
+167	In Table 4, we see that without contrastive learning, our is competitive with both tube and motion-guided masking and only suffers a minor performance drop.
+168	With contrastive learning, improves by [2.5%|VALUE] in [finetune|METRIC] and [5.7%|VALUE] in [linear probe|METRIC] performance, and also outperforms [MGM|MODEL] with contrastive learning.
+169	This is surprising since [MGM|MODEL] explicitly models motion while our does not leverage explicit visual cues for where to mask.
+170	These results indicate that the semantic alignment from video-text contrastive learning is still synergistic with [MAE|MODEL] in this high-motion setting.
+172	In ?, we ablate the [mask ratio|HPARAM_NAME] used for with contrastive learning when [pretrained|STAGE] on [SSv2|DATASET] for [200|HPARAM_VALUE] [epochs|HPARAM_NAME].
+173	The optimal [masking ratio|HPARAM_NAME] for our text-guided mask is 0.6, which is significantly lower than other video [MAE|MODEL] works.
+174	For example, the optimal [mask ratio|HPARAM_NAME] in [VideoMAE|MODEL] [CITE], [ST-MAE|MODEL] [CITE], and [MGMAE|MODEL] [CITE] is 0.9, while the optimal [mask ratio|HPARAM_NAME] in [MGM|MODEL] [CITE] is [0.75|HPARAM_VALUE]. This suggests that masks more information dense regions.
+175	Top vs. Bottom-K Textual Similarity.
+176	In ?, we ablate the choice to mask the top patches by visual-to-text similarity.
+177	When we instead mask the bottom patches with lowest visual-to-text similarity, there is a slight drop in performance in both [finetune|STAGE] and linear evaluation.
+178	However, even with bottom-K sampling, [finetune|STAGE] performance is still better than random masking, while [linear probe|STAGE] performance is slightly better.
+179	We hypothesis that textual guidance is more structured than random masking, but sampling patches with lower [CLIP|MODEL] similarity makes the text-to-video alignment noisier.
+180	Number of Captions.
+181	In ?, we ablate the number of captions per video.
+182	We sample either the center frame or 3 uniformly spaced frames and observe that both [finetune|STAGE] and [linear probe|STAGE] performance is better with more diverse captions, however the center frame caption already provides strong performance.
+183	We offer visualizations from three perspectives.
+184	First, we visualize the masking algorithm and see that the text-guided mask masks the most salient regions of the video matching the natural language description generated by [BLIP|MODEL] for the video.
+185	Second, we see that the reconstruction quality is decent, meaning the model has learned to solve the reconstruction task.
+186	Third, we plot the encoder attention map using the center patch of the center frame as the query.
+187	The encoder roughly attends the salient regions of the video.
+188	Overall, this suggests that our model has achieved good alignment with the text while solving the [MAE|MODEL] reconstruction task.
+189	We emphasize that visualizations are not intended to provide a formal explanation for model behavior.
+190	Our intention is to provide additional insights into the model to complement our quantitative results.
+191	Unifying [MAE|METRIC] and Contrastive Learning.
+192	The performance of previous contrastive learning works such as [CLIP|MODEL] [CITE] may make the boost from contrastive learning observed in Table 2, 3, 4 seem obvious.
+193	We offer two perspectives for why these results are insightful.
+194	First, previous contrastive learning works leverage [pretrained|STAGE] weights and/or are [trained|STAGE] on hundreds of millions of image/video-text pairs – which is several orders of magnitude more data than what we use in this paper (roughly 200K video-text pairs).
+195	For instance, [CLIP|MODEL] [CITE] and [FLIP|MODEL] [CITE] [train|STAGE] on 400 million image-text pairs and [ViCLIP|MODEL] [CITE] is [trained|STAGE] on 200 million video-text pairs.
+196	We showed in Table 2 that on [Kinetics-400|DATASET] and Something-Something, pure video-text contrastive learning achieves much lower performance than pure [MAE|MODEL].
+197	The benefits of video-text contrastive learning when [training|STAGE] from scratch on our scale of data are only realized when combined with [MAE|MODEL].
+198	Second, careful design is required to unify the generative nature of [MAE|MODEL] and discriminative nature of contrastive learning.
+199	Previous work even suggests that [MAE|MODEL] and video-text contrastive learning are antagonistic, which conflicts with our findings.
+200	For instance, [FLIP|MODEL] [CITE] reports degraded [finetuning|STAGE] performance when combining image [MAE|MODEL] with masked contrastive image-text learning.
+201	It is not obvious that [MAE|MODEL] and video-text contrastive learning are synergistic for video.
+202	Our empirical results contribute the useful insight that this is not only the case, but also that this benefit can be realized across multiple masking algorithms – even with noisy machine-generated captions on "regular" sized datasets.
+203	We leave better theoretical understanding of why these paradigms are complementary to future work.
+204	To provide an additional perspective, we plot the contrastive loss with and without optimization of the contrastive loss for all three mask algorithms in Figure 8. We observe that even for pure [MAE|MODEL], the contrastive loss naturally decreases.
+205	This suggests that the [MAE|MODEL] encoder already learns semantics that somewhat align with text, even when there is no textual supervision.
+206	This further motivates the benefit of unifying [MAE|MODEL] and contrastive learning to facilitate semantic-aware reconstruction.
+207	Choice of Captions.
+208	Our work utilizes frame-wise captions from [BLIP-2|MODEL] [CITE] which is an off-shelf image captioning model.
+209	An interesting question is whether our performance is dependent on this particular captioning model, and whether higher model capacity helps.
+210	In ?, we first test an oracle captioner that directly outputs the action label.
+211	We then use [GPT3.5|MODEL] [CITE] which is a large language model with several orders of magnitude more parameters than [BLIP|MODEL].
+212	[GPT3.5|MODEL] is a pure language model so it requires a textual prompt.
+213	Previous works [CITE] demonstrate that [GPT-3|MODEL] is capable of generating detailed descriptions about specific object and action categories with only textual inputs.
+214	Following CuPL [CITE], we utilize three prompt templates listed in ? to generate "vision-free" captions per action class.
+215	We then utilize these vision-free captions for [pretraining|STAGE] to assess the effect of large-language model generated captions in our combined framework.
+216	We see that [linear probe|STAGE] performance for both the oracle and [GPT3.5|MODEL] is much higher than [BLIP|MODEL], while [finetune|STAGE] performance drops.
+217	We posit that this is primarily because the oracle and [GPT3.5|MODEL] are vision-free, so the generated caption is not guaranteed to capture the granular visual details of any video.
+218	However, the textual caption generated by [GPT3.5|MODEL] may abstractly match the action class better since it is asked to describe each action class in general, and [GPT3.5|MODEL] has several orders of magnitude more parameters and training data.
+219	In summary, more model capacity and external domain knowledge does not necessarily translate to better performance in our framework, however vision-free captions are still surprisingly useful.
+220	Combining [BLIP|MODEL] and [GPT3.5|MODEL] captions degrades performance probably due to the conflicting nature of vision-free captions.
+221	Computational Efficiency.
+222	Although mask generation requires [CLIP|MODEL] [inference|STAGE], the wall clock time for [training|STAGE] is not significantly higher.
+223	This is because the high [mask ratio|HPARAM_NAME] and asymmetric encoder-decoder design of the [MAE|MODEL] pipeline contribute to dataloading itself being the primary bottleneck [CITE].
+224	[BLIP|MODEL] and [CLIP|MODEL] both are frozen.
+226	One limitation is the reliance upon captions.
+227	However, the captions used in our work are far from perfect.
+228	For instance, [BLIP|MODEL] is an image captioning model and frame-wise captioning may not capture temporal details of video.
+229	Despite this limitation, we showed the efficacy of these noisy captions within our framework.
+230	Video captioning is a difficult problem and we expect that as state-of-the-art improves, our performance would also improve.
+231	Another limitation is that strong vision-text [pretraining|STAGE] is needed to leverage captions for mask generation.
+232	However, the growing availability of [CLIP-like|MODEL] models makes research into how to leverage these resources all the more timely, especially for designing real-world systems.
+233	We have proposed both a new direction of research and a simple yet effective baseline that offers room for further research.
+234	We motivated a new research direction into leveraging natural language to improve masked video representation learning.
+235	We first presented , a novel masking algorithm that masks the regions of video with highest alignment to text captions.
+236	Next, we introduced masked video-to-text contrastive learning as an optional module that can be combined with video [MAE|MODEL] to enrich semantic learning across a host of masking algorithms.
+237	When combined with specifically our , we observe improved performance in [finetuning|STAGE], [linear probe|STAGE], and even zero-shot retrieval across six different downstream datasets.
+238	Our approach is simple yet effective and sets a baseline for future research in this new direction of language-guided [MAE|MODEL].
+239	Acknowledgements.
+240	We thank Linda Liu and Pichao Wang for their valuable feedback on this work.

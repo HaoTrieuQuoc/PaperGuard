@@ -1,0 +1,208 @@
+# dev paper 99: 978-3-031-73033-7_1 | Generating Physically Realistic and Directable Human Motions from Multi-Modal Inputs
+0	This work focuses on generating realistic, physically-based human behaviors from multi-modal inputs, which may only partially specify the desired motion.
+1	For example, the input may come from a VR controller providing arm motion and body velocity, partial key-point animation, computer vision applied to videos, or even higher-level motion goals.
+2	This requires a versatile low-level humanoid controller that can handle such sparse, under-specified guidance, seamlessly switch between skills, and recover from failures.
+3	Current approaches for learning humanoid controllers from demonstration data capture some of these characteristics, but none achieve them all.
+4	To this end, we introduce the Masked Humanoid Controller ([MHC|MODEL]), a novel approach that applies multi-objective imitation learning on augmented and selectively masked motion demonstrations.
+5	The training methodology results in an [MHC|MODEL] that exhibits the key capabilities of catch-up to out-of-sync input commands, combining elements from multiple motion sequences, and completing unspecified parts of motions from sparse multimodal input.
+6	We demonstrate these key capabilities for an [MHC|MODEL] learned over a dataset of 87 diverse skills and showcase different multi-modal use cases, including integration with planning frameworks to highlight [MHC|MODEL]’s ability to solve new user-defined tasks without any [finetuning|STAGE].
+7	Project webpage: [URL]
+8	Humanoid Motion Generation Multimodal Imitation
+9	Physically simulated humanoid characters have the potential to generate natural looking and realistic human motions and behaviors for a variety of applications ranging from video games, robotics, virtual/augmented reality, to digital avatars.
+10	However, directable and natural motion generation for these physically unstable, high-dimensional characters corresponds to a challenging control problem requiring precise coordination of joint-level commands [CITE].
+11	One solution is to leverage motion capture (MoCap) data, which provides detailed pose information for demonstrations of real human motion that are relevant to an application.
+12	We can then attempt to [train|STAGE] a motion generator that can be directed to imitate the individual motion demonstrations as well as combinations or transformations of these motions.
+13	This data-driven imitation-learning approach offers the potential for producing directable behavior while ensuring human-like motion quality.
+14	A key aim of our work is to [train|STAGE] a motion generator that can be directed through multiple input modalities such as video, text, and VR controllers as well as high-level goal specifications, without the need for [fine-tuning|STAGE].
+15	As an example, given limited demonstrations of running and stationary waving, we should be able to generate motions for a new behavior “running while waving” by directing the generator with high-level waypoints for navigation along with arm motion directives.
+16	Importantly, such waypoint directives are sparse in that they do not specify the joint-level details of the desired motion.
+17	Thus, the generator must be able to automatically fill-in-the-blanks to achieve natural looking motions that satisfy the sparse directives.
+18	In addition, the generator must be able to recover from failures, smoothly switch between different motions, and blend motions into novel combinations.
+19	We identify these crucial capabilities as: Catch-up, Combine and Complete - (CCC) (Fig. 2).
+20	The Catch-up capability is required to support transitioning between different motion directives.
+21	This refers to resynchronizing to the directed motion from states that are currently inconsistent with that motion, e.g., failure states.
+22	This allows initiating motions from arbitrary fallen poses and seamlessly transitioning between different reference motions mid-way through execution.
+23	The Combine capability involves imitating novel combinations of upper and lower body movements by blending segments from different motion demonstrations; for instance, walking while waving.
+24	Finally, the Complete capability allows for sparse, under-specified guidance signals; such as missing certain joint information, by tracking available cues and implicitly filling in missing details.
+25	Together, these capabilities enable multimodal directives across MoCap, text, video, joystick and VR.
+26	Additionally, they facilitate defining finite state machines to generate motions using high level user-specifications, as well as integration with data-driven planners to generate motions that achieve user-specified high-level goals.
+27	To enable the CCC capabilities under a unified framework, we present the Masked Humanoid Controller ([MHC|MODEL]).
+28	In summary, our main contributions are three-fold: (1) We identify three key missing capabilities in current humanoid controllers - catch-up, combine and complete - that are jointly-necessary for adaptable behaviors, (2) We propose the Masked Humanoid Controller ([MHC|MODEL]) - a novel multi-objective imitation learning framework that utilizes augmented and masked demonstrations to enable these capabilities, (3) We integrate [MHC|MODEL] with planning frameworks, enabling complex goal-driven behaviors using finite state machines (FSMs) and data-driven planners ([DAC-MDPs|MODEL] [CITE]).
+29	The CCC capabilities are extensively validated by [training|STAGE] an [MHC|MODEL] on a diverse dataset of 87 motor skills[CITE].
+30	Additionally, we showcase [MHC|MODEL]'s zero-shot planning capabilities using a wide range of finite state machines as well as case studies on integration with DAC-MDPs for motion generation adhering to high-level goals.
+31	Learning from MoCap Data: Leveraging MoCap data enables controllers to acquire complex behaviors with human-like motion quality.
+32	However, large and diverse MoCap datasets present challenges including scalable distillation and ensuring fluid transition between skills.
+33	Initial works train single-clip policies to mimic individual behaviors using tracking rewards [CITE] or adversarial losses [CITE].
+34	However, distilling these into a multi-clip controller remains computationally prohibitive [CITE].
+35	A more scalable alternative is to directly learn a multi-clip policy learning via reinforcement learning with tracking objectives [CITE].
+36	However, tracking rewards alone is not enough to ensure smooth transitions between skills and failure recovery.
+37	Recent works augment [training|STAGE] with adversarial losses to encourage natural motions during transitions [CITE] or define an explicit fail state recovery policy [CITE].
+38	Combination of motions: Recent works have explored imitating combined motions, but require training individual policy for each new behavior pair [CITE].
+39	Additionally, they rely on full motion oversight, lacking adaptability to partial guidance.
+40	On the completion front, some kinematic models can synthesize motions despite missing information [CITE].
+41	However, these controllers are not grounded in physics, restricting their application.
+42	Under-specified Control: Intuitive modalities like language, video, and VR provide important yet often under-specified means to direct motor skills.
+43	Existing works map some of these modalities to embedding spaces [CITE] or key joint poses [CITE].
+44	However, they handle a predefined sparisty types; adapting to new sparsity specifications like VR require expensive retraining [CITE].
+45	While ambiguity is inherent in language and image-conditioned policies[CITE], fine-grained control remains difficult as they do not allow low-level granularities like joint-level guidance.
+46	Overall a gap persists in controllers that can handle partial, sparse guidance with [precision|METRIC] across modalities.
+47	Closing this gap can enable more intuitive control of reusable motor behaviors.
+48	Downstream Planning: The acquired low-level control skills can support downstream tasks via a wide range of approaches including supervised [fine-tuning|STAGE] for specialized behaviors [CITE], reinforcement learning for new objectives [CITE], model predictive control for short-term horizons [CITE], and finite state machines that encode behavioral logic [CITE].
+49	However, supervised [fine-tuning|STAGE] remains restricted in flexibility to new tasks while reinforcement learning lacks sample efficiency whereas model predictive formulations are limited to short planning horizons.
+50	Additionally, the range of possible finite state machines largely depend on the flexibility of the underlying low-level controller.
+51	One solution is the use of data-driven planners like [DAC-MDPs|MODEL] [CITE] which compile static experiences into approximated MDPs for fast optimization.
+52	While these methods enable zero-shot generalization, their integration with learned reusable motor skills remains relatively unexplored.
+53	Overall, leveraging low-level controllers to swiftly accomplish high-level goals remains an open challenge.
+54	Given a dataset of human motion demonstrations, our objective is to develop a motion generator that can produce directable, realistic combinations of those and similar motions in simulated physics environments.
+55	By directable we mean that the generator can be provided with directives that specify properties of the desired future motion.
+56	For example, the most detailed directive is to specify the exact future positions and velocities of each humanoid joint.
+57	Alternatively an under-specified directive might provide just the desired hand positions in the future time window or just the torso velocity.
+58	For such under-specified directives, the motion generator should produce motion that is consistent with the provided directive, while also constraining to the space of natural motions.
+59	By allowing for under-specified directives we can support many input modalities for describing motion.
+60	For example, MoCap data provides fully-specified directives whereas joystick input may only specify the root velocity and arm motion.
+61	More formally, a motion is a sequence q1:H of multi-channel poses for a humanoid with J joints.
+62	Each pose is a tuple qi = (qr, qθ, ql, qg), where qr specifies the position, orientation, linear and angular velocity of the root joint, qθ RJ × 6 is the 3D joint rotations, ql RJ × 3 is the local joint positions relative to the root pose, and qg RJ × 3 is the global joint position in the world coordinates.
+63	Motion directives are used to specify constraints on a desired motion to be generated.
+64	Specifically, in this work, a motion directive d is defined as a masked motion sequence represented by d = (q1:H, I1:H), where q1:H is a motion and I1:H is a sequence of binary masks such that Ii indicates which dimensions of pose qi are selected as motion constraints.
+65	For example, a directive that only specifies future hand positions would select only the dimensions corresponding to hand positions in ql.
+66	In this work, we focus on generating motions that are dynamically consistent with a physics-simulation environment.
+67	In particular, it is not sufficient to simply generate kinematic pose sequences that "look right".
+68	For this purpose we consider motion generators that dynamically control the actuators of physically simulated humanoids.
+69	Specifically, as shown in Fig. 3 our motion generator takes as input the pose of the humanoid qt at time t and the current motion directive (qt+1:t+H, It+1:t+H), which specifies the desired motion for the next H steps.
+70	The output of the generator at gives the set points for each joint of the simulated humanoid.
+71	These set points are then provided to a PD controller with fixed gains, which produces actuator torques for the physics simulator.
+72	Since, our motion generator controls a physical system and is conditioned on masked motion directives, we call it the Masked Humanoid Controller ([MHC|MODEL]).
+73	In order to learn an [MHC|MODEL] we assume access to a dataset of reference motions M, which encompasses the types of motions that are needed for the application goals.
+74	Our goal is to learn an [MHC|MODEL] capable of producing motions that are combinations and in-plane rotations of motions in M. Specifically, we consider combinations of upper and lower body motions in M and denote the augmented dataset of all such combinations as M+.
+75	Note, however, that our learning framework can be instantiated for any meaningful type of combination.
+76	In addition, the [MHC|MODEL] should be able to smoothly switch between motion sub-segments in M+, even when switching to an out-of-sync motion, which requires "catching up".
+77	Note that ideally, the learned generator will generalize beyond motions in M+, but the degree of generalization is primarily an empirical question.
+78	Finally, the learned [MHC|MODEL] should be able to produce motions based on different multi-modal sources of motion data.
+79	Each type of source will correspond to a particular type of directive whose mask identifies the motion constraints provided by that source.
+80	Figure. 4 illustrates the types of inputs and corresponding directive masks we consider in this work.
+81	For example, given human motion video, tracking software can be used to generate a directive (q1:H,I1:H) such that q only has components for qg and I selects only those components.
+82	Additionally, when joints are occluded, I only selects the un-occluded joints.
+83	Because the [MHC|MODEL] involves solving a complex physical control problem without supervision for the low-level actions, we formulate [MHC|MODEL] training as reinforcement learning (RL).
+84	Training proceeds through episodes, where each episode initializes the humanoid in a physical environment with a specific directive.
+85	The reward during an episode indicates how well the motion matches the target directive and reflects natural motion.
+86	Our goal is to create a distribution over episodes that will require the [MHC|MODEL] to switch between motions in M+ based on directives corresponding to multimodal inputs.
+87	If an [MHC|MODEL] achieves high reward on such a distribution, then it will have the desired CCC properties.
+88	Each episode is defined by a randomly sampled pair of initial humanoid pose and target directive.
+89	Initial Pose Distribution: The initial pose distribution is a mixture of a uniform distribution over poses in M+ and a distribution of fallen humanoid poses pfall(q), where the weight of pfall is 0.1 in our experiments.
+90	This choice forces the [MHC|MODEL] to learn catchup to out-of-sync target directives, including recovery from fallen humanoid states.
+91	In addition, we apply a random in-plane rotation when generating a pose so that the [MHC|MODEL] is robust to orientation changes.
+92	Target Directive Distribution: For each episode we generate a target directive (q1:L, I1:L), where L is the length of the episode.
+93	The motion q1:L for the directive is generated by concatenating random length subsequences drawn from M+.
+94	In our experiments, [L|HPARAM_NAME]=[300|HPARAM_VALUE], corresponding to 10 seconds, and each sub-sequence length is uniform in the range from 120 to 240. This type of concatenation generally results in sharp and inconsistent motion transitions, forcing the [MHC|MODEL] to learn catchup behavior.
+95	In addition, we also apply a random in-plane rotation to each sub-sequence so that the [MHC|MODEL] is robust to orientation changes.
+96	The directive mask I1:L for an episode is generated by generating a mask I1 for the first time step and using that mask for all other time steps (i.e. It = I1 for all t).
+97	We employ two types of masking: channel-level and joint-level masking (Fig. 4).
+98	For, channel level masking, one or more of the available channels (qr, qθ, ql, qg) are selectively masked.
+99	The different channel combinations that we randomly choose between each episode are detailed in Fig. 4. For example, all channels except qg can be masked to represent the joint keypoint modality that can be generated from video via computer vision.
+100	Channel level masking allows us to represent modalities like video tracking, text2motion models, pro-prioception, and joystick controllers.
+101	Joint-level masking is a secondary level of masking that can be further applied to the joint position channels (ql, qg).
+102	Here we sample a percentage in [0,100] and randomly select that percentage of joints to mask out from the target directive.
+103	This allows us to emulate partially occluded video motions as well as VR controllers which only have a limited number of keypoint sensors.
+104	In our experiments we sample masks by first randomly selecting a channel level mask followed by a 50% chance of also applying joint-level masking.
+105	The RL training objective is to maximize the expected discounted episodic reward denoted by E [ t=1L γt-1 rt ] where γ (0,1] is the discount factor and rt is the reward at timestep t.
+106	We define the reward at each step as the sum of a tracking reward rtrt, which encourages agreement with directives, a style reward rstt, which encourages natural looking motions, and an additional energy cost ct, which encourages smooth motions: rt = 0.5rtrt + 0.5rstt - ct.
+107	Tracking Reward: The tracking reward is defined to prefer generated motions based on how well they agree with the episode's directive at each time step.
+108	We find that learning is accelerated by using a reward function that prioritizes learning coarse motion characteristics before focusing on finer motion details.
+109	In particular, we define four reward terms in order of priority rht, rot,rvt,rlt corresponding to matching the directive for root height, root orientation, root velocity and joint Euler coordinates, respectively.
+110	At each time step, a term is activated only if the higher priority rewards are above a threshold of 0.9. Specifically, the tracking reward function is given by: rtrt = rht + rot + rvt + rlt
+111	where J is the set of all joints, and mh, mo, mv, mj are equal to 0 if the corresponding reward component depends on the pose information not selected by the episode's directive mask, and otherwise equal to 1. Thus, reward terms not relevant to the directive do not affect preferences over the generated motion.
+112	Style Reward: We consider a multi-part style reward, inspired by [CITE], with a distinct discriminator for different body parts.
+113	Specifically, we create 5 sets of joints from the whole body: J1 J2, J3, J4, and J5 corresponding to upper right, upper left, root, lower body, and full body, respectively.
+114	During RL [training|STAGE] a discriminator Dφk is [trained|STAGE] for each part set Jk, conditioning only on joint information in Jk.
+115	Training is done continuously throughout RL by sampling a pair of motions, one positive motion from M and one negative motion generated by the current [MHC|MODEL], and updating the parameters of each discriminator using the regularized loss function from [CITE].
+116	In our implementation, the input to the discriminators is a motion sub-sequence of length 10 so that the discriminator takes temporal dependencies into account.
+117	The corresponding reward component at time step t for discriminator k is -(1 - Dφk(qkt-10:t).
+118	The overall style reward rst , is the average of these components across discriminators.
+119	Energy Cost: To penalize large changes in the action across timesteps and large torques, the energy cost at time t is given by
+120	where ajt is the action (set point) at time t for joint j and τjt is the torque applied to joint j.
+121	The inclusion of this penalty is critical for avoiding high-frequency jitter, especially of the foot.
+122	We propose to integrate the learned [MHC|MODEL] with a data-driven planning framework that allow for automatically generating a potentially large FSM for a user-defined higher-level task.
+123	Instead of specifying the FSM directly, the designer specifies: 1) a reward function r* and optimization objective (e.g. discounted total reward) corresponding to the higher-level task, 2) the set of possible directives A for the [MHC|MODEL] that can be used as dynamically selected actions to achieve the task, and 3) a mask over pose variables S defining a state abstraction used to form the FSM states.
+124	For example, the user may specify a reward based on the distance to a goal location, specify directives corresponding to root velocity and orientation commands, and a state abstraction corresponding to localized goal location.
+125	Alternatively if certain types of arm motions were required, directives and the state abstraction could include selected sub-motions for the arm joints.
+126	We follow the data-driven planning framework of [DAC-MDPs|MODEL] [CITE] which uses data collected from a dynamic system to construct and solve a Markov Decision Process (MDP) as shown in 4. In our application, we collect trajectory data by randomly initializing the [MHC|MODEL] in the environment and executing random sequences of directives from A each trajectory stores the state abstraction at each time step along with the selected action directive.
+127	The DAC-MDP solution is a control policy that specifies for each abstract state, which directive in A to execute.
+128	We refer the reader to [CITE] for DAC-MDP details.
+129	Importantly, the CCC properties of the [MHC|MODEL] allow it to robustly execute the high-level actions selected by the DAC-MDP.
+130	It is worth noting that this approach is zero-shot in the sense that no [fine-tuning|STAGE] or RL training is required to address a new high-level task.
+131	Rather, this framework uses efficient optimal planning to produce solutions.
+132	We conduct experiments to empirically validate [MHC|MODEL]'s key capabilities to imitate a wide range of motion directives that necessitate the key capabilities of imitation, catchup, combination and completion (Fig. 5).
+133	We then showcase motion generation from target directives derived from multiple modalities (Fig. 7) and case studies on motion generation for higher-level tasks.
+135	Datasets and Baselines: We [train|STAGE] our [MHC|MODEL] on a Reallusion MoCap dataset [CITE] of 87 motion clips (MReal).
+136	We also generate a test set MASE of 87 motions using a [pre-trained|STAGE] [ASE|MODEL] controller [CITE] by initializing it in a random pose and selecting a sequence of random [ASE|MODEL] skills.
+137	We also use this [pre-trained|STAGE] [ASE|MODEL] controller as a state-of-the-art baseline for the Reallusion dataset.
+138	Specifically, [ASE|MODEL] includes an encoder that maps target motions to skills, which allows us to evaluate [ASE|MODEL] on fully specified directives.
+139	Note that, unlike [MHC|MODEL], the [ASE|MODEL] controller does not support under-specified directives.
+140	Thus, in our comparisons, we always provide [ASE|MODEL] with directives that specify all pose information.
+141	Metrics In our experiments we evaluate how well a generated motion matches the specified motion directive.
+142	As a metric of motion similarity we use the commonly used mean per-joint position error EMPJPE (in mm), which averages the root relative error of each humanoid joint.
+143	Inspired by [UHC|MODEL] [CITE], we also measure the [success rate|METRIC] (Succ) defined as following the reference motion with < 10% of failed frames, where a failed frame is one where maximum joint error is > 1m.
+144	For under-specified directives that mask joints, the [success rate|METRIC] and EMPJPE is measured only using the selected joints.
+145	Imitation: We measure the imitation quality of the [MHC|MODEL] and [ASE|MODEL] baselines across both datasets MReal and MASE.
+146	Figure 5A illustrates an example of the [MHC|MODEL] imitating a target directive.
+147	To assess imitation performance, we use fully-specified target directives corresponding to the training and testing motions.
+148	The initial humanoid pose is set to match the initial pose of the target directive and then the controllers generate the motion using a sliding window lookahead of the target directive.
+149	As presented in Table 1, [MHC|MODEL] demonstrates superior performance compared to [ASE|MODEL] on both datasets, as evidenced by the lower EMPJPE and higher [success rate|METRIC] metrics.
+150	These results suggest that the [MHC|MODEL] exhibits better imitation fidelity compared to the [ASE|MODEL] baseline.
+151	We also consider an [MHC|MODEL] ablation where we remove the sytle reward during [training|STAGE], using only tracking rewards and energy costs.
+152	Table 1 shows that the ablated [MHC|MODEL], denoted [MHC|MODEL](abl), fails to learn effective motion generation, even from these fully-specified directives.
+153	This finding underscores the critical role played by the style reward term in the successful training of [MHC|MODEL].
+154	Catchup: To assess the catchup capabilities we initialize the [MHC|MODEL] or [ASE|MODEL] in a random pose drawn from the training or testing sets.
+155	We then run the motion generator with a directive that is derived by concatenating a pair of random sub-sequences from the training or testing sets.
+156	Figure 5B showcases an example of the [MHC|MODEL] successfully catching up to a target motion from a randomly initialized fallen pose, highlighting its adaptability and resilience.
+157	Table 1 presents a comparative analysis of [MHC|MODEL] against [ASE|MODEL] baseline and an ablation trained without random pose initialization.
+158	The evaluation is performed across both the training and test datasets, with the [MHC|MODEL] consistently achieving superior EMPJPE and success rates compared to the baselines.
+159	Note that since catchup inherently involves non-synchronization with the directive, we loosen the success criteria so that a trial is considered successful if < 25% of the frames fail.
+160	These results provide strong evidence for [MHC|MODEL]'s enhanced capability in failure recovery and smooth catchup transitions, even when starting from perturbed states.
+161	Combine: We now evaluate the ability to handle directives that combine upper and lower body joint subsets, as outlined in Section 4. Here the target directive is generated by randomly sampling a pair of motion trajectories from either the training or testing sets and combining the upper and lower body movements from each motion.
+162	Figure 5C illustrates an example of the [MHC|MODEL] successfully imitating a target directive derived by combining upper and lower-body movements from distinct motion sequences.
+163	Table 1 presents the quantitative results for imitating combined motions, where the motion pairs are sampled from MReal and MASE.
+164	We see that the [MHC|MODEL] consistently outperforms both the [ASE|MODEL] baseline and an ablated version of [MHC|MODEL].
+165	Here the ablation is trained without data augmentation i.e. M instead of M+.
+166	The ablation highlights the importance of data augmentation in enabling [MHC|MODEL] to effectively work with directives that combine different body sub-segments from distinct motions.
+167	Complete: Finally, we evaluate [MHC|MODEL]'s ability to generate motions from under-specified target directives.
+168	We do this by repeating the setup for imitation task, this time with under-specified directives.
+169	As described in Section 3, different choices of under-specification relate to different motion-data modalities.
+170	We start by evaluating channel level masks were we specify one of the following: full pose information (qr + qθ + ql), pro-prioception (qr + qθ), pro-prioception with forward kinematics (qr + ql), and global joint keypoint positions qg.
+171	Figure 6 (left) shows that [MHC|MODEL] can perform well for these channel level under-specification of directives.
+172	In a second experiment, we consider joint-level masking where we progressively mask 0% to 75% of the joints in qg.
+173	These directives correspond to potentially occluded keypoint trajectories from Video.
+174	Figure 6 (right) shows that the [MHC|MODEL] can retain its performance and generate motions with significantly lower EMPJPE as compared to the [ASE|MODEL] baseline.
+175	This is notable since [ASE|MODEL] is provided with all of the joint information, since it does not support under-specified directives.
+176	Finally, we condider an [MHC|MODEL] ablation where we train without joint-level masking.
+177	We see that the ablated version performs poorly as the amount of masking increase.
+178	Figure 5D illustrates an example of the [MHC|MODEL] successfully imitating an under-specified target motion where only the 3D positions for the head, feet, and hands are provided.
+179	This highlights [MHC|MODEL]'s ability to generate realistic motion even from a diverse set of under-specified directives.
+180	We qualitatively evaluate the [MHC|MODEL] for different kinds of real-world input modalities for motions that the [MHC|MODEL] was never [trained|STAGE] on.
+181	We explore the following modalities: virtual reality devices, joystick controllers, 3D joint positions extracted from videos, and text-to-motion generation.
+182	In our experiments, we utilized the Meta Quest 2 VR system, comprising a headset and two controllers, to gather the orientation and 3D positions of both the headset and controllers (Fig. 7A).
+183	For joystick-based inputs, an Xbox controller was employed to manipulate the speed and direction of the velocity (via the left joystick and trigger), root orientation and height (via the right joystick and trigger), as illustrated in Fig. 7B.
+184	The estimation of 3D poses from video footage was achieved using [MeTRAbs|MODEL] [CITE] (Fig. 7C), while generation of kinematic human motions from textual descriptions was achieved using [T2M-GPT|MODEL] [CITE] (Fig. 7D).
+185	We find that the learned [MHC|MODEL] is versatile and can generate natural motions from under-specified directives derived from these input modalities.
+186	These results have important implications for real-world applications, where motion capture data may often be incomplete or noisy due to occlusions or sensor limitations.
+187	We provide demonstrations of motion generation for higher-level tasks via integration of the [MHC|MODEL] with FSMs and DAC-MDPs.
+188	For FSM integration we consider the task of navigating to a specified target goal location while executing different locomotion styles, such as running or crouch-walking, and performing various finishing moves, like taunting or falling down as shown in Figure 8A.
+189	We hand-coded simple FSMs to achieve these tasks, where each state of the FSM selects an appropriate directive for the [MHC|MODEL] to execute.
+190	This includes under-specified directives corresponding to joystick commands and a fully-specified directives corresponding to the finishing moves.
+191	We integrate the [MHC|MODEL] with DAC-MDPs by constructing a DAC-MDP using a dataset collected by generating motions using the [MHC|MODEL] with directives derived from random joystick commands.
+192	The first high-level task (Figure 8B) is to simply reach a goal location.
+193	To do this, we define a DAC-MDP reward function that provides a reward at each step that is larger as the humanoid gets closer to the goal.
+194	The reward at the goal is a maximum of 1. The resulting FSM produced by solving this DAC-MDP results in motions that reliably reach the goal.
+195	To illustrate the zero-shot capabilities, we next give the DAC-MDP the negation of the first reward function, which should lead the agent to avoid the goal location.
+196	Figure 8B illustrates the resulting desired behavior.
+197	Finally, we illustrate the higher-level reasoning capabilities afforded via the DAC-MDP integration.
+198	As illustrated in Figure 8C, we adjust the reward function and DAC-MDP termination condition so that the humanoid receives a positive reward for swinging the sword, which immediately terminates the episode.
+199	We then use the DAC-MDP to produce an FSM for a large discount factor 0.999 and a smaller discount factor 0.9. The large/small discount factors encourage planning over a long/short horizon.
+200	The best short horizon plan is to simply get the immediate reward of swinging the sword and then ending the episode, while the long-horizon plan is to instead go to the goal and collect the larger long-term reward.
+201	This is exactly the behavior produced by the two FSMs.
+202	We highlighted three capabilities, Catchup, Combine, and Complete, that are jointly necessary for practical applications of physically-realistic motion generation.
+203	Our proposed [MHC|MODEL] is the first motion generator that achieves all three capabilities.
+204	This RL-based approach for [training|STAGE] is highly versatile and can be applied to any available motion-capture dataset and multi-modal input directives.
+205	Importantly, the [MHC|MODEL] is a dynamic motion generator in the sense that it actively generates motion in response to the current environment conditions.
+206	Finally, we demonstrated a straightforward integration of the [MHC|MODEL] with data-driven planning to allow for zero-shot motion generation for higher-level tasks.
+207	This work is supported by the NSF Award 2321851 and DARPA contract HR0011-24-9-0423.

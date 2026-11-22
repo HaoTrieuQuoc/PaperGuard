@@ -1,0 +1,198 @@
+# dev paper 130: 978-3-031-73337-6_18 | LaMI-DETR: Open-Vocabulary Detection with Language Model Instruction
+0	Existing methods enhance open-vocabulary object detection by leveraging the robust open-vocabulary recognition capabilities of Vision-Language Models (VLMs), such as [CLIP|MODEL].
+1	However, two main challenges emerge: (1) A deficiency in concept representation, where the category names in [CLIP|MODEL]'s text space lack textual and visual knowledge.
+2	(2) An overfitting tendency towards base categories, with the open vocabulary knowledge biased towards base categories during the transfer from VLMs to detectors.
+3	To address these challenges, we propose the Language Model Instruction (LaMI) strategy, which leverages the relationships between visual concepts and applies them within a simple yet effective DETR-like detector, termed [LaMI-DETR|MODEL].
+4	LaMI utilizes [GPT|MODEL] to construct visual concepts and employs [T5|MODEL] to investigate visual similarities across categories.
+5	These inter-category relationships refine concept representation and avoid overfitting to base categories.
+6	Comprehensive experiments validate our approach's superior performance over existing methods in the same rigorous setting without reliance on external training resources.
+7	[LaMI-DETR|MODEL] achieves a [rare box AP|METRIC] of [43.4|VALUE] on [OV-LVIS|DATASET], surpassing the previous best by [7.8|VALUE] [rare box AP|METRIC].
+8	Inter-category Relationships Language Model [DETR|MODEL]
+9	Open-vocabulary object detection (OVOD) aims to identify and locate objects from a wide range of categories, including base and novel categories during [inference|STAGE], even though it is only [trained|STAGE] on a limited set of base categories.
+10	Existing works [CITE] in open-vocabulary object detection have been focusing on the development of sophisticated modules within detectors.
+11	These modules are tailored to effectively adapt the zero-shot and few-shot learning capabilities inherent in Vision-Language Models (VLMs) to the context of object detection.
+12	However, there are two challenges in most existing methods: (1) Concept Representation.
+13	Most existing methods represent concepts using name embeddings from [CLIP|MODEL] text encoder.
+14	However, this approach of concept representation has a limitation in capturing the textual and visual semantic similarities between categories, which could aid in discriminating visually confusable categories and exploring potential novel objects; (2) Overfit to base categories.
+15	Although VLMs can perform well on novel categories, only base detection data is used in open vocabulary detectors' optimization, resulting in detectors' overfitting to base categories.
+16	As a result, novel objects are easily regarded as background or base categories.
+17	Firstly, the issue of concept representation.
+18	Category names within [CLIP|MODEL]'s textual space are deficient in both textual depth and visual information.
+19	(1) The VLM's text encoder lacks textual semantic knowledge compared with language model.
+20	As depicted in Figure 1(a), relying solely on name representations from [CLIP|MODEL] concentrates on the similarity of letter composition, neglecting the hierarchical and common-sense understanding behind language.
+21	This method is disadvantageous for categorizing clustering as it fails to consider the conceptual relationships between categories.
+22	(2) Existing concept representations based on abstract category names or definitions fail to account for visual characteristics.
+23	Figure 1(b) demonstrates this problem, where sea lions and dugongs, despite their visual similarity, are allocated to separate clusters.
+24	Representing concept only with category name overlooks the rich visual context that language provides, which can facilitate the discovery of potential novel objects.
+25	Secondly, the issue of overfitting to base categories.
+26	To leverage the open vocabulary capabilities of VLMs, we employ a frozen [CLIP|MODEL] image encoder as the backbone and utilize category embeddings from the [CLIP|MODEL] text encoder as classification weights.
+27	We regard that detector training should serve two main functions: firstly, to differentiate foreground from background; and secondly, to maintain the open vocabulary classification capability of [CLIP|MODEL].
+28	However, training solely on base category annotations, without incorporating additional strategies, often results in overfitting: novel objects are commonly misclassified as either background or base categories.
+29	This problem has been further elucidated in prior research [CITE].
+30	We pinpoint the exploration of inter-category relationships as pivotal in tackling the aforementioned challenges.
+31	By cultivating a nuanced understanding of these relationships, we can develop a concept representation method that integrates both textual and visual semantics.
+32	This approach can also identify visually similar categories, guiding the model to focus more on learning generalized foreground features and preventing overfitting to base categories.
+33	Consequently, in this paper, we introduce [LaMI-DETR|MODEL] (Frozen CLIP-based [DETR|MODEL] with Language Model Instruction), a simple but effective DETR-based detector that leverages language model insights to extract inter-category relationships, aiming to solve the aforementioned challenges.
+34	To tackle the concept representation, we first adopt the [Instructor Embedding|MODEL] [CITE], a [T5|MODEL] language model, to re-evaluate category similarities.
+35	As we find that language models exhibit a more refined semantic space compared to the [CLIP|MODEL] text encoder.
+36	As shown in Figure 1(b), "fireweed" and "fireboat" are categorized into separate clusters, mirroring human recognition more closely.
+37	Next, we introduce the use of [GPT-3.5|MODEL] [CITE] to generate visual descriptions for each category.
+38	This includes detailing aspects such as shape, color, and size, effectively converting these categories into visual concepts.
+39	Figure 1(c) shows that, with similar visual descriptions, sea lions and dugongs are now grouped into the same cluster.
+40	To mitigate the overfitting issue, we cluster visual concepts into groups based on visual description embeddings from [T5|MODEL]. This clustering result enables the identification and sampling of negative classes that are visually different from ground truth categories in each iteration.
+41	This relaxes the optimization of classification and focuses the model on deriving more generalized foreground features rather than overfitting to base categories.
+42	Consequently, this approach enhances the model's generalizability by reducing overtraining on base categories while preserving [CLIP|MODEL] image backbone's ability to categorize.
+43	In summary, we introduce a novel approach, LaMI, to enhance base-to-novel generalization in OVOD.
+44	LaMI harnesses large language models to extract inter-category relationships, utilizing this information to sample easy negative categories and avoid overfitting to base categories, while also refining concept representations to enable effective classification between visually similar categories.
+45	We propose a simple but effective end-to-end [LaMI-DETR|MODEL] framework, enabling the effective transfer of open vocabulary knowledge from [pretrained|STAGE] VLMs to detectors.
+46	We demonstrate the superiority of our [LaMI-DETR|MODEL] framework through rigorous testing on large vocabulary OVOD benchmark, including +[7.8|VALUE] [APr|METRIC] on [OV-LVIS|DATASET] and +[2.9|VALUE] [APr|METRIC] on [VG-dedup|DATASET](fair comparison with [OWL|MODEL] [CITE]).
+47	[Code|MODEL] is available at [URL] .
+48	leverages the image and language alignment knowledge stored in image-level dataset, , [Conceptual Captions|MODEL] [CITE], or large [pre-trained|STAGE] VLMs, , [CLIP|MODEL] [CITE], to incorporate the open-vocabulary information into object detectors.
+49	One group of OVOD utilizes large-scale image-text pairs to expand detection vocabulary [CITE] However, based on VLMs' proven strong zero-shot recognition abilities, most open-vocabulary object detectors leverage VLM-derived knowledge to handle open vocabularies.
+50	The methods for object detectors to obtain open vocabulary knowledge from VLM can be divided into three categories: pseudo labels [CITE], distillation [CITE] or parameter transfer [CITE].
+51	Despite its utility, performances of these methods are arguably restricted by the teacher VLM, which is shown to be largely unaware of inter-category visual relationship.
+52	Our method is orthogonal to all the aforementioned approaches in the sense that it not only explicitly models region-word correspondences, but also leverages visual correspondences across categories to help localize novel categories, which greatly improves the performance, especially in the DETR-based architecture [CITE].
+53	addresses the challenge of detecting novel, unseen classes by leveraging language features for generalization.
+54	Traditional approaches utilize word embeddings, such as [GloVe|MODEL] [CITE], as classifier weights to project region features into a pre-computed text embedding space [CITE].
+55	This enables ZSD models to recognize unseen objects by their names during [inference|STAGE].
+56	However, the primary limitation of ZSD lies in its [training|STAGE] on a constrained set of seen classes, failing to adequately align the vision and language feature spaces.
+57	Some methods attempt to mitigate this issue by generating feature representations of novel classes using [Generative Adversarial Networks|MODEL] [CITE] or through data augmentation strategies for synthesizing unseen classes [CITE].
+58	Despite these efforts, ZSD still faces significant performance gaps compared to supervised detection methods, highlighting the difficulty in extending detection capabilities to entirely unseen objects without access to relevant resources.
+59	Language data has increasingly played a pivotal role in open-vocabulary research, with recent Large Language Models (LLMs) showcasing vast knowledge applicable across various Natural Language Processing tasks.
+60	Works such as [CITE] have leveraged language insights from LLMs to generate descriptive labels for visual categories, thus enriching VLMs without necessitating further training or labeling.
+61	Nonetheless, there are gaps in current methodologies: firstly, the potential of discriminative LLMs for enhancing VLMs is frequently overlooked; secondly, the inter-category relationships remain underexplored.
+62	We propose a novel, straightforward clustering approach that employs [GPT|MODEL] and Instructor Embeddings to investigate visual similarities among concepts, addressing these oversights.
+63	In this section, we begin with an introduction to open-vocabulary object detection (OVOD) in Section 3.1. Following this, we describe our proposed architecture of [LaMI-DETR|MODEL], a straightforward and efficient OVOD baseline, detailed in Section 3.2. Finally, we provide a detailed explanation of Language Model Instruction (LaMI) in Section 3.3.
+64	Given an image I RH × W × 3 as input to an open-vocabulary object detector, two primary outputs are typically generated: (1) Classification, wherein a class label, cj Ctest, is assigned to the jth predicted object in the image, with Ctest representing the set of categories targeted during [inference|STAGE].
+65	(2) Localization, which involves determining the bounding box coordinates, bj R4, that identify the location of the jth predicted object.
+66	Following the framework established by [OVR-CNN|MODEL] [CITE], there is a detection dataset, Ddet, comprising bounding box coordinates, class labels, and corresponding images, and addressing a category vocabulary, Cdet.
+67	In line with the conventions of OVOD, we denote the category spaces of Ctest and Cdet as C and CB respectively.
+68	Typically, CB C. The categories within CB are known as base categories, whereas those exclusively appearing in Ctest are identified as novel categories.
+69	The set of novel categories is expressed as CN = C CB ≠ .
+70	For each category c C, we utilize [CLIP|MODEL] to encode its text embedding tc Rd, and Tcls = {tc}c=1C (C is the size of the category vocabulary).
+71	The overall framework of [LaMI-DETR|MODEL] is illustrated in Figure 2. Given an image input, we obtain the spatial feature map using the ConvNext backbone from the [pre-trained|STAGE] [CLIP|MODEL] image encoder (backbone), which remains frozen during [training|STAGE].
+72	Then the feature map is sequentially subjected to a series of operations:
+73	a transformer encoder (enc) to refine the feature map; a transformer decoder (dec), producing a set of query features {fj}j=1N; The query features are then processed by a bounding box module (bbox) to infer the positions of objects, denoted as {bj}j=1N.
+74	We follow the [inference|STAGE] pipeline of [F-VLM|MODEL] [CITE] and use VLM score Svlm to calibrate detection score Sdet.
+75	[CORA|DATASET] [CITE] and [EdaDet|MODEL] [CITE] also propose to use a frozen [CLIP|MODEL] image encoder in [DETR|MODEL] for extracting image features.
+76	However, [LaMI-DETR|MODEL] significantly differs from these two approaches in the following aspects.
+77	Firstly, regarding the number of backbones used, both [LaMI-DETR|MODEL] and [CORA|DATASET] employ a single backbone.
+78	In contrast, EdaDet utilizes two backbones: a learnable backbone and a frozen [CLIP|MODEL] image encoder.
+79	Secondly, both [CORA|DATASET] and EdaDet adopt an architecture that decouples classification and regression tasks.
+80	While this method addresses the issue of failing to [recall|METRIC] novel classes, it necessitates extra post-processing steps, such as [NMS|MODEL], disrupting [DETR|MODEL]'s original end-to-end structure.
+81	Furthermore, both [CORA|DATASET] and EdaDet require RoI-Align operations during [training|STAGE].
+82	In [CORA|DATASET], the [DETR|MODEL] only predicts objectness, necessitating RoI-Align on the [CLIP|MODEL] feature map during anchor pre-matching to determine the specific categories of proposals.
+83	EdaDet minimizes the cross-entropy loss based on each proposal's classification scores, obtained through a pooling operation.
+84	Consequently, [CORA|DATASET] and EdaDet require multiple pooling operations during [inference|STAGE].
+85	In contrast, [LaMI-DETR|MODEL] simplifies this process, needing only a single pooling operation at the [inference|STAGE] stage.
+86	Unlike previous methods that only rely on the vision-language alignment of VLMs, we aim to improve open-vocabulary detectors by enhancing concept representation and investigating inter-category relationships.
+87	To achieve this, we first explain the process of constructing visual concepts and delineating their relationships.
+88	In Language Embedding Fusion and Confusing Category sections, we describe methods for more accurately representing concepts during the training and [inference|STAGE] processes.
+89	The Visual Concept Sampling section addresses how to mitigate overfitting issue through the use of inter-category relationships.
+90	Finally, we detail the distinctions with other research effort.
+91	Based on the problem identified in Figure 1, we employ visual descriptions to establish visual concepts, refining concept representation.
+92	Furthermore, we utilize [T5|MODEL], which possesses extensive textual semantic knowledge, to measure similarity relationships among visual concepts, thereby extracting inter-category relationships.
+93	As illustraed in Figure 3, given a category name c C, we extract its fine-grained visual feature descriptors d using the method described in [CITE].
+94	We define D as the visual description space for categories in C. These visual descriptions d D are then sent to the [T5|MODEL] model to obtain the visual description embeddings e E. Consequently, we construct an open set of visual concepts D and their corresponding embeddings E. To identify visually similar concepts, we propose clustering the visual description embeddings E into K cluster centroids.
+95	Concepts grouped under the same cluster centroid are deemed to possess similar visual characteristics.
+96	The extracted inter-category relationships are then applied in the visual concept sampling as shown in Figure 2(a).
+97	As shown in Figure 2(b), after transformer encoder, each pixel on the feature map {fi}i=1M is interpreted as an object query, with each directly predicting a bounding box.
+98	To select the top N scoring bounding boxes as region proposals, the process can be encapsulated as follows:
+99	In [LaMI-DETR|MODEL], we fuse each query {qj}j=1N with its closest text embedding, resulting in:
+100	where denotes element-wise addition.
+101	On one hand, the visual descriptions are sent to the [T5|MODEL] model to cluster visually similar categories, as previously described.
+102	On the other hand, the visual descriptions dj D are forwarded to the text encoder of the [CLIP|MODEL] model to update the classification weights, denoted as Tcls = {t'c}c=1C, where t'c represents the text embedding of d in the [CLIP|MODEL] text encoder space.
+103	Consequently, the text embeddings used in the language embedding fusion process are updated accordingly:
+104	Due to similar visual concepts often sharing common features, nearly identical visual descriptors can be generated for these categories.
+105	This similarity poses challenges in distinguishing similar visual concepts during the [inference|STAGE] process.
+106	To distinguish easily confusable categories during the [inference|STAGE] process, we initially identify the most similar category cconf C for each class c C within the [CLIP|MODEL] text encoder semantic space, based on Tcls.
+107	We then modify the prompt for generating visual descriptions d' D' for category c to emphasize the features that differentiate c from cconf.
+108	Let t" be the text embedding of d' in the [CLIP|MODEL] text encoder space.
+109	As shown in Figure 2(c), We update the [inference|STAGE] pipeline as follows:
+110	To address the challenges posed by incomplete annotations in open-vocabulary detection datasets, we employ [Federated Loss|MODEL] [CITE], originally introduced for long-tail datasets [CITE].
+111	This approach involves randomly selecting a set of categories to calculate detection losses for each minibatch, effectively minimizing issues related to missing annotations in certain classes.
+112	Given category occurrence frequency p = [p1, p2, …, pC], where pc denotes the occurrence frequency in [training|STAGE] data of the cth visual concept and C represents the total number of categories.
+113	We randomly draw Cfed samples based on the probability distribution p.
+114	The likelihood of selecting the cth sample xc is proportional to its corresponding weight pc.
+115	This method facilitates the transfer of visual similarity knowledge, extracted by the language model, to the detector, thereby reducing the issue of overfitting:
+116	Incorporating federated loss, the classification weight is reformulated as Tcls = {t"c}c=1Cfed, where Cfed denotes the categories engaged in the loss calculation of each iteration, and Cfed is the count of Cfed.
+117	We utilize a frozen [CLIP|MODEL] with strong open vocabulary capabilities as [LaMI-DETR|MODEL]'s backbone.
+118	However, due to the limited categories in detection datasets, overfitting to base classes is inevitable after training.
+119	To mitigate overtraining on base categories, we aim to sample straightforward negative categories based on the results of visual concepts clustering.
+120	In [LaMI-DETR|MODEL], let the clusters containing the ground truth categories be denoted by KG in a given iteration.
+121	We denote all the categories within KG as Cg.
+122	Specifically, we aim to exclude Cg from being sampled in the current iteration.
+123	To achieve this, we set the frequency of occurrence for categories within Cg to zero.
+124	This approach enables the transfer of visual similarity knowledge, extracted by the language model, to the detector, mitigating overfitting issue:
+125	where pccal indicates the frequency of occurrence of category c after language model calibration, ensuring visually similar categories are not sampled during this iteration.
+126	This process is shown in Figure 2(a).
+127	The visual concept description is different from the concept enrichment employed in [DetCLIP|MODEL] [CITE].
+128	The visual descriptions used in LaMI place more emphasis on the visual attributes inherent to the object itself.
+129	In [DetCLIP|MODEL], category label is supplemented with definitions, which may include concepts not present in the pictures to rigorously characterize a class.
+130	Section 4.1 introduces the standard dataset and benchmarks commonly utilized in the field, as detailed in [CITE].
+131	Section 4.2 outlines the implementation and training details of our [LaMI-DETR|MODEL], which leverages knowledge of visual characteristics from language models.
+132	We present a comparison of our models with existing works in Section 4.3, showcasing state-of-the-art performance.
+133	Additionally, Section 4.3 includes results on cross-dataset transfer to demonstrate the generalizability of our approach.
+134	Finally, Section 4.4 conducts ablation studies to examine the impact of our design decisions.
+135	Our experiments are conducted on the [LVIS|DATASET] dataset, which includes annotations for 1,203 object categories.
+136	These categories are divided into three groups—rare, common, and frequent—based on the number of training images containing a given class.
+137	Following the approach of previous studies, we categorize them into 866 base classes, encompassing frequent and common categories, and 337 novel classes, consisting of rare categories.
+138	To create an open-vocabulary scenario, we exclude annotations for novel classes from the training images.
+139	In line with standard practice, we report the mean average [precision|METRIC] ([mAP|METRIC]) for predicted boxes specifically for the rare classes, denoted as APr.
+140	Additionally, we present the box [AP|METRIC] averaged across all classes to reflect overall performance, denoted as [mAP|METRIC].
+141	For a fair comparison with [OWL-ViT|MODEL] [CITE], we adopt the same training settings, utilizing data from [Object365|DATASET] and [VisualGenome|DATASET].
+142	To conserve training time, we employ only a 1/3 random sample of [Object365|DATASET] in our study.
+143	With respect to [VisualGenome|DATASET], we meticulously replicate [OWL-ViT|MODEL]'s preprocessing steps by eliminating all detection annotations that correspond to the names of [LVIS|DATASET]'s rare categories.
+144	The resulting curated dataset is referred to as VG dedup.
+145	Training is conducted on 8 40G A100 GPUs with a total [batch size|HPARAM_NAME] of [32|HPARAM_VALUE]. For the OV-LVIS setting, we [train|STAGE] the model for [12|HPARAM_VALUE] [epochs|HPARAM_NAME].
+146	In the VG-dedup benchmark, to ensure a fair comparison with [OWL-ViT|MODEL], we initially [pretrain|STAGE] [LaMI-DETR|MODEL] on a randomly sampled 1/3 of the [Object365|DATASET] dataset for [12|HPARAM_VALUE] [epochs|HPARAM_NAME].
+147	Subsequently, [LaMI-DETR|MODEL] is [finetuned|STAGE] on the VG dedup dataset for an additional [12|HPARAM_VALUE] [epochs|HPARAM_NAME].
+148	The detector utilizes [ConVNext-Large|MODEL] [CITE] from [OpenCLIP|MODEL] [CITE] as its backbone, which remains frozen throughout the training process.
+149	[LaMI-DETR|MODEL], building upon [DINO|MODEL], employs 900 queries as specified in detrex [CITE].
+150	We adhere closely to the original training configurations detailed in detrex, with the exception of employing an exponential moving average (EMA) strategy to enhance training stability.
+151	To balance the distribution of training samples, we apply repeat factor sampling [CITE] using the default hyperparameters.
+152	For federated loss, the numbers of categories Cfed are set to 100 and 700 for OV-LVIS and VG dedup datasets, respectively.
+153	To explore a broader range of visual concepts for more effective clustering, we compile a comprehensive category collection from [LVIS|DATASET], [Object365|DATASET], [VisualGenome|DATASET], Open Images, and [ImageNet-21K|MODEL].
+154	Redundant concepts are filtered out using WordNet hypernyms, resulting in a visual concept dictionary comprising 26,410 unique concepts.
+155	During the visual concept grouping phase, this dictionary is clustered into K centers, with K being 128 for OV-LVIS and 256 for VG dedup, respectively.
+156	We compare our [LaMI-DETR|MODEL] framework with the other state-of-the-art OVOD methods in Table 1. We report overall box [AP|METRIC] performance and box [AP|METRIC] for "rare" classes only.
+157	The latter metric is the key measure of OVOD performance.
+158	Our method obtain the best performance on both APr and overall [mAP|METRIC] compared to existing approaches for open-vocabulary object detection, while utilizing a more challenging strictly open-vocabulary training paradigm without additional data.
+159	[LaMI-DETR|MODEL], with a backbone of only [196M|VALUE] [parameters|METRIC] significantly less than [CFM-ViT|MODEL]'s [303M|VALUE] achieves superior performance.
+160	Moreover, [LaMI-DETR|MODEL] does not utilize additional image-level datasets.
+161	The results demonstrate that [LaMI-DETR|MODEL] has lower computational requirements and higher [accuracy|METRIC].
+162	We evaluate the model's ability to recognize diverse and rare objects on [LVIS|DATASET] in a zero-shot setting.
+163	We replace VG-dedup with [LVIS|DATASET] vocabulary embeddings for zero-shot detection without [finetuning|STAGE].
+164	We assume all categories are novel and set α, β=(0.0, 0.25) in Eq (1).
+165	We use OWL as the baseline for our models.
+166	The results are shown in Table 2. [LaMI-DETR|MODEL] outperforms [OWLs|MODEL] under the same settings.
+167	To evaluate the generalizability of our method in a cross-dataset transfer detection setting, we conduct experiments on the [COCO|DATASET] and [Objects365-v1|DATASET] validation split.
+168	Specifically, we directly applies the detector [trained|STAGE] on the [LVIS|DATASET] base categories, while replacing the [LVIS|DATASET] class embeddings with those of [COCO|DATASET]/[Objects365|DATASET] for transfer detection without further [finetuning|STAGE].
+169	All categories were treated as novel.
+170	Our best-performing model achieved [42.8|VALUE] [AP|METRIC] on [COCO|DATASET] and [21.9|VALUE] [AP|METRIC] on [Object365|DATASET], outperforming [CoDet|MODEL] by +[3.7|VALUE] [AP|METRIC] on [COCO|DATASET] and [CFM|MODEL] by +[3.2|VALUE] [AP|METRIC] on [Object365|DATASET] according to Table 3.
+171	To study the advantages of [LaMI-DETR|MODEL], we provide ablation studies on the OV-LVIS benchmark.
+172	Table 4 demonstrates the impact of incorporating language model guidance into our [LaMI-DETR|MODEL] framework.
+173	The version [without LaMI module|MODEL] achieves an [APr|METRIC] of [33.0|VALUE]. By integrating our proposed [LaMI module|MODEL], the model achieves an [APr|METRIC] of [43.4|VALUE]. The top two rows in Table 4 shows language embedding fusion in Eq.(4) brings a [0.8|VALUE] [APr|METRIC] gain.
+174	The 3nd to 5th row in Table 4 adds Visual Concept Sampling, embedding update and Confusing Category distinguishing to baseline gradually.
+175	We demonstrate the effectiveness of Confusing Category in Table 5. Given the ground truth bounding boxes, we use different text embeddings to classify their region features.
+176	To evaluate the performance, we compute "Mean [Accuracy|METRIC]" ([accuracy|METRIC] for each category independently with equal weights).
+177	For the following strategies, we use RoI-Align to directly extract features from [CLIP|MODEL].
+178	The table validates that the [CLIP|MODEL] text encoder can discriminate categories from confusing ones with our refined concept representation.
+179	Visual Concept Sampling aims to sample negative categories with large visual differences from the positive class, enabling the detector to utilize inter-class relationships by penalizing categories with large visual differences, thus achieving generalization to visually close classes.
+180	We validate this claim through the enhancements detailed in Table 6.
+181	Our experimental results in Table 6 demonstrate the effectiveness of our sampling negtive classes method.
+182	The first row shows results of baseline.
+183	Rows 2nd-5th employ the Visual Concept Sampling module but vary the clustering method.
+184	Specifically, the second row clusters category name embeddings from a [CLIP|MODEL] text encoder, corresponding to (a) in Figure 1. The third row clusters category name embeddings from the [T5|MODEL] space, corresponding to Figure 1(b).
+185	The fourth row aims to match [DetCLIP|MODEL]'s concept enrichment by clustering definition embeddings in the [T5|MODEL] space.
+186	Finally, the last row presents our full method, clustering category visual description embeddings from the [T5|MODEL] space as Figure 1(c).
+187	This systematic ablation analyzes how different semantics and grouping strategies within the Visual Concept Sampling module affect downstream detection performance, validating the importance of visual similarity-based concept sampling for our task.
+188	In this paper, we undertake the first effort to explore inter-category relationships for generalization in OVOD.
+189	We introduce [LaMI-DETR|MODEL], a framework that effectively utilize the visual concepts similarity to sample negtive categories during [training|STAGE] for learning generalizable object localization and retaining open vocabulary knowledge of VLMs.
+190	Additionally, the refined concepts enable effective object classification especially between confusing categoris.
+191	Experiments show that [LaMI-DETR|MODEL] achieves state-of-the-art performance across various OVOD benchmarks.
+192	On the other hand, our method utilizes the [CLIP|MODEL] ConvNext-L architecture as the visual backbone.
+193	Exploring alternative [pre-trained|STAGE] VLMs such as those based on [ViT|MODEL] is under-explored here.
+194	We leave this for further investigation.
+195	This research is supported in part by National Science and Technology Major Project (2022ZD0115502), National Natural Science Foundation of China (NO. 62122010, U23B2010), Zhejiang Provincial Natural Science Foundation of China (Grant No. LDT23F02022F02), and Beijing Natural Science Foundation (NO.
+197	We thank the authors of [LW-DETR|MODEL] [CITE]: Qiang Chen and Xinyu Zhang, the author of [OADP|MODEL] [CITE]: Yi Liu and the author of [DetPro|MODEL] [CITE]: Yu Du for their helpful discussions.

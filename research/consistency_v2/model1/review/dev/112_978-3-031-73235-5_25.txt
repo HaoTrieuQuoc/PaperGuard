@@ -1,0 +1,215 @@
+# dev paper 112: 978-3-031-73235-5_25 | T1minaboldmnViC-MAE: Self-Supervised Representation Learning from Images and Video with Contrastive Masked Autoencoders
+0	We propose [T1minamnViC-MAE|MODEL], a model that combines both Masked AutoEncoders ([MAE|MODEL]) and contrastive learning.
+1	[T1minamnViC-MAE|MODEL] is [trained|STAGE] using a global representation obtained by pooling the local features learned under an [MAE|MODEL] reconstruction loss and using this representation under a contrastive objective across images and video frames.
+2	We show that visual representations learned under [T1minamnViC-MAE|MODEL] generalize well to video and image classification tasks.
+3	Particularly, [T1minamnViC-MAE|MODEL] obtains state-of-the-art transfer learning performance from video to images on [Imagenet-1k|DATASET] compared to the recently proposed [OmniMAE|MODEL] by achieving a [top-1 accuracy|METRIC] of [86%|VALUE] (+[1.3%|VALUE] absolute improvement) when [trained|STAGE] on the same data and [87.1%|VALUE] (+[2.4%|VALUE] absolute improvement) when [training|STAGE] on extra data.
+4	At the same time, [T1minamnViC-MAE|MODEL] outperforms most other methods on video benchmarks by obtaining [75.9%|VALUE] [top-1 accuracy|METRIC] on the challenging [Something something-v2|DATASET] video benchmark.
+5	When [training|STAGE] on videos and images from diverse datasets, our method maintains a balanced transfer-learning performance between video and image classification benchmarks, coming only as a close second to the best-supervised method.
+6	Recent advances in self-supervised visual representation learning have markedly improved performance on image and video benchmarks [CITE].
+7	This success has been mainly driven by two approaches: Joint-embedding methods, which encourage invariance to specific transformations—either contrastive [CITE] or negative-free [CITE], and masked image modeling which works by randomly masking out parts of the input and forcing a model to predict the masked parts with a reconstruction loss [CITE].
+8	These ideas have been successfully applied to both images and video.
+9	[Self-supervised|MODEL] techniques for video representation learning have resulted in considerable success, yielding powerful features that perform well across various downstream tasks [CITE].
+10	Leveraging image-based models to enhance video feature representations has gained widespread adoption, evidenced by significant advancements in robust video representations [CITE].
+11	The reverse–- video-to-image transfer learning–-has not been as successful.
+12	This imbalance underscores a nuanced challenge within multimodal learning, and it is not clear how to integrate different modalities.
+13	Furthermore, attempts to combine these modalities often result in diminished performance, necessitating tailored adjustments to the underlying architectures or converting one modality (images) into another (repeating images to simulate a video).
+14	Learning from video should also yield good image representations since videos naturally contain complex changes in pose, viewpoint, and deformations, among others.
+15	These variations can not be simulated through the standard image augmentations used in joint-embedding methods or masked image modeling methods.
+16	In this work, we propose a Visual Contrastive Masked Auto Encoder ([T1minamnViC-MAE|MODEL]), a model that learns from both images and video through self-supervision, instead treating short videos as the different views of the same representation, diverging from previous works [CITE].
+17	On transfer experiments, our model also improves video-to-image transfer performance while maintaining performance on video representation learning.
+18	Prior work has successfully leveraged self-supervision for video or images separately using either contrastive learning ( [Gordon|MODEL] [CITE]), or masked image modeling ( [Feichtenhofer|MODEL] [CITE]).
+19	[T1minamnViC-MAE|MODEL] seeks to leverage the strength of contrastive learning and masked image modeling and seamlessly incorporate images.
+20	While trivially this has been done by repeating the image to simulate a still video, [T1minamnViC-MAE|MODEL] achieves this in the opposite way, treating frames sampled within short intervals ( 1sec) as an additional form of temporal data augmentation.
+21	Our method uses contrastive learning to align representations across both time-shifted frames and augmented views, and masked image modeling for single video frames or images to encourage learning local features.
+22	Diverging from methods that only use a [CLS] token as a global feature, our model aggregates local features using a global pooling layer followed by a contrastive loss to enhance the representation further.
+23	This structure is built upon the foundation of the [Vision Transformer|MODEL] ([ViT|MODEL]) architecture [CITE], which has become a standard for masked image modeling methods.
+24	Closely related to our work is the recently proposed [OmniMAE|MODEL] [CITE] which also aims to be a self-supervised model that can serve as a foundation for image and video downstream tasks.
+25	While our experimental evaluations compare [T1minamnViC-MAE|MODEL] favorably especially when relying on the [ViT-L|MODEL] architecture ([86%|VALUE] [top-1 accuracy|METRIC] on [Imagenet|DATASET] vs [84.7%|VALUE], and [86.8%|VALUE] [top-1 accuracy|METRIC] on [Kinetics-400|DATASET] vs [84%|VALUE]), there are also some fundamental differences in the methodology.
+26	[OmniMAE|MODEL] relies exclusively on masked image modeling and treats images as videos, while [T1minamnViC-MAE|MODEL] samples frames more sparsely, treating videos within a short time span as the same view.
+27	[T1minamnViC-MAE|MODEL], leads to reduced training times than video-masked models, while it demands more resources than a basic [MAE|MODEL] (which processes 49 visual tokens at a 75% masking rate), it is more efficient (handling 98 tokens at the same rate) than heavier models like [OmniMAE|MODEL] or [ST-MAE|MODEL] (157 tokens at 90% rate).
+28	Surprisingly with these simplications, [T1minamnViC-MAE|MODEL] works and achieves high performance on video and image tasks, learning effective temporal representations when [finetuning|STAGE] on video.
+29	Ultimately, we consider our contributions to be orthogonal and could potentially be integrated to achieve further gains.
+30	Our main empirical findings can be summarized as follows: (i) Treating short videos as augmented views, and then [finetuning|STAGE] on regular videos or images yields stronger performance than treating images as videos, while the end models still retain temporal representations, (ii) [training|STAGE] with large frame gaps (approx 1.06 seconds) between sampled frames enhances classification performance, providing the kind of strong augmentation that joint-embedding methods typically require, (iii) including negative pairs in [training|STAGE] outperforms negative-free sample training, aligning with other methods that have been successful in video-to-image evaluations, and (iv) [training|STAGE] with strong image transformations as augmentations is necessary for good performance on images.
+31	Our contributions are as follows: (1) We introduce [T1minamnViC-MAE|MODEL], which combines contrastive learning with masked image modeling that works on videos and images by treating short videos as temporal augmentations, unlike previous works; (2) When [T1minamnViC-MAE|MODEL] is trained only on videos, we achieve state-of-the-art video-to-image transfer learning performance on the [ImageNet-1K|DATASET] benchmark and state-of-the-art self-supervised performance for video classification on [SSv2|MODEL] [CITE]; and (3) We demonstrate that [T1minamnViC-MAE|MODEL] achieves superior transfer learning performance across a wide spectrum of downstream image and video classification tasks, outperforming baselines trained only with masked image modeling.
+32	Our source code and model checkpoints are available here .
+33	Our work is related to various self-supervised learning strategies focusing on video and image data, especially in enhancing image representation through video.
+34	[Self-supervised Video Learning|MODEL].
+35	[Self-supervised|MODEL] learning exploits temporal information in videos to learn representations aiming to surpass those from static images by designing pretext tasks that use intrinsic video properties such as frame continuity [CITE], alongside with object tracking [CITE].
+36	Contrastive learning approaches on video learn by distinguishing training instances using video temporality [CITE].
+37	Recently, Masked Image Modeling (MIM) has used video for [pre-training|STAGE] either using the standard design [CITE] or an asymmetrical siamese design that predicts future masked frames conditioned on present unmasked frames [CITE]; aiding in transfer learning for various tasks [CITE].
+38	Our approach uniquely integrates contrastive learning and masked image modeling into a single [pre-training|STAGE] framework suitable for image and video downstream applications.
+39	Learning video-to-image representations.
+40	Several previous models trained only on images have demonstrated remarkable image-to-video adaptation [CITE].
+41	However, static images lack the dynamism inherent to videos, missing motion cues and camera view changes.
+42	In principle, this undermines image-based models for video applications.
+43	Recent work has leveraged video data to learn robust image representations to mitigate this.
+44	For instance, [VINCE|MODEL] [CITE] shows that natural augmentations found in videos could outperform synthetic augmentations.
+45	[VFS|MODEL] [CITE] uses temporal relationships to improve results on static image tasks.
+46	[CRW|MODEL] [CITE] employs cycle consistency for inter-video image mapping, allowing for learning frame correspondences.
+47	[ST-MAE|MODEL] [CITE] shows that video-oriented masked image modeling can benefit image-centric tasks.
+48	[VITO|MODEL] [CITE] develops a technique for video dataset curation to bridge the domain gap between video and images.
+49	Learning general representations from video and images.
+50	Research has progressed in learning from video and images, adopting supervised or unsupervised approaches.
+51	The recently proposed [TubeViT|MODEL] [CITE] uses sparse video tubes for creating visual tokens across images and video.
+52	[OMNIVORE|MODEL] [CITE] employs a universal encoder for multiple modalities with specific heads for each task.
+53	[PolyViT|MODEL] [CITE] additionally [trains|STAGE] with audio data, using balanced task-training schedules.
+54	Expanding on the data modalities, [ImageBind|MODEL] [CITE] incorporates audio, text, and various sensor data, with tailored loss functions and input sequences to leverage available paired data effectively.
+55	In self-supervised learning, [BEVT|MODEL] [CITE] adopts a BERT-like approach for video, finding benefits in joint [pre-training|STAGE] with images.
+56	[OmniMAE|MODEL] [CITE] proposes masked autoencoding for joint [training|STAGE] with video and images.
+57	[OmniVec|MODEL] [CITE] extends the datasets using in OMNIVORE, creates new task training policies, and adds masked autoencoding as an auxiliary task to learn from multiple modalities.
+58	[T1minamnViC-MAE|MODEL] learns from video and image datasets without supervision by combining masked image modeling and contrastive learning.
+59	Combining contrastive methods with masked image modeling.
+60	Contrastive learning combined with masked image modeling has been recently investigated.
+61	[MSN|MODEL] [CITE] combines masking and augmentations for efficient contrastive learning, using entropy maximization instead of pixel reconstruction to avoid representational collapse, achieving notable few-shot classification performance on [ImageNet-1k|DATASET].
+62	[CAN|MODEL] [CITE] uses a framework that combines contrastive and masked modeling, employing a contrastive task on the representations from unmasked patches and a reconstruction plus denoising task on visible patches.
+63	[C-MAE|MODEL] [CITE] uses a Siamese network design comprising an online encoder for masked inputs and a [momentum|HPARAM_NAME] encoder for full views, enhancing the discrimination power of masked autoencoders which usually lag in linear or KNN evaluations.
+64	[C-MAE-V|MODEL] [CITE] adapts [C-MAE|MODEL] to video, showing improvements on [Kinetics-400|DATASET] and Something Something-v2. [MAE-CT|MODEL] [CITE] leverages a two-step approach with an initial masked modeling phase followed by contrastive tuning on the top layers, improving linear classification on masked image modeling-trained models.
+65	Our [T1minamnViC-MAE|MODEL] sets itself apart by effectively learning from images and videos within a unified training approach, avoiding the representational collapse seen in [C-MAE|MODEL] through a novel pooling layer and utilizing dual image crops from data augmentations or different video frames to improve modality learning performance.
+66	We propose [T1minamnViC-MAE|MODEL] for feature learning on video and images, which works using contrastive learning at the temporal level (or augmentations on images) and masked image modeling at the image level.
+67	We provide below some background terminology and review of closely related methods that we build upon.
+68	Masked image modeling.
+69	This approach provides a way to learn visual representations in a self supervised manner.
+70	These methods learn representations by first masking out parts of the input and then [training|STAGE] a model to fill in the blanks using a simple reconstruction loss.
+71	To do this, these methods rely on an encoder fθ that takes the non-masked input and learns a representation x, such that a decoder dφ can reconstruct the masked part of the input.
+72	More formally, let x be the representation learned by the encoder for masked image I with mask M such that fθ(I M).
+73	A decoder d is then applied to obtain the first loss over masked and unmasked tokens dφ(x).
+74	This defines the following reconstruction loss which is only computed over masked tokens:
+75	Contrastive learning.
+76	In common image-level contrastive methods, learning with negatives is achieved by pushing the representation of the positive pairs (different augmented views of the same image) to be close to each other while pulling the representation of negative pairs further apart.
+77	More formally, let I and I' be two augmented views of the same image.
+78	Contrastive learning uses a siamese network with a prediction encoder P and a target encoder T [CITE].
+79	The output of these networks are 2-normalized: p = P(I) / P(I) 2, and z = T(I') / T(I') 2. Given a positive pair from a minibatch of size N, the other 2(N-1) examples are treated as negative examples.
+80	The objective then is to minimize the Info-NCE loss [CITE].
+81	When learning with negatives, P and T typically share the same architecture and model parameters.
+82	We propose a novel approach for learning representations by applying masking image modeling at the individual image level, paired with image-level similarity using either sampled frames or augmented images.
+83	Unlike previous methods that inefficiently replicate images to mimic video input, thereby utilizing more computational resources, our methodology treats short video segments as augmented instances of a single view.
+84	This perspective not only enhances the efficiency of the learned representations but also significantly broadens the applicability of our model.
+85	[T1minamnViC-MAE|MODEL] offers a versatile "plug and play" solution for image-based tasks.
+86	Furthermore, our model can easily be [fine-tuned|STAGE] for video tasks and adapted to videos of varying sizes, unlike the traditional 16 frames.
+87	Figure 2 shows an overview of our model.
+88	Given a video with T frames {I1, I2, …, IT}, we sample two frames Ii, Ij as a positive pair input during one training step.
+89	We augment single images when they appear in a batch.
+90	Notice that our model sees a batch comprising frames and images.
+91	After an input image tokenizer layer, we obtain a set of patch-level token representations of Xi and Xj for each frame.
+92	Then, we apply token masking by generating a different random mask Mi and Mj and apply them to both of the corresponding input frames to obtain a subset of input visible tokens Xi(v) and Xj(v).
+93	These visible token sets are then forwarded to a [ViT|MODEL] encoder, which computes a set of representations fθ(Xi(v)) and fθ(Xj(v)) respectively.
+94	Finally, for the first image, we compute Ii = dφ(fθ(Xi(v) + fm)) where we have added a mask token fm to let the decoder know which patches were masked and allows to predict patch-shaped outputs through Ii.
+95	These output patches are then trained to minimize the 2 loss with the true patches in the input image:
+96	To apply contrastive [pre-training|STAGE] we use a separate prediction branch in the network by applying a global pooling operator Ω over the output representations fθ(Xi(v)) from the main branch and fθ(Xj(v)) from the siamese copy of the network.
+97	This step simplifies the formulation of our method and avoids using additional losses or the gradient-stop operator as in [SimSiam|MODEL] [CITE] to avoid feature representation collapse since the pooled features can not default to the zero vector as they also are being trained to reconstruct patches.
+98	We experiment using various aggregation methods, including mean pooling, max pooling, and generalized mean ([GeM|MODEL]) pooling [CITE].
+99	These global representations are then forwarded to a predictor encoder P and a target encoder T to obtain frame representations:
+102	The predictor network P and target network T are symmetrical and we use standard blocks designed for contrastive learning [CITE].
+103	These blocks consist of a Linear → BatchNorm1d → ReLU block repeated 2 times.
+104	From these representations, we apply the InfoNCE contrastive learning loss as follows:
+105	where the denominator includes a set of negative pairs with representations zk computed for frames from other videos, the same video but at a time longer than the selected time shift and images in the same batch, 1 [pi ≠ zk] {0, 1} is an indicator function evaluating to 1 when pI ≠ zk and τ denotes a [temperature|HPARAM_NAME] parameter.
+106	The final loss is L = LMASK + λ LNEG, where λ is a hyperparameter controlling the relative influence of both losses.
+107	In practice, we use a schedule to gradually introduce the contrastive loss and let the model learn good local features at the beginning of training.
+108	We perform experiments to demonstrate the [fine-tuning|STAGE] performance of our method on [ImageNet-1k|DATASET] and other image recognition datasets.
+109	We also evaluate our method on the [Kinetics-400|DATASET] dataset [CITE] and [Something Something-v2|MODEL] [CITE] for action recognition to show that our model is able to maintain performance on video benchmarks.
+110	Full details are in the supplemental material.
+112	We use the standard [Vision Transformer|MODEL] ([ViT|MODEL]) architecture [CITE] and conduct experiments fairly across benchmarks and methods using the [ViT-B/16|MODEL] and [ViT-L/16|MODEL] configurations.
+113	For masked image modeling, we use a small decoder as proposed by [He|MODEL] [CITE].
+114	Finetunig on images requires no changes since this resembles the [pre-training|STAGE] configuration.
+115	[Finetuning|STAGE] on videos is as follows: we initialize the temporal tokenizer by replicating the spatial tokens along the temporal dimension scaled by the length of the video, similarly, we initialize the MHA parameters by replicating them but skip the scaling for them.
+116	We use the standard of [finetuning|STAGE] on videos of 16 frames, skipping 4.
+118	We adopt Moments in [Time|DATASET] [CITE], [Kinetics-400|DATASET] [CITE], and [ImageNet-1k|DATASET] [CITE] as our main datasets for self supervised [pre-training|STAGE].
+119	They consist of ~1000K and ~300K videos of varied length respectively, and ~1.2M images for [Imagenet-1k|DATASET].
+120	We sample frames from these videos using distant sampling, which consists of splitting the video into non-overlapping sections and sampling one frame from each section.
+121	Frames are resized to a 224 pixel size, horizontal flipping, and random cropping with a scale range of [0.5, 1], as the only data augmentation transformations on video data.
+122	Random cropping (with flip and resize), color distortions, and Gaussian blurring are used for the image modality.
+123	For our largest training run, we combine the training sets of [Kinetics-400|DATASET] [CITE], [Kinetics-600|DATASET] [CITE], and [Kinetics-700|DATASET][CITE], with duplicates removed based on YouTube IDs.
+124	We also exclude [K400|DATASET] videos used for evaluation from training to avoid leakage.
+125	This process results in a unique, diverse dataset of ~665K samples, which we label K710, following [CITE].
+127	We follow previously used configurations for [pre-training|STAGE] [CITE].
+128	We use the [AdamW|OPTIMIZER] optimizer with a [batch size|HPARAM_NAME] of [512|HPARAM_VALUE] per device.
+129	We evaluate the [pre-training|STAGE] quality by end-to-end [finetuning|STAGE].
+130	When evaluating on video datasets we follow the common practice of multi-view testing: taking K temporal clips ([K|HPARAM_NAME]=[7|HPARAM_VALUE] on [Kinetics|DATASET]) and for each clip taking 3 spatial views to cover the spatial axis (this is denoted as K × 3).
+131	The final prediction is the average of all views.
+132	We first perform experiments to analyze the different elements of the [T1minamnViC-MAE|MODEL] framework.
+133	All the experiments are under the learning with negative pairs setting using mean pooling over the [ViT|MODEL] features.
+134	Linear evaluation and end-to-end [finetuning|STAGE] runs are done over [100|HPARAM_VALUE] [epochs|HPARAM_NAME] for [ImageNet-1k|DATASET], see supplemental material for more details.
+135	For our ablations, we restrict ourselves to the [ViT-B/16|MODEL] architecture [pre-trained|STAGE] over [400|HPARAM_VALUE] [epochs|HPARAM_NAME] unless specified otherwise.
+136	Our main result evaluates [T1minamnViC-MAE|MODEL] on two in-domain datasets that were used during [training|STAGE] for most experiments: [ImageNet-1K|DATASET] (images) and [Kinetics-400|DATASET] (video), and two out-of-domain datasets that no methods used during [training|STAGE]: [Places-365|DATASET] [CITE] (images) and Something-something-v2 (video).
+137	Table 1 shows our complete set of results including comparisons with the state-of-the-art on both supervised representation learning (typically using classification losses), and self-supervised representation learning (mostly using masked image modeling).
+138	We consider mostly recent methods building on visual transformers as the most recent [TubeViT|MODEL] [CITE] which relies on this type of architecture.
+139	Our most advanced version of [T1minamnViC-MAE|MODEL] [trained|STAGE] on five datasets ([Kinetics-400|DATASET], [Kinetics-600|DATASET], [Kinetics-700|DATASET], Moments in [Time|DATASET], and [Imagenet-1k|DATASET]) using the [ViT-Large|MODEL] architecture performs the best across all metrics on all datasets compared to all previous self-supervised representation learning methods and even outperforms the supervised base model [OMNIVORE|MODEL] [CITE] on [Imagenet-1k|DATASET] with a [top-1 accuracy|METRIC] of [87.1%|VALUE] vs [86%|VALUE].
+140	As well as, [COVeR|MODEL] [CITE] a model [trained|STAGE] on a similar data mix, except that it uses more images, [COVeR|MODEL] gets [86.6%|VALUE] vs [87.1%|VALUE] on [Imagenet-1k|DATASET].
+141	[T1minamnViC-MAE|MODEL] also comes a close second to other supervised methods and roughly matches the performance of [TubeViT|MODEL] [CITE] which obtains [76.1%|VALUE] [top-1 accuracy|METRIC] on [Something something-v2|DATASET] compared to our [75.9%|VALUE] [top-1 accuracy|METRIC].
+142	When compared to the current self-supervised state-of-the-art [OmniMAE|MODEL] using the same [ViT-Large|MODEL] architecture and the same datasets for [pre-training|STAGE] ([Kinetics-400|DATASET] and [Imagenet-1k|DATASET]), [T1minamnViC-MAE|MODEL] also outperforms [OmniMAE|MODEL] in all benchmarks ([Imagenet|DATASET]: [86%|VALUE] [84.7%|VALUE], [Kinetics-400|DATASET]: [86.8%|VALUE] [84%|VALUE], [Places-365|DATASET]: [60%|VALUE] [59.4%|VALUE] and [SSv2|DATASET]: [75%|VALUE] vs [73.4%|VALUE]).
+143	Another important result is video-to-image transfer, where the model is only [trained|STAGE] on video but its performance is tested on downstream image tasks.
+144	Table 1 shows that when [T1minamnViC-MAE|MODEL] is [trained|STAGE] on the [Moments in Time|DATASET] dataset [CITE], it achieves the best [top-1 accuracy|METRIC] of [85.3%|VALUE] for any self-supervised backbone model trained only on video.
+145	These results highlight the closing gap in building robust representations that can work seamlessly across image and video tasks.
+146	Combining [MAE|MODEL] with joint-embedding methods is non-trivial.
+147	In our first attempts, we used the [CLS] token as the representation and applied negative free methods such as [VicReg|MODEL] [CITE], and [SimSiam|MODEL] [CITE] with limited success (See supplemental material).
+148	When combined with contrastive methods, we found it best to use a pooling operation over the [ViT|MODEL] features similar to [CAN|MODEL] [CITE], as we find worse performance when the [CLS] token is used, like in [C-MAE|MODEL] [CITE].
+149	The original [MAE|MODEL] [CITE] is known to have poor [linear evaluation|METRIC] performance, obtaining [68%|VALUE] in [IN1K|DATASET] [linear evaluation|METRIC] when [pre-trained|STAGE] on [IN1K|DATASET] [CITE].
+150	On the contrary, [SimCLR|MODEL] [CITE] a model trained only using contrastive learning on [IN1K|DATASET] achieves [73.5%|VALUE].
+151	Several works have tried to address this by combining contrastive learning with masked image modeling to get the best of both worlds.
+152	[CAN|MODEL] [CITE], [C-MAE|MODEL] [CITE] and [MAE-CT|MODEL] [CITE] obtain [linear evaluation accuracies|METRIC] of [74.0%|VALUE], [73.9|VALUE], [73.4%|VALUE], respectively when [trained|STAGE] on [IN1K|DATASET] while [T1minamnViC-MAE|MODEL] obtains [74.0%|VALUE] trained only on [IN1K|DATASET] using [ViT/B-16|MODEL] [pre-trained|STAGE] for [800|HPARAM_VALUE] [epochs|HPARAM_NAME] to make the comparison fair.
+153	When using the [K400|DATASET] and [IN1K|DATASET] datasets together for [pre-training|STAGE], we get [73.6%|VALUE], but we highlight that [T1minamnViC-MAE|MODEL] can now maintain good performance in videos and images using the same [pre-trained|STAGE] model.
+154	In this section, we evaluate our [pre-trained|STAGE] models from Table 1 for transfer learning on downstream tasks.
+155	We evaluate transfer learning performance of [T1minamnViC-MAE|MODEL] across a diverse array of 12 downstream image classification tasks [CITE].
+156	(Due to space constraints, we have shown the six most significant ones.
+157	See supplemental material for the full table.) Table 2 shows the results of four models based on a [ViT|MODEL]/B backbone.
+158	We perform linear evaluation.
+159	We train two models using two video datasets.
+160	The first model is a baseline [MAE|MODEL] model [pre-trained|STAGE] on randomly sampled frames from videos on the Moments in [Time|DATASET] and [Kinetics-400|DATASET] datasets.
+161	The second model is our full [T1minamnViC-MAE|MODEL] model [pre-trained|STAGE] on each of the same two datasets.
+162	Our model significantly outperforms the other baselines on 9 out of 12 datasets, whereas the [MAE|MODEL] [trained|STAGE] on [Kinetics|DATASET] is superior on only 3 (i.e. [Cars|DATASET], Aircraft, and Pets).
+163	When scaling the size of our models, we see that [T1minamnViC-MAE|MODEL] surpasses all models, including [OmniMAE|MODEL] [CITE] [trained|STAGE] on [SSv2|DATASET]+[IN1K|DATASET]
+164	We [finetune|STAGE] [Mask R-CNN|MODEL] [CITE] end-to-end on the [COCO|DATASET] dataset.
+165	We adapted the [ViT|MODEL] backbone to be used with the FPN, following the recipe outlined in [Li|MODEL] [CITE].
+166	We apply this approach to [T1minamnViC-MAE|MODEL] and take the other results from their respective paper.
+167	See Table 4. Compared with previous methods, [T1minamnViC-MAE|MODEL] outperforms other approaches under the same configurations.
+168	Specifically, when utilizing the combined [IN1K+K400|DATASET] dataset, [T1minamnViC-MAE|MODEL] achieves a [box AP|METRIC] of [52.5|VALUE] and a [mask AP|METRIC] of [46.5|VALUE], slightly improving over [C-MAE|MODEL], which stands at [52.4|VALUE] for [box AP|METRIC] and [46.5|VALUE] for [mask AP|METRIC].
+169	More notably, with the expanded dataset of [IN1K+K710+MiT|DATASET], [T1minamnViC-MAE|MODEL] significantly advances the state-of-the-art, achieving the highest reported scores of [53.2|VALUE] for [box AP|METRIC] and [46.9|VALUE] for [mask AP|METRIC].
+170	We investigate the effect of scaling the data used to train [T1minamnViC-MAE|MODEL], the effect of the ratio of image to videos in [pre-training|STAGE], our choice of frame separation, the choice of pooling operator, and the choice of data augmentations.
+171	An extra ablation probing the temporal representation learning of our method can be found in the supplemental material.
+172	Influence of [pre-training|STAGE] data.
+173	We perform an ablation study to the effect of scaling the data points seen by the model.
+174	The [pre-training|STAGE] data includes Kinectis-400, [ImageNet-1K|DATASET], Kinectis-600 + Kinectis-700, and the Moments in [Time|DATASET] datasets added in that order.
+175	We [pre-train|STAGE] a [ViT/B-16|MODEL] using [T1minamnViC-MAE|MODEL] for [400|HPARAM_VALUE] [epochs|HPARAM_NAME].
+176	As illustrated in Figure 5, as we progressively increase the dataset size, our [T1minamnViC-MAE|MODEL], shows a steady increase in [IN1K|DATASET] [top-1|METRIC] [accuracy|METRIC].
+177	This is remarkable when compared to [CAN|MODEL] [CITE], [pre-trained|STAGE] on the [JFT-300M|DATASET] dataset for [800|HPARAM_VALUE] [epochs|HPARAM_NAME] that only reaches an [accuracy|METRIC] of [84.4%|VALUE].
+178	This shows that our model, when supplied with only about 1.5% of the data that CAN was [trained|STAGE] on ([4.25M|VALUE] vs. [300M|VALUE]), can achieve comparable [accuracy|METRIC] levels.
+179	Contrastive vs Masking-only [pre-training|STAGE] We perform an ablation study to the effect of varying the ratio of images to video in the dataset by replicating the entire dataset; notice that the number of training updates changes when doing this.
+180	The [pre-training|STAGE] data includes Kinectis-400 and [ImageNet-1K|DATASET].
+181	We [pre-train|STAGE] a [ViT/B-16|MODEL] using [T1minamnViC-MAE|MODEL] for [400|HPARAM_VALUE] [epochs|HPARAM_NAME].
+182	As illustrated in Figure 5, as we progressively increase the ratio of images to videos, our [T1minamnViC-MAE|MODEL], surpasses the [OmniMAE|MODEL] model [CITE], meaning that contrastive plus masking [pre-training|STAGE] is better able to use image and video data than masking-only [pre-training|STAGE].
+183	Frame separation.
+184	We aim to explore the effect of frame separation on model performance.
+185	We follow the two methods of sampling frames from Xu et.al [CITE].
+186	Results are shown in Table 3a.
+187	The first approach, Continuous sampling, involves selecting a start index i and sampling a frame within (i, i+δ], where δ represents the frame separation, with a separation of 0 meaning identical frames for predictor and target networks.
+188	The second, Distant sampling, divides the video into n equal intervals, corresponding to the number of frames for contrastive learning, and randomly selects one frame from each interval.
+189	In our experiment, we observe that increasing the frame separation when using continuous sampling increases model performance.
+190	We observe the best performance using distant sampling with n=2 (labeled D in Table 3a).
+191	We posit that further increasing frame separation offers potentially stronger augmentations.
+192	In the following experiments, we only use strong spatial augmentations combined with distant frame sampling.
+194	We test which operator Ω used to aggregate local features performs best at producing global features.
+195	We report our results in Table 3b.
+196	We try common types of pooling (mean, max) as well as, generalized mean pooling.
+197	We found mean to be more effective in creating a global representation for video, and we use it for all other experiments.
+198	Adding strong augmentations to video frames In our ablation study, we investigated the necessity of strong color augmentations for video frames during joint [training|STAGE] with the target encoder, as commonly applied to images.
+199	The findings, detailed in Table 3c, indicate a performance decrease of over [2%|VALUE] in [linear evaluation|METRIC] on the [Imagenet|DATASET] dataset when applying solely color augmentations without spatial adjustments.
+200	Interestingly, employing color and spatial augmentations does not outperform strong spatial augmentations alone.
+201	This diverges from prior approaches that rely heavily on color augmentations for effective contrastive learning, suggesting that the inherent temporal variations in video frames may suffice.
+202	However, for image datasets, the combination of strong color and spatial augmentations remains necessary.
+203	Our proposed model is able to learn representations from video and image data that transfer to several downstream tasks and surpasses previous models on the same set-up.
+204	Given a similar setup, [T1minamnViC-MAE|MODEL] matches prior results on [Kinetics-400|DATASET], trailing only to supervised models such as [TubeViT|MODEL] [CITE] by [7.1%|VALUE] on [ViT/B-16|MODEL] and 2.4% on [ViT/L-16|MODEL], and [MVT|MODEL] [CITE] slightly on [ViT/B-16|MODEL] but surpasses it by [3.5%|VALUE] on [ViT/L-16|MODEL]. It also exceeds [MViTv1|MODEL] [CITE], [TimeSformer|MODEL] [CITE], and [ViViT|MODEL] [CITE] by margins up to [7.3%|VALUE] on [ViT/L-16|MODEL]. Compared to self-supervised models, [T1minamnViC-MAE|MODEL] falls behind [MaskFeat|MODEL] [CITE] by [0.7%|VALUE] on [ViT/B-16|MODEL] but excels on [ViT/L-16|MODEL] by [3.5%|VALUE].
+205	Our model surpasses [V-JEPA|MODEL] [CITE] by margins up to [1.1%|VALUE] but falls behind [VideMAEV2|MODEL] [CITE] by [0.8%|VALUE] on [ViT/L-16|MODEL]. It is slightly outperformed by [DINO|MODEL] [CITE] and more substantially by models using extra text data or larger image datasets, such as [UMT|MODEL] [CITE], [MVD|MODEL] [CITE], and [UniFormerV2|MODEL] [CITE], by up to [4.2%|VALUE] on [ViT/B-16|MODEL] and 2.8% on [ViT/L-16|MODEL]. Future work could consider leveraging additional weak supervision through other modalities such as text [CITE], audio [CITE], 3D geometry [CITE] or automatically generated data [CITE].
+206	When compared against state-of-the-art ImageNet-[pretrained|STAGE] models with comparable computational resources, video-based models, including ours, typically fall short.
+207	However, including image and video modalities shows promise in boosting performance.
+208	Against models using masked image modeling and contrastive learning, [T1minamnViC-MAE|MODEL] modestly surpasses [MAE|MODEL] [CITE] by [1.6%|VALUE], [MaskFeat|MODEL] [CITE] by [1.4%|VALUE] and iBOT [CITE] by [0.5%|VALUE] with the [ViT/L-16|MODEL] architecture.
+209	It also edges out [MoCov3|MODEL] [CITE] and [BeiT|MODEL] [CITE] by [3%|VALUE] and [1.9%|VALUE] respectively on the same architecture.
+210	Yet, it lags behind [DINOv2|MODEL] [CITE] by [1.2%|VALUE] for [ViT/L-16|MODEL]. When compared to supervised models using additional image data, such as [DeiT-III|MODEL] [CITE] and [SwinV2|MODEL] [CITE] and the distilled ViTs' from [CITE], our model shows a lag behind of [0.8%|VALUE], 1.2% and 2.5% respectively on [ViT/L-16|MODEL]. These results show that the gap from models [pre-trained|STAGE] purely on video still exists, but we believe [T1minamnViC-MAE|MODEL] [pre-trained|STAGE] on image and video data is a step forward in closing that gap.
+211	In this work, we introduce [T1minamnViC-MAE|MODEL], a method that allows to use unlabeled videos and images to learn useful representation for image recognition tasks.
+212	We achieve this by randomly sampling frames from a video or creating two augmented views of an image and using contrastive learning to pull together inputs from the same video and push apart inputs from different videos, likewise, we also use masked image modeling on each input to learn good local features of the scene presented in each input.
+213	The main contribution of our work is showing that it is possible to combine masked image modeling and contrastive learning by pooling the local representations of the [MAE|MODEL] prediction heads into a global representation used for contrastive learning.
+214	The design choices that we have taken when designing [T1minamnViC-MAE|MODEL] show that our work is easily extensible in various ways.
+215	For example, improvements in contrastive learning for images can be directly adapted into our framework.
+216	Likewise, pixel reconstruction can be replaced by features important for video representation such as object correspondences or optical flow.
+217	The authors would like to thank Google Cloud and the CURe program from Google Research for partially providing funding for this research effort.
+218	We are also thankful for support from the Department of Computer Science at Rice University, the National Science Foundation through NSF CAREER Award #2201710, and the Ken Kennedy Institute at Rice University.
+219	We also thank anonymous reviewers for their feedback and encouragement.

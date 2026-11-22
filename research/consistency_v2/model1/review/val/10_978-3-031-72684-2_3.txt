@@ -1,0 +1,218 @@
+# val paper 10: 978-3-031-72684-2_3 | Label-anticipated Event Disentanglement for Audio-Visual Video Parsing
+0	Audio-Visual Video Parsing ([AVVP|MODEL]) task aims to detect and temporally locate events within audio and visual modalities.
+1	Multiple events can overlap in the timeline, making identification challenging.
+2	While traditional methods usually focus on improving the early audio-visual encoders to embed more effective features, the decoding phase – crucial for final event classification, often receives less attention.
+3	We aim to advance the decoding phase and improve its interpretability.
+4	Specifically, we introduce a new decoding paradigm, label semantic-based projection ([LEAP|MODEL]), that employs labels texts of event categories, each bearing distinct and explicit semantics, for parsing potentially overlapping events.
+5	[LEAP|MODEL] works by iteratively projecting encoded latent features of audio/visual segments onto semantically independent label embeddings.
+6	This process, enriched by modeling cross-modal (audio/visual-label) interactions, gradually disentangles event semantics within video segments to refine relevant label embeddings, guaranteeing a more discriminative and interpretable decoding process.
+7	To facilitate the [LEAP|MODEL] paradigm, we propose a semantic-aware optimization strategy, which includes a novel audio-visual semantic similarity loss function.
+8	This function leverages the Intersection over [Union|MODEL] of audio and visual events (EIoU) as a novel metric to calibrate audio-visual similarities at the feature level, accommodating the varied event densities across modalities.
+9	Extensive experiments demonstrate the superiority of our method, achieving new state-of-the-art performance for [AVVP|MODEL] and also enhancing the relevant audio-visual event localization task.: Corresponding authors ({guodan,wangmeng}@hfut.edu.cn).
+10	Audio-visual video parsing Event disentanglement Audio-visual event localization
+11	Human perception involves the remarkable ability to discern various types of events in real life through their intelligent auditory and visual sensors [CITE].
+12	We can even recognize multiple events simultaneously when they occur at the same time.
+13	For instance, we can witness one musician playing the guitar and another playing the piano at a concert (visual events), or we can hear the sounds of a TV show and a baby crying (audio events).
+14	Audio-Visual Video Parsing ([AVVP|MODEL]) [CITE] task aims to identify all the events in the respective audio and visual modalities and localize the temporal boundaries of each event.
+15	To avoid extensive annotation cost, the pioneer work [CITE] performs this task under a weakly supervised setting where only the event label of the entire video is provided for model training.
+16	As shown in Fig. 1(a), we only know that this video contains events of speech, dog, and violin, and the [AVVP|MODEL] task requires temporally parsing the audio events, visual events, and audio-visual events (both audible and visible).
+17	Moreover, multiple events may occur in the same segment, , overlapping events in the timeline, adding challenges for accurate event parsing.
+18	To tackle this task, the majority of previous works [CITE] try to develop more robust audio-visual encoders for embedding more effective audio-visual features, thus facilitating late event decoding.
+19	Meanwhile, to ease this weakly supervised task, some works attempt to provide additional supervision by generating audio and visual pseudo labels at either the video-level [CITE] or segment-level [CITE].
+20	While these efforts have achieved significant improvements, they typically employ a conventional event decoding paradigm – Multi-modal Multi-Instance Learning ([MMIL|MODEL])[CITE] strategy.
+21	As illustrated in Fig. 1(b), the encoded audio/visual embeddings are simply processed through linear layers, which directly transform the features from the latent space into the event category space.
+22	Then, the transformed logits are activated using the sigmoid function to obtain the segment-level event probabilities, which are then attentively averaged over timeline to predict video-level events.
+23	The [MMIL|MODEL] successfully achieves event prediction through simple linear functions, yet it is not very intuitive in demonstrating how the semantics of potentially overlapped events are decoded from the latent features.
+24	To approach this goal, we seek to improve the event decoding phase by exploring a more explicit category semantic-guided paradigm.
+25	Inspired by that the natural language can convey specific and independent semantics, we try to utilize explicit label texts of all the event classes in the event decoding stage.
+26	Specifically, we propose a label semantic-based projection ([LEAP|MODEL]) strategy, which iteratively projects the encoded audio and visual features into semantically separate label embeddings.
+27	The projection is realized by modeling the cross-modal relations between audio/visual segments and event texts using a straightforward Transformer architecture.
+28	This enables each audio/visual segment to clearly perceive and interact with distinct label embeddings.
+29	As shown in Fig. 1(c), if one segment contains overlapping events, then multiple separate label embeddings corresponding to the events are enhanced through the higher cross-modal attention weights (class-aware), indicated by thicker arrows in the figure.
+30	In other words, the semantics mixed within hidden features are clearly separated or disentangled into multiple independent label embeddings, which makes our event decoding process more interpretable and traceable.
+31	The intermediate cross-modal attention matrix reflecting the similarity between audio/visual with label texts can be used to generate segment-level event predictions.
+32	Afterwards, each label embedding is refined by aggregating matched event semantics from all the relevant temporal segments (temporal-aware).
+33	Those label embeddings of events that actually occur in the video are enhanced to be more discriminative.
+34	The updated label embeddings can be utilized for video-level event predictions.
+35	To facilitate the above [LEAP|MODEL] process, we explore a semantic-aware optimization strategy.
+36	The video-level weak label and segment-level pseudo labels [CITE] are used as the basic supervision to regularize predictions.
+37	Moreover, we propose a novel audio-visual semantic similarity loss function Lavss to further enhance the audio-visual representation learning.
+38	Given that each audio/visual segment may contain multiple events, we propose the use of Intersection over [Union|MODEL] of audio Events and visual events as a metric (abbreviated as EIoU) to assess cross-modal semantic similarity.
+39	The more identical events the audio and visual modalities contain, the higher the EIoU will be.
+40	Then Lavss computes the EIoU matrix for all audio-visual segment pairs and employs it to regulate the similarity between the early encoded audio and visual features.
+41	In summary, the main contributions of this paper are: We propose a label semantic-based projection ([LEAP|MODEL]) method as a new event decoding paradigm for the [AVVP|MODEL] task.
+42	Our [LEAP|MODEL] utilizes semantically independent label embeddings to disentangle potentially overlapping events.
+43	We develop a semantic-aware optimization strategy that considers both unimodal and cross-modal regularizations.
+44	Particularly, the EIoU metric is introduced to design a novel audio-visual semantic similarity loss function.
+45	Extensive experiments confirm the superiority of our [LEAP|MODEL] method compared to the typical paradigm [MMIL|MODEL] in parsing events across different modalities and in handling overlapping cases.
+46	Our method is compatible with existing [AVVP|MODEL] backbones and achieves new state-of-the-art performances.
+47	Besides, the proposed [LEAP|MODEL] is beneficial for the related [AVEL|MODEL] [CITE] task, demonstrating its generalization capability.
+48	Audio-Visual Learning focuses on exploring the relationships between audio and visual modalities to achieve effective audio-visual representation learning and understanding of audio-visual scenarios.
+49	Over the years, various research tasks have been proposed and investigated [CITE], such as the sound source localization [CITE], audio-visual event localization [CITE], audio-visual question answering and captioning [CITE].
+50	While a range of sophisticated networks have been proposed for solving these tasks, most of them emphasize establishing correspondences between audio and visual signals.
+51	However, audio-visual signals are not always spatially or temporally aligned.
+52	As exemplified by the studied audio-visual video parsing task, the events contained in a video may be modality-independent and temporally independent.
+53	Consequently, it is essential to explore the semantics of events within each modality.
+54	Audio-Visual Video Parsing aims to recognize the event categories and their temporal locations for both audio and visual modalities.
+55	The pioneering work [CITE] performs this task in a weakly supervised setting and frames it as a Multi-modal Multi-Instance Learning ([MMIL|MODEL]) problem, demanding the model to be modality-aware and temporal-aware.
+56	To tackle this challenging task, subsequent works primarily focus on designing more effective audio-visual encoders [CITE].
+57	For instance, [MM-Pyr|MODEL][CITE] utilizes a pyramid unit to constrain the unimodal and cross-modal interactions to occur in adjacent segments, improving the temporal localization.
+58	Additionally, some approaches try to generate pseudo labels for audio and visual modalities from the video level [CITE] and segment level [CITE].
+59	However, prior works [CITE] mainly adopt the typical strategy [MMIL|MODEL] proposed in [CITE] as the decoder for final event prediction.
+60	The [MMIL|MODEL] approach directly regresses multiple classes based on the semantic-mixed hidden feature.
+61	In contrast, we further introduce the textual modality as an intermediary and disentangle the semantics of potentially overlapping events contained in audio/visual features by projecting them into semantically separate label embeddings.
+62	The [AVVP|MODEL] task aims to recognize and temporally localize all types of events that occur within an audible video.
+63	Those events encompass audio events, visual events, and audio-visual events.
+64	Specifically, an audible video is divided into T temporal segments, each spanning one second.
+65	The audio and visual streams at t-th segment are denoted as Xta and Xtv, respectively.
+66	A video parsing model needs to classify each audio/visual segment Xtm (m {a, v}, t=1,..., T) into predefined C event categories, being aware of the events from the perspectives of class, modality, and temporal timeline.
+67	The [AVVP|MODEL] task, initially introduced in [CITE], is conducted under a weakly-supervised setting, where only the event label for the entire video is provided for model training, denoted as yav [R1|METRIC]× C. Here, ycav {0, 1}, with `1' indicating the presence of an event in the c-th category in the video.
+68	However, it does not specify which modality (audio or visual) or which temporal segments contain events of this category.
+69	The most recent advance of the field [CITE] has introduced more explicit supervision by generating high-quality segment-level audio and visual pseudo labels, denoted as {Ya, Yv} RT × C. It is important to note that Yt, ·m ≥ 0 (m {a, v}), indicating that each audio/visual segment may carry overlapping events of multiple classes, potentially occurring simultaneously.
+70	As introduced in Sec. 1, prior works [CITE] usually rely on the Multi-modal Multi-Instance Learning ([MMIL|MODEL]) [CITE] strategy as the late decoder used for final event prediction.
+71	We briefly outline the main steps of [MMIL|MODEL].
+72	First, an audio-visual encoder is employed to obtain audio and visual features: Fa, Fv =(Xa, Xv),
+73	where F RT × d and d is the feature dimension.
+74	Then, a linear layer is used to transform the obtained features, and the sigmoid activation is directly used to generate the segment-wise event probabilities:
+75	where Wa, Wv Rd × C are learnable parameters and Pa, Pv RT × C.
+76	To learn from the weak video label ya v, the video-level event probability pa v [R1|METRIC]× C is obtained by an attentive pooling operation, which produces attention weights for both modality and temporal segments.
+77	Therefore, the [MMIL|MODEL] primarily relies on simple linear transformations of audio/visual features to directly classify the multiple event classes.
+78	However, this mechanism lacks clarity in demonstrating how potentially overlapped events are disentangled from the semantically mixed hidden features.
+79	To enhance the decoding stage, we introduce all C-class label embeddings, each representing separate event semantics, and iteratively project encoded audio/visual features onto them.
+80	Through the projection process, the overlapping semantics in the hidden features are gradually disentangled to improve the distinctiveness of the corresponding label embeddings, thereby enhancing the interpretability of our event decoding process.
+81	We elaborate on our method in the next subsections.
+82	As shown in Fig. 2(a), we propose the label semantic-based projection ([LEAP|MODEL]) to improve the decoder for final event parsing, serving as a new decoding paradigm.
+83	For the audio-visual encoder, prior typical backbones, such as [HAN|MODEL] [CITE] and [MM-Pyr|MODEL] [CITE], can be used to obtain the intermediate audio and visual features, denoted as {Fa, Fv} RT × d.
+84	Then, we begin to establish the foundation for our [LEAP|MODEL] method by acquiring the independent label embeddings.
+85	Given texts of all C event classes, , dog and guitar, we obtain their label embeddings using the [pretrained|STAGE] [Glove|MODEL] [CITE] model.
+86	The resulting label embeddings are then combined into one label-semantic matrix, denoted as Fl RC × d.
+87	The essence of our [LEAP|MODEL] lies in discerning semantics within audio and visual latent features by projecting them into separate label embeddings.
+88	We achieve this goal by modeling the cross-modal (audio/visual-label) interactions using a Transformer block.
+89	As illustrated in Fig. 2(b), the label embeddings are used as query, and the audio/visual features serve as the key and value, formulated as,
+90	where m {a, v} denotes the audio and visual modalities. {WQ, WK, WV} Rd× d are learnable parameters.
+91	Qlm RC × d and {Km, Vm } RT × d.
+92	Then, the cross-modal (audio/visual-label) attention Alm can be obtained by computing the scaled-dot production.
+93	Based on Alm, the initial label embeddings are enriched by aggregating related semantics from the audio/visual temporal segments.
+94	A feed-forward network is finally used to update the label embeddings.
+95	This process can be formulated as,
+96	where `LN' represents the layer normalization, and `[FF|MODEL]' denotes the feed-forward network mainly implemented using two linear layers.
+97	The outcome of the [LEAP|MODEL] block is the cross-modal attention Alm RC × T and updated label embedding Flm RC × d.
+98	We summarize the above process as,
+99	The [LEAP|MODEL] block can be repeated iteratively.
+100	For the i-th iteration, the encoded audio/visual feature Fm is repeatedly used to enhance the semantic-relevant label embeddings:
+101	where i = 1, ..., N (N is the maximum iteration number) and Flm0 = Fl.
+102	It is worth noting that Almi RC × T can act as an indicator of the similarity between each event class and every audio/visual segment.
+103	When an audio or visual segment (modality-aware) contains multiple overlapping events, the classes associated with those events occurring in the segment receive higher similarity scores compared to other classes (class-aware).
+104	Subsequently, the label embedding of each class traverses all the temporal segments and assimilates relevant semantic information from timestamps with high similarity scores for that class (temporal-aware).
+105	This mechanism effectively disentangles potential overlapping semantics, reinforcing label embeddings for classes present in the audio/visual segments.
+106	We provide some visualization examples in the supplementary material (Figs. 5 and 6) to better demonstrate these claims.
+107	The cross-modal attention at the last [LEAP|MODEL] cycle, , AlmN RC × T, indicates the similarity between all C-class label embeddings and all audio/visual segments.
+108	Therefore, we directly use AlmN to generate segment-level event probabilities, written as,
+109	where Pm={Pa, Pv} RT × C. Note that AlmN in Eq. (6) is the raw attention logits without softmax operation.
+110	For video-level event prediction pm, it can be produced by the obtained label embedding after [LEAP|MODEL], , FlmN, since it indicates which event classes are finally enhanced:
+111	where W R1 × d and pm ={pa, pv } [R1|METRIC]× C. We use a threshold of [0.5|VALUE] to identify events that happen in audio and visual modalities, then the event prediction of the entire video pa||v can be computed as follows,
+112	where 1(z) is a boolean function that outputs `1' when the zi ≥ 0. `' is the logical OR operation, which computes the union of audio events and visual events.
+113	For effective projection and better model optimization, we incorporate the segment-wise pseudo labels Ym RT × C (m {a, v}) generated in recent work [CITE] to provide fine-grained supervision.
+114	The video-level pseudo labels ym [R1|METRIC] × C can also be easily obtained from Ym: If one category event occurs in the temporal segment(s), this category is included in the video-level labels.
+115	The basic objective Lbasic constrains the audio and visual event predictions from both video-level and segment-level, computed by,
+116	where Lbce is the binary cross entropy loss, m {a, v} denotes the modalities.
+117	Lbasic directly acts on final event predictions and constrains the audio/visual semantic learning through uni-modal event labels.
+118	In addition, we further propose a novel audio-visual semantic similarity loss function to explicitly explore the cross-modal relations, which provides extra regularization on audiovisual representation learning.
+119	We are motivated by the observation that the audio and the visual segments often contain different numbers of events.
+120	A video example has been shown in Fig. 1(a).
+121	An [AVVP|MODEL] model should be aware of the semantic relevance and difference between audio events and visual events to achieve a better understanding of events contained in the video.
+122	To quantify the cross-modal semantic similarity, we introduce the Intersection over [Union|MODEL] of audio Events and visual events (EIoU, symbolized by r).
+123	EIoU is computed for each audio-visual segment pair, illustrating the degree of overlap between their respective event classes.
+124	For instance, consider an audio segment a1 containing three events with classes {c1, c2, c3}, a visual segment v1 with events of classes {c1}, and another visual segment v2 with events {c1, c2}.
+125	In this scenario, the union event sets for these two audio-visual segment pairs are identical, consisting of {c1, c2, c3}.
+126	However, the intersection event sets differ: for a1 and v1, the intersection set is {c1}, whereas for a1 and v2, it is {c1, c2}.
+127	By calculating the ratio of the intersection set size to the union set size, we can obtain the EIoU values for these two audio-visual pairs, , r11 = 1/3 and r12 = 2/3.
+128	This calculation extends to all combinations of T audio segments and T visual segments, resulting in the EIoU matrix r RT × T. Each entry rij in this matrix quantifies the semantic similarity between the i-th audio segment and j-th visual segment.
+129	Notably, when two segments share precisely the same events, rij equals 1. Conversely, if they contain entirely dissimilar events, rij equals 0. Therefore, r serves as an effective measure to assess the semantic similarity between audio and visual segments, particularly when segments contain multiple overlapping events.
+130	Given the encoded audio and visual features {Fa, Fv} RT × d, we compute the cosine similarity of all audio-visual segment pairs, denoted as s, as below,
+131	where s RT × T, denotes the matrix multiplication operation.
+132	Then, the audio-visual semantic similarity loss Lavss measures the discrepancy between the feature similarity matrix s and the EIoU matrix r, formulated as,
+133	where Lmse denotes the mean squared error loss.
+134	The overall semantic-aware objective L is the combination of Lavss and the basic loss Lbasic, computed by,
+135	where λ is a hyperparameter to balance the two loss items.
+136	In this way, our [LEAP|MODEL] model is optimized to be aware of the event semantics not only through uni-modal (audio or visual) label supervision but also by considering the cross-modal (audio-visual) semantic similarity.
+138	We conduct experiments of [AVVP|MODEL] on the widely used Look, Listen, and Parse (LLP) [CITE] dataset which comprises 11,849 YouTube videos across 25 categories, including audio/visual events related to everyday human and animal activities, vehicles, musical performances, .
+139	Following the standard dataset split [CITE], we use 10,000 videos for [training|STAGE], 648 for validation, and 1,200 for [testing|STAGE].
+140	The LLP dataset exclusively provides weak video event labels for the training set.
+141	We employ the strategy proposed in [CITE] to derive segment-wise audio and visual pseudo labels.
+142	For the validation and test sets, the segment-level labels are already available for model evaluation.
+143	Evaluation metrics.
+144	Following prior works [CITE], we evaluate the model performance by using the F1-scores on all types of event parsing results, including the audio event (A), visual event (V), and audio-visual event ([AV|METRIC]).
+145	For each event type, the [F1-score|METRIC] is computed at both the segment level and event level.
+146	For the former, the event prediction and the ground truth are segment-wisely compared.
+147	As for the event-level metric, the consecutive segments in the same event are regarded as one entire event.
+148	Then, the [F1-score|METRIC] is computed with [mIoU|METRIC] = [0.5|VALUE] as the threshold.
+149	In addition, two metrics are used to evaluate the overall audio-visual video parsing performance: "[Type@AV|METRIC]" computes the average F1-scores of audio, visual, and audio-visual event parsing; "[Event@AV|METRIC]" calculates the [F1-score|METRIC] considering all audio and visual events in each video together.
+150	Implementation details.
+151	We adopt the same backbones for feature extraction as previous works [CITE].
+152	Specifically, we downsample video frames at 8 [FPS|METRIC] and use the [ResNet-152|MODEL] [CITE] [pretrained|STAGE] on [ImageNet|MODEL] [CITE] and the R(2+1)D network [CITE] [pretrained|STAGE] on [Kinetics-400|DATASET] [CITE] to extract 2D and 3D visual features, respectively.
+153	The concatenation of these two features is used as the initial visual feature.
+154	The audio waveform is subsampled at 16 KHz and we use the [VGGish|MODEL] [CITE] [pretrained|STAGE] on [AudioSet|MODEL] [CITE] to extract the 128-D audio features.
+155	The loss balancing hyperparameter λ in Eq. (12) is empirically set to 1. We [train|STAGE] our model for [20|HPARAM_VALUE] [epochs|HPARAM_NAME] using the [Adam|OPTIMIZER] [CITE] optimizer with a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE] and a mini-batch of 32.
+156	Ablation studies of [LEAP|MODEL].
+157	We begin by investigating the impacts of 1) the maximum number of [LEAP|MODEL] blocks (N in Eq. (5)) and 2) different label embedding generation strategies.
+158	In this part, we use the [MM-Pyr|MODEL] [CITE] as the early audio-visual encoder of our [LEAP-based|MODEL] method. 1) As shown in the upper part of Table 1, the average video parsing performance increases with the number of [LEAP|MODEL] blocks.
+159	The highest performance is 61.4%, achieved when using four [LEAP|MODEL] blocks.
+160	This is slightly better than using two [LEAP|MODEL] blocks but also doubles the computation cost in projection.
+161	Considering the trade-off of performance and computation cost, we finally utilize two [LEAP|MODEL] blocks for constructing [AVVP|MODEL] models. 2) We test three commonly used word embedding strategies, , the [Glove|MODEL] [CITE], [Bert|MODEL] [CITE], and [CLIP|MODEL] [CITE].
+162	As shown in the lower part of Table 1, our [LEAP|MODEL] method exhibits robustness to these three types of label embedding generation strategies.
+163	The highest average parsing performance is achieved with the [Glove|MODEL] embedding.
+164	Therefore, we employ the [pretrained|STAGE] [Glove|MODEL] model to generate the label embeddings for our approach.
+165	Ablation study of our semantic-aware optimization objective.
+166	We ablate the total objective L (Eq. (12)) and evaluate its impacts on two models employing the [HAN|MODEL] [CITE] and [MM-Pyr|MODEL] [CITE] as audio-visual encoders.
+167	As shown in Table 2 (with rows highlighted in gray!20gray), models [trained|STAGE] with Lbasic have considerable performance as Lbasic uses explicit segment-level labels as supervisions.
+168	Moreover, Lavss further boosts the parsing performances.
+169	Its effectiveness is more pronounced when integrated with the more advanced encoder [MM-Pyr|MODEL], resulting in a [1.0%|VALUE] improvement in [event-level metrics|METRIC] for both audio and visual event parsing.
+170	These results indicate the benefits of Lavss as part of our comprehensive semantic-aware optimization strategy, further enhancing the regularization of audio-visual relations.
+171	In the supplementary material, we also provide a parameter study of λ (Eq. (12)), a ratio for balancing the above two loss items.
+172	We comprehensively compare our event decoding paradigm, [LEAP|MODEL], against the typical [MMIL|MODEL].
+173	Two widely employed audio-visual backbones, specifically [HAN|MODEL] [CITE] and [MM-Pyr|MODEL] [CITE], are used as the early encoders unless specified otherwise.
+174	Comparison on parsing events across different modalities. 1) As shown in Table 2 (with numbers highlighted in blue ), [AVVP|MODEL] models utilizing our [LEAP|MODEL] exhibit overall improved performances across audio, visual, and audio-visual event parsing, in contrast to models using [MMIL|MODEL].
+175	The improvement is more obvious when integrating with the advanced encoder [MM-Pyr|MODEL] [CITE].
+176	For example, the "[Event@AV|METRIC]" metrics, indicative of the comprehensive audio and visual event parsing performance, at the segment level and event level are significantly improved by [2.2%|VALUE] and [3.6%|VALUE], respectively. 2) Beyond this holistic dataset comparison, we detail the parsing performances across distinct audio and visual event categories.
+177	As shown in Fig. 3, the proposed [LEAP|MODEL] surpasses [MMIL|MODEL] in most of the event categories for both audio and visual modalities.
+178	In particular, the [event-level F-score|METRIC] for the event telephone experiences a substantial [14.4%|VALUE] and [50.0%|VALUE] improvement for audio and visual modalities, respectively.
+179	The average performances of audio and visual event parsing are improved by 2.7%.
+180	These results demonstrate the superiority of the proposed [LEAP|MODEL] over traditional [MMIL|MODEL] in parsing event semantics across audio and visual modalities.
+181	Comparison on parsing non-overlapping and overlapping events.
+182	We divide the test set of LLP dataset into two subsets: the overlapping set and the non-overlapping set.
+183	The former set consists of those videos that contain multiple events in at least one segment, while the remaining videos form the non-overlapping set where one segment only contains a single event with a specific class.
+184	As shown in Table 3, the proposed [LEAP|MODEL] has better performance than the typical [MMIL|MODEL] in parsing both types of events.
+185	When employing the [MM-Pyr|MODEL] [CITE] as the audio-visual encoder, our [LEAP|MODEL] outperforms [MMIL|MODEL] by [3.0%|VALUE] in parsing non-overlapping events.
+186	The improvement over [MMIL|MODEL] is still significant ([1.7%|VALUE]) when dealing with the more challenging overlapping case.
+187	These results again verify the superiority of our [LEAP|MODEL] in effectively distinguishing different event classes and disentangling overlapping semantics.
+188	Qualitative comparison on audio-visual video parsing.
+189	As shown in Fig. 4 (a), this video contains two events, , speech and cheering.
+190	Only the cheering event exists in the visual track and both the typical [MMIL|MODEL] and our [LEAP|MODEL] successfully recognize this visual event.
+191	However, when there are overlapping events in audio modality, [MMIL|MODEL] totally misses the audio event speech.
+192	In contrast, our [LEAP|MODEL] correctly identifies this event and gives satisfactory segment-level predictions.
+193	Similarly, in Fig. 4(b), [MMIL|MODEL] fails to recognize the audio event banjo in the initial two segments, whereas our [LEAP|MODEL] successfully disentangles banjo semantic, even though it overlaps with speech.
+194	Besides, [MMIL|MODEL] incorrectly identifies the non-overlapping visual event banjo as the similar event guitar, while our [LEAP|MODEL] predicts the correct category.
+195	These results demonstrate the superiority of our method which disentangles different semantics into separate label embeddings, benefiting the various category recognition and overlapping event distinction.
+196	We provide more qualitative examples (Figs. 1 and 2) and analyses in the supplementary material.
+197	We compare our method with prior works.
+198	As shown in the upper part of Table 4, our [LEAP-based|MODEL] model is superior to those methods developed based on [HAN|MODEL] [CITE].
+199	It is noteworthy that the most competitive work [VALOR|MODEL] [CITE] also uses the segment-level pseudo labels as supervision but adopts the typical [MMIL|MODEL] [CITE] for event decoding.
+200	In contrast, we combine [HAN|MODEL] with the proposed [LEAP|MODEL] which has better performance.
+201	Methods listed in the lower part of Table 4 primarily focus on designing stronger audio-visual encoders and we report their optimal performance.
+202	[CMPAE|MODEL] [CITE] is most competitive because it additionally selects thresholds for each event class during event [inference|STAGE] while we directly use the threshold of [0.5|VALUE] as in baselines [CITE].
+203	Without bells and whistles, we show that the proposed [LEAP|MODEL] equipped with the baseline encoder [MM-Pyr|MODEL] [CITE] has achieved new state-of-the-art performance in all types of event parsing.
+204	We finally extend our label semantic-based projection ([LEAP|MODEL]) decoding paradigm to one related audio-visual event localization (AVEL) task, which aims to localize video segments containing events both audible and visible.
+205	We evaluate three typical audio-visual encoders in this task, including [AVE|MODEL] [CITE], [PSP|MODEL] [CITE], and [CMBS|MODEL] [CITE].
+206	We combine them with our decoding paradigm, [LEAP|MODEL], based on the official codes.
+207	As shown in Table 5, our [LEAP|MODEL] is also superior to the default paradigm in this task, consistently boosting the vanilla models.
+208	The improvement further increases when using stronger audio-visual encoders.
+209	This indicates the generalization of our method and also verifies the benefits of introducing semantically independent label embeddings for the distinctions of different events.
+210	Addressing the audio-visual video parsing task, this paper presents a straightforward yet highly effective label semantic-based projection ([LEAP|MODEL]) method to enhance the event decoding phase.
+211	[LEAP|MODEL] disentangles the potentially overlapping semantics by iteratively projecting the latent audio/visual features into separate label embeddings associated with distinct event classes.
+212	To facilitate the projection, we propose a semantic-aware optimization strategy, which adopts a novel audio-visual semantic similarity loss to enhance feature encoding.
+213	Extensive experimental results demonstrate that our method outperforms the typical video decoder [MMIL|MODEL] in parsing all types of events and in handling overlapping events.
+214	Our method is not only compatible with existing representative audio-visual encoders for [AVVP|MODEL] but also benefits the AVEL task.
+215	We anticipate our approach to serve as a new video parsing paradigm for the relevant community.
+216	Acknowledgement We sincerely appreciate the anonymous reviewers for their positive feedback.
+217	This work was supported by the National Key R&D Program of China (NO.2022YFB4500601), the National Natural Science Foundation of China (72188101, 62272144, 62020106007, and U20A20183), the Major Project of Anhui Province (202203a05020011), and the Fundamental Research Funds for the Central Universities.

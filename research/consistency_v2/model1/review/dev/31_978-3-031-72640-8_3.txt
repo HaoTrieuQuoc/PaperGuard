@@ -1,0 +1,178 @@
+# dev paper 31: 978-3-031-72640-8_3 | Learning 3D-Aware GANs from Unposed Images with Template Feature Field
+0	Collecting accurate camera poses of training images has been shown to well serve the learning of 3D-aware generative adversarial networks (GANs) yet can be quite expensive in practice.
+1	This work targets learning 3D-aware GANs from unposed images, for which we propose to perform on-the-fly pose estimation of training images with a learned template feature field ([TeFF|MODEL]).
+2	Concretely, in addition to a generative radiance field as in previous approaches, we ask the generator to also learn a field from 2D semantic features while sharing the density from the radiance field.
+3	Such a framework allows us to acquire a canonical 3D feature template leveraging the dataset mean discovered by the generative model, and further efficiently estimate the pose parameters on real data.
+4	Experimental results on various challenging datasets demonstrate the superiority of our approach over state-of-the-art alternatives from both the qualitative and the quantitative perspectives.
+5	Project page: same [URL] . 3d-aware generation, semantic features, pose estimation
+6	3D assets are an important part of popular media formats such as video games, movies, and computer graphics.
+7	Compared to designing 3D content manually which is expensive and time-consuming, learning generative 3D models from data is a promising alternative to reduce the design effort.
+8	It is particularly attractive to learn 3D generative models from easy-to-obtained 2D images that generalize to different categories.
+9	Recent 3D-aware GANs have shown great success in this direction [CITE].
+10	Most methods are designed for datasets with known camera pose distribution defined with respect to a canonical object pose.
+11	It has been proved that knowing the exact camera poses of real images further improves the learned geometry [CITE].
+12	However, estimating camera poses of real images requires domain-specific 3D knowledge about the object category, which is difficult to acquire for most in-the-wild objects.
+13	To remove the assumption of known camera poses, there are some recent attempts to use a generator to jointly learn the camera pose distribution and the 3D contents.
+14	Despite achieving promising performance on faces and synthetic objects [CITE], these methods struggle in object categories with more complex pose distributions such as multi-peak distribution.
+15	This is mainly due to the fact that the generated camera poses and object poses are entangled in the 2D image space, leading to highly ill-posed solution space.
+16	For example, the objects may be generated facing different directions with a fixed camera so that the synthesized images can match the target distribution, as the result of [3DGP|MODEL] [CITE] and [PoF3D|MODEL] [CITE] shown in Figure 1. This leads to incomplete geometry as shown in ? as parts of the geometry are never observed.
+17	In this work, we tackle this challenge by disentangling the estimation of camera pose distribution from the training of the 3D-aware GANs.
+18	Our key idea is to learn a 3D semantic template feature field along with the generative model and define the pose estimation as an auxiliary task taking the template feature field as the canonical object space.
+19	This template feature field is automatically learned from self-supervised 2D features, e.g., [DINO|MODEL] features[CITE], which are semantically aligned across instances of different appearances, thus enabling pose estimation.
+20	Specifically, We augment the generative radiance field with a semantic feature field while sharing the density.
+21	Then we acquire a template feature field leveraging the dataset mean discovered by the generative model.
+22	With the learned 3D template feature field and a 2D semantic feature of a real image, we estimate the camera pose of the real image by solving a 3D-2D pose estimation task.
+23	For robust and efficient pose estimation, we propose to project the 3D template to the 2D image space using a discretized set of camera poses and find the one with the best matching.
+24	This allows for achieving global optimum pose estimation when an ideal template is provided.
+25	To address the slow matching process when the camera pose discretization space is of high dimensional, we propose to discretize the azimuth and elevation only, and leverage phase correlation to efficiently solve scale and in-plane rotation.
+26	We demonstrate that our method can generate full geometry even in complex pose distribution, including real-world cars, planes, and in-the-wild animals like elephants.
+27	Our contributions can be summarized as follows, 1) We present a novel 3D-aware generative model that jointly learns a semantic template feature field to enable pose estimation of real-world images on the fly, thus enabling training without known pose distribution. 2) We propose to efficiently solve the camera pose estimation by incorporating phase correlation for estimation scale and in-plane rotation. 3) Our model learns 3D-aware generative models on multiple challenging datasets, including real-world cars, planes, and elephants.
+28	3D-Aware Image Synthesis: Recently, 3D-aware image synthesis has attracted growing attention by lifting the generator to the 3D space.
+29	A key to 3D-aware image synthesis is the choice of the underlying 3D representation.
+30	Early methods attempt to learn 3D voxel grid [CITE] and mesh [CITE], yet these discretized representations limit the image fidelity.
+31	More recent methods exploit neural radiance fields [CITE] for 3D-aware image synthesis [CITE].
+32	Albeit achieving photorealistic 3D-aware image synthesis, these methods focus on datasets with known camera pose distribution, e.g.., human and cat faces or synthetic car datasets.
+33	3D-Aware Image Synthesis from Unposed images: There are a few attempts to address the task of 3D-aware unposed image synthesis [CITE].
+34	[CAMPARI|MODEL][CITE] designs the camera generator as a residual function to map a prior pose distribution to the target pose distribution.
+35	However, their performance is highly sensitive to the given pose prior.
+36	[PoF3D|MODEL] [CITE] frees the requirements of 3D pose priors by learning a pose-free generator which map a Gaussian distribution to the target distribution and learning a pose-aware discriminator in an adversarial manner.
+37	These methods only consider camera poses of two degrees of freedom (DoF), e.g., azimuth and elevation angles, based on the assumption that all cameras lie on a sphere.
+38	Recently, [3DGP|MODEL] [CITE] extends the DoF from two to six by additionally modeling the field of view of the camera and the look-at point.
+39	[CITE] model the translation and the rotation of the camera with 6 DoF.
+40	All these methods adopt a generator to jointly learn the camera pose distribution and the 3D contents.
+41	Despite performing well for data with a simple pose distribution, e.g.., Gaussian distribution, these methods are prone to fail when the pose distribution becomes more complex.
+42	We instead learn a 3D semantic template feature field to solve the camera pose of each real image.
+43	Our method can generate full geometry even in complex pose distribution.
+44	Neural Feature Fields: Self-supervised models, like [DINO|MODEL] [CITE], can solve video instance segmentation and tracking by calculating the similarity among features in adjacent frames.
+45	[CITE] demonstrates that [DINO|MODEL] features also work well on co-segmentation and point correspondence of different instances.
+46	Reconstruction methods have explored incorporating [DINO|MODEL] features into neural fields for scene decomposition, editing, and semantic understanding [CITE].
+47	In this work, we explore the semantic-aware characteristics of such features to enable camera pose estimation across different instances within the same category.
+48	Fig.. fig:methodpipeline gives an overview of our method.
+49	We augment a 3D-aware GAN using our Template Feature Fields ([TeFF|MODEL]) to enable learning from real-world images without camera pose distributions.
+50	The key to our approach is the joint learning of the generative radiance field and a semantic feature field, where a 3D template feature field can be extracted to solve the camera poses of the real images on the fly.
+51	In the following sections, we first introduce the offline semantic feature extraction in 3.1. Next, we present our generator augmented with [TeFF|MODEL] in 3.2. We further elaborate on the camera pose estimation of the real images based on the 2D feature maps and the 3D template feature field in 3.3, followed by the discriminator and implementation details in 3.4 and 4.1.
+52	In this paper, we refer to semantic features as feature maps that are semantically aligned across instances of different appearances and poses, as illustrated in Figure 2 (left).
+53	For example, the car wheels share the same features across different instances.
+54	Existing methods have demonstrated that such features can be leveraged to establish correspondences between different instances [CITE], potentially enabling their relative pose estimation.
+55	In this work, we propose to extract semantic features from each real image to enable its camera pose estimation.
+56	Specifically, we extract semantic features FRH× W × F from real RGB images IRH× W × 3 based on [DINO|MODEL][CITE], as we observe that [DINO|MODEL] generalizes well and provides meaningful semantic features for various categories.
+57	In practice, we feed RGB images to the [DINO|MODEL] model to get [DINO|MODEL] feature maps.
+58	Then we extract foreground masks from these RGB images and apply the mask to [DINO|MODEL] feature maps.
+59	This allows us to focus on the features of foreground instances.
+60	Generative Radiance and Feature Fields: We build our generator based on [EG3D|MODEL] [CITE] but with a key difference in that the model jointly generates radiance fields and feature fields.
+61	Conditioned on a noise zRM sampled from a Gaussian distribution, the generator G generates a radiance field and a feature field that maps a 3D point x to a RGB value c, feature value f, and density value σ:
+62	where F denotes the dimension of the feature vector.
+63	In practice, the generator produces two tri-planes, one for the color and density, the other for the feature.
+64	The generative radiance field is rendered to a 2D image via the volume rendering operation.
+65	Given an estimated camera pose (discussed in 3.3), the generator is queried on H× W rays with N sampling points on each ray.
+66	Let {ci, fi, σi}i=1,…,N denote the queried color, feature, and density values of one ray, the pixel color cr and feature fr at the corresponding ray is obtained via:
+67	where Ti and αi denote the transmittance and alpha value at a sample point xi, δi denotes the distance interval between two adjacent sample points.
+68	Note that the same density values are shared for rendering the color cr and the feature fr.
+69	By compositing all ray values we obtain a color image IRH× W × 3 and a feature map FRH× W × F.
+70	Following [EG3D|MODEL] [CITE], we apply a super-resolution module to the rendered RGB image for upsampling via neural rendering.
+71	Note that the super-sampling module is not shown in Figure 2 for brevity.
+72	We do not perform super-resolution modules to the rendered feature maps as we observe that low-resolution feature maps are sufficient for our purpose of pose estimation.
+73	Template Feature Field: We propose to leverage the mean feature fields automatically discovered by the generator to enable the subsequent camera pose estimation.
+74	This mean feature field can be considered as a template for the full category.
+75	To obtain this template feature field, we first apply the exponential moving average to the generator G during [training|STAGE] to get G. Next, we feed the mean noise vector z0 to the moving averaged generator G to decode the feature and density for the template.
+76	Background Generator: In order to estimate camera poses focusing on the objects, we disentangle the foreground and background generation.
+77	Following VoxGRAF [CITE], we generate the background of the RGB image with a 2D GAN for efficiency.
+78	Specifically, we use the StyleGAN2 generator[CITE] with reduced channel size as modeling the background requires less capacity than generating the full image.
+79	We use the same latent code z of the foreground for the background generator to allow for modeling correlations like lighting between the two.
+80	The final RGB image is obtained by alpha compositing the rendered foreground image and the 2D background.
+81	We leverage the 3D template feature field to estimate camera poses of 2D real images, which can be formulated as a 2D-3D camera pose estimation task.
+82	This is possible since the features are semantically aligned across different instances.
+83	The task of 2D-3D matching is non-trivial.
+84	Many existing 2D-3D pose matching methods require establishing 2D-3D correspondences [CITE], followed by solving a Perspective-n-Point (PnP) problem for pose estimation.
+85	However, in our preliminary trials, it is non-trivial to establish correct 2D-3D correspondences (e.g., the left leg of an elephant in the 2D image might be matched to a right leg in the template), thus the estimated poses are unreliable.
+86	To tackle this challenge, we propose an efficient yet accurate way of solving the camera pose via grid search.
+87	The core idea is to discretize the camera pose space and select the one that renders a feature map that best matches the real feature.
+88	We now introduce how we define the camera model and how the grid search is efficiently implemented.
+89	Camera Model: We assume our camera lies on a sphere and looks at the sphere center, with freedom degrees of azimuth, elevation, in-plane rotation, and sphere radius.
+90	More formally, we parameterize the camera pose = (θ, φ, γ, r).
+91	Here, r denotes the radius of the sphere. θ[0,2π] and φ[0,π] denote the azimuth and elevation angles of the camera's translation in the spherical coordinate system.
+92	By looking at the sphere center from the direction determined by θ and φ and performing the in-plane rotation γ, we can determine the camera's rotation.
+93	Note that, r determines the scale of objects in the image, we use scale to refer it in the following.
+94	Azimuth and Elevation Discretization: With this 4 DoF camera model, a naive grid search can be implemented by discretizing all four variables (θ, φ, γ, r) to form a large number of camera poses, and render the feature field into a set of feature maps, followed by comparing them with a feature map of the real image and selecting the best-matching one.
+95	This exhaustive grid search allows for finding the best-matching pose among the candidates, yet it is extremely computationally expensive.
+96	Hence, we propose to combine grid search with the efficient phase correlation approach [CITE], allowing for efficiently estimating the camera pose with a high [accuracy|METRIC].
+97	Specifically, we discretize the azimuth θ and elevation φ angles into Nθ and Nφ values, respectively.
+98	Next, we render the template feature fields from these discretized azimuth θ and elevation φ angles, yielding a set of 2D template features {Fk}k=1Nθ × Nφ.
+99	Scale and In-plane Rotation Estimation: Given a semantic feature map F of a real image I, we may retrieve its best-matching template feature from {Fk} and assign the corresponding pose to I. However, this does not model scale r and in-plane rotation γ.
+100	Therefore, we further estimate the r and γ between the real feature map F and each 2D template feature Fk.
+101	Considering the efficiency, we employ phase correlation (PC) [CITE], a classical frequency-domain-based approach that allows for estimating the scale and in-plane rotation between two images efficiently, without relying on any explicit correspondence or initialization.
+102	This is because PC estimates scale and in-plane rotation following the same idea as grid search, yet the calculations are performed in the frequency domain for fast computation.
+103	Based on the estimated scale r and in-plane rotation γ, we warp each 2D template image Fk to get Fk.
+104	Note that, the idea of performing image registration in the frequency domain is also studied in other works for different purposes [CITE].
+105	Camera Pose Sampling: We calculate the mean square error (mse) between each Fk and the real semantic feature map F as:
+106	Ideally, we can assign the camera pose of Fk corresponding to the lowest ek to the real feature map F. However, the feature template may not exactly match each real image, especially at the early [training stage|STAGE], occasionally leading to inaccurate pose estimation.
+107	Therefore, we form a probability distribution function (PDF) over all possible Nθ × Nφ poses and sample from it during [training|STAGE].
+108	Specifically, we sample a camera pose using inverse sampling according to the PDF of the camera pose.
+109	The pose probability p(k) is calculated by:
+110	where τ is the [temperature|HPARAM_NAME], which controls the sharpness of the probability distribution function.
+111	At the early of training, we use low [temperature|HPARAM_NAME] τ and then increase the [temperature|HPARAM_NAME] linearly.
+112	Since we discretize the camera pose space, we further add a slight Gaussian noise to the sampled pose.
+113	This allows us to sample continuous camera pose locations from each discretized bin.
+114	During [inference|STAGE], we select the camera pose with the maximum likelihood.
+115	Discriminator: In order to [train|STAGE] our feature field, we add a feature discriminator DF on top of the original image discriminator DI.
+116	DI is used to discriminate real RGB images and fake RGB images, whereas DF learns to discriminate the semantic features.
+117	Following [CITE], we adopt the dual discriminator with camera pose condition for DI, i.e., the input to DI is an upsampled low-resolution RGB image, a high-resolution RGB image, and the corresponding camera pose.
+118	The input to DF is the low-resolution RGB image and the corresponding semantic feature map, to encourage the learned feature field to match with the corresponding radiance field.
+119	We stop the gradient backpropagation from DF into the RGB values following [CITE].
+120	GAN Training Given the latent code z, a real image I and its corresponding semantic feature F sampled from the real-data distribution pD, we [train|STAGE] our model using non-saturated GAN loss with [R1|METRIC] regularization [CITE].
+121	Training Strategy: The pose estimation is done on the fly in the early stage.
+122	We observe that once the model learns a reasonable template, we can use the camera poses estimated from a fixed template for the remaining training.
+123	We update the template once every [16|HPARAM_VALUE] [iterations|HPARAM_NAME] before [3k|HPARAM_VALUE] [iterations|HPARAM_NAME] and then update the template once epoch.
+124	Datasets: We evaluate on four datasets, including [Shapenet Cars|DATASET] [CITE], [CompCars|MODEL] [CITE], [SDIP Elephant|MODEL] [CITE], and [LSUN|DATASET] Plane [CITE].
+125	[Shapenet Cars|DATASET] is a synthetic dataset that contains car images with ground truth camera poses.
+126	Note that the ground truth poses are only used for evaluation for all methods.
+127	As the camera poses of the original dataset are roughly uniformly distributed, we consider a more challenging scenario by building a sub-dataset where the pose distribution has multiple peaks, with around 103K images.
+128	CompCars contains 136k unposed images capturing the entire cars with different styles.
+129	We mask the background to black and filter the data with bad mask estimation and extreme scale, leading to 110k images.
+130	We use the SDIP Elephant dataset following [CITE] and filter the elephants with the half body, which contains around 20k unposed images.
+131	[LSUN|DATASET] Plane is a dataset that contains unposed images of different planes.
+132	We mask the background to white and filter the data with extreme scale and occluded planes, leading to 130k images.
+133	In the experiments, we use the resolution of 256×256 for SDIP Elephant, CompCars and [LSUN|DATASET] Plane, and 128×128 for [Shapenet Cars|DATASET].
+134	Baselines: We consider three baselines: [EG3D|MODEL] [CITE], [PoF3D|MODEL] [CITE] and [3DGP|MODEL] [CITE].
+135	[EG3D|MODEL] is a state-of-the-art 3D-aware GAN for posed images, whereas [PoF3D|MODEL] and [3DGP|MODEL] both learn from unposed images while jointly learning the camera pose distribution.
+136	For [EG3D|MODEL] we uniformly sample pose with azimuth angle sampled from 360 degrees and elevation from 85 degrees to 95 degrees.
+137	Note that the original [EG3D|MODEL] conditions the generator and discriminator on the camera poses.
+138	We do not use this pose condition for [EG3D|MODEL] due to the lack of image-pose pair data.
+139	For [3DGP|MODEL], we set the prior azimuth angle with a uniform distribution of 360 degrees and set the prior elevation angle with a uniform distribution from 85 degrees to 95 degrees.
+140	Metrics: We use three metrics to evaluate the performance, including Frechet Inception Distance ([FID|METRIC]) [CITE], [Depth Error|MODEL] [CITE], and Kullback-Leibler ([KL|MODEL]) Divergence.
+141	[FID|METRIC] is measured between [50K|VALUE] generated images and all real images.
+142	Note that, we evaluate the [FID|METRIC] using two sets of camera poses.
+143	As the camera pose distributions estimated by different methods are different, we first sample images using the ground truth pose distribution for evaluation as "FIDgt".
+144	This ensures a fair comparison of different methods.
+145	In cases where the ground truth pose distribution is not available on CompCars, SDIP Elephant and [LSUN|DATASET] Plane, we render fake images from a uniform distribution with azimuth angle sampled from 360 degrees and evaluate their fidelity as "FID360".
+146	This is rationale as those datasets contains images captured from 360 degree azimuth angles.
+147	We further evaluate [FID|METRIC] using the estimated camera poses, denoted as "FIDest" to reflect the image fidelity at the learned camera distributions.
+148	Depth Error is used to assess the quality of geometry.
+149	Following [CITE], we use a monocular depth estimation algorithm [CITE] to get the pseudo depth and use a mask estimation algorithm [CITE] to obtain the foreground mask.
+150	We randomly generate 10k images and only evaluate the depth error of the foreground objects.
+151	We normalize the depth by subtracting the mean depth of the current sample and dividing the standard deviation depth of the dataset.
+152	Similar to [FID|METRIC] we also evaluate "[Depthgt|METRIC]"/"[Depth360|METRIC]" and "[Depthest|METRIC]".
+153	The standard deviation depth uses the one calculated in the estimated camera pose setting since the depth estimation and mask estimation may fail in the 360 camera pose setting.
+154	For pose distribution estimation, we randomly sample 10k ground truth poses and estimated poses, and then calculate their KL Divergence.
+155	We adopt this distribution loss since the baseline methods do not provide an estimated camera pose for each real image but learn a distribution.
+156	In our implementation, We extract the semantic features from [DINO|MODEL][CITE] using real images of 256×256 resolution and get the [DINO|MODEL] features of 64×64 resolution.
+157	We apply Principal Component Analysis to the feature maps and keep the first three principal components of the original [DINO|MODEL] features for [training|STAGE] efficiency.
+158	This means the feature channel F is set to 3.
+159	The standard deviation of the noise is 1/6 of the discrete interval.
+160	We discretize the azimuth θ and elevation φ angles into Nθ and Nφ values, respectively.
+161	The azimuth range is 360 degrees and Nθ is 36 for all datasets.
+162	The elevation range is 180 degrees and Nφ is 18 for the [ShapeNet Cars|DATASET] dataset.
+163	For other datasets, the elevation range is from 85 to 95 degrees and Nφ is 3 since the elevation variation is small.
+164	Qualitative Comparison: Fig.. fig:comparisonelephant, Fig.. fig:comparisonCompCars, Fig.. fig:comparisonplane shows the rendering comparison against the baselines on SDIP Elephant, CompCars, and [LSUN|DATASET] Plane.
+165	We render the image from 360 degrees at 60-degree intervals.
+166	The bottom right of the image illustrates the corresponding geometry.
+167	[EG3D|MODEL] [CITE], [3DGP|MODEL] [CITE], and [PoF3D|MODEL] [CITE] perform well in some specific views but fail to perform 360-degree rendering with consistency due to the incomplete or inaccurate geometry.
+168	Instead, our method can perform 360-degree rendering with good fidelity.
+169	Besides, our method allows for learning the complete geometry with high quality, whereas the baselines fail to reconstruct the geometry correctly or only reconstruct half of the object.
+170	Quantitative Comparison: We report the quantitative evaluation of baselines and our method in Table 1 and Table 2. The result suggests that [EG3D|MODEL] [trained|STAGE] with unknown camera pose distribution can achieve a low [FID|METRIC], yet results in the worst geometry.
+171	Note that [EG3D|MODEL] achieves the best FID360 since the azimuth angle is uniformly sampled from 360 degrees during [training|STAGE].
+172	Despite having high fidelity for all surrounding viewpoints, [EG3D|MODEL] does not recover the correct geometry and thus yields bad [Depth360|METRIC], e.g., as shown in Figure 5. [3DGP|MODEL] and [PoF3D|MODEL] achieve the best [FID|METRIC] when evaluated on their estimated camera poses, whereas the performance drops significantly when evaluated using camera poses uniformly sampled on CompCars, SDIP Elephant and [LSUN|DATASET] Plane.
+173	The reason is that [3DGP|MODEL] and [PoF3D|MODEL] learn a collapsed camera pose distribution, i.e.., it only covers a small range of the underlying true pose distribution.
+174	Our method instead retains a similar performance when evaluated using the uniform distribution, i.e., our FID360 and FIDest are close, thanks to the fact that our method learns to recover a full object in the 3D space for reasonable rendering from all surrounding viewpoints.
+175	This is also verified by the fact that our method performs the best in terms of the [Depth360|METRIC]. Note that [3DGP|MODEL] achieves the best [Depthest|METRIC] since it uses the depth maps as supervision during [training|STAGE], and we use the same monocular depth estimation algorithm to provide depth supervision for [3DGP|MODEL] and for evaluating its depth performance.
+176	Despite not relying on any depth supervision, our method even achieves comparable [Depthest|METRIC] compared to [3DGP|MODEL] on the car datasets in Table 1.

@@ -1,0 +1,202 @@
+# test paper 4: 978-3-031-72630-9_27 | RodinHD: High-Fidelity 3D Avatar Generation with Diffusion Models
+0	We present [RodinHD|MODEL], which can generate high-fidelity 3D avatars from a portrait image.
+1	Existing methods fail to capture intricate details such as hairstyles which we tackle in this paper.
+2	We first identify an overlooked problem of catastrophic forgetting that arises when fitting triplanes sequentially on many avatars, caused by the MLP decoder sharing scheme.
+3	To overcome this issue, we raise a novel data scheduling strategy and a weight consolidation regularization term, which improves the decoder's capability of rendering sharper details.
+4	Additionally, we optimize the guiding effect of the portrait image by computing a finer-grained hierarchical representation that captures rich 2D texture cues, and injecting them to the 3D diffusion model at multiple layers via cross-attention.
+5	When [trained|STAGE] on 46K avatars with a noise schedule optimized for triplanes, the resulting model can generate 3D avatars with notably better details than previous methods and can generalize to in-the-wild portrait input.
+6	See ? for some examples.
+7	Project page: https://rodinhd.github.io/ . 3D avatar generation Diffusion Catastrophic forgetting
+8	High-fidelity 3D avatar generation has many applications in fields such as gaming and metaverse.
+9	Recent development of generative diffusion models [CITE] and implicit neural radiance fields [CITE] has opened up new opportunities for automatic generation of 3D avatar [CITE] at scale.
+10	However, current methods struggle to generate fine details, which is a core challenge that has to be addressed.
+11	Otherwise, a "toy-like" avatar is less effective in delivering practical values.
+12	The work of 3D generative diffusion models [CITE] usually follow a two-stage framework.
+13	First, they compute a proxy 3D representation of fixed length such as triplanes or volumes from the original unstructured meshes or point clouds so that they can be handled by diffusion models.
+14	A paired decoder is jointly learned to render 360° images from the representation.
+15	Different from the dominant [NeRF|MODEL] fitting methods, the decoder here is shared among all avatars to decode novel generated triplanes.
+16	Then, they train diffusion models on the proxy representation to generate diverse avatars.
+17	However, they struggle to generate fine details such as sharp cloth textures and hair strands.
+18	To alleviate the problem, [Rodin|MODEL] [CITE] applies a convolution refiner [CITE] to complement the missing details for each rendered image.
+19	Although the 2D refiner improves the visual quality in one view, it significantly compromises 3D consistency, which is not tolerable in many applications.
+20	In this work, we introduce [RodinHD|MODEL], which aims to improving the fidelity of avatars without any refiners.
+21	We begin by empirically showing that fitting triplanes sequentially on a large number of avatars suffers from catastrophic forgetting, which can result in under-fitted decoders incapable of generating intricate details on novel triplanes.
+22	This occurs because the triplane of an avatar is typically [trained|STAGE] for many iterations before switching to the next one, in order to reduce the data transfer costs between CPUs and GPUs.
+23	However, this process gradually causes the shared decoder to forget knowledge learned from previous avatars, leading to a lack of generalizability.
+24	Figure 1 illustrates this issue with typical renderings of the resulting decoder.
+25	This problem has been largely overlooked in the literature, hindering the development of high-fidelity generation based on neural radiance fields.
+26	To address this issue, we propose a novel data scheduling strategy called task replay, and a weight consolidation regularization term that effectively preserves the decoder's capability of rendering sharp details.
+27	The idea of task-replay is to switch avatars more frequently so that each can be seen periodically for multiple times, preventing the decoder from over-fitting to a single avatar.
+28	The weight consolidation regularization term prevents the critical weights from deviating far from its consolidated values.
+29	As a result, knowledge learned from previous data can be retained during [training|STAGE].
+30	The method effectively alleviates the forgetting problem and improve the model's capability to encode intricate details, paving the way for the subsequent generation step.
+31	We [train|STAGE] a cascaded diffusion model on the triplanes for conditional generation.
+32	It consists of a base model, which generates a low-resolution triplane conditioned on a portrait image, and an upsample model, which subsequently generates a high-resolution triplane.
+33	Differing from the previous work [CITE] which uses [CLIP|MODEL] [CITE] to compute a global semantic token for the portrait image as conditions, we maximize its guiding effect by computing a finer-grained hierarchical representation to provide more detailed cues for the 3D diffusion model using a VAE-based image encoder.
+34	The multi-scale features are injected into different layers of U-Net via cross-attention, which significantly improves the coherence between the generated avatars and the portrait images.
+35	Figure 2 shows the process.
+36	Besides, inspired by [CITE], we also optimize the noise schedule for the triplane considering its high redundancy in both spatial and channel dimensions.
+37	We [train|STAGE] the model on 46K digital avatars [CITE] of diverse identities, expressions, hairstyles, and clothing.
+38	We render high-quality images at the resolution of 1024 × 1024. The resulting model is capable of generating highly detailed avatars with clear clothing textures and hairstyles using a simple diffusion model without extra refinement models.
+39	While only validated on avatars, the proposed techniques are general and can be applied to other 3D generation tasks.
+40	Early works in 3D generation have primarily focused on generating coarse 3D shapes, which are typically represented as meshes [CITE], point clouds [CITE], voxel grids [CITE], and implicit neural representations [CITE], using either GANs [CITE] or [VAEs|MODEL] [CITE].
+41	However, it remains unclear whether these methods can be effectively applied to generate complex 3D avatars with rich details.
+42	3D-aware GANs [CITE] are able to generate high-resolution images with the aid of 2D upsampler and patch-based image discriminator.
+43	Nevertheless, they suffer from cross-view consistency [CITE].
+44	[Gram|MODEL] [CITE] performs upsampling on the surface manifold to promote multiview consistency and efficiency but it cannot handle large viewpoint changes and complex geometry.
+45	Moreover, they are prone to mode collapse due to training instabilities of GANs.
+46	Although score-distillation-based methods [CITE] are proposed to distill the 2D diffusion prior to a 3D representation with score function, they suffer from the Janus problem which prevents them from generating accurate geometry because the problem is under-determined.
+47	Recently, diffusion models [CITE] have achieved notable success in text-to-image synthesis, with a few on high-resolution image generation [CITE].
+48	Inspired by this, many recent works apply diffusion models for 3D generation [CITE].
+49	They first compute a proxy 3D representation from the raw data, and then [train|STAGE] a diffusion model on the proxy data with either text or image as conditions.
+50	However, most of them struggle to generate fine details such as cloth textures and hair strands, due to the lack of high-quality proxy data and a well-designed upsample network.
+51	[Rodin|MODEL] [CITE] exploits a convolution refiner [CITE] to complement the missing details in each individually rendered image, but this compromises cross-view consistency.
+52	Some recent work [CITE] have investigated high-resolution image generation, and obtained some interesting findings about optimal noise schedules, model architectures and capacity scaling principles.
+53	Despite this, we find the triplanes are essentially different from images, and directly transferring their findings barely works in our scenario.
+54	For instance, [Stable Diffusion|MODEL] [CITE] uses a VAE to compress an image into a lower-resolution latent for diffusion.
+55	However, we observe that compressing triplanes by [training|STAGE] a VAE will lose many high-frequency details in the renderings.
+56	Moreover, the considerations for designing the noise schedules are also different from those in the images.
+57	Our framework comprises two primary steps: fitting and modeling.
+58	In the first step, we fit a high-resolution triplane x0 R3 × Hx× Wx × C for each avatar, and learn a decoder F, which is shared by all avatars, to render high-fidelity images from the triplanes.
+59	The parameters of Hx and Wx denote the height and width of triplanes, taking value on 512, and C is the number of channels, taking value on 32. In the second step, we [train|STAGE] a 3D diffusion model G that can generate triplanes from random noises ε R3 × Hx× Wx × C conditioned on a portrait image Ifront RHI × WI× 3. Figure 2 shows the overall framework.
+60	During [inference|STAGE], we can render 360° high-resolution images {I RHI× WI× 3} from the following process:
+61	The primary challenge arises from the high-resolution nature of the triplane, presenting difficulties in both fitting and modeling.
+62	We will elaborate on several key design considerations in the following.
+63	The increased resolution of the triplanes introduces a higher computational load, leading to potential bottlenecks in terms of both time and memory.
+64	Therefore we split this task into two stages to reduce computation cost.
+65	In the [first stage|STAGE], we jointly [train|STAGE] the MLP decoder and the triplanes on a smaller subset of avatars.
+66	In the [second stage|STAGE], we fix the decoder's weights and [fine-tune|STAGE] the triplane of each avatar independently, which can be performed in parallel.
+67	The [first stage|STAGE] of getting an accurate yet generalizable MLP decoder is critical in order to generate details for all avatars including those generated ones.
+68	The decoder F parameterized by ω learns identity-agnostic priors from a set of S avatars.
+69	Each avatar is represented as N multi-view renderings Ds={(Is, n, cs, n)}n=1N, where Is, n is the RGBA image and cs, n is the corresponding camera configuration.
+70	There are two critical issues overlooked in previous work [CITE]. 1) During [training|STAGE], batches typically comprise rays sampled from a single avatar due to limited GPU memory.
+71	Consequently, each avatar is treated as an independent task.
+72	To minimize data transfer between CPU and GPU, each avatar undergoes multiple training iterations until convergence before being replaced by the next one.
+73	As a result, the MLP may gradually forget the previously learned knowledge and become overly adapted to the current avatar.
+74	This is known as catastrophic forgetting in continual learning.
+75	Figure 1 visualizes the phenomenon. 2) Additionally, the approach encounters training instabilities when switching between avatars due to the substantial gaps between them.
+76	This usually results in an under-fitted MLP that is incapable of decoding high-frequency details, even with the second triplane [finetuning|STAGE] stage.
+77	Figure 9 compares the differences.
+78	In the following, we formally describe the task-replay strategy and weight consolidation regularizer to address the above challenges.
+80	The core idea is to switch avatars more frequently, allowing each avatar to be seen periodically for multiple times and preventing the decoder from over-fitting to a single avatar.
+81	As a result, the decoder is exposed to triplanes of a variety of avatars, ensuring its generalization ability.
+82	To implement this strategy, each avatar is trained multiple times, with each time fitting for a shorter time without requiring convergence by tuning "outer_loop_iteration" and "inner_loop_iteration" in ?, while the naive method [trains|STAGE] each avatar only once, and fits it to convergence before switching to the next avatar.
+83	The task replay strategy proves effective in mitigating the risk of over-fitting to a single avatar, which may otherwise result in poor generalization performance.
+84	The [First Stage|STAGE] of Triplane Fitting dataset {Ds}s=1S, triplane parameters {xs}s=1S, shared MLP F parameters ω, IWC states {Ωs=0, ωs,* }s=1S, [learning rate|HPARAM_NAME] α, β.
+85	Sample from Ds and load triplane xs from disk Sample rays r ~ Ds L(xs, ω; Ωs, ωs,*) ← LDs + LIWC xs ← xs -α xsL(xs, ω; Ωs, ωs,*) ω ← ω -β ωL(xs, ω; Ωs, ωs,*) inner_loop_iteration {Ωs, ωs,* } ← {(ωLDs)2, ω } update state outer_loop_iteration
+86	Weight consolidation.
+87	Learning the triplanes and the decoder also suffers from instabilities caused by the occasionally occurring large gradients when we switch between the avatars.
+88	To mitigate this issue, we introduce an Identity-aware Weight Consolidation (IWC) regularizer, a technique that stabilizes learning by consolidating knowledge and reducing drastic shifts in the learning landscape.
+89	Specifically, it uses the elastic weight consolidation regularizer [CITE] to prevent the most important weights of this avatar from deviating far from its consolidated values during [training|STAGE]:
+90	where LDs is the conventional rendering loss between rendered images and ground-truth images, ωs, *i is the ith MLP weight obtained when [training|STAGE] the avatar in the previous epoch, and Ωsi is the importance of ith weight, calculated by the ith diagonal element of the Fisher Information Matrix Ωs.
+91	Since the Fisher Information Matrix is equivalent to the second derivatives of the loss near a minimum and it can be computed from first-order derivatives, computing the IWC loss is efficient.
+92	We find that our approach not only improves the details but also reduces the high-frequency components in the triplanes, making them easier to learn by diffusion models [CITE].
+93	See Figure 3 for comparison.
+94	We also use TV loss and [L2|METRIC] regularization on the triplanes to promote smoothness as in the prior work [CITE].
+95	We [train|STAGE] a cascaded diffusion model to generate high-resolution triplanes.
+96	It consists of a base model, which generates a low-resolution triplane conditioned on a portrait image Ifront, and an upsample model, which subsequently generates a high-resolution triplane.
+97	During [training|STAGE], we first obtain the destructed triplane xt according to xtαtx0+σtε, where αt, σt define the noise schedule which determines the destruction strength of the signal, and t is a continuous number ranged from 0 to 1. We [train|STAGE] the base and upsample diffusion models in two separate steps.
+98	For base diffusion training, we parameterize the diffusion model εθ to predict the noise [CITE] added to the low-resolution triplane xtLR:
+99	Despite the LsimpleLR, we also use the variational lower bound to optimize the negative log-likelihood of estimated distribution by incorporating LvlbLR following [CITE] for higher generation quality.
+100	Our upsample diffusion model is learned to enhance the high-fidelity details of the low-resolution triplane, which is conditioned on both x0LR and Ifront.
+101	We directly parameterize the model to predict the noiseless input x0HR:
+102	To ensure the rendered images of our generated triplanes have compelling visual quality, we also adopt image-level supervision when [training|STAGE] the upsample model inspired by previous works [CITE].
+103	Specifically, we penalize the discrepancy between the rendered image patch Ipatch from predicted triplane xθ and the ground truth image patch Ipatch:
+104	where l denotes the multi-scale feature extracted using a [pre-trained|STAGE] [VGG|MODEL] [CITE].
+105	Ensuring the diffusion model scales well with the increased resolution is crucial.
+106	As high-resolution triplanes involve a large number of parameters, processing such vast amounts of information efficiently can be a substantial hurdle.
+107	Next, we introduce improvements to our diffusion model.
+108	Multi-scale image feature conditioning.
+109	It is difficult to hallucinate detailed 3D avatars from scratch.
+110	So, we propose to supply ample details from the portrait image to alleviate the difficulty.
+111	Previous works such as [CITE] compute a global semantic token using the [pre-trained|STAGE] [CLIP|MODEL] image encoder [CITE], which results in a substantial loss of detailed information.
+112	To fully utilize the information of the portrait, we compute a multi-scale feature representation using a [pre-trained|STAGE] [Variational Autoencoder|MODEL] [CITE].
+113	Since the VAE is trained to accurately reconstruct the input images, the low-level visual details are well preserved in the latent features.
+114	Formally, we denote the VAE encoder as E, and the frontal portrait image Ifront RH× W×3. We compute the conditional signals for our diffusion model by:
+115	where y1 RH2×W2× C, y2 RH4×W4×2C, and y3 RH8×W8×4C denote the multi-scale spatial features, and C is the based channel dimension.
+116	Since the 2D portrait is not aligned with the 3D triplane, directly harmonizing the conditional signals with diffusion U-Net features via concatenation [CITE] or addition [CITE] is problematic.
+117	Therefore, we elect to perform cross-attention [CITE].
+118	In this way, the network is learned to automatically discover the spatial correspondence between triplanes and 2D images.
+119	Formally, let xi be the feature maps of the i-th attention resolution in U-Net, we inject yi by
+120	where K and xi are the number of patches and the output features, respectively.
+121	For the base model, the conditions are injected into both encoder and decoder layers that have the same resolutions.
+122	For the upsample model, the conditions are only injected into the middle latent features to reduce computation costs.
+123	Optimized noise schedule.
+124	In high-resolution image generation, some work [CITE] find that using a stronger noise is critical to retain the learning difficulty for images with higher resolutions.
+125	We similarly study the optimal noise schedule for triplanes in 3D generation.
+126	Compared to images, triplanes have large spatial resolutions and channel numbers, and even long-range dependencies introduced by 3D correspondence.
+127	All these factors increase the redundancy in the representation.
+128	Figure 4 shows an example.
+129	We fit two triplanes with the same spatial resolution but different channel dimensions (8 vs. 32), and add the same level of noises (SNR(t) = αt2/σt2) to them, respectively.
+130	However, we can see that the rendered images are destructed differently.
+131	The triplane with fewer channels suffers from more disruption compared with the one with larger channels.
+132	Considering the larger redundancy in triplanes, we propose to apply a stronger noise to fully destruct triplanes to prevent the model from under-training.
+133	To be more specific, we utilize the adjusted cosine noise schedule [CITE] in our base diffusion and a much stronger sigmoid noise schedule [CITE] in the upsample diffusion stage.
+134	The adjusted noise schedules are shown in Figure 5. They are much stronger than the default linear noise scheduling [CITE] designed for low-resolution images 32×32, 64×64.
+135	We conduct experiments on 46K avatars created from [Blender|MODEL] [CITE].
+136	For each avatar, we uniformly render 300 multi-view images at the resolution of 1024 × 1024. We evaluate our model's conditional and unconditional generation capability, respectively.
+137	For image-conditioned generation, we compute numerical results using the common metrics of [FID|METRIC] [CITE], [LPIPS|METRIC] [CITE], and Structural Similarity Index Measure ([SSIM|METRIC]) between [5K|VALUE] rendered multi-view images from generated avatars with ground-truth images.
+138	For unconditional generation, we report [FID|METRIC] of [5K|VALUE] rendered images from randomly sampled avatars.
+139	We also measure cross-view consistency by fitting a [NeuS|MODEL] model [CITE] from the multi-view renderings of the generated avatars.
+140	The triplane resolution is 512 × 512 and its channel number is 32. We randomly select 64 avatars for jointly [training|STAGE] the triplanes and the [NeRF|MODEL] decoder for two days on 8 Tesla V100 GPUs, with task replay and IWC regularization applied.
+141	Then, we fit the triplanes for all avatars independently, with each taking about 15 minutes.
+142	We adopt the U-Net architecture [CITE] as diffusion backbone.
+143	For the configuration of conditional feature injection, please refer to supplementary material.
+144	We utilize conditional augmentation [CITE] when [training|STAGE] the upsample diffusion to reduce the domain gap between training and [inference|STAGE].
+145	Both our base and upsample models are [trained|STAGE] on 32 Tesla V100 (32G) GPUs, with batch sizes 96 and 32 respectively.
+146	We randomly drop the conditional features with 20% probability, which enables us to perform classifier-free guidance and unconditional generation.
+147	Conditional generation.
+148	We compare our approach with [Rodin|MODEL] [CITE].
+149	We report the results of Rodin without 2D refinement for fair comparison.
+150	As shown in Figure 6, our model captures the detailed appearance and vivid expression of the given portrait, benefiting from high-quality triplane fitting and strong guidance of the proposed multi-scale image feature conditioning.
+151	On the contrary, Rodin fails to synthesize details of avatars, , hairstyles and closed eyes.
+152	Moreover, our model enables us to directly render compelling images in high resolution without any 2D refinement, demonstrating the strong capacity of the proposed model.
+153	Furthermore, we achieve the best results across all metrics as shown in Table 1, demonstrating the superiority of our model.
+154	Unconditional generation.
+155	We compare our method with the state-of-the-art methods, including both 3D-aware GANs [CITE] and 3D-diffusion-based [Rodin|MODEL] [CITE].
+156	We present the results of Rodin before and after the 2D refiner (denoted as Rodin*), respectively.
+157	Table 2 shows the results.
+158	Our approach achieves significantly better results than the methods except Rodin* which uses a 2D refiner.
+159	However, as we will discuss in the following, our method achieves notably better 3D consistency.
+160	We also provide visual comparison in Figure 7. While prior arts tend to generate blur rendering, our model is able to provide complex and diverse avatars with rich details, , hair and clothing.
+161	3D consistency.
+162	We evaluate the 3D consistency of the generated results by visualizing the spatiotemporal textures following [CITE].
+163	We include Rodin*, ours and ground-truth triplane renderings for comparison in Figure 8. As the camera moving smoothly, the texture of the fixed horizontal line is expected to be smooth and nature as GT triplane renderings.
+164	However, the spatiotemporal textures of Rodin* suffer from obvious flickering, which suggests inconsistency across views (see video in supplementary for more intuitive comparison).
+165	In contrast, our model produces smooth and natural results as GT, demonstrating the strong consistency of the proposed model.
+166	Moreover, the renderings of Rodin* fail to maintain the skin tone of the input while our model provides more faithful results.
+167	We also quantitatively measure the 3D consistency by [training|STAGE] a multi-view reconstruction method [NeuS|MODEL] [CITE] on 300 rendering images of Rodin* and ours respectively.
+168	The results of our model achieve significantly better metrics thanks to the 3D consistency, whereas Rodin* obtains worse results since the 2D refiner breaks the 3D consistency.
+169	We first study the factors that affect triplane fitting.
+170	As shown in Table 4b(a), we present results for five baselines.
+171	Rodin (256) is the method proposed in [CITE].
+172	In Rodin (512), we naively increase the triplane resolution to 512. We can see that directly increasing the triplane resolution provides very marginal gains due to the forgetting problem.
+173	With our proposed bunch of techniques, scaling the resolution can notably increase [PSNR|METRIC] to [31.54|VALUE].
+174	Figure 9 visualizes the differences of the baselines.
+175	Rodin (256) cannot obtain a sharp beard due to the low-resolution triplanes.
+176	Rodin (512) obtains sharp details but there are many noises caused by the under-fitted decoder.
+177	In contrast, our method with task replay and consolidation weight regularization is able to get clean and sharp details.
+178	Also, see the areas around the silver tie for differences.
+179	We further evaluate the factors that affect the generation results of our diffusion model in Table 4b(b).
+180	Starting from [Rodin|MODEL] [CITE] which trains diffusion on 256×256×32 triplanes, we only scale the triplane to 512×512×32 with other factors unchanged.
+181	We can see that the results even become worse.
+182	We think this is because the original noises are not suitable for larger triplanes.
+183	Using a stronger noise schedule obtains more reasonable results.
+184	Replacing the original [CLIP|MODEL] image encoder with the VAE encoder (single-scale) also improves the results.
+185	Our method with multi-scale features achieves the best results.
+186	We also provide visual comparison as shown in Figure 10, the introduced multi-scale features of the input portrait provide significantly more detailed texture cues, enabling high-fidelity avatar creation.
+187	Avatar creation from in-the-wild portrait.
+188	Despite [training|STAGE] on the synthetic dataset [CITE], our model is robust to create 3D avatars conditioned on single in-the-wild portraits.
+189	The results in Figure 11 validate our method's capability for generalization to real-world images, which outperforms [Rodin|MODEL] [CITE] in retaining both identity and details.
+190	Text-conditioned avatar creation.
+191	To enable high-quality avatar creation from text, we first convert the text prompt to reference portrait leveraging strong 2D diffusion network [CITE], thereafter generate a high-fidelity avatar with the reference portrait.
+192	To be more specific, we use 40 selected frontal images and corresponding text prompts in our synthetic dataset to perform LoRA-based [CITE] [finetuning|STAGE] for Stable Diffusion.
+193	We employ the term "Blender Synthetic Avata" as our trigger words within prompts to generate frontally aligned image inputs, which is a widely adopted technique for steering the style of images produced by [fine-tuned|STAGE] SD.
+194	We provide the samples of text-to-avatar creation in Figure 12.
+195	We present [RodinHD|MODEL] for high-fidelity 3D avatar generation by improving both the data fitting and the diffusion modeling.
+196	To maintain the compelling visual details of avatars, we propose a task-relay strategy and identity-aware weight consolidation regularizer for high-quality and robust data fitting in large-scale.
+197	Furthermore, to model the distribution of highly detailed avatars, we introduce a multi-scale visual feature conditioning mechanism in our cascaded diffusion model, which provides fine-grind guidance to diffusion generation.
+198	In addition, we study previous 2D optimized noise scheduling in both high-resolution and high-dimensional 3D diffusion training.
+199	Our optimized noise schedules effectively enhance the details of the generated avatars.
+200	Extensive experiments show the proposed framework can generate high-fidelity 3D avatars with rich details, which is also promising to apply our model to general 3D scene modeling.
+201	This work was supported in part by the Anhui Provincial Natural Science Foundation under Grant 2108085UD12. We acknowledge the support of GPU cluster built by MCC Lab of Information Science and Technology Institution, USTC.

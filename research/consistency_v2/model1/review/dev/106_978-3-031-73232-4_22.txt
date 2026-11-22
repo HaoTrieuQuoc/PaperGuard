@@ -1,0 +1,175 @@
+# dev paper 106: 978-3-031-73232-4_22 | 3D Congealing: 3D-Aware Image Alignment in the Wild
+0	We propose 3D Congealing, a novel problem of 3D-aware alignment for 2D images capturing semantically similar objects.
+1	Given a collection of unlabeled Internet images, our goal is to associate the shared semantic parts from the inputs and aggregate the knowledge from 2D images to a shared 3D canonical space.
+2	We introduce a general framework that tackles the task without assuming shape templates, poses, or any camera parameters.
+3	At its core is a canonical 3D representation that encapsulates geometric and semantic information.
+4	The framework optimizes for the canonical representation together with the pose for each input image, and a per-image coordinate map that warps 2D pixel coordinates to the 3D canonical frame to account for the shape matching.
+5	The optimization procedure fuses prior knowledge from a [pre-trained|STAGE] image generative model and semantic information from input images.
+6	The former provides strong knowledge guidance for this under-constraint task, while the latter provides the necessary information to mitigate the training data bias from the [pre-trained|STAGE] model.
+7	Our framework can be used for various tasks such as pose estimation and image editing, achieving strong results on real-world image datasets under challenging illumination conditions and on in-the-wild online image collections.
+8	Project page at [URL].
+9	We propose the task of 3D Congealing, where the goal is to align a collection of images containing semantically similar objects into a shared 3D space.
+10	Specifically, we aim to obtain a canonical 3D representation together with the pose and a dense map of 2D-3D correspondence for each image in the collection.
+11	The input images may contain object instances belonging to a similar category with varying shapes and textures, and are captured under distinct camera viewpoints and illumination conditions, which all contribute to the pixel-level difference as shown in Figure 1. Despite such inter-image differences, humans excel at aligning such images with one another in a geometrically and semantically consistent manner based on their 3D-aware understanding.
+12	Obtaining a canonical 3D representation and grounding input images to the 3D canonical space enable several downstream tasks, such as 6-DoF object pose estimation, pose-aware image filtering, and image editing.
+13	Unlike the task of 2D congealing [CITE], where the aim is to align the 2D pixels across the images, 3D Congealing requires aggregating the information from the image collection altogether and forming the association among images in 3D.
+14	The task is also closely related to 3D reconstruction from multiview images, with a key distinction in the problem setting, as inputs here do not necessarily contain identical objects but rather semantically similar ones.
+15	Such a difference opens up the possibility of image alignment from readily available image collections on the Internet, , online search results, landmark images, and personal photo collections.
+16	3D Congealing represents a challenging problem, particularly for arbitrary images without camera pose or lighting annotations, even when the input images contain identical objects [CITE], because the solutions for pose and shape are generally entangled.
+17	On the one hand, the definition of poses is specific to the coordinate frame of the shape; on the other hand, the shape optimization is typically guided by the pixel-wise supervision of images under the estimated poses.
+18	To overcome the ambiguity in jointly estimating poses and shapes, prior works mostly start from noisy pose initializations [CITE], data-specific initial pose distributions [CITE], or rough pose annotations such as pose quadrants [CITE].
+19	They then perform joint optimization for a 3D representation using an objective of reconstructing input image pixels [CITE] or distribution matching [CITE].
+20	In this work, instead of relying on initial poses as starting points for shape reconstruction, we propose to tackle the joint optimization problem from a different perspective.
+21	We first obtain a plausible 3D shape that is compliant with the input image observations using [pre-trained|STAGE] generative models, and then use semantic-aware visual features, , [pre-trained|STAGE] features from [DINO|MODEL] [CITE] and [Stable-Diffusion|MODEL] [CITE], to register input images to the 3D shape.
+22	Compared to photometric reconstruction losses, these features are more tolerant of variance in object identities among image inputs.
+23	We make deliberate design choices to instantiate such a framework that fuses the knowledge from [pre-trained|STAGE] text-to-image (T2I) generative models with real image inputs.
+24	First, to utilize the prior knowledge from generative models, we opt to apply a T2I personalization method, [Textual Inversion|MODEL] [CITE], which aims to find the most suitable text embedding to reconstruct the input images via the [pre-trained|STAGE] model.
+25	Furthermore, a semantic-aware distance is proposed to mitigate the appearance discrepancy between the rendered image and the input photo collection.
+26	Finally, a canonical coordinate mapping is learned to find the correspondence between 3D canonical representation and 2D input images.
+27	To prove the effectiveness of the proposed framework,
+28	we compare the proposed method against several baselines on the task of pose estimation on a dataset with varying illuminations and show that our method surpasses all the baselines significantly.
+29	We also demonstrate several applications of the proposed method, including image editing and object alignment on web image data.
+30	In summary, our contributions are: We propose a novel task of 3D Congealing that involves aligning images of semantically similar objects in a shared 3D space.
+31	We develop a framework tackling the proposed task and demonstrate several applications using the obtained 2D-3D correspondence, such as pose estimation and image editing.
+32	We show the effectiveness and applicability of the proposed method on a diverse range of in-the-wild Internet images.
+33	[Image|MODEL] congealing methods [CITE] aim to align a collection of input images based on the semantic similarity of parts.
+34	To tackle this task, [Neural Congealing|MODEL] [CITE] proposes to use neural atlases, which are 2D feature grids, to capture common semantic features from input images and recover a dense mapping between each input image and the learned neural atlases.
+35	[GANgealing|MODEL] [CITE] proposes to use a spatial transformer to map a randomly generated image from a GAN [CITE] to a jointly aligned space.
+36	These 2D-warping-based methods are typically applied to source and target image pairs with no or small camera rotation, and work best on in-plane transformation, while our proposed framework handles a larger variation of viewpoints due to 3D reasoning.
+37	Object pose estimation aims to estimate the pose of an object instance with respect to the coordinate frame of its 3D shape.
+38	Classical methods for pose estimation recover poses from multi-view images using pixel- or feature-level matching to find the alignment between different images [CITE].
+39	These methods are less suitable in the in-the-wild setting due to the increasing
+40	variance among images compared to multi-view captures.
+41	Recent methods proposed to tackle this task by [training|STAGE] a network with pose annotations as supervision [CITE], but it remains challenging for these methods to generalize beyond the training distribution.
+42	Another class of methods propose to use an analysis-by-synthesis framework to estimate pose given category-specific templates [CITE] or a [pre-trained|STAGE] 3D representation [CITE]; these assumptions make it challenging to apply these methods to generic objects in the real world.
+43	[ID-Pose|MODEL] [CITE] leverages [Zero-1-to-3|MODEL] [CITE], a view synthesis model, and optimizes for the relative pose given a source and a target image.
+44	[Goodwin|MODEL] [CITE] use [pre-trained|STAGE] self-supervised features for matching, instead of doing it at the pixel level, but require both RGB and depth inputs; in contrast, we assume access to only RGB images.
+45	Neural rendering approaches [CITE] use images with known poses to reconstruct the 3D shape and appearance from a collection of multiview images.
+46	The assumptions of known poses and consistent illumination prevent these methods from being applied in the wild.
+47	Several works have extended these approaches to relax the pose assumption, proposing to handle noisy or unknown camera poses of input images through joint optimization of poses and 3D representation [CITE].
+48	[SAMURAI|MODEL] [CITE] also proposes to extend the [NeRF|MODEL] representation to handle scenes under various illuminations, provided with coarse initial poses in the form of pose quadrant annotations.
+49	Unlike these methods, we do not have any assumption on the camera pose of input images, and handle image inputs with variations in illumination conditions.
+50	Moreover, our framework allows for aligning multiple objects of the same category with geometric variations into a common coordinate frame.
+51	Recently, text-to-image diffusion models have shown great advancement in 2D image generation, and [DreamFusion|MODEL] [CITE] has proposed to distill the prior on 2D images from [pre-trained|STAGE] text-to-image models to obtain text-conditioned 3D representations.
+52	Other methods have extended this idea to optimize for 3D assets conditioned on image collections [CITE].
+53	[DreamFusion|MODEL] uses a full 3D representation, while [Zero-1-to-3|MODEL] [CITE] extracts the 3D knowledge using view synthesis tasks.
+54	Specifically, it finetunes [Stable-Diffusion|MODEL] [CITE] on synthetic data from [Objaverse|MODEL] [CITE] to generate a novel view conditioned on an image and a relative pose.
+55	The [fine-tuned|STAGE] model can be further combined with gradients proposed in [DreamFusion|MODEL] to obtain full 3D assets.
+56	[MVDream|MODEL] [CITE] extends the idea of [fine-tuning|STAGE] with view synthesis tasks, but proposes to output 4 views at once and has shown better view consistency in the final 3D asset outputs.
+57	[DreamBooth3D|MODEL] [CITE] proposed to utilize [fine-tuned|STAGE] diffusion model [CITE] for the image-conditioned 3D reconstruction task.
+58	Their goal is to faithfully reconstruct the 3D shape; therefore, the model requires a multi-stage training that involves applying diffusion model guidance and photometric-reconstruction-based updates.
+59	These works provide a viable solution for 3D reconstruction from image collections, but they do not ground the input images to the 3D space as in ours.
+60	Problem Formulation.
+61	We formulate the problem of 3D Congealing as follows.
+62	Given a set of N object-centric images D = {xn}n=1N that captures objects sharing semantic components, , objects from one category, we seek to align the object instances in these images into a canonical 3D representation, , [NeRF|MODEL] [CITE], parameterized by θ.
+63	We refer to the coordinate frame of this 3D representation as the canonical frame.
+64	We also recover the camera pose of each observation xD in the canonical frame, denoted using a pose function π: x (, ) where represents the object pose in SE(3) and is the camera intrinsic parameters.
+65	We assume access to instance masks, which can be easily obtained using an off-the-shelf segmentation method [CITE].
+66	The 3D representation should be consistent with the physical prior of objects in the natural world, and with input observations both geometrically and semantically.
+67	These constraints can be translated into an optimization problem:
+68	where p is a prior distribution for the 3D representation parameter θ that encourages physically plausible solutions, R is a predefined rendering function that enforces geometric consistency, and the equality constraint on image reconstruction enforces compliance with input observations.
+69	In the following sections, we will describe an instantiation of the 3D prior p (3.1), an image distance function that helps enforce the equality constraint (3.2), followed by the 3D Congealing optimization (3.3).
+70	As illustrated in the left part of Figure 2, we extract the prior knowledge for 3D representations p(·) from a [pre-trained|STAGE] text-to-image (T2I) model such as [Stable-Diffusion|MODEL] [CITE].
+71	[DreamFusion|MODEL] [CITE] proposes to turn a text prompt y into a 3D representation θ using the following Score Distillation Sampling ([SDS|DATASET]) objective, leveraging a T2I diffusion model with frozen parameters φ,
+72	Here D(θ) :={R(π, θ) π~ p(·)} contains images rendered from the 3D representation θ under a prior camera distribution p(·), and Ldiffφ is the training objective of image diffusion models specified as follows:
+73	where εφ is the [pre-trained|STAGE] denoising network, ω(·) is the timestep-dependent weighting function, t is the diffusion timestep and and αt, σt are timestep-dependent coefficients from the diffusion model schedule.
+74	The above loss can be used to guide the optimization of a 3D representation θ, whose gradient is approximated by
+75	where and are the extrinsic and intrinsic camera parameters, respectively.
+76	The derived gradient approximation is adopted by later works such as [MVDream|MODEL] [CITE], which we use as the backbone.
+77	The original [SDS|DATASET] objective is optimizing for a text-conditioned 3D shape with a user-specified text prompt y and does not consider image inputs.
+78	Here, we use the technique from [Textual Inversion|MODEL] [CITE] to recover the most suitable text prompt y* that explains input images, defined as follows:
+79	(2) and (5) differ in that both the sources of the observations x (an infinite dataset of rendered images D(θ) for the former, and real data D for the latter) and the parameters being optimized over (θ and y, respectively).
+80	In our framework, we incorporate the real image information to the [SDS|DATASET] guidance via first solving for y* ((5)) and keep it frozen when optimizing for θ ((2)).
+81	The diffusion model parameter φ is frozen throughout the process, requiring significantly less memory compared to the alternative of integrating input image information via [finetuning|STAGE] φ as in [DreamBooth3D|MODEL] [CITE].
+82	The generative model prior from 3.1 effectively constrains the search space for the solutions.
+83	However, the objectives from (2), (5) use the input image information only indirectly, via a text embedding y*.
+84	To explain the relative geometric relation among input images, we explicitly recover the pose of each input image θ, as illustrated in Figure 2 (middle) and as explained below.
+85	To align input images, we use an image distance metric defined by semantic feature dissimilarity.
+86	In particular, [pre-trained|STAGE] deep models such as [DINO|MODEL] [CITE]
+87	have been shown to be effective semantic feature extractors.
+88	Denote such a model as f parameterized by .
+89	The similarity of two pixel locations u1 and u2 from two images x1 and x2, respectively, can be measured with
+90	where [·] is an indexing operator.
+91	It thereafter defines an image distance function
+92	where x1 and x2 have resolution H× W, and the sum is over all image coordinates.
+93	The choice of semantic-aware image distance, instead of photometric differences as in the classical problem setting of multiview 3D reconstruction [CITE], leads to solutions that maximally align input images to the 3D representation with more tolerance towards variance in object shape, texture, and environmental illuminations among input images, which is crucial in our problem setting.
+94	Combining 3.1, 3.2, we convert the original problem in (1) into
+95	where y* come from (5) and λ is a loss weight.
+96	Compared to (5), here the first term instantiates the generative modeling prior and the second term is a soft constraint of reconstructing input observations.
+97	Specifically, d = λ d + λ[IoU|MODEL] dIoU, where d is the semantic-space distance metric from [3.2|VALUE], and dIoU is the Intersection-over-Union ([IoU|MODEL]) loss for masks, m1 - m2dIoU := 1 - (m1 m21)/(m11 + m21 - m1 m21), where m1 and m2 are image masks, which in (8) are set to be the mask rendering and the instance mask for x.
+98	The use of both d and dIoU tolerates shape variance among input instances.
+99	For the shape representation, we follow [NeRF|MODEL] [CITE] and use neural networks σθ: R3→ R and cθ: R3→ R3 to map a 3D spatial coordinate to a density and an RGB value, respectively.
+100	The rendering operation R is the volumetric rendering operation specified as follows:
+101	where T(t) = (- σθ(r(t))dt), r: R→R3 is a ray shooting from the camera center to the image plane, parameterized by the camera location and the ray's direction, and is the relative pose that transforms the ray from the camera frame to the canonical frame.
+102	After the above optimization,
+103	each image x from the input image collection can be "congealed" to the shape θ via a canonical coordinate mapping, , a forward warping operation xfwd: R2 → R3 that maps a 2D image coordinate to a 3D coordinate in the canonical frame of reference as illustrated in Figure 2.
+104	xfwd consists of the following two operations.
+105	First, we warp a coordinate u from the real image x to the rendering of the canonical shape under its pose π(x), denoted as x := R(π(x), θ).
+107	where d follows (6), the 2D coordinates u and u are normalized into range [0, 1] before computing the 2 norm, the smoothness term Lsmooth is specified in B, and λ2 and λsmooth are scalar weights.
+108	This objective searches for a new image coordinate u (from the rendering x) that shares a semantic feature similar to u (from the real image x), and ensures that u stays in the local neighborhood of u via a soft constraint of the coordinate distance.
+109	Afterward, a 2D-to-3D operation takes in the warped coordinate from above and outputs its 3D location in the normalized object coordinate space (NOCS) [CITE] of θ:
+110	where RNOCS is identical to R from (9), but replacing the color field cθ with a canonical object coordinate field, cNOCS: R3→ R3, p (p - pmin) / (pmax - pmin),
+111	where pmin and pmax are the two opposite corners of the canonical shape's bounding box.
+112	These bounding boxes are determined by the mesh extracted from the density neural field σθ using the [Marching Cube|MODEL] [CITE] algorithm.
+113	Combining the above, given an input image coordinate u, xfwd(u) := x3D←2D ° x← x2D←2D (u) identifies a 3D location in the canonical frame corresponding to u.
+114	Each image can be "uncongealed" from the canonical shape using xrev: R3 → R2, which is the reverse operation of xfwd(u) and is approximately computed via nearest-neighbor inversion as explained below.
+115	Given a 3D location within a unit cube, p [0, 1]3, xrev(p) := x← x2D←2D °x2D←3D(p).
+117	is an operation that takes in a 3D coordinate p in the canonical frame and searches for a 2D image coordinate whose NOCS value is the closest to p, and x← x2D←2D is computed via inverting x← x2D←2D from (10),
+118	In summary, the above procedure establishesthe 2D-3D correspondence between an input image x and the canonical shape via xfwd, and defines the dense 2D-2D correspondences between two images x1, x2 via x2rev° x1fwd which enables image editing (Figure 8).
+119	The full framework is described in ?.
+120	Input images are cropped with the tightest bounding box around the foreground masks.
+121	The masks come from dataset annotations, if available, or from [Grounded-SAM|MODEL] [CITE], an off-the-shelf segmentation model, for all Internet images.
+122	Across all experiments, we optimize for y* (?, line 2) for [1,000|HPARAM_VALUE] [iterations|HPARAM_NAME] using an [AdamW|OPTIMIZER] [CITE] optimizer with [learning rate|HPARAM_NAME] [0.02|HPARAM_VALUE] and [weight decay|HPARAM_NAME] [0.01|HPARAM_VALUE]. We optimize for θ (line 3) with [λ|HPARAM_NAME] = [0|HPARAM_VALUE] for [10,000|HPARAM_VALUE] [iterations|HPARAM_NAME], with [AdamW|OPTIMIZER] and [learning rate|HPARAM_NAME] [0.001|HPARAM_VALUE]. The [NeRF|MODEL] model θ has 12.6M parameters.
+123	It is frozen afterwards and defines the coordinate frame for poses.
+124	Since directly optimizing poses and camera parameters with gradient descents easily falls into local minima [CITE], we initialize π using an analysis-by-synthesis approach (?, line 5-7).
+125	Specifically, we parameterize the camera intrinsics using a pinhole camera model with a scalar Field-of-View ([FoV|HPARAM_NAME]) value, and sample the camera parameter (, ) from a set of candidates determined by an exhaustive combination of 3 [FoV|HPARAM_NAME] values, 16 azimuth values, and 16 elevation values uniformly sampled from [15°, 60°], [-180°, 180°], and [-90°, 90°], respectively.
+126	In this pose initialization stage, all renderings use a fixed camera radius and are cropped with the tightest bounding boxes, computed using the rendered masks, before being compared with the real image inputs.
+127	We then select the candidate with the lowest error measured by the image distance function d from 3.2, with [λ|HPARAM_NAME] = [1|HPARAM_VALUE] and [λIoU|HPARAM_NAME] = [0|HPARAM_VALUE].
+128	After pose initialization, we use the se(3) Lie algebra for camera extrinsics parameterization following [BARF|MODEL] [CITE], and optimize for the extrinsics and intrinsics of each input image (?, line 8), with [λ|HPARAM_NAME] = [0|HPARAM_VALUE] and [λIoU|HPARAM_NAME] = [1|HPARAM_VALUE], for [1,000|HPARAM_VALUE] [iterations|HPARAM_NAME] with the [Adam|OPTIMIZER] [CITE] optimizer and [learning rate|HPARAM_NAME] [0.001|HPARAM_VALUE]. Since θ is frozen, the optimization effectively only considers the second term from (8).
+129	Finally, to optimize for the canonical coordinate mappings (?, line 9), for each input image, we run [4,000|HPARAM_VALUE] [iterations|HPARAM_NAME] for (10) with [AdamW|OPTIMIZER] and [learning rate|HPARAM_NAME] [0.01|HPARAM_VALUE].
+130	All experiments are run on a single 24GB A5000 GPU.
+131	In this section, we first benchmark the pose estimation performance of our method on in-the-wild image captures (4.1), and then show qualitative results on diverse input data and demonstrate applications such as image editing (4.2).
+132	While our method does not require input object instances to be identical, we use a dataset of multi-illumination object-centric image captures with ground truth camera poses for evaluation.
+133	Specifically, we use the in-the-wild split of the NAVI [CITE] dataset, which contains 35 object image collections in its official release.
+134	Each image collection contains an average of around 60 casual image captures of an object instance placed under different illumination conditions, backgrounds and cameras with ground truth poses.
+135	We use identical hyperparameters for all scenes.
+136	We do not introduce additional semantic knowledge for objects contained in the scene and use a generic text prompt, "a photo of sks object", for initialization for all scenes.
+137	The text embeddings corresponding to the tokens for "sks object" are being optimized using (5) with the embeddings for others being frozen.
+138	For each scene, it takes around 1 hr to optimize for the [NeRF|MODEL] model, 15 min for pose initialization, and 45 min for pose optimization.
+139	We compare with several multiview reconstruction baselines.
+140	In particular, [NeROIC|MODEL] [CITE] uses the poses from COLMAP, and [NeRS|MODEL] [CITE] and [SAMURAI|MODEL] [CITE] require initial camera directions.
+141	[GNeRF|MODEL] [CITE] is a pose-free multiview 3D reconstruction method that is originally designed for single-illumination scenes, and is adapted as a baseline using the same input assumption as ours.
+142	[PoseDiffusion|MODEL] [CITE] is a learning-based framework that predicts relative object poses, using ground truth pose annotations as training supervision.
+143	The original paper takes a model [pre-trained|STAGE] on [CO3D|MODEL] [CITE] and evaluates the pose prediction performance in the wild, and we use the same checkpoint for evaluation.
+144	The varying illuminations pose challenges to classical pose estimation methods such as [COLMAP|MODEL] [CITE].
+145	We use the official split of the data which partitions the 35 scenes into [19|VALUE] scenes where COLMAP converges ([SC|METRIC] in Table 1), and [16|VALUE] scenes where COLMAP fails to converge (~ [SC|METRIC]).
+146	Following [CITE], we report the absolute rotation and translation errors using Procrustes analysis [CITE], where for each scene, the predicted camera poses are aligned with the ground truth pose annotations using a global transformation before computing the pose metrics.
+147	Handling different illumination conditions is challenging for all baselines using photometric-reconstruction-based optimization [CITE] even with additional information for pose initialization.
+148	As shown in Table 1, our approach significantly outperforms both GNeRF and [PoseDiffusion|MODEL] and works on par with SAMURAI which requires additional pose initialization.
+149	We run our full pipeline with 3 random seeds and observe a consistent performance across seeds.
+150	As shown in Figure 3 results, across a wide range of objects captured in this dataset, our method accurately estimates the poses for the input images and associates all inputs together in 3D via the canonical coordinate maps.
+151	Table 1 also shows ablation for the pose fitting objectives.
+152	The initialization is critical ("No [Pose|MODEL] Init"), which is expected as pose optimization is susceptible to local optima [CITE]. "No [IoU|METRIC] Loss", which is equivalent to using the initialized poses as final predictions, also negatively affects the performance.
+153	We show qualitative results on various in-the-wild image data.
+154	Inputs for Figure 4, Figure 5 are crawled with standard online image search engines and are CC-licensed, each consisting of 50 to 100 images.
+155	Inputs for Figure 6, Figure 7 come from the [SPair-71k|DATASET] dataset [CITE].
+156	We use identical hyperparameters for all datasets, except for text prompt initialization where we use a generic description of the object, , "a photo of sks sculpture", or "a photo of cats plus dogs" for Figure 6.
+157	Figure 4 shows the result on Internet photos of tourist landmarks, which may contain a large diversity in illuminations (, the Rio) and styles (, the sketch of the Sydney Opera House).
+158	The proposed method can handle such variances and align these photos or art pieces, which are abundant from the Internet image database, to the same canonical 3D space and recover the relative camera poses.
+159	Internet images from generic objects may contain more shape and texture variations compared to the landmarks.
+160	Figure 5 shows results for various objects.
+161	Our framework consistently infers a canonical shape from the input images to capture the shared semantic components being observed.
+162	For example, the corresponding semantic parts of faces of humans and the Ironman are identified as similar and are aligned with each other.
+163	The method does not make an assumption on the category of inputs.
+164	Given cross-category inputs, such as a mixture of cats and dogs as shown in Figure 6, the method effectively infers an average shape as an anchor to further reason about the relative relation among images from different categories.
+165	To test the robustness of the method, we run the pipeline on images of humans with highly diverse poses.
+166	Figure 1, Figure 7 show that the method assigns plausible poses to the inputs despite the large diversity of shapes and articulated poses contained in the inputs.
+167	The proposed method finds image correspondence and can be applied to image editing, as shown in Figure 8 (a-b).
+168	Figure 8 (c) shows that our method obtains more visually plausible results compared to the Nearest-Neighbor (NN) baseline using the same [DINO|MODEL] features.
+169	The baseline matches features in 2D for each pixel individually and produce noisy results, as discussed in C. Quantitative evaluation of correspondence matching is included in D.
+170	We have identified two failure modes of the proposed method: (1) incorrect shapes from the generative model distillation process, , the incorrect placement of the water gun handle from Figure 9 (a), and (2) incorrect poses due to feature ambiguity, , the pumpkin is symmetric and [DINO|MODEL] features cannot disambiguate sides from Figure 9 (b).
+171	We have introduced 3D Congealing, 3D-aware alignment for 2D images capturing semantically similar objects.
+172	Our proposed framework leverages a canonical 3D representation that encapsulates geometric and semantic information and, through optimization, fuses prior knowledge from a [pre-trained|STAGE] image generative model and semantic information from input images.
+173	We show that our model achieves strong results on real-world image datasets under challenging identity, illumination, and background conditions.
+174	We thank Chen Geng and Sharon Lee for their help in reviewing the manuscript.
+175	This work is in part supported by NSF RI #2211258, #2338203, and ONR MURI N00014-22-1-2740.

@@ -1,0 +1,180 @@
+# dev paper 29: 978-3-031-72640-8_22 | MotionLCM: Real-time Controllable Motion Generation via Latent Consistency Model
+0	This work introduces [MotionLCM|MODEL], extending controllable motion generation to a real-time level.
+1	Existing methods for spatial-temporal control in text-conditioned motion generation suffer from significant runtime inefficiency.
+2	To address this issue, we first propose the motion latent consistency model ([MotionLCM|MODEL]) for motion generation, building on the motion latent diffusion model.
+3	By adopting one-step (or few-step) [inference|STAGE], we further improve the runtime efficiency of the motion latent diffusion model for motion generation.
+4	To ensure effective controllability, we incorporate a motion [ControlNet|MODEL] within the latent space of [MotionLCM|MODEL] and enable explicit control signals (i.e., initial motions) in the vanilla motion space to further provide supervision for the training process.
+5	By employing these techniques, our approach can generate human motions with text and control signals in real-time.
+6	Experimental results demonstrate the remarkable generation and controlling capabilities of [MotionLCM|MODEL] while maintaining real-time runtime efficiency.
+7	Text-to-Motion Real-time Control Consistency Model
+8	Text-to-motion generation ([T2M|MODEL]) has attracted increasing attention [CITE] due to its important roles in many applications [CITE].
+9	Previous attempts mainly focus on GANs [CITE], [VAEs|MODEL] [CITE] and diffusion models [CITE] via pairwise text-motion data [CITE] and achieve impressive generation results.
+10	Existing approaches [CITE] mainly take diffusion models [CITE] as a base generative model, owing to their powerful ability to model motion distribution.
+11	However, these diffusion fashions inevitably require considerable sampling steps for motion synthesis during [inference|STAGE], even with some sampling acceleration methods [CITE].
+12	Specifically, [MDM|MODEL] [CITE] and [MLD|MODEL] [CITE] require [~24s|VALUE] and [~0.2s|VALUE] to generate a high-quality motion sequence.
+13	Such low efficiency blocks the applications of generating high-quality motions in various real-time scenarios.
+14	In addition to the language description itself serving as a coarse control signal, another line of research focuses on controlling the motion generation with spatial-temporal constraints [CITE].
+15	Although these attempts enjoy impressive controlling ability in the [T2M|MODEL] task, there still exists a significant gap towards real-time applications.
+16	For example, [OmniControl|MODEL] [CITE] exhibits a relatively long [inference|STAGE] time, ~81s per sequence.
+17	Therefore, trading-off between generation quality and efficiency is a challenging problem.
+18	As a result, in this paper, we target the real-time controllable motion generation research problem.
+19	Recently, the concept of consistency models [CITE] has been introduced in image generation, resulting in significant progress by enabling efficient and high-fidelity image synthesis with a minimal number of sampling steps (e.g., [4|HPARAM_VALUE] [steps|HPARAM_NAME] vs. [50|HPARAM_VALUE] [steps|HPARAM_NAME]).
+20	These properties perfectly align with our goal of accelerating motion generation without compromising generation quality.
+21	Therefore, we propose [MotionLCM|MODEL] (Motion Latent Consistency Model) distilled from the motion latent diffusion model, [MLD|MODEL] [CITE], to tackle the low-efficiency problem in diffusion sampling.
+22	To the best of our knowledge, we introduce consistency distillation into the motion generation area for the first time and accelerate motion generation to a real-time level via latent consistency distillation [CITE].
+23	Here, in [MotionLCM|MODEL], we are facing another challenge on how to control motions with spatial-temporal signals (i.e., initial motions) in the latent space.
+24	Previous methods [CITE] model human motions in the vanilla motion space and can manipulate the motion directly in the denoising process.
+25	However, for our latent-diffusion-based [MotionLCM|MODEL], it is non-trivial to feed the control signals into the latent space.
+26	This is because the latent has no explicit motion semantics, which cannot be manipulated directly by the control signals.
+27	Inspired by the notable success of [CITE] in controllable image generation [CITE], we introduce a motion [ControlNet|MODEL] to control motion generation in the latent space.
+28	However, the naive motion [ControlNet|MODEL] is not sufficient to provide supervision for the control signals.
+29	The main reason is the lack of explicit supervision in the motion space.
+30	Therefore, during the [training phase|STAGE], we decode the predicted latent through the frozen [VAE|MODEL] [CITE] decoder into the vanilla motion space to provide explicit control supervision on the generated motion.
+31	Thanks to the powerful one-step [inference|STAGE] capability of [MotionLCM|MODEL], the latent generated by [MotionLCM|MODEL] can significantly facilitate control supervision both in the latent space and motion space for [training|STAGE] the motion [ControlNet|MODEL] compared to [MLD|MODEL] [CITE].
+32	With our key designs, our proposed [MotionLCM|MODEL] successfully enjoys the balance between generation quality and efficiency in controllable motion generation.
+33	Before delivering into detail, we sum up our core contributions as follows.
+34	We propose the Motion Latent Consistency Model ([MotionLCM|MODEL]) via consistency distillation on the motion latent diffusion model extending controllable motion generation to a real-time level.
+35	Building upon our achievement of real-time motion generation, we introduce a motion [ControlNet|MODEL], enabling high-quality controllable motion generation.
+36	Extensive experimental results show that [MotionLCM|MODEL] enjoys a good balance of generation quality, controlling capability, and real-time efficiency.
+37	Generating human motions can be divided into three main fashions according to inputs: motion synthesis (1) without any condition [CITE], (2) with some given multi-modal conditions, such as action labels [CITE], textual description [CITE], audio or music [CITE], (3) with user-defined trajectories [CITE].
+38	To generate diverse, natural, and high-quality human motions, many generative models have been explored by [CITE].
+39	Recently, diffusion-based models significantly improved the motion generation performance and diversity [CITE] with stable training.
+40	Specifically, [MotionDiffuse|MODEL] [CITE] represents the first text-based motion diffusion model that provides fine-grained instructions on body parts and achieves arbitrary-length motion synthesis with time-varied text prompts.
+41	[MDM|MODEL] [CITE] introduces a motion diffusion model that operates on raw motion data, enabling both high-quality generation and generic conditioning that together comprise a good baseline for new motion generation tasks.
+42	Based on [MDM|MODEL] [CITE], [OmniControl|MODEL] [CITE] integrates flexible spatial-temporal control signals across different joints by combining analytic spatial guidance and realism guidance into the diffusion model, ensuring that the generated motion closely conforms to the input control signals.
+43	The work most relevant to ours is [MLD|MODEL] [CITE], which introduces a motion latent-based diffusion model to enhance generation quality and reduce computational resource requirements.
+44	The key idea is [training|STAGE] a [VAE|MODEL] [CITE] for motion embedding, followed by implementing latent diffusion [CITE] within the learned latent space.
+45	However, these diffusion fashions inevitably require considerable sampling steps for motion synthesis during [inference|STAGE], even with some sampling acceleration methods [CITE].
+46	Thus, we propose [MotionLCM|MODEL], which not only guarantees high-quality controllable motion generation but also achieves real-time runtime efficiency.
+47	In this section, we first briefly introduce preliminaries about latent consistency models in 3.1. Then, we describe how to conduct latent consistency distillation for motion generation in 3.2, followed by our implementation of motion control in latent space in 3.3. The overall pipeline is illustrated in Figure 4.
+48	The Consistency Model (CM) [CITE] introduces a kind of efficient generative model designed for efficient one-step or few-step generation.
+49	Given a Probability Flow ODE (a.k.a. PF-ODE) that smoothly converts data to noise, the CM is to learn the function f(·, ·) that maps any points on the ODE trajectory to its origin distribution (i.e., the solution of the PF-ODE).
+50	The consistency function is formally defined as f: (xt, t) xε, where t [ε, T], T > 0 is a fixed constant and ε is a small positive number to avoid numerical instability.
+51	According to [CITE], the consistency function should satisfy the self-consistency property:
+52	As shown in (1), the self-consistency property indicates that for arbitrary pairs of (xt, t) on the same PF-ODE trajectory, the outputs of the model should be consistent.
+53	The goal of a parameterized consistency model f is to learn a consistency function from data by enforcing the self-consistency property in (1).
+54	To ensure that f(x, ε) = x, the consistency model f is parameterized as,
+55	where cskip(t) and cout(t) are differentiable functions with cskip(ε) = 1 and cout(ε) = 0, and F(·, ·) is a deep neural network to learn the self-consistency.
+56	The CM [trained|STAGE] from distilling the knowledge of [pre-trained|STAGE] diffusion models is called Consistency Distillation.
+57	The consistency loss is defined as follows,
+58	where d(·, ·) is a chosen metric function for measuring the distance between two samples. f(·, ·) and f-(·, ·) are referred to as "online network" and "target network" according to [CITE].
+59	Besides, - is updated with the exponential moving average (EMA) of the parameters of .
+60	In (3), xtn is a one-step estimation of xtn from xtn+1, which is formulated as,
+61	where is a one-step ODE solver applied to PF-ODE.
+62	The Latent Consistency Model (LCM) [CITE] learns the self-consistency property in the latent space Dz={(z, c)|z= E(x), (x, c) D}, where D denotes the dataset, c is the given condition, and E is the [pre-trained|STAGE] encoder.
+63	Compared to [CMs|MODEL] [CITE] using the numerical continuous PF-ODE solver [CITE], [LCMs|MODEL] [CITE] adopt the discrete-time schedule [CITE] to adapt to [Stable Diffusion|MODEL] [CITE].
+64	Instead of ensuring consistency between adjacent time steps tn+1 → tn, [LCMs|MODEL] [CITE] are designed to ensure consistency between the current time step and k-step away, , tn+k → tn, thereby significantly reducing convergence time costs.
+65	As classifier-free guidance (CFG) [CITE] plays a crucial role in synthesizing high-quality text-aligned images, LCMs integrate CFG into the distillation as follows,
+66	where w denotes the CFG scale which is uniformly sampled from [wmin, wmax] and k is the skipping interval.
+67	To efficiently perform the above k-step guided distillation, LCMs augment the consistency function to f: (zt, t, w, c) z0, which is also the form adopted by our [MotionLCM|MODEL].
+68	[Motion|MODEL] compression into the latent space.
+69	Motivated by [CITE], we propose [MotionLCM|MODEL] (Motion Latent Consistency Model) to tackle the low-efficiency problem in motion diffusion models [CITE], unleashing the potential of LCM in the motion generation task.
+70	Similar to [MLD|MODEL] [CITE], our [MotionLCM|MODEL] adopts a consistency model in the motion latent space.
+71	We choose [MLD|MODEL] [CITE] as the underlying diffusion model to distill from.
+72	We aim to achieve few-step (2~4) and even one-step [inference|STAGE] without compromising motion quality.
+73	In [MLD|MODEL], an autoencoder ( E, D) is first trained to compress a high dimensional motion into low dimensional latent vectors z= E(x), which are then decoded to reconstruct the motion as x= D(z).
+74	Training diffusion models in the motion latent space greatly reduces the computational resources compared to the vanilla diffusion models [trained|STAGE] on raw motion sequences (i.e., motion space) and speeds up the [inference|STAGE] process.
+75	Thus, we effectively leverage the motion latent space for consistency distillation.
+76	[Motion|MODEL] latent consistency distillation.
+77	An overview of our motion latent consistency distillation is described in Figure 4(a).
+78	A raw motion sequence x1:N0={xi}i=1N is a sequence of human poses, where N is the number of frames.
+79	We follow [CITE] to use the redundant motion representation for our experiments, which is widely used in previous work [CITE].
+80	As shown in Figure 4(a), given a raw motion sequence x1:N0, a [pre-trained|STAGE] [VAE|MODEL] [CITE] encoder first compresses it into the latent space, z0= E(x0).
+81	Then, a forward diffusion operation with n+k steps is conducted to add noise on z0, where k is the skipping interval illustrated in 3.1. The noisy zn+k is fed to the frozen teacher network and trainable online network to predict the clean z*0, and z0. The target network uses the cleaner zn obtained by a k-step ODE solver , such as [DDIM|MODEL] [CITE] to predict the z-0. Since the classifier-free guidance (CFG) [CITE] is essential for condition alignment in diffusion models [CITE], we integrate CFG into the distillation,
+82	where c is the text condition and w denotes the [guidance scale|HPARAM_NAME].
+83	To ensure the self-consistency property defined in (1), the latent consistency distillation loss LLCD is designed as follows,
+84	where d(·, ·) is a distance measuring function, such as [L2|METRIC] loss or Huber loss [CITE].
+85	As discussed in 3.1, the target network - is updated with the exponential moving average (EMA) of the trainable parameters of the online network .
+86	Here we define the teacher network * as the [pre-trained|STAGE] motion latent diffusion model, i.e., [MLD|MODEL] [CITE].
+87	According to [CITE], the online network and target network are initialized with the parameters of the teacher network.
+88	During the [inference|STAGE] phase, as shown in Figure 5, our [MotionLCM|MODEL] can generate high-quality motions with one-step sampling and achieve the fastest runtime (~30ms per motion sequence) compared to other motion diffusion models [CITE].
+89	After addressing the low-efficiency issue in the motion latent diffusion model [CITE], we delve into another exploration of real-time motion control.
+90	Inspired by the great success of [ControlNet|MODEL] [CITE] in controllable image generation [CITE], we introduce a motion [ControlNet|MODEL] a in the latent space of [MotionLCM|MODEL] and initialize the motion [ControlNet|MODEL] with a trainable copy of [MotionLCM|MODEL].
+91	Specifically, each layer in the motion [ControlNet|MODEL] is appended with a zero-initialized linear layer for eliminating random noise in the initial training steps.
+92	To achieve an autoregressive motion generation paradigm, as depicted in Figure 1, we define the motion control task as generating motions given the initial τ poses and textual description.
+93	As shown in Figure 4(b), the initial τ poses are defined by the trajectories of K control joints, g1:τ = {gi}i=1τ, where gi RK × 3 denotes the global absolute locations of each control joint.
+94	In our motion control pipeline, we design a Trajectory Encoder b consisting of stacked transformer [CITE] layers to encode the trajectory signals.
+95	We append a global token (i.e., [CLS]) before the start of the trajectory sequence as the output feature of the encoder, which is added to the noisy zn and fed into the trainable motion [ControlNet|MODEL] a.
+96	Under the guidance of motion [ControlNet|MODEL], [MotionLCM|MODEL] predicts the denoised z0 through the consistency function fs, where s is the combination of a, b and .
+97	The following reconstruction loss Lrecon optimizes the motion [ControlNet|MODEL] a and Trajectory Encoder b,
+98	where c* includes the text condition and control guidance from the Trajectory Encoder and the motion [ControlNet|MODEL].
+99	However, during [training|STAGE], the sole reconstruction supervision in the latent space is insufficient.
+100	We argue this is because the controllable motion generation requires more detailed constraints, which cannot be effectively provided solely by the reconstruction loss in the latent space.
+101	Unlike previous methods like [OmniControl|MODEL] [CITE], which directly diffuse in the motion space, allowing explicit supervision of control signals, effectively supervising control signals in the latent space is non-trivial.
+102	Therefore, we utilize the frozen [VAE|MODEL] [CITE] decoder D to decode the latent z0 into the motion space, obtaining the predicted motion x0, thereby introducing the control loss Lcontrol as follows,
+103	where R(·) converts the joint local positions to global absolute locations and mij {0, 1} is the binary joint mask at frame i for the joint j.
+104	Then we optimize the motion [ControlNet|MODEL] a and Trajectory Encoder b with the overall objective,
+105	where λ is the weight to balance the two losses.
+106	This design enables explicit control signals in the vanilla motion space to further provide supervision for the generation process.
+107	Extensive experiments demonstrate that the introduced supervision is beneficial in improving motion control performance, which will be introduced in the following section.
+108	In this section, we first present the experimental setup details in 4.1. Subsequently, we provide quantitative and qualitative comparisons to evaluate the effectiveness of our proposed [MotionLCM|MODEL] framework in 4.2 and 4.3. Finally, we conduct comprehensive ablation studies on [MotionLCM|MODEL] in 4.4.
+110	We experiment on the popular HumanML3D [CITE] dataset, featuring 14,616 unique human motion sequences with 44,970 textual descriptions.
+111	For a fair comparison with previous methods [CITE], we take the redundant motion representation, including root velocity, root height, local joint positions, velocities, rotations in root space, and the foot contact binary labels.
+112	Evaluation metrics.
+113	We extend the evaluation metrics of previous works [CITE].
+114	(1) [Time|METRIC] cost: We follow [CITE] to report the Average [Inference|STAGE] Time per Sentence ([AITS|METRIC]) to evaluate the [inference|STAGE] efficiency of models.
+115	(2) [Motion|MODEL] quality: Frechet Inception Distance ([FID|METRIC]) is adopted as a principal metric to evaluate the feature distributions between the generated and real motions.
+116	The feature extractor employed is from [CITE].
+117	(3) [Motion|MODEL] diversity: MultiModality (MModality) measures the generation diversity conditioned on the same text and Diversity calculates variance through features [CITE].
+118	(4) Condition matching: Following [CITE], we calculate the motion-retrieval [precision|METRIC] (R-Precision) to report the text-motion [Top-1|METRIC]/2/3 matching [accuracy|METRIC] and Multimodal Distance (MM Dist) calculates the mean distance between motions and texts.
+119	(5) Control error: Trajectory error (Traj. [err.|METRIC]) quantifies the ratio of unsuccessful trajectories, characterized by any control joint location error surpassing a predetermined threshold.
+120	Location error (Loc. [err.|METRIC]) represents the unsuccessful joints.
+121	Average error (Avg. [err.|METRIC]) denotes the mean location error of the control joints.
+122	Implementation details.
+123	Our baseline motion diffusion model is based on [MLD|MODEL] [CITE].
+124	We reproduce [MLD|MODEL] with higher performance.
+125	Unless otherwise specified, all our experiments are conducted on this model.
+126	For [MotionLCM|MODEL], we employ the [AdamW|OPTIMIZER] [CITE] optimizer for [96K|HPARAM_VALUE] [iterations|HPARAM_NAME] using a [cosine|HPARAM_VALUE] decay [learning rate|HPARAM_NAME] scheduler and [1K|HPARAM_VALUE] [iterations|HPARAM_NAME] of linear [warm-up|HPARAM_NAME].
+127	A [batch size|HPARAM_NAME] of [256|HPARAM_VALUE] and a [learning rate|HPARAM_NAME] of [2e-4|HPARAM_VALUE] are used.
+128	We set the training [guidance scale|HPARAM_NAME] range as [wmin, wmax] = [5, 15], with the testing [guidance scale|HPARAM_NAME] set to [7.5|HPARAM_VALUE], and adopt the [EMA rate|HPARAM_NAME] [μ|HPARAM_NAME] = [0.95|HPARAM_VALUE] by default.
+129	We use the [DDIM|MODEL] [CITE] solver with skipping interval k = 20 and choose the [Huber|MODEL] [CITE] loss as the distance measuring function d.
+130	For motion [ControlNet|MODEL], we use the [AdamW|OPTIMIZER] [CITE] optimizer for [192K|HPARAM_VALUE] [iterations|HPARAM_NAME] with [1K|HPARAM_VALUE] [iterations|HPARAM_NAME] of linear [warm-up|HPARAM_NAME].
+131	The [batch size|HPARAM_NAME] and [learning rate|HPARAM_NAME] are set to [128|HPARAM_VALUE] and 1e-4. The [learning rate|HPARAM_NAME] scheduler is the same as the [first stage|STAGE].
+132	For the training objective, we employ d as the [L2|METRIC] loss and set the control loss weight λ to [1.0|VALUE] by default.
+133	We set the control ratio τ as 0.25 and the number of control joints as [K|HPARAM_NAME]=[6|HPARAM_VALUE] (i.e., Pelvis, Left foot, Right foot, Head, Left wrist, and Right wrist) in both training and testing.
+134	We implement our model using PyTorch [CITE] with [training|STAGE] on an NVIDIA RTX 4090 GPU and testing on a Tesla V100 GPU.
+135	In the following part, we first evaluate our [MotionLCM|MODEL] on the text-to-motion ([T2M|MODEL]) task.
+136	We compare our method with some [T2M|MODEL] baselines on [HumanML3D|MODEL] [CITE] with suggested metrics [CITE] under the 95% confidence interval from 20 times running.
+137	As [MotionLCM|MODEL] is based on [MLD|MODEL], we mainly focus on the performance compared with [MLD|MODEL].
+138	For evaluating time efficiency, we compare the Average [Inference|STAGE] Time per Sentence ([AITS|METRIC]) with [TEMOS|MODEL] [CITE], [T2M|MODEL] [CITE], [MDM|MODEL] [CITE], [MotionDiffuse|MODEL] [CITE] and [MLD|MODEL] [CITE].
+139	The results are borrowed from [MLD|MODEL] [CITE].
+140	The deterministic methods [CITE], are unable to produce diverse results from a single input text and thus we leave their MModality metrics empty.
+141	For the quantitative results, as shown in Table 1, our [MotionLCM|MODEL] boasts an impressive real-time runtime efficiency, averaging around 30ms per motion sequence during [inference|STAGE].
+142	This performance exceeds that of previous diffusion-based methods [CITE] and even surpasses [MLD|MODEL] [CITE] by an order of magnitude.
+143	Furthermore, despite employing only one-step [inference|STAGE], our [MotionLCM|MODEL] can approximate or even surpass the performance of [MLD|MODEL] [CITE] ([DDIM|MODEL] [CITE] [50|HPARAM_VALUE] [steps|HPARAM_NAME]).
+144	With two-step [inference|STAGE], we achieve the best R-Precision and MM Dist metrics, while increasing the sampling steps to four yields the best [FID|METRIC].
+145	The above results demonstrate the effectiveness of latent consistency distillation.
+146	For the qualitative results, as shown in Figure 5, [MotionLCM|MODEL] not only accelerates motion generation to real-time speed but also delivers high-quality outputs, closely aligning with the textual descriptions.
+147	As shown in Table 2, we compare our [MotionLCM|MODEL] with [OmniControl|MODEL] [CITE] and [MLD|MODEL] [CITE].
+148	We observe that [OmniControl|MODEL] struggles with multi-joint control and falls short in both generation quality and control performance compared to [MotionLCM|MODEL].
+149	To verify the effectiveness of the latent generated by our [MotionLCM|MODEL] for [training|STAGE] motion [ControlNet|MODEL], we conducted the following two sets of experiments: "LC" and "MC", which indicate introducing control supervision in the latent space and motion space.
+150	It can be observed that under the same experimental settings, [MotionLCM|MODEL] maintains higher fidelity and significantly outperforms [MLD|MODEL] [CITE] in motion control performance.
+151	This demonstrates that the latent generated by [MotionLCM|MODEL] is more effective for [training|STAGE] motion [ControlNet|MODEL] compared to [MLD|MODEL] [CITE].
+152	In terms of [inference|STAGE] speed, [MotionLCM|MODEL] (1-step) is 1929× faster compared to [OmniControl|MODEL] [CITE] and 13× faster than [MLD|MODEL] [CITE].
+153	For qualitative results, as shown in Figure 6, [OmniControl|MODEL] fails to control the initial poses in the second example and does not generate motion that aligns with the text in the third case.
+154	However, our [MotionLCM|MODEL] not only adheres to the control of the initial poses but also generates motions that match the textual descriptions.
+155	Impact of the hyperparameters of training [MotionLCM|MODEL].
+156	We conduct a comprehensive analysis of the training hyperparameters of [MotionLCM|MODEL], including the training [guidance scale|HPARAM_NAME] range [wmin, wmax], [EMA rate|HPARAM_NAME] μ, skipping interval k, and the type of loss.
+157	We summarize the evaluation results based on one-step [inference|STAGE] in Table 3. We find out that using a dynamic training [guidance scale|HPARAM_NAME] (e.g., w [5, 15]) during [training|STAGE] leads to an improvement in model performance compared to using a static training [guidance scale|HPARAM_NAME] (e.g., w=7.5).
+158	Additionally, an excessively large range for the training [guidance scale|HPARAM_NAME] can also negatively impact the performance of the model (e.g., w [2, 18]).
+159	Regarding the [EMA rate|HPARAM_NAME] μ, we observe that the larger the value of μ, the better the performance of the model.
+160	This indicates that maintaining a slower update rate for the target network - helps improve the performance of latent consistency distillation.
+161	When the skipping interval k continues to increase, the performance of the distillation model improves progressively, but larger values of k (e.g., k=50) may result in inferior results.
+162	As for the type of loss, the Huber loss [CITE] significantly outperforms the [L2|METRIC] loss, demonstrating its superior robustness.
+163	Impact of control loss weights λ.
+164	To verify the impact of different control loss weights λ on the control performance of [MotionLCM|MODEL], we report the experimental results in Table 4. We also include experiments of [MotionLCM|MODEL] without [ControlNet|MODEL] (i.e., only text-to-motion) for comparison.
+165	We found a significant improvement in control-related metrics (e.g., Loc. [err.|METRIC]) after introducing motion [ControlNet|MODEL] (i.e., [λ|HPARAM_NAME] = [0|HPARAM_VALUE]).
+166	Furthermore, control performance can be further improved by introducing control loss (i.e., λ > 0).
+167	Increasing the weight λ enhances control performance but leads to a decline in the generation quality, which is reflected in higher [FID|METRIC] scores.
+168	To balance these two aspects, we adopt [λ|HPARAM_NAME]=[1|HPARAM_VALUE] as our default setting for [training|STAGE] motion [ControlNet|MODEL].
+169	Impact of different control ratios τ and number of control joints K. In Table 5, we present the results of all models with the testing control ratio as 0.25 and keep the number of control joints K equal in both training and testing.
+170	We found that the model with the fixed training control ratio (i.e., [τ|HPARAM_NAME]=[0.25|HPARAM_VALUE]) performs better compared to a dynamic ratio (e.g., τ [0.1, 0.5]), and we discover that our model maintains good performance when incorporating additional redundant control signals, such as whole-body joints with K=22.
+171	This work proposes an efficient controllable motion generation framework, [MotionLCM|MODEL].
+172	By introducing latent consistency distillation, [MotionLCM|MODEL] enjoys the trade-off between runtime efficiency and generation quality.
+173	Moreover, thanks to the motion [ControlNet|MODEL] manipulation in the latent space, our method obtains excellent controlling ability with given conditions.
+174	Extensive experimental results show the effectiveness of the proposed method.
+175	As the [VAE|MODEL] of [MLD|MODEL] lacks explicit temporal modeling, the [MotionLCM|MODEL] cannot achieve a good temporal explanation.
+176	Therefore, our future work will lie in developing a more explainable compression architecture for efficient motion control.
+177	The research is supported by Shenzhen Ubiquitous Data Enabling Key Lab under grant ZDSYS20220527171406015 and CCF-Tencent Rhino-Bird Open Research Fund.
+178	This project is also supported by Shanghai Artificial Intelligence Laboratory.
+179	The author team would like to acknowledge Yiming Xie, Zhiyang Dou, and Shunlin Lu for their helpful technical discussions and suggestions.

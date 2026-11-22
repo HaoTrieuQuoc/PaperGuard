@@ -1,0 +1,201 @@
+# dev paper 74: 978-3-031-72684-2_12 | OpenPSG: Open-set Panoptic Scene Graph Generation via Large Multimodal Models
+0	Panoptic Scene Graph Generation ([PSG|DATASET]) aims to segment objects and recognize their relations, enabling the structured understanding of an image.
+1	Previous methods focus on predicting predefined object and relation categories, hence limiting their applications in the open world scenarios.
+2	With the rapid development of large multimodal models (LMMs), significant progress has been made in open-set object detection and segmentation, yet open-set relation prediction in [PSG|DATASET] remains unexplored.
+3	In this paper, we focus on the task of open-set relation prediction integrated with a [pretrained|STAGE] open-set panoptic segmentation model to achieve true open-set panoptic scene graph generation ([OpenPSG|MODEL]).
+4	Our [OpenPSG|MODEL] leverages LMMs to achieve open-set relation prediction in an autoregressive manner.
+5	We introduce a relation query transformer to efficiently extract visual features of object pairs and estimate the existence of relations between them.
+6	The latter can enhance the prediction efficiency by filtering irrelevant pairs.
+7	Finally, we design the generation and judgement instructions to perform open-set relation prediction in [PSG|DATASET] autoregressively.
+8	To our knowledge, we are the first to propose the open-set [PSG|DATASET] task.
+9	Extensive experiments demonstrate that our method achieves state-of-the-art performance in open-set relation prediction and panoptic scene graph generation.
+10	Code is available at [URL] .
+11	Panoptic Scene Graph Generation Open-set Large Multimodal Models
+12	Panoptic scene graph generation ([PSG|DATASET]) [CITE] aims to segment objects within an image and recognize the relations among them, thereby constructing a panoptic scene graph for a structured understanding of the image.
+13	Given its significant potential in applications such as visual question answering [CITE], image captioning [CITE], and embodied navigation [CITE], [PSG|DATASET] has attracted considerable attentions from researchers ever since its emerging [CITE].
+14	Previous [PSG|DATASET] methods [CITE] are only capable of predicting closed-set object and relation categories while failing to recognize objects/relations beyond predefined categories.
+15	Recently, with the advent of large multimodal models (LMMs) such as [CLIP|MODEL] [CITE], [BLIP-2|MODEL] [CITE] , a significant number of open-set prediction methods for object detection [CITE] and segmentation [CITE] are introduced, attributing to LMMs' rich understanding of language and strong connections between vision and language.
+16	Nevertheless, open-set prediction of relations has been largely unexplored so far.
+17	Compared to open-set object detection and segmentation, open-set relation prediction is more complex: the model is required to both understand different objects and recognize relations of object pairs based on their interactions; especially, the computation of the latter can be exponentially increased.
+18	To bridge the gap, in this paper, we focus on the open-set relation prediction.
+19	LLMs [CITE] have demonstrated exceptional semantic analysis and understanding abilities across various multimodal tasks.
+20	In particular with the text processing, LMMs are not only good at interpreting on nouns ( representing objects) but also pay considerable attention on predicates ( representing relations between objects), ensuring their generated contents to be sufficiently coherent [CITE].
+21	Inspired by this, we propose the Open-set Panoptic Scene Graph Generation architecture, [OpenPSG|MODEL], leveraging the capabilities of LMMs for open-set relation prediction.
+22	To this end, we utilize a large multimodal model (, [BLIP-2|MODEL] [CITE]) to achieve open-set relation prediction.
+23	Specifically, our model comprises three parts.
+24	First, the open-set panoptic segmenter, we adapt an existing model (, [OpenSeeD|MODEL] [CITE]) which is capable of extracting open-set object categories, masks, and visual features from the whole image, forming object pairs and pair masks.
+25	Second, the relation query transformer, which has two functions: extracting visual features of object pairs based on pair masks and with a special focus on pair interactions; judging the potential relations between object pairs.
+26	They are realized by two sets of queries, pair feature extraction query and relation existence estimation query.
+27	Only those object pairs that are judged to likely have relations are fed into the third part, the multimodal relation decoder.
+28	This decoder directly inherits from the LMM to predict the open-set relations given an object pair in an auto-regressive manner, on condition of specifically-designed text instructions and pre-extracted pair visual features.
+29	To the best of our knowledge, we are the first to propose the task of open-set panoptic scene graph generation, enabling the open-set prediction of both object masks and relations.
+30	Extensive experiments demonstrate that our [OpenPSG|MODEL] achieves state-of-the-art results in the closed-set setting and exhibits outstanding performance in the open-set setting.
+31	Panoptic scene graph generation stems from scene graph generation (SGG) by replacing bounding boxes with panoptic segmentation masks to represent the objects, so as to achieve a more comprehensive understanding of scenes.
+32	Following the introduction of [PSG|DATASET] [CITE], a series of related works [CITE] emerge, significantly advancing its performance.
+33	For example, [Yang|MODEL] [CITE], based on [DETR|MODEL] [CITE], introduce an end-to-end framework with learnable queries to generate panoptic scene graphs.
+34	[Wang|MODEL] [CITE] design a pair proposal network to filter irrelative subject-object pairs, achieving performance improvement of the [PSG|DATASET].
+35	Subsequently, [Zhou|MODEL] [CITE] build a [HiLo|MODEL] architecture based on [Mask2Former|MODEL] [CITE] and devise separate branches for high- and low-frequency relations respectively, hence achieving an unbiased relation prediction method.
+36	[Li|MODEL] [CITE] re-balance the relation prediction by adaptively transferring information from high-frequency to low-frequency relations.
+37	Additionally, [Zhao|MODEL] [CITE] implement a weakly-supervised [PSG|DATASET] method given only image-text pairs as annotations, allowing for the learning of panoptic scene graphs from image-level ground truth.
+38	Recently, [Zhou|MODEL] [CITE] leverage the rich language information inherent in large language models [CITE] and design effective image-text interaction modules to assist unbiased [PSG|DATASET].
+39	All these works are learned in the closed-set setting, in this paper, we study the open-set [PSG|DATASET], which has been unexplored.
+40	Open-set SGG has been studied in recent years.
+41	Earlier works [CITE], often termed as zero-shot SGG, focus on transferring the knowledge from known relations to unknown relations given their prior connections; for example, [Kan|MODEL] [CITE] leverage the external commonsense knowledge while [Yu|MODEL] [CITE] use knowledge graphs for the knowledge transfer.
+42	Subsequently, with the advancement of large multimodal models, various open-set SGG works [CITE] have emerged; for example, [He|MODEL] [CITE] and [Zhang|MODEL] [CITE] focus on predicting relations between unknown objects in the SGG using multimodal models.
+43	[Yu|MODEL] [CITE] and [Chen|MODEL] [CITE] on the other hand focus on the open-set relation prediction in [PSG|DATASET], sharing the same aim with us.
+44	Specifically, [Yu|MODEL] [CITE] utilize the [CLIP|MODEL] model to match visual features with textual relation features for open-set relation prediction; [Chen|MODEL] [CITE] employ a student-teacher network to align visual concepts in multimodal models for predicting open-set relations.
+45	In this paper, different from previous works, we introduce an auto-regressive method based on the LMM to achieve open-set relation prediction.
+46	Since the introduction of large models like the [GPT|MODEL] series [CITE], recent years have witnessed rapid development in large multimodal models [CITE].
+47	Benefiting from its nature of connecting vision and language, LMMs have significantly advanced various downstream tasks, ranging from computer vision [CITE] to natural language processing [CITE].
+48	Early multimodal models, such as [CLIP|MODEL] [CITE], [trained|STAGE] on image-text paired datasets through contrastive learning to align the visual and textual information.
+49	Subsequently, owing to enlightenment of the autoregressive prediction in large language models [CITE], there has been an explosive growth of [LMMs|MODEL] [CITE]; by introducing mechanisms that can transform visual information into large language models, they facilitate the communication between visual and textual information.
+50	Furthermore, this has endowed LMMs with the capability to generate free text, leading to substantial improvements in numerous multimodal tasks.
+51	In this paper, we leverage LMMs to design a multimodal relation decoder to predict relations in an open-set scenarios.
+52	We define the task, open-set panoptic scene graph generation.
+53	Given an image I RH × W × 3, the objective of this task is to extract an open-set panoptic scene graph G = {O, R} from the image I, where H and W are the height and width of the image.
+54	Here: O = {oi}i=1N represents N objects segmented from the image, each defined as oi = {c, m}, where c is the object category that can belong to either predefined base object categories Cbase or undefined novel object categories Cnovel. m represents the binary mask in {0, 1}H × W of the object.
+55	R = {ri,j i,j {1, 2, …, N}, i ≠ j} represents the relations between objects, where ri,j denotes the relation between oi and oj, with oi as the subject and oj as the object.
+56	Each relation r can belong to either predefined base relation categories Kbase or undefined novel relation categories Knovel.
+57	As illustrated in Fig. 2, our [OpenPSG|MODEL] comprises three components: object segmenter, relation query transformer ([RelQ-Former|MODEL]), and multimodal relation decoder (RelDecoder).
+58	For the object segmenter (Sec. 4.1), we utilize a [pretrained|STAGE] open-set panoptic segmentation model to transform the input image into object categories and masks, as well as visual feature representing the whole image.
+59	Subsequently, we input the object categories, masks, and visual feature into the [RelQ-Former|MODEL] (Sec. 4.2).
+60	Through two sets of learnable queries and complemented by designed instructions, we obtain visual features of object pairs compatible with LMMs' input format as well as judgements on potential relation existence.
+61	Finally, only those object pairs being judged to likely have a relation are sent into the RelDecoder (Sec. 4.3) for open-set relation prediction, ultimately yielding an open-set panoptic scene graph.
+62	Given an image I, we utilize the [pretrained|STAGE] open-set object segmenter (, [OpenSeeD|MODEL] [CITE]) to predict the objects O within the image and the whole-image visual feature FI Rh × w × D. Here, h and w represent the height and width of FI, and D denotes the feature dimension.
+63	The segmenter has a similar architecture to [Mask2Former|MODEL] [CITE] includeing a pixel decoder.
+64	The whole-image visual feature FI refers to the visual feature output by the pixel decoder.
+65	Below, we develop the patchify module and pairwise module to process the output of the segmenter, generating the input for [RelQ-Former|MODEL].
+66	Patchify module aims to serialize visual feature FI and object masks m, enabling them to be processed as inputs by the [RelQ-Former|MODEL] (Sec. 4.2).
+67	Similar to the input patchify layer of vision transformer ([ViT|MODEL]) [CITE], we utilize a single convolution layer to transform the extracted FI into a sequence of visual tokens FIseq RL × D, where L is the number of patches and D is the feature dimension.
+68	When the kernel size and stride of the convolution layer are both p, L is calculated as L = hp × wp.
+69	Simultaneously, we employ nearest neighbor interpolation to each extracted object's mask mi, where the size of mi is of height hp and width wp, and then reshape it to a one-dimensional vector with the length L. After processing all masks in the same way, we obtain the mask sequence mseq {0, 1}N × L for all objects.
+70	Pairwise module aims to construct subject-object pairs.
+71	Given N objects in the image I, we pairwise all objects O into subject-object pairs P = {(oi, oj) | i, j {1, 2, …, N}, i ≠ j}.
+72	The number of subject-object pairs in P is N × (N - 1), which exhibits exponential growth as N increases.
+73	Consequently, we also obtain the combined subject-object pair category set cpair {(ci, cj) | i, j {1, 2, …, N}, i ≠ j}.
+74	We construct the mask sequences for the two objects corresponding to the indices i and j from mseq for each subject-object pair by using the logical OR operation.
+75	This operation is performed for all subject-object pairs, resulting in the pair mask sequence mseqpair {0, 1}N × (N-1) × L for the subject-object pairs, where L is the number of patches.
+76	Relation query transformer, leveraging the obtained FIseq, cpair, and mseqpair, employs two distinct types of queries, pair feature extraction query and relation existence estimation query, along with customized instructions.
+77	This approach facilitates the extraction of subject-object pair features and assesses which subject-object pairs likely have relations.
+78	The objective of the pair feature extraction query is to extract corresponding subject-object pair features from the whole image visual feature based on the subject-object pair masks.
+79	A common extraction method involves mask pooling [CITE], which extracts features for the target subject-object pair, treating each area on the subject-object pair equally.
+80	However, for features used in relation prediction, they should focus more on areas where interactions between objects occur.
+81	By leveraging attention mechanisms, we facilitate interactions among visual tokens representing different areas within the visual feature sequence FIseq of a subject-object pair.
+82	This way can enhance areas that are crucial for relation predictions.
+83	Furthermore, inspired by [CITE], we design an instruction to assist the this learnable query in understanding its purpose for extracting subject-object pair features.
+84	Specifically, for each subject-object pair (oi, oj), we first input the pair feature extraction query Qfeat RE × D into a self-attention layer (SA(·)), along with the pair instruction designed specifically for the pair feature extraction query.
+85	This pair instruction is processed through a tokenizer layer to obtain FInstfeat RXfeat × D, which specifies the function of the pair feature extraction query, namely "Extracting subject-object (ci, cj) features from visual features according to the mask".
+86	Here E is the token number of the pair feature extraction query, and Xfeat is the token number of the pair instruction.
+87	Note that we also incorporate the category names of the subject and object (ci, cj) into this pair instruction.
+88	This operation is formulated as
+89	where [Concat|MODEL](·) denotes the concatenation operation, Trunc(·) represents the truncation operation, and E in this truncation operation indicates that we only extract the first E features, namely the features corresponding to the pair feature extraction query.
+90	Next, we use a mask cross-attention layer (MaskCA(·)), with FSAfeat as the query, FIseq as key and value, and mseq as the mask, to extract features corresponding to the subject-object pair, formulated as
+91	The features FCAfeat are further refined through a feed-forward network ([FFN|MODEL](·)), formulated as FFFNfeat = [FFN|MODEL](FCAfeat).
+92	By repeating this process twice, we obtain the visual features for the subject-object pair to be input into the multimodal relation decoder, FIpair(i,j) RE × D. We perform these operations in parallel for all subject-object pairs to obtain the corresponding features for all pairs.
+93	In addition to the pair feature extraction query, we also design a relation existence estimation query to determine whether a relation likely exists between the subject oi and object oj, without predicting the specific relation category.
+94	The objective is to filter out irrelevant subject-object pairs to save the computation for subsequent LMM decoding.
+95	Specifically, for each subject-object pair (oi, oj), the relation existence estimation query Qexist R1 × D, similar to the pair feature extraction query, is input into the self-attention, mask cross-attention, and feed-forward network layers, interacting respectively with FIseq, mseq and the specially designed relation instruction.
+96	The purpose of the relation instruction is to direct the relation existence estimation query towards determining whether a relation likely exists in the subject-object pair, "Is there a relation between oi and oj?" The relation instruction, after being processed by the tokenizer, results in FInstexist RXexist × D, where Xexist represents the number of tokens.
+97	Eventually, the extracted features are input into a relation existence prediction layer, which includes a 2-layer MLP, and the predicted scores are normalized to [0, 1] using the sigmoid function.
+98	It is worth noting that we [train|STAGE] it using binary labels indicating whether a relation exists between objects, and a selector module specified below is utilized to perform filtering during [inference|STAGE].
+100	The selector module implemented by 2-layer MLP is set to filter irrelvant subject-object pairs.
+101	Only those with a score higher than the threshold θ can be input into the multimodal relation decoder.
+102	Compared to predicting for all subject-object pairs, this can enables a 20× speedup in our experiment.
+103	Multimodal relation decoder aims to utilize the subject-object pair feature FIi, j extracted by the aforementioned modules, combined with an instruction guiding it to achieve open-set relation prediction.
+104	Inspired by [CITE], we first design a generation instruction to perform open-set relation prediction in an autoregressive manner.
+105	This works well, yet we find that it tends to favor common relations more or less.
+106	Therefore, we further design a judgement instruction, leveraging the LMMs' strong analytical and judgment capabilities.
+107	The judgement instruction also utilizes an autoregressive manner but to judge whether a specific relation exists between objects, thereby simplifying the complexity of open-set relation prediction.
+108	Next, we specify the two instructions, respectively.
+109	For the generation instruction, we follow the instruction design used in open-set object recognition [CITE], utilizing "What are the relations between ci and cj?".
+110	Here, ci and cj respectively refers to the name of the subject and object.
+111	We convert this instruction into features Finstgen RXgen × D using the tokenizer, where Xgen is the token number of the generation instruction.
+112	We input the features of this generation instruction Finstgen together with the subject-object pair features FIpair(i,j) into the multimodal relation decoder Dec(·), predicting all possible relations in an autoregressive way, formulated as
+113	If multiple relations are predicted, they are separated by the delimiter "[SEP]".
+114	Unlike generation instruction, the judgement instruction guides relation decoder to judge, based on a given relation name, whether this relation exists between the subject and object.
+115	For example, "Please judge between ci and cj whether there is a relation rk".
+116	In this case, we only need the multimodal relation decoder to answer "Yes" or "No" to determine the existence of this relation.
+117	Note that inputting the complete judgement instruction for each relation into the decoder can be costly.
+118	Therefore, we place the relation name at the end of the instruction.
+119	During [inference|STAGE] we divide the judgement instruction into two parts: the section before the relation name, transformed into Finstjudge through the tokenizer, and the relation name itself, processed into Finstrel.
+120	Benefiting from the autoregressive manner for open-set relation prediction, we initially input the subject-object pair feature FIpair(i,j) and Finstjudge into the multimodal relation decoder, formulated as
+121	which is then cached for subsequent calculations for each relation.
+122	For each relation rk, the multimodal relation decoder only needs to process Fprefix and Finstrel(k) to achieve relation prediction, formulated as:
+123	where Ji,j,k represents the judgement for (oi, rk, oj) triplet.
+124	When Ji,j,k is "Yes", it indicates that the relation rk exists between oi and oj; otherwise, it does not exist.
+125	Through this approach, we can maintain the same prediction time as with the generation instruction.
+126	We perform the aforementioned process for all subject-object pairs that may have a relation, ultimately achieving open-set relation prediction.
+127	For method using generation instruction, we denote it as [OpenPSG-G|MODEL], and for those using judgement instruction, as [OpenPSG-J|MODEL]. In next section, [OpenPSG|MODEL] by default refers to the latter.
+128	During the model training, there are two losses involved: the binary cross-entropy loss Lexist for estimating the existence of a relation using the relation existence estimation query in the relation query transformer, and the cross-entropy loss LLM consistent with language model training used by the multimodal relation decoder.
+129	The total loss is: L = λ Lexist + LLM,
+130	where λ is a weight factor.
+131	Panoptic Scene Graph ([PSG|DATASET]) dataset [CITE] is constructed based on the [COCO|DATASET] dataset [CITE], consisting of 48,749 annotated images: 46,563 for [training|STAGE] and 2,186 for [testing|STAGE].
+132	It encompasses 80 "thing" object categories [CITE] and 53 "stuff" object categories [CITE], as well as 56 relation categories.
+133	[Visual Genome|DATASET] ([VG|DATASET]) dataset [CITE] is a widely used dataset in the SGG task.
+134	To further validate our method, we follow previous works [CITE] and test our method on the VG-150 variant, which contains 150 object categories and 50 relation categories.
+136	In both [PSG|DATASET] and SGG, there are three distinct subtasks: Predicate Classification (PredCls), Scene Graph Classification (SGCls), and Scene Graph Detection (SGDet) [CITE].
+137	In PredCls, the categories and locations of objects within the image are given, and only the relation categories between the objects need to be predicted.
+138	SGCls requires predicting both the categories of objects and the relations between them, given the locations of objects within the image.
+139	SGDet requires the simultaneous prediction of object categories, locations, and relations between objects, based on the given image.
+140	In this paper, we focus on the PredCls and SGDet subtasks.
+141	The PredCls excludes the influence of segmentation performance and only compares the relation prediction performance, while the SGDet considers the combined results for both object segmentation and relation prediction.
+142	Furthermore, to validate our method's capability in open-set relation prediction, we divide the dataset into base relations and novel relations at a ratio of 7:3. For the [PSG|DATASET] dataset, please refer to the supplementary material for the specific division method.
+143	For the division of the [VG|DATASET] dataset, we follow the practice in previous works [CITE].
+144	In the open-set scenarios, our model is [trained|STAGE] with data only from base relations and tested on both base and novel relations.
+145	It is noteworthy that the test sets for open-set and closed-set are same.
+147	Following previous works [CITE], we use [Recall@K|METRIC] ([R@K|METRIC]) and mean [Recall@K|METRIC] (mR@K) as our evaluation metrics.
+148	Additionally, in open-set scenarios, we also report the [R@K|METRIC] and mR@K metrics for base and novel relations.
+149	In our experiments, we utilize the [pretrained|STAGE] [OpenSeeD|MODEL] [CITE] as the open-set object segmenter.
+150	The [patch size|HPARAM_NAME] p of the patchify module is set to 8. Within the relation query transformer, the length E of the pair feature extraction query is 32, and the threshold θ used to filter subject-object pairs is set to [0.35|VALUE]. In the multimodal relation decoder, we employ the decoder of [BLIP-2|MODEL] [CITE].
+151	During model training, the weight factor λ for the loss is set to 10. We adopt the same data augmentation strategies as in previous methods [CITE].
+152	To [train|STAGE] our model, we use the [AdamW|OPTIMIZER] [CITE] optimizer with a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE] and a [weight decay|HPARAM_NAME] of [5e-2|HPARAM_VALUE]. Our model is [trained|STAGE] for a total of [12|HPARAM_VALUE] [epochs|HPARAM_NAME], reducing the [learning rate|HPARAM_NAME] to [1e-5|HPARAM_VALUE] at the 8th epoch.
+153	The experimental platform uses four A100 GPUs.
+154	Note that during [training|STAGE] we freeze the parameters of the object segmenter and multimodal relation decoder but only [train|STAGE] the proposed [RelQ-Former|MODEL].
+156	Tab. 1 consists of two parts, comparing the performance of our method against previous methods in closed-set and open-set scenarios under the subtasks of predicate classification and scene graph detection.
+157	For the first part, in the closed-set scenario, our method significantly surpasses previous methods.
+158	For the predicate classification subtask, only methods that predict segmentation and relation separately are applicable [CITE], and our method achieves a substantial improvement compared to previous best results, for instance, a [26.6%|VALUE] increase in [R@100|METRIC] and a [25.0%|VALUE] increase in [mR@100|METRIC]. For scene graph detection, our method also achieves a significant increase of [9.0%|VALUE] over the best previous method [CITE] in [R@100|METRIC] and a [17.0%|VALUE] increase in [mR@100|METRIC]. This indicates that in the closed-set scenario, our method demonstrates significant performance improvements.
+159	For the second part, in the open-set scenario, we [train|STAGE] the model only on base relations and test it on all relations.
+160	Notably, for predicate classification, our method even outperforms previous methods [trained|STAGE] on all relations, which demonstrates the superiority of our method.
+161	For example, compared with previous best results, we achieve a [39%|VALUE] improvement in [R@100|METRIC] and a [7.2%|VALUE] improvement in [mR@100|METRIC]. For the scene graph detection subtask, our method with judgement instruction remains very competitive compared to [CITE] [trained|STAGE] on all relations.
+163	To further validate our method on the [VG|DATASET] dataset, we compare to two closed-set SGG methods [CITE] and two recent open-set SGG works [CITE].
+164	Since our method relies on an object segmentation model while [CITE] rely on an object detector, for a fair comparison, we only present the results for predicate classification subtask.
+165	Tab. 2 shows the results in both closed-set and open-set scenarios.
+166	In the closed-set scenario, compared with previous closed-set methods [CITE], our method only performs a few points lower on [R@50|METRIC], yet yields significantly better results on the other metrics.
+167	In addition, compared with previous best open-set methods [CITE], our method improves by [29.0%|VALUE] in [R@100|METRIC] and by [9.5%|VALUE] in [mR@100|METRIC]. In open-set scenario, our method improves upon[CITE] by [3.9%|VALUE] in [R@100|METRIC] and by [5.4%|VALUE] in [mR@100|METRIC]. These results demonstrate the effectiveness of our method in both closed-set and open-set relation prediction.
+168	To validate the effectiveness of each module in our method, we conduct ablation studies, using the model [trained|STAGE] on all relations with judgement instruction for relation prediction as the baseline unless otherwise specified.
+169	To eliminate interference, we validate the object segmenter and modules in [RelQ-Former|MODEL] under closed-set settings, and test two types of instructions in the multimodal relation decoder under open-set settings.
+170	Different segmenters.
+171	Our method is based on a [pretrained|STAGE] segmenter.
+172	To verify the impact of different segmenters on model performance, we experiment with two options: the closed-set [Mask2Former|MODEL] [CITE] and the open-set [OpenSeeD|MODEL] [CITE].
+173	As shown in Tab. 3, [OpenSeeD|MODEL] outperforms [Mask2Former|MODEL] on the [Panoptic Quality|METRIC] ([PQ|METRIC]) [CITE] metric ([55.1|VALUE] [51.7|VALUE]) in [PSG|DATASET] test set in closed-set senario.
+174	For the predicate classification subtask, the results show that using [OpenSeeD|MODEL] is slightly better than using [Mask2Former|MODEL], with [R@100|METRIC] higher by [0.4%|VALUE] and [mR@100|METRIC] by [0.1%|VALUE].
+175	For the scene graph detection subtask, [OpenSeeD|MODEL] is a better segmenter than [Mask2Former|MODEL], with an increase of [3.5%|VALUE] in [R@100|METRIC] and [2.3%|VALUE] in [mR@100|METRIC], due to its superior object segmentation capability (see [PQ|METRIC] in Tab. 3).
+176	Subject-object pair features extraction.
+177	To validate the effectiveness of the [RelQ-Former|MODEL] in extracting subject-object pair features via the attention mechanism, we design an experiment by extracting subject-object pair features using mask pooling.
+178	Specifically, for mask pooling, we derive object features by applying mask pooling to their respective positions in the visual features and then concatenate these to form the subject-object pair features.
+179	As shown in Tab. 4, it demonstrates that our attention mechanism outperforms mask pooling based pair feature extraction method by [5.2%|VALUE] in [R@100|METRIC] and by [4.7%|VALUE] in [mR@100|METRIC]. This indicates that our method using [RelQ-Former|MODEL] can better focus the extracted features on the interactions between objects, thereby enhancing the performance for relation prediction.
+180	Selector in [RelQ-Former|MODEL].
+181	To validate the efficacy of the selector, we set θ to 0, meaning that during [inference|STAGE], we predict relations for all subject-object pairs.
+182	As shown in Tab. 4, we find that when we set θ to 0, the model performance is approximately the same.
+183	However, under these conditions, the model takes 20 times longer to run on the whole [PSG|DATASET] test set.
+184	This indicates that our selector allows for a significant improvement in computational efficiency with a small sacrifice in performance.
+185	For more details, please refer to supplementary material.
+186	Relation Existence Loss.
+187	To evaluate the impact of the relation existence estimation loss (Sec. 4.4) on the model, we set the training λ to 0, thereby removing this loss for model training.
+188	We discover that this loss not only aids in [training|STAGE] a relation existence classifier, but also has beneficial effect on the model.
+189	As shown in Tab. 4, setting λ to 0 leads to a decrease in [R@100|METRIC] by [0.8%|VALUE] and in [mR@100|METRIC] by [0.6%|VALUE].
+190	Analysis of instruction types in multimodal relation decoder.
+191	To further analyze the two types of instructions, generation instruction and judgement instruction of open-set relation prediction in our multimodal relation decoder (Sec. 4.3), we conduct a series of experiments by adjusting the proportion of novel relation categories, conducting tests with base:novel ratios of 7:3, 6:4, 5:5, 4:6, and 3:7, to validate the performance, and results shown in Tab. 5. First, under the same base:novel ratio, the method using judgement instruction ([OpenPSG-J|MODEL]) consistently outperforms the one using generation instruction ([OpenPSG-G|MODEL]).
+192	For example, at a base:novel ratio of 7:3, [OpenPSG-J|MODEL] is [4.4%|VALUE] higher than [OpenPSG-G|MODEL] in [R@100|METRIC], and is [9.2%|VALUE] higher in [mR@100|METRIC]. Second, the results indicate that as the proportion of novel relations increases, the performance of both [OpenPSG-G|MODEL] and [OpenPSG-G|MODEL] gradually decreases.
+193	For [OpenPSG-G|MODEL], [R@100|METRIC] decreases from [57.1%|VALUE] at a base:novel ratio of 7:3 to [18.5%|VALUE] at a base:novel ratio of 3:7, a drop of [38.6%|VALUE].
+194	[OpenPSG-J|MODEL]'s [R@100|METRIC] decreases by [26.4%|VALUE], which is less than the decrease for [OpenPSG-G|MODEL], indicating that [OpenPSG-J|MODEL] has a stronger capability for relation prediction in an open world.
+195	As shown in Fig. 3, our [OpenPSG|MODEL] method can predict relations not defined in the dataset, such as "flying", "observing", and "fighting", which qualitatively demonstrates the excellent open-set relation prediction capability of our method.
+196	In this paper, we propose the open-set [PSG|DATASET] task and introduce the [OpenPSG|MODEL] to accomplish open-set relation prediction.
+197	With the help of large multimodal models, our method employs an autoregressive approach to predict open-set relations.
+198	Additionally, we have developed a relation query transformer which contains pair feature extraction and relation existence estimation queries, one for extracting features of subject-object pairs, the other for predicting the existence of relations between them to filter out irrelevant pairs.
+199	Furthermore, we design generation and judgement instructions to enable the multimodal relation decoder to predict open-set relations.
+200	Extensive experiments demonstrate that our method achieves excellent performance in open-set relation prediction.
+201	In the future, we plan to employ model distillation to reduce the model size, thus enhancing the practicality in various real-world scenarios while ensuring its ability to predict open-set relations.
+202	The authors would like to thank Prof. Tomasz Radzik for helpful discussions.
+203	Computing resources provided by King’s Computational Research, Engineering and Technology Environment (CREATE).
+204	This work was supported by the Fundamental Research Funds for the Central Universities.

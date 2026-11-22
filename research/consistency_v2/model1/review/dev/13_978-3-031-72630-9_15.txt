@@ -1,0 +1,180 @@
+# dev paper 13: 978-3-031-72630-9_15 | GAURA: Generalizable Approach for Unified Restoration and Rendering of Arbitrary Views
+0	Neural rendering methods can achieve near-photorealistic image synthesis of scenes from posed input images.
+1	However, when the images are imperfect, e.g., captured in very low-light conditions, state-of-the-art methods fail to reconstruct high-quality 3D scenes.
+2	Recent approaches have tried to address this limitation by modeling various degradation processes in the image formation model; however, this limits them to specific image degradations.
+3	In this paper, we propose a generalizable neural rendering method that can perform high-fidelity novel view synthesis under several degradations.
+4	Our method, [GAURA|MODEL], is learning-based and does not require any test-time scene-specific optimization.
+5	It is [trained|STAGE] on a synthetic dataset that includes several degradation types.
+6	[GAURA|MODEL] outperforms state-of-the-art methods on several benchmarks for low-light enhancement, dehazing, deraining, and on-par for motion deblurring.
+7	Further, our model can be efficiently [fine-tuned|STAGE] to any new incoming degradation using minimal data.
+8	We thus demonstrate adaptation results on two unseen degradations, desnowing and removing defocus blur.
+9	Code and video results are available at vinayak-vg.github.io/[GAURA|MODEL] .
+10	Recent progress in Neural Radiance Fields ([NeRF|MODEL]) [CITE] and other implicit representations [CITE] has enabled the transformation of multi-view captures of real-world scenes into 3D models that produce photo-realistic and consistent renderings from novel viewpoints.
+11	However, methods like [NeRF|MODEL] still require images captured in perfect conditions, which is often hard to achieve in the real world.
+12	Imperfections in the captured images can either arise from challenging scenes, e.g., lack of sufficient illumination, or from the capturing device, e.g., motion or defocus blur from commodity hand-held devices.
+13	These imperfections violate the image formation model of neural radiance fields, resulting in poor rendering quality.
+14	Existing methods for novel view synthesis from degraded image captures, typically modify the image formation process by modeling the physical degradation.
+15	As examples, [Seathru-NeRF|MODEL] [CITE] incorporates the underwater image formation model into their rendering process, and [Deblur-NeRF|MODEL] [CITE] leverages a kernel at each spatial location to simulate blurring.
+16	However, explicitly modeling the physical degradation process results in more challenging inverse problems and limits these approaches to very specific degradations, limiting practical applications of these methods in the real world.
+17	In this paper, we propose a novel method that learns to reconstruct scenes under any general real-world degradation, enabling the rendering of clean images from arbitrary viewpoints.
+18	We take inspiration from state-of-the-art 2D image restoration ([IR|METRIC]) methods that leverage large networks [trained|STAGE] on abundant paired data, i.e., degraded and their corresponding clean image pairs captured from the real world or generated synthetically[CITE].
+19	Our learning-based reconstruction method builds on the progress in generalizable [NeRF-based|MODEL] scene reconstruction [CITE].
+20	Unlike per-scene optimization approaches [CITE], generalizable methods can reconstruct scenes from sparse input images using feed-forward network operations, which can be used to render images from novel viewpoints.
+21	We extend the idea of generalization across scenes to generalization across degradations as well.
+22	We call our technique [GAURA|MODEL]: Generalizable Approach for Unified Restoration and Rendering of Arbitrary Views, a model capable of restoring many different degradations.
+23	We base our method on the state-of-the-art generalizable model [GNT|MODEL] [CITE], which leverages two transformers - view transformer for epipolar feature aggregation and ray transformer for learned ray-based rendering.
+24	We propose to condition the epipolar feature aggregation and learned rendering on degradation-aware latent codes.
+25	These codes are learnable parameters that encode discriminative information about different image degradations, allowing the network to dynamically adapt its behavior to different degradations.
+26	[GAURA|MODEL] casts a ray for each pixel in the target image plane, samples, and project points onto the degraded input views to fetch RGB features based on epipolar correspondences.
+27	The view transformer estimates coordinate-wise features from epipolar lines, which are additionally now conditioned on the input degradation type.
+28	For rendering a clean novel view, the ray transformer composes these point features to color while simultaneously incorporating the input degradation prior onto its learned rendering process.
+29	Our key insight is that our degradation-aware latent codes can interact with the input features and dynamically adjust their representations to adapt the restoration and rendering process for the relevant degradation.
+30	The entire pipeline is trained end-to-end on degraded and clean image pairs of several degradation types, synthetically generated from existing multi-view datasets[CITE].
+31	Even though [GAURA|MODEL] is [trained|STAGE] on synthetic data, its performance transfers to real-world scenes, where it can simultaneously render and restore novel views from arbitrary viewpoints.
+32	Further, our method can be easily tuned to any unseen degradation with very little paired data (as little as eight scenes) by adapting the learned scene and rendering priors.
+33	On various rendering and restoration benchmarks like low-light enhancement, dehazing, and motion deblurring, the performance of our generalizable restoration technique is comparable and sometimes even better than methods that use per-scene optimization and have been designed for the specific degradation type.
+34	In other degradation types, like deraining and desnowing, we present the first 3D restoration technique to model these 2 corruptions effectively.
+35	In summary, by incorporating learnable degradation latent codes in both the epipolar feature aggregation and rendering steps, [GAURA|MODEL] can universally render and restore novel views from degraded input views and demonstrates versatility to several degradation types.
+36	Such a data-driven pipeline enables zero-shot [inference|STAGE] on any new scene containing real-world degradations from any degradation types seen during [training|STAGE] without any extra optimization.
+37	Further, the useful priors learned by the trained model can help adapt [GAURA|MODEL] to any unseen degradation using a fast and efficient [fine-tuning|STAGE] strategy.
+38	To the best of our knowledge, our method is the first that does not need to deal with each degradation type separately in a 3D setting.
+39	Image Restoration ([IR|METRIC]), a long-standing problem in computer vision, attempts to reconstruct a high-quality, clean image from a degraded observation.
+40	The 2D image restoration domain boasts of several benchmark datasets [CITE], and performant methods for individual corruption types, e.g., for deblurring[CITE], low-light enhancement[CITE], dehazing [CITE] and many others [CITE].
+41	In contrast to these degradation-specific techniques, a recent line of work [CITE] tries to build a single unified model that can generalize to several input imperfections and has showcased promising results.
+42	Naively applying these techniques to 3D data, i.e., multi-view images, yields inconsistent predictions as they are originally only intended for single-image restoration.
+43	A pioneering work, Neural Radiance Field or [NeRF|MODEL] [CITE] synthesizes highly realistic and consistent novel views by fitting each scene as a continuous 5D radiance field parameterized by an MLP.
+44	Subsequent works have improved [NeRF's|MODEL] rendering quality [CITE].
+45	Recently, there have been efforts to generalize [NeRFs|MODEL] to arbitrary scenes by learning priors from large-scale multi-view image datasets [CITE].
+46	However, all these methods are rarely applied to input images captured in imperfect conditions (e.g., lack of sufficient illumination, motion blur, etc), thereby violating the image formation model and resulting in poor novel view synthesis quality.
+47	In this paper, we attempt to reconstruct a 3D scene under any real-world degradation and render clean images from arbitrary viewpoints without any additional optimization.
+48	Some recent efforts have attempted to reconstruct a radiance field using imperfect image captures, e.g., from blurry [CITE], and low-light corruptions [CITE].
+49	These methods explicitly simulate the degradation process by modifying the rendering process in [NeRF|MODEL].
+50	This requires significant creativity, is challenging for more complex imperfections, and limits approaches to a single degradation type, affecting the practical applications of these techniques in the real world.
+51	In contrast, our method [GAURA|MODEL] implicitly encodes the degradation process into learned modules, enabling generalization - to both scenes and corruption types.
+52	We formulate our technique around Generalizable Novel View Synthesis (GNVS) to render clean images from imperfect input views and introduce the background below.
+53	Given N calibrated input (or source) views with known pose information {Ii, Pi}i=1N, the goal of GNVS is to synthesize a target novel view IT based on these source views, even for scenes not observed during [training|STAGE], thereby achieving generalizability.
+54	These methods first extract deep convolutional features Fi = Fconv(Ii) from each input view.
+55	To render a target view, several rays are cast into the scene, and K points { r(ti)}i=1K are sampled along each ray r(t) = o + td, where o is the camera center and d is the ray's unit direction vector.
+56	Each point is then projected onto source view Ii using projection function i, and the nearest feature in the image plane is queried.
+57	These multi-view features are aggregated into point feature f as follows:
+58	where Fview is a permutation-invariant aggregation mapping that learns to be occlusion-aware to combine epipolar features.
+59	Finally, these point features are accumulated into color c using aggregation function Fpoint:
+60	Early works like [IBRNet|MODEL] [CITE] adopt simple MLPs and an explicit volume rendering as aggregation functions Fview and Fpoint respectively, while more recent techniques [CITE] use complex transformer mechanisms due to their stronger representation capacity.
+61	In this work, we adapt [GNT|MODEL] [CITE] that specifically employs a view transformer to aggregate epipolar features and a ray transformer for "attention-based" rendering.
+62	We introduce [GAURA|MODEL], a novel framework to perform generalizable novel view synthesis from imperfect input captures, as illustrated in Fig. 2. Formally, given N calibrated multi-view images of a scene with known camera poses {Ii, Pi}i=1N captured in an imperfect environment containing a given degradation type D, our goal is to synthesize clear novel views from arbitrary angles and simultaneously generalize to different scenes and corruption types.
+63	Our method builds upon existing GNVS technique [CITE] but conditions the scene representation and rendering processes upon some learned degradation-aware latent codes (Sec. 4.1, 4.2).
+64	These latent codes encode discriminative information about each degradation type and dynamically adapt the remaining parts of the network based on the input imperfection (Sec. 4.3).
+65	Such a pipeline can be trained end-to-end on manually altered scenes and directly transferred to any real scene without any additional optimization (Sec. 4.4).
+66	Our degradation-aware latents are fully disentangled from the remaining parts of the network, implying that they can be easily expanded for any new imperfection type and therefore be [fine-tuned|STAGE] with minimal training (Sec. 4.4).
+67	This further underscores the practical applicability of our technique, i.e., [GAURA|MODEL] acts as an all-in-one unified restoration and rendering pipeline.
+68	Existing work for novel view synthesis and restoration often explicitly models the physical degradation process into the rendering equation [CITE].
+69	Although the image formation process in imperfect environments is well-studied [CITE], it still requires significant creativity to tailor the rendering process for each corruption type and forces no generalization to different degradation types.
+70	In this work, we take an alternate route and attempt to implicitly model the image formation process under several corruption types (assuming M different corruption types) into learnable parameters.
+71	A naive strategy would be to create M different network clones and individually allow each to model the rendering process under different degradation types, but this is inefficient.
+72	Moreover, the image formation processes under different imperfect environments sometimes share several similarities [CITE].
+73	Motivated by this observation, we encode degradation-specific information into M latent codes {Li}i=1M that interact with the remaining parts of the network whose parameters are shared irrespective of the input imperfection type.
+74	Drawing inspiration from [HyperNetworks|MODEL] [CITE], these latent codes are mapped to weight W of an MLP that performs a degradation-specific transformation on the input data X. This module, dubbed Degradation-aware Latent Module (or DLM) can be formally described as:
+75	where Flatent denotes a fully-connected layer, and LD represents the latent code for the degradation type D. Such a technique is efficient, as the latent codes contribute to a small portion of extra parameters while still ensuring sufficient capacity to represent individual imperfection types.
+76	Although we use a set of degradation-aware latents to encode imperfection-specific information, they are independent of the actual input captures.
+77	We argue that several variations exist within each corruption type, and the previous static approach might yield rather sub-optimal results.
+78	Therefore, we propose to add a residual feature S obtained from the input view closest to the target view to be rendered and reformulate Eq. (3) to:
+79	where pool(.) denotes the global average pooling operation, Fresidue denotes a tiny convolutional network that encodes the input view closest to the target viewing angle Inearest.
+80	In the remainder of this paper, we refer to the DLM module with Adaptive Residual Module (ARM) as simply DLM for the sake of simplicity unless stated otherwise.
+81	We formulate our method around the recent SOTA GNVS technique - [GNT|MODEL] [CITE], that follows a three-stage pipeline as highlighted in Sec. 3. More specifically, GNT leverages a UNet-based feature extractor (Fconv) to obtain geometry and appearance features from input images that are aggregated into point features using a view transformer (Fview) and then accumulated along the ray to estimate ray color using the ray transformer (Fpoint).
+82	This section details the different strategies employed to augment these components with degradation-specific priors that constitute [GAURA|MODEL].
+83	The first key challenge is extracting meaningful features from imperfect input views that can later be used to embed a scene representation and render a clean novel view.
+84	Therefore, we incorporate the DLM blocks in the feature UNet, specifically at each decoder level, before increasing the spatial resolution of the intermediate feature maps.
+85	At each level, the DLM implicitly enriches the input features with information about the input degradation for guided recovery.
+86	To obtain point feature F(t) at the t-th point sampled along the ray, we aggregate features along the epipolar line using the view transformer.
+87	However, this is not trivial since the features on the image plane are not necessarily multi-view consistent due to imperfections in the input captures and need to be rectified.
+88	Following our recurrent theme of implicitly capturing such imperfection-specific aggregation processes, we replace the vanilla MLP query, key, and value feature mapping with DLM modules and, by doing so, incorporate a degradation prior onto the scene representation phase.
+89	Finally, the ray transformer accumulates these point features along the ray and then decodes them into color.
+90	By viewing the attention scores as blending weights and values as color features, such a learned aggregation represents a "generalized" volume rendering process.
+91	Therefore, we only replace the value feature mapping with DLM modules in the ray transformer since the underlying scene geometry represented as attention scores obtained from the query and key features are independent of input imperfection type.
+92	Since Fview, Fpoint both represent transformer mechanisms, the operands within each explicitly indicate the query (q), key (k), value (v) features with their respective subscripts.
+93	We defer more implementation details to the supplementary.
+94	The entire pipeline can be end-to-end supervised across multiple scenes with multi-view images.
+95	At each training iteration, we sample from the M degradation types, apply the same to the input images (with reasonable intra-corruption variability), and supervise the rendered view with its corresponding clean ground truth image.
+96	where LMSE, LLPIPS denote the mean-squared error and [LPIPS|METRIC] feature distance [CITE] criterion respectively, and Itarget represents the rendered target view and its corresponding ground truth view Itarget.
+97	Given sufficient training data, the degradation-aware latent codes must encode specific information regarding each imperfection type and guide the recovery process.
+98	We observe that by simply [training|STAGE] on scenes containing synthetic realizations of several corruption types, [GAURA|MODEL] learns to generalize to scenes containing real-world imperfections.
+99	Similar results have been seen in 2D image restoration [CITE] and confirms the hypothesis in the 3D domain.
+100	More significantly, our DLM blocks are plug-and-play and can be easily expanded to accommodate new imperfection types.
+101	Being disentangled from other parts of the network, the new latent code can be efficiently [fine-tuned|STAGE] with limited training (as little as 6-8 synthetic scenes) by re-purposing the priors learned during [pretraining|STAGE].
+102	To demonstrate the effectiveness of [GAURA|MODEL], we evaluate several image restoration tasks, including low-light enhancement, motion blur removal, image dehazing, and deraining.
+103	The useful priors learned by the trained model can help adapt [GAURA|MODEL] to any unseen degradation using an efficient [finetuning|STAGE] strategy (discussed in Sec. 5.4), and we verify the same in two representative image restoration tasks: defocus blur removal and image desnowing.
+104	In some of these restoration tasks, like image desnowing and deraining, we present the first 3D extension with no comparable previous 3D method.
+105	Our method is never [fine-tuned|STAGE] on each scene for all the experiments listed below, and we only perform inferences using a trained model.
+106	We [train|STAGE] our entire pipeline end-to-end on datasets of multi-view posed images.
+107	Specifically, we use the training data from [IBRNet|MODEL] [CITE] and [LLFF|MODEL][CITE] and synthetically alter the original clean scene to contain imperfections.
+108	At every training iteration, we sample from one of 4 different corruption types (i.e., low-light, motion blur, haze, or rain) and apply it to the input images.
+109	To simulate real-world data, we incorporate variations within each corruption type by randomly sampling the strength of the corruption.
+110	This helps the network generalize better (more implementation details in the supplementary materials).
+111	We follow the same input view sampling strategy from [IBRNet|MODEL] [CITE], and select between 8-12 source views during [training|STAGE] and a fixed number of 10 views during [inference|STAGE] on any new scene.
+112	Rather than [training|STAGE] from scratch, we reuse the [pretrained|STAGE] checkpoint from [GNT|MODEL] [CITE] and add our proposed degradation-aware modules to the necessary parts of the network.
+113	Our method is optimized to render clean images using the [Adam|OPTIMIZER] optimizer with an [initial learning rate|HPARAM_NAME] of [5×10-4|HPARAM_VALUE], decayed over the course of [400,000|HPARAM_VALUE] [training steps|HPARAM_NAME].
+114	Since no previous works deal with generalizable restoration and view synthesis, we devise several reasonable baselines for comparison.
+115	refers to a [Vanilla NeRF|MODEL] [CITE] [trained|STAGE] on images restored using a single-image restoration technique, specialized for the given degradation type.
+116	The restoration technique in the study is different for different input imperfections.
+117	This baseline does not generalize to scenes or corruption types.
+118	uses a similar strategy as Restore-NeRF but replaces the Vanilla [NeRF|MODEL] with a generalizable novel view synthesis technique [GNT|MODEL] [CITE].
+119	Such a baseline can generalize across scenes but is specific to a given restoration type.
+120	Recent single-image restoration methods are All-in-One i.e., can handle multiple degradation types.
+121	We leverage state-of-the-art all-in-one methods [CITE] followed by GNT for novel view synthesis.
+122	Such a baseline is neither scene nor corruption-specific and is, therefore, a more suitable comparison to our method.
+123	We also compare against specialized [NeRF|MODEL] techniques for the given degradation type, wherever available.
+124	Similar to [NeRF-Restore|MODEL], this baseline is both scene and degradation-specific.
+125	The best-performing method choices for each baseline across individual degradation types are discussed in the supplementary materials.
+126	Given multi-view images of a scene captured in low light, we aim to render images from arbitrary viewpoints as if they were viewed with sufficient illumination.
+127	We evaluate our method and the baselines discussed in Sec. 5.2 on the dataset from [AlethNeRF|MODEL] [CITE], containing in total 5 scenes and discuss results in Table 4. In the case of scene-specific techniques, we optimize a radiance field for each scene (i.e., 2D Restore-NeRF and [3D-Restore|MODEL]), while the generalizable methods, including ours, are directly evaluated on the benchmark dataset, not observed during [training|STAGE].
+128	[GAURA|MODEL], although neither scene nor corruption-specific, manages to outperform other comparison methods significantly, even 3D restoration methods tuned specifically for low-light enhancement [CITE] ([3D Restore|MODEL] in Table 4) This indicates the effectiveness of the learned rendering process compared to explicitly modeling the degradation in the image formation process.
+129	In Fig. 8 (row 1), we observe that [GAURA|MODEL] can faithfully recover the scene much closer to the ground truth from poorly lit scenes.
+130	We evaluate our method on the task of blur-removal, particularly motion blur on the scenes from the [DeblurNeRF|DATASET] dataset [CITE], and average results across 10 different scenes in Table 4. We observe that our method performs on par with methods that require any optimization and significantly better than a fully generalizable baseline [CITE] indicated as All-in-one-GNT in Table 4 (~[10%|VALUE] ↑ [PSNR|METRIC]).
+131	We wish to reiterate that although the [3D Restore|MODEL] technique [CITE] performs better than [GAURA|MODEL], it requires per-scene optimization and is specific to the task of deblurring, while our method is generalizable.
+132	Fig. 8 (row 2) visualizes the rendered novel views, and our method can recover fine details in the scene (e.g., woven patterns in the ball) with superior quality compared to other baselines.
+133	In this task, we look at novel view synthesis from input images captured in a hazy environment.
+134	We compare [GAURA|MODEL] against different baselines on the dataset from [CITE] containing 5 scenes, initially not intended for novel view synthesis.
+135	We run COLMAP on the video frames given in the dataset to extract camera poses and test on every 8th image in the dataset.
+136	Unlike the previous two degradations, there are no existing 3D restoration techniques, perhaps indicating the complexity of explicitly modeling the degradation process and further supporting the practical applicability of our method.
+137	From Table 4, we see that our method showcases better quantitative results when compared to other baselines.
+138	From Fig. 8 (row 3), we observe that [GAURA|MODEL] successfully removes haze from the synthesized views and accurately matches the color palette more closely to the ground truth color.
+139	In addition to the results discussed above on existing benchmarks, we manually alter all eight scenes from [LLFF|MODEL] [CITE] into several corrupted versions, containing one low-light, motion blur, haze, or rain imperfections.
+140	We follow the same train-test split from the original LLFF dataset and evaluate [GAURA|MODEL]'s generalization capabilities on this benchmark (dubbed LLFF-Corrupted).
+141	We compare against a similar generalizable baseline as ours, an All-in-One restoration technique [CITE] followed by generalizable rendering [CITE], and retrain both restoration and rendering components on the same synthetic training dataset as [GAURA|MODEL] to ensure a fair comparison.
+142	Table 2 shows that [GAURA|MODEL] significantly outperforms all baselines across all imperfection types.
+143	This indicates the capacity of our model to implicitly encode different degradation processes into neural networks, in this case, transformers, and that such a learned renderer is performing well.
+144	We visualize qualitative results in the supplementary materials.
+145	As discussed in Sec. 4.4, our method allows for efficient [fine-tuning|STAGE] to any new degradation type and we provide more details below.
+146	We expand the Degradation Aware Latent Block for an incoming corruption type to contain an additional embedding for the given input imperfection, effectively adding less than 5% parameters to the [GAURA|MODEL] model.
+147	By freezing the remaining parameters, one can efficiently optimize [GAURA|MODEL] on the new degradation with a limited number of scenes and training iterations.
+148	Simply put, our architecture design only requires a latent code to be learned that encodes degradation-specific information and can modulate the remaining parts of the network based on the input imperfection.
+149	Note that in this case, we do not utilize paired real-world data and rely only on synthetically corrupted data for supervision.
+150	To verify the same, we select two representative restoration tasks: defocus blur removal and desnowing and [finetune|STAGE] on 8 scenes from LLFF's training dataset [CITE], manually altered to contain these imperfections.
+151	For evaluation, we benchmark on the scenes from [DeblurNeRF|MODEL] [CITE] (for defocus blur removal), synthetically altered scenes from LLFF containing snow imperfections (for desnowing), and report average scores in Table 3. In addition to the baseline [GNT–Restore|MODEL] (see Sec. 5.2), we compare against a Vanilla GNT model [trained|STAGE] from scratch on the given degradation type.
+152	We observe that, indeed, the [pre-trained|STAGE] priors learned by [GAURA|MODEL] can be repurposed to learn any new degradation type with limited [fine-tuning|STAGE] (in practice, as little as [10,000|HPARAM_VALUE] [steps|HPARAM_NAME]).
+153	Due to the absence of benchmarks with ground truth clean views, we simply visualize our rendered outputs on real scenes containing snow and blur imperfections in Fig. 12 (rows 2 and 3) and our method faithfully reconstructs the clean novel view with high quality when compared to baselines.
+154	Notably, since the additional latent codes are only optimized during [fine-tuning|STAGE], [GAURA|MODEL] can retain its original performance on the previous degradation types.
+155	figureQualitative comparisons for ablation study.
+156	tableAblation Study
+157	Models & [PSNR|METRIC]↑ & [SSIM|METRIC]↑ & [LPIPS|METRIC]↓ Vanilla GNT & [17.69|VALUE] & [0.704|VALUE] & [0.406|VALUE] w/ DLM & & & in Fconv & 17.98 & 0.680 & 0.427 in Fconv, Fview & 18.73 & 0.727 & 0.394 in Fconv, Fview, Fpoint & 19.37 & 0.714 & 0.363 w/ ARM (Ours) & 19.91 & 0.736 & 0.352
+158	In a practical scenario, there are often cases where multiple imperfections are present in the input image captures.
+159	Explicitly modeling such a complex image formation process is challenging, making it difficult to naively extend existing [NeRF|MODEL] restoration techniques to such a scenario.
+160	However, [GAURA|MODEL] simply embeds degradation-specific priors onto individual latent codes that can be "interpolated" to combine their individual image formation processes.
+161	Formally, given two degradation types D1, and D2 present in the input images, we query the DLM blocks with a new combined latent code L = α × LD1 + (1 - α) × LD2, where α is a scaling term.
+162	We visualize qualitative results in Fig. 16, where the input images of a scene are manually altered to contain more than one imperfection type.
+163	By manually tweaking α, our [pretrained|STAGE] [GAURA|MODEL] can effectively remove multiple imperfections and synthesize clean novel views.
+164	We conduct the following ablations to validate our architectural design and provide quantitative results in Table ?.
+165	In each case, we [train|STAGE] the model following the details mentioned in Sec. 5.1, and then evaluate performance on a single representative restoration task, i.e. low-light enhancement on the AlethNeRF dataset [CITE].
+166	First, we [train|STAGE] the original [GNT|MODEL] [CITE], as-is without any degradation-aware modules to automatically render and restore novel views (indicated as Vanilla GNT).
+167	Without explicitly encoding degradation-specific information, GNT fails to restore novel views reasonably.
+168	By inserting Degradation-aware Latent Blocks (from Sec. 4.1) into several parts of the network (Fconv, Fview, Fpoint), [GAURA|MODEL] can now learn to implicitly embed degradation-specific information into its learned rendering process.
+169	Finally, our Adaptive Residual block captures variations within each degradation type that can further improve performance (note the color differences in the case w/o ARM in Fig. ?).
+170	While [GAURA|MODEL] can successfully perform novel view synthesis using input images captured in degraded environments, prior information about the imperfection type is still required.
+171	While this is not difficult to obtain, an ideal pipeline should be able to automatically restore any corruption type observed in the input images (formally called blind image restoration).
+172	Our method relies on epipolar-based rendering techniques, and therefore, its potential is capped by its flaws; for example, our method may not handle sparse 360-degree scenes or objects with complex light transport where epipolar geometry no longer holds.
+173	The recent advancements in 3D reconstruction use an explicit representation, e.g., 3D Gaussians, that can encode high-frequency details and enable faster rendering.
+174	Therefore, incorporating our degradation-aware modules into such a pipeline could be an interesting direction.
+175	Lastly, (and more importantly) the need for benchmarks to evaluate methods on different real-world restoration tasks is glaring, and future work must focus on this direction.
+176	We propose [GAURA|MODEL], a pipeline that combines degradation-aware modules with epipolar-based rendering to perform novel view synthesis from imperfect input images, showcasing generalization to any scene and corruption type.
+177	Our method demonstrates that several of the inductive biases that are necessary for rendering and restoration (e.g. explicit modeling of physical degradation process, hard-coded rendering equation) can be implicitly encoded into neural networks.
+178	We believe this insight could open up new possibilities for a universal 3D restoration and rendering model.

@@ -1,0 +1,212 @@
+# dev paper 94: 978-3-031-72995-9_23 | Dolphins: Multimodal Language Model for Driving
+0	The quest for fully autonomous vehicles (AVs) capable of navigating complex real-world scenarios with human-like understanding and responsiveness.
+1	In this paper, we introduce [Dolphins|MODEL], a novel vision-language model architected to imbibe human-like abilities as a conversational driving assistant.
+2	[Dolphins|MODEL] is adept at processing multimodal inputs comprising video (or image) data, text instructions, and historical control signals to generate informed outputs corresponding to the provided instructions.
+3	Building upon the open-sourced [pretrained|STAGE] Vision-Language Model, [OpenFlamingo|MODEL], we first enhance [Dolphins|MODEL]'s reasoning capabilities through an innovative Grounded Chain of Thought (GCoT) process.
+4	Then we tailored [Dolphins|MODEL] to the driving domain by constructing driving-specific instruction data and conducting [instruction tuning|STAGE].
+5	Through the utilization of the [BDD-X|DATASET] dataset, we designed and consolidated four distinct AV tasks into [Dolphins|MODEL] to foster a holistic understanding of intricate driving scenarios.
+6	As a result, the distinctive features of [Dolphins|MODEL] are characterised into two dimensions: (1) the ability to provide a comprehensive understanding of complex and long-tailed open-world driving scenarios and solve a spectrum of AV tasks, and (2) the emergence of human-like capabilities including gradient-free instant adaptation via in-context learning and error recovery via reflection.
+7	See the project page for demo, examples, and request [pre-trained|STAGE] models: [URL] .
+8	The odyssey toward achieving full autonomy in vehicular systems has been a crucible of innovation, melding insights from artificial intelligence [CITE], robotics [CITE], and automotive engineering [CITE].
+9	The essential aspiration is to design autonomous vehicles (AVs) capable of maneuvering through complex real-world driving situations with human-like understanding and responsiveness.
+10	Current autonomous driving systems (ADS) [CITE] are data-driven and typically modular, dividing tasks like perception, prediction, planning and control [CITE].
+11	However, these systems struggle with integration and performance in varied situations.
+12	End-to-end (E2E) designs offer a direct sensory input to control output mapping, but they lack interpretability, posing challenges in safety and regulatory compliance [CITE].
+13	Moreover, existing ADS exhibit many limitations when compared with human drivers including: (1) Holistic Understanding and Interpretation: existing data-driven Autonomous Driving Systems (ADS) often fall short in holistically understanding and interpreting dynamic and complex scenarios, especially those within the long-tail distribution of open-world driving environments [CITE].
+14	For instance, considering a scenario where a ball bounces onto the road, followed by a child running after it, a human driver could immediately deduce the potential danger and act accordingly to prevent any mishap, leveraging a blend of common sense, past experiences, and a fundamental understanding of human behaviors.
+15	In contrast, existing ADS might struggle to interpret this scenario accurately without prior exposure to a large amount of similar data.
+16	This lack of holistic understanding limits the system's ability to generalize well across unexpected scenarios that may be located in the long tail of the data distribution [CITE].
+17	(2) Instant Learning and Adaptation: unlike human drivers who can instantly learn and adapt to new scenarios with just a few examples, existing ADS requires extensive [training|STAGE] with large amounts of data to handle new situations.
+18	For example, a human driver can quickly learn to navigate around a new type of road obstacle after encountering it once or twice, whereas an ADS might require exposure to many similar scenarios to learn the same lesson.
+19	(3) Reflection and Error Recovery: existing ADS typically employ feedforward processing during operation, lacking the capability for real-time correction based on feedback and guidance.
+20	In contrast, human drivers can correct their driving behavior in real time based on feedback.
+21	For instance, if a human driver takes a wrong turn, they can quickly adjust their decision based on the error feedback, whereas an ADS might struggle to quickly recover from the error feedback [CITE].
+22	These limitations underline the need for an intermediate framework that can bridge the gap between the current state of AV systems and human-like driving.
+23	Recent advancements in (multimodal) large language models (LLMs) [CITE] with emergent abilities offer a hopeful path toward addressing these challenges.
+24	These models are endowed with a rich repository of human knowledge, laying the foundation for valuable insights that could significantly improve ADS.
+25	However, these model are mainly [trained|STAGE] on general vision and language data, which restricts their efficacy in the specialized driving domain.
+26	Moreover, current model designs can only digest static image and text data to generate zero-shot decisions, lacking in handling temporal video input and in-context learning.
+27	In this paper, we propose [Dolphins|MODEL] (shown in Figure 1), a vision language model (VLM) specifically tailored for AVs, as a conversational driving assistant to help reduce the gap between existing ADS and human-like driving.
+28	Built upon [OpenFlamingo|MODEL] [CITE], [Dolphins|MODEL] is adapted to the driving domain through a series of specialized instruction datasets and targeted [instruction tuning|STAGE].
+29	We first build an image instruction-following dataset with grounded CoT responses based on some public [VQA|DATASET] datasets [CITE], visual instruction datasets [CITE], and [ChatGPT|MODEL], to ground the fine-grained reasoning capability into [OpenFlamingo|MODEL] models.
+30	Then, we utilize [BDD-X|DATASET] [CITE] to establish our instruction dataset, focusing on four key AV tasks: behavior comprehension, control signal forecasting, behavior analysis, and in-depth conversation.
+31	[Dolphins|MODEL] demonstrates an advanced understanding of complex driving scenarios and human-like abilities such as instant learning, adaptation, reflection, and reasoning, which significantly reduces the gap between existing ADS and human-like driving.
+32	Notably, [Dolphins|MODEL] showcases broad task applicability across perception, prediction, and planning, thanks to its comprehensive scenario understanding.
+33	It interprets static and dynamic scenarios, integrates environmental factors, and handles downstream prediction and planning tasks effectively.
+34	Furthermore, [Dolphins|MODEL]'s in-context learning ability allows it to quickly adapt to new driving conditions, a significant advancement over existing models.
+35	Its error recovery mechanism enhances model [accuracy|METRIC] and reliability, making it a valuable tool for real-world driving scenarios.
+36	Importantly, [Dolphins|MODEL] offers interpretability, a crucial factor in building trust and ensuring transparency in ADS operations.
+37	We summarize our contribution as three folds: We propose a VLM-based conversational driving assistant, [Dolphins|MODEL], that plans high-level behaviors like humans complementary to ADS.
+38	We have devised a Grounded Chain of Thought (GCoT) process to initially endow [Dolphins|MODEL] with the capability of Chain of Thought reasoning.
+39	Following this, we align the model with AV tasks, facilitating its understanding of the AV context despite the limited scope of the available dataset.
+40	This approach not only compensates for dataset constraints but also enables [Dolphins|MODEL] to effectively decompose complex tasks and learn the underlying subtasks.
+41	We demonstrate the prominent capability of [Dolphins|MODEL] spanning scene understanding and reasoning, instant learning and adaptation, and reflection and error recovery, with both quantitative metrics and qualitative demonstrations.
+42	Autonomous Driving with LLMs The recent wave of research focuses on utilizing Large Language Models (LLMs) as the driving agents to address autonomous driving-related tasks, such as perception, reasoning, planning, and other related tasks.
+43	For instance, [DriveLikeHuman|MODEL] [CITE] designs a new paradigm to mimic the process of human learning to drive based on LLMs while [GPT-Driver|MODEL] [CITE] leverages [GPT-3.5|MODEL] to assist autonomous driving in dependable motion planning.
+44	In a parallel vein, [SurrealDriver|MODEL] [CITE] uses the CARLA simulator for building a LLM-based DriverAgent with memory modules, including short-term memory, long-term guidelines, and safety criteria, which can simulate human driving behavior to understand driving scenarios, decision-making, and executing safe actions.
+45	[DriveLM|MODEL] [CITE] and [NuPrompt|MODEL] [CITE] introduce innovative driving tasks based on the [NuScenes|DATASET] dataset [CITE].
+46	Specifically, DriveLM leverages the idea of graph-of-thought (GoT) to connect graph-style QA pairs for making decisions and ensuring explainable planning using the powerful reasoning capabilities of LLMs for autonomous driving.
+47	NuPrompt employs LLMs to formulate a new prompt-based driving task that focuses on object tracking.
+48	However, these works only accept linguistic input and lack the incorporation of rich visual features.
+49	In contrast, [Dolphins|MODEL] excels as a cohesive large vision-language model, not only possessing the reasoning and planning capabilities of LLMs but also exhibiting proficiency in understanding diverse visual features.
+50	Large Vision-Language Models (LVLMs).
+51	Progress has been witnessed in employing the powerful capabilities of large language models like [LLaMAs|MODEL] [CITE], [Vicuna|MODEL] [CITE], and [MPT|MODEL] [CITE] to enhance Large Vision Language Models (LVLMs), such as [Flamingo|MODEL] [CITE] and [BLIP-2|MODEL] [CITE].
+52	Recently, to unlock the capabilities of LVLMs to align with human preferences, [LLaVA|MODEL] [CITE] and [MiniGPT-4|MODEL] [CITE] pioneers visual [instruction tuning|STAGE], with subsequent efforts like [Otter|MODEL] [CITE], [InstructBLIP|MODEL] [CITE], and [Mplug-owl|MODEL] [CITE] following suit.
+53	Building upon these significant contributions, the potential of LVLMs has been progressively realized, leading to their swift adaptation across diverse domains, including video chatting [CITE], embodied AI [CITE], 3D-world understanding [CITE], medical healthcare [CITE], marine sector [CITE], etc. Inspired by these models, we propose [Dolphins|MODEL], the vision-language model designed to facilitate autonomous driving-related interaction.
+54	This field has already witnessed some related research efforts, such as [HiLM-D|MODEL] [CITE], [DriveGPT4|MODEL] [CITE], LINGO-1. However, DriveGPT4 and HiLM-D exhibit a deficiency in task diversity and only accept one video as input, which can significantly curtail the LVLMs' ability to generalize to unseen instructions.
+55	To mitigate this issue, we propose [Dolphins|MODEL], which is extended from [OpenFlamingo|MODEL] [CITE] with strong in-context learning capabilities.
+56	Furthermore, we employ in-context [instruction tuning|STAGE] [CITE] to enhance few-shot adaptations of our model.
+57	Consequently, [Dolphins|MODEL] is proficient in handling diverse video inputs and exhibits the capacity for rapid adaptation to unseen instructions through in-context learning.
+58	Multimodal In-context Learning.
+59	[Flamingo|MODEL] [CITE] is the pioneering work to support in-context learning in the multi-modal domain by constructing MultiModal MassiveWeb(M2W) and employing the upstream training.
+60	Following this line of thought, the other works [CITE] focus on constructing text-image interleaved instruction datasets by adding related in-context exemplars, thus enhancing the instruction comprehension ability of MLLMs while preserving the in-context learning capacity.
+61	To equip VLMs with a comprehensive understanding and human-like capabilities, we need to ground them within the autonomous vehicle (AV) context to support a variety of tasks.
+62	However, limited task-specific labeled data in AV has posed a challenge for such grounding.
+63	To address this, we initially foster comprehensive reasoning in VLMs by utilizing chain-of-thought (CoT) principles [CITE], applied to a custom [VQA|DATASET] dataset.
+64	Specifically, we designed a video-text interleaved dataset by enriching existing datasets, covering all functionalities at a coarse level.
+65	Tuning the VLM on this dataset enables it to develop capabilities for handling tasks with finer granularity.
+66	We introduce our methodology in this section.
+67	First, we describe our grounding method for CoT in § 3.1. Next, we elaborate on the creation of our video-text interleaved dataset for autonomous driving in § 3.2 along with our devised tasks.
+68	Finally, we detail the multi-modal in-context [instruction tuning|STAGE] for AD in § 3.3.
+69	Reasoning abilities based on fine-grained understanding are essential in AD.
+70	This is because the model needs to perceive the spatial information of objects in the perceived visual input to infer their relationships and interactions with the ego vehicles.
+71	To the best of our knowledge, most VLMs in the literature lack fine-grained multimodal understanding of the visual modality (e.g., image and video), primarily due to their coarse-grained alignment in vision-language [pre-training|STAGE] [CITE].
+72	[Although HiLM-D|MODEL] [CITE] delivers a fine-grained understanding capabilities of VLMs by feeding high-resolution images and adding a detection module in autonomous driving (AD), it is restricted by the quality of the existing datasets.
+73	To further improve the fine-grained understanding of VLMs, we devise grounded CoT (GCoT) [instruction tuning|STAGE] and develop a dataset that grounds this ability. =-1
+74	Ideally, GCoT capability should naturally occur within the autonomous vehicle (AV) context by utilizing datasets comprised of massive driving videos paired with relevant question and answer sets.
+75	However, the availability of such datasets in the AV domain is markedly limited and it is hard to capture the spatial information of a driving video.
+76	We, therefore, design a new method to circumvent this limitation.
+77	Specifically, we initially ground the GCoT capability in a general image dataset.
+78	Recognizing the proficiency of [ChatGPT|MODEL] in demonstrating reasoning ability through detailed step-by-step reasoning, we define a general pipeline for generating GCoT response using [ChatGPT|MODEL] to enrich the current [VQA|DATASET] datasets.
+79	As shown in Figure 2, this process is divided into three steps: (1) briefly describe the content of the image.
+80	(2) identify the object in the question and describe its spatial position.
+81	(3) if the question requires reasoning, provide the reasoning process in this step.
+82	Finally, we combine the sentences generated by [ChatGPT|MODEL] in these three steps and append "So the answer is {answer}” at the end to form a complete GCoT response.
+83	This approach involves [training|STAGE] the model on diverse visual data with GCoT response, where it learns to articulate its reasoning process in a step-by-step manner for various scenarios and objects that might not be specific to driving but are crucial for building foundational reasoning skills.
+84	Detailed information can be found in Appendix A. =-1
+85	Subsequently, we transition this grounded capability to the AV context.
+86	This transfer involves aligning the model with AV-specific scenarios, where it applies the generalized reasoning ability to the nuanced and dynamic environment of autonomous driving.
+87	The transfer process includes [fine-tuning|STAGE] the model on AV-specific datasets, which, although limited, contain critical driving scenarios, road conditions, and interactions.
+88	This stage focuses on adapting the general reasoning skills to the specialized requirements of AV scenarios, ensuring that the VLM can apply its fined-grained reasoning capability to real-world driving situations effectively. =-1
+89	In summary, the development of the fine-grained capability in our VLM is a multi-stage process.
+90	It begins with grounding the model in a general image dataset with GCoT responses generated by [ChatGPT|MODEL], followed by a careful transfer and [fine-tuning|STAGE] of this skill in the specific context of AD.
+91	The use of both real and synthetic AV datasets ensures a comprehensive and robust training regime, preparing the VLM to handle the intricate and varied challenges of autonomous vehicular navigation with nuanced, step-by-step reasoning. =-1nstructions with just a handful of annotated examples in autonomous driving-related tasks.
+92	For autonomous driving-related video understanding, we include four tasks critical for perception, prediction and planning as shown in Figure 3: (1) Behavior Understanding.
+93	For predicting action description labels in the [BDD-X|DATASET] dataset, we employ the same instructions for description (noted as Qa) from [DriveGPT4|MODEL] [CITE] to guide the model in learning the ego car behavior in videos.
+94	(2) Behavior Reasoning.
+95	Similar to the Behavior Understanding task, we also utilize instructions of justification (noted as Qj) from DriveGPT4 to enable the model to interpret the behavior of the ego car.
+96	(3) Prediction with Control Signals.
+97	In the [BDD-X|DATASET] dataset, the time durations of different video segments vary.
+98	Hence, in this task, the number of historical control signals provided depends on the duration of the video segments.
+99	VLMs are required to predict the ego car's speed and turn angle for the next second based on these control signals (e.g., speed, accelerator, and turn angle).
+100	(4) Detailed Conversation.
+101	The three tasks above tend to lean towards traditional vision-language tasks (short answer).
+102	Consequently, we aim to introduce more detailed conversations to enhance instruction generalization ability for human-preferred responses (long answer).
+103	Specifically, we rely on the in-context learning ability of [ChatGPT|MODEL] [CITE] to enrich the action description and reasoning labels for generating human-preferred responses in terms of traffic rules, potential risks of the behavior, driving precautions, etc.
+104	To construct a dataset suitable for end-to-end autonomous driving systems, we collect video segments and labels sourced from the [BDD-X|DATASET] dataset [CITE].
+105	The [BDD-X|DATASET] dataset comprises roughly 7,000 videos, with each video being subdivided into multiple segments, each of which conveys distinct behaviors of the ego car along with corresponding textual annotations.
+106	There are approximately 25,000 examples in total, with annotations including action descriptions (e.g., "the car stops") and action reasoning (e.g., "because the traffic light is red").
+107	Following the previous work [CITE], we leverage the [BDD-X|DATASET] dataset to develop our visual instruction-following dataset for autonomous driving, consisting of four distinct autonomous driving-related tasks and their corresponding instructions.
+108	However, due to limitations in the diversity of tasks and instructions, the VLM [trained|STAGE] on this dataset exhibits a significant deficiency in its ability of zero-shot generalization to unseen tasks.
+109	Thus, we leverage multi-modal in-context [instruction tuning|STAGE] [CITE] to assist our model in the rapid adaptation to new instructions with just a handful of annotated examples in autonomous driving-related tasks.
+110	Integrated with our devised tasks, our proposed dataset comprises 32k video-instruction-answer triplets, with 11k of them belonging to the detailed conversation task generated by [ChatGPT|MODEL].
+111	The remaining three tasks collectively contain 21k triplets from labels of the [BDD-X|DATASET] dataset.
+112	Noticed that the proposed tasks for constructing the dataset are a coarse-grained set that can be resolved better by a CoT process.
+113	As a result, the model grounded on CoT will be forced to emerge diverse capabilities beyond such tasks in order to achieve good results on the constructed dataset during the [instruction tuning|STAGE] process.
+114	In the NLP community, training models with in-context examples is widely considered beneficial for facilitating the model's capacity to learn new tasks from several input-output examples, known as few-shot prompting [CITE].In terms of visual [instruction tuning|STAGE], [Otter|MODEL] [CITE] has introduced in-context [instruction tuning|STAGE] to preserve the VLM's few-shot, in-context learning capabilities.
+115	Motivated by these notable works, we introduce in-context [instruction tuning|STAGE] to the autonomous driving domain.
+116	This field currently faces a severe shortage of diverse instruction-following datasets.
+117	We aim to enhance VLMs' in-context learning capabilities to facilitate the generalization of models across a spectrum of autonomous driving-related tasks.
+118	In pursuit of the aforementioned objective, we employ [OpenFlamingo|MODEL] [CITE] as our foundational VLM.
+119	[OpenFlamingo|MODEL], a reimplementation of [Flamingo|MODEL] [CITE], is [trained|STAGE] on the integration of image-text interleaved [Lion|OPTIMIZER]-2B [CITE] and MMC4 [CITE] datasets to enhance its in-context learning capabilities.
+120	Our autonomous driving-related instruction dataset, as described in Section 3.2, adopts a format comprising video-instruction-answer triplets.
+121	Consequently, we employ a retrieval approach to select in-context examples for each triplet.
+122	Specifically, we utilize [VideoMAE|MODEL] [CITE] and text-embedding-ada-002 as the image encoder EImage and text encoder EText, which map a video segment Xv or a text (instruction-answer pairs) instance Xt to a d-dimensional latent space.
+123	Then, we subsequently retrieve in-context examples based on the cosine similarity of their representations for each sample Zi = (Xiv, Xit) .
+124	We denote this retrieval pipeline as R:
+125	Where k represents that we respectively search k nearest samples in both text-encoded and image-encoded latent space.
+126	In essence, examples featuring behaviors akin to those of the ego car within the video are more likely to be selected.
+127	In our previous research endeavors [CITE], we observed that the retrieval of in-context examples based on textual similarity proved more effective in preserving the VLM's in-context learning ability compared to using image features.
+128	We posit that this conclusion is equally applicable to video-text pairs.
+129	Therefore, we only utilize in-context examples retrieved by text embedding similarity and constrain the provision of in-context examples to a maximum of k=3 per triplet during the [training stage|STAGE].
+130	Our model is based on [OpenFlamingo|MODEL] architecture, named [Dolphins|MODEL].
+131	The model consists of a vision encoder from [CLIP|MODEL] [CITE], a perceiver resampler to receive the visual features from the vision encoder, and a text encoder from large language models (e.g., [LLaMA|MODEL] [CITE], [MPT|MODEL] [CITE]) equipped with gated cross-attention layers for image-text interactions.
+132	However, unlike [Flamingo|MODEL], [OpenFlamingo|MODEL] lacks the capability to support video inputs.
+133	Therefore, to mitigate the vanishing of global temporal features resulting from the aggregation of spatial features, we introduce a set of learned latent vectors as temporal position embeddings.
+134	Similarly, another set of learned latent vectors is incorporated to function as media position embeddings, introducing essential ordering information within the few-shot prompt.
+135	The inclusion of these embeddings has led to a noteworthy enhancement in the model's ability in video understanding.
+136	To preserve the [pretraining|STAGE] knowledge and reduce computing consumption, We freeze both the encoders and only [finetune|STAGE] the perceiver resampler module, gated cross-attention layers, and [LoRA|MODEL] [CITE] module added to the text encoder, as shown in Figure 4.
+137	Inspired by [Otter|MODEL], we employ a similar format to prepare our [instruction-tuning|STAGE] data.
+138	Additionally, we also introduce a specific task definition at the beginning of each task as a task-level instruction, which aids the model in comprehending the broader context of autonomous driving-related video-instruction pairs of the same type.
+139	The training data is structured as shown in Table 1. =-1
+140	In contrast to the existing video-related VLMs [CITE], which typically employ a two-stage training framework involving a [first stage|STAGE] for aligning video-text features followed by a [second stage|STAGE] for visual [instruction tuning|STAGE], we remove video alignment stage on general video-text pairs datasets and instead [fine-tune|STAGE] initially on image instruction-following datasets that we collect, equipped with grounded CoT templates to enhance fine-grained understanding and reasoning abilities.
+141	Subsequently, we further [fine-tuned|STAGE] using our proposed autonomous driving instruction dataset to transfer the model's capabilities from images to autonomous vehicles (AVs).
+142	To optimize [Dolphins|MODEL], We utilize [DeepSpeed|MODEL] [CITE] for optimization during the training process.
+143	An [AdamW|OPTIMIZER] [CITE] optimizer is used, with [β1|HPARAM_NAME] = [0.9|HPARAM_VALUE], [β2|HPARAM_NAME] = [0.999|HPARAM_VALUE], and a [weight decay|HPARAM_NAME] of [0.01|HPARAM_VALUE]. All training runs on 4 NVIDIA A100 GPUs, with a total [batch size|HPARAM_NAME] of [128|HPARAM_VALUE], a [learning rate|HPARAM_NAME] of [2 × 10-5|HPARAM_VALUE] for the [second stage|STAGE].
+144	The maximum sequence length is fixed at [1024|VALUE] and BF16 [precision|METRIC] is used for both training and [inference|STAGE].
+145	In this section, we show various examples of demonstrations of [Dolphins|MODEL] from two dimensions (shown in Figure ?): holistic understanding and human-like capabilities, on both zero- and few-shot settings.
+146	We will first summarize key desiderata of AV tasks tailored for the VLM setup (§ 5.1).
+147	Then we will show that [Dolphins|MODEL] has a holistic understanding with emerged capabilities accomplishing these diverse tasks spanning perception (§ 5.1.1), prediction, and planning (§ 5.1.2) even for unseen instructions.
+148	Also, we will show the human-like capabilities of [Dolphins|MODEL] in (1) rapid learning and adaptation through in-context learning (§ 5.2.1); (2) error recovering through reflection (§ 5.2.3); and (3) communicating with human through interactive conversation (§ 5.2.2).
+149	We transform the traditional perception, prediction, and planning design into a group of subtasks tailored to the advantages of VLM in terms of open-vocabulary detection and comprehensive semantic reasoning.
+150	Attributed road agents/traffic elements.
+151	Compared to bounding boxes and tracked history for road agents categorized in a close set of labels, [Dolphins|MODEL] should be able to understand road agents and traffic elements with comprehensive semantic attributes including: an open vocabulary semantic type (e.g., a police vehicle, a kid pedestrian, etc.); a semantic status (e.g., with right turn light on, with green light on, etc.); a behavior description if it is a dynamic road agent (e.g., turning right in slow speed, parallel parking, etc.).
+152	These comprehensive attributes are crucial for understanding the rationale behind the scene with VLM (e.g., giving road to a police vehicle with siren on, right turn light on infering a right turn behavior, etc.).
+153	Operational design domain (ODD).
+154	[Dolphins|MODEL] should be able to extract ODDs including weather, time of day, and geolocation.
+155	ODDs provide a high-level driving concept that supervises the downstream prediction and planning strategy (e.g., driving slowly and keeping longer safety distance on snowy days).
+156	Ego agent behavior.
+157	[Dolphins|MODEL] should be able to understand the behavior of the ego agent (e.g., the ego vehicle is turning right).
+158	With an ego-centric video as the input, it is crucial for the model to understand the ego agent behavior first to condition other road agents behavior.
+159	Predicted road agent behavior.
+160	Compared to prediction-based on trajectory, [Dolphins|MODEL] should be able to provide a (probalistical) behavior prediction of road agents' behaviors to cover different modes in the future (e.g., the vehicle on the front right side could follow the lane or change lane to the front of the ego).
+161	This is crucial for the ego vehicle to understand the intentions of other road agents and plan its corresponding reactive behavior in advance.
+162	Ego agent future plan.
+163	[Dolphins|MODEL] should be able to reason on top of the perceived scene and provide a instruction (e.g., as the vehicle on the front right could change lanes to the front of the ego, the ego should drive with caution and be ready to yield to it).
+164	By featuring a reasoning of things not to do and contingency planning, [Dolphins|MODEL] is capable of planning for safe and flexible actions foreseeing different modes of other road agents.
+165	In the following section, we will demonstrate [Dolphins|MODEL]'s capability on such subtasks spanning over perception, prediction, and planning through holistic understanding and reasoning.
+166	In evaluating [Dolphins|MODEL]'s holistic understanding on perception tasks, we focus on the understanding of scenario and behavior.
+167	These competencies are pivotal for autonomous systems, necessitating acute recognition and comprehension of environmental and situational nuances.
+168	Our demonstrations reveal [Dolphins|MODEL]'s capacity to interpret driving-related visual content, spanning subtasks described in § 5.1: [Semantic|DATASET] attributes of road agents & traffic elements.
+169	[Dolphins|MODEL] is able to capture various types of road agents and traffic elements with attributes (e.g., black car, red traffic light, evident in Figures 5, 7, 8 and 9); ODDs.
+170	[Dolphins|MODEL] is able to understand different ODDs such as weather conditions (as depicted in Figures 7 and 8), and illumination (as shown in Figures 5 and 10); Traffic conditions.
+171	[Dolphins|MODEL] is proficient in pinpointing the precise driving location (as observed in Figure 5), and overall traffic status (as observed in Figure 5, 7, and 8).
+172	Behavior of road agents.
+173	[Dolphins|MODEL] is able to understand behaviors of road agents (as shown in Figure 6, 9, and 10).
+174	Ego agent behavior.
+175	[Dolphins|MODEL] is able to understand the ego agent behavior by inferring from the ego-centric video (as detailed in Figures 8, 6, 9, and 10).
+176	This comprehensive perceptual insight allows for a high-quality and fluent natural language response from the system, encompassing a wide spectrum of capabilities crucial for autonomous navigation.
+177	Following DriveLM [CITE], We also evaluate [Dolphins|MODEL]'s prediction and planning capabilities, which involve utilizing the reasoning ability of VLMs to assist the driver in making decisions and ensuring explainable planning.
+178	In Figures 12, 13, 19 and 15, we showcase our model's multimodal ability to predict the behavior of other vehicles in the future and determine whether these vehicles affect the ego agent's trajectory.
+179	Figures 14, 18, 16, and 17 present some examples that demonstrate [Dolphins|MODEL] can generate comprehensive plans for the ego car based on current traffic conditions.
+180	Furthermore, Figures 19 and 15 demonstrate [Dolphins|MODEL]'s capabilities to make reasonable and safe plans based on the contingent behavior of other agents, which is considered crucial in real-world driving scenarios.
+181	However, due to the lack of relevant instructions during [training|STAGE], we currently recommend using in-context learning ability, ongoing dialogue, and control signals to assist [Dolphins|MODEL] in completing these two tasks.
+182	We believe this is still an under-explored facet and we are working on it.
+183	In this set of demonstrations, we will show the human-like capabilities of [Dolphins|MODEL] in (1) rapid learning and adaptation through in-context learning (§ 5.2.1); (2) error recovering through reflection (§ 5.2.3); and (3) interpretability through interactive conversation (§ 5.2.2).
+184	In this demonstration, we document the agility of [Dolphins|MODEL] to rapidly assimilate and adapt to new driving conditions—a process akin to human learning.
+185	This facet is examined by presenting [Dolphins|MODEL] with a series of unforeseen scenarios and monitoring its response efficiency and [accuracy|METRIC] after exposure to a limited set of examples.
+186	The tasks are designed to test the model's in-context learning capabilities by progressively introducing more complex and previously unseen driving scenarios.
+187	Through this, [Dolphins|MODEL] demonstrates its ability to leverage prior knowledge and quickly adapt, suggesting that even in the absence of extensive [pre-training|STAGE] on certain tasks, it can still formulate accurate predictions and actions using a sparse sampling of in-context examples.
+188	Specifically, Figure 20 shows our model's ability to learn certain common-sense knowledge from in-context examples, such as "You cannot determine the current time by the light in a tunnel.".
+189	Besides, [Dolphins|MODEL] demonstrates the excellent ability to respond to unseen instructions in various styles, such as "What if" and "What are you doing", as shown in Figures 20 and 21.
+190	In this demonstration, we subject [Dolphins|MODEL] to an evaluation of its conversational skills through multi-turn dialogues, gauging its competence in engaging with human drivers under varying conditions.
+191	Utilizing a set of instructions primarily derived from LINGO-1 , we present [Dolphins|MODEL] with a spectrum of queries reflective of real-world driving interactions.
+192	As shown in Figures 22, 23, and 24, the conversations are constructed to assess [Dolphins|MODEL]'s ability to comprehend and respond to nuanced language, maintain context over multiple exchanges, and offer informative and contextually relevant responses spanning from potential hazards in the scene to ego planning and the reasoning behind the scene.
+193	The results from these interactions indicate that [Dolphins|MODEL] possesses a robust conversational ability, distinguishing itself significantly from other contemporary driving-related Vision Language Models in terms of linguistic flexibility and contextual understanding.
+194	In the future, this could be a foundation for a human interface that builds up trust between AV and road users or its passengers.
+195	This demonstration is devoted to showcasing [Dolphins|MODEL]'s self-assessment and error correction mechanisms.
+196	We present instances where the model first produces a suboptimal response to a given driving scenario and is subsequently provided with feedback.
+197	The focus here is on how [Dolphins|MODEL] reflects on this feedback to identify and correct its mistakes.
+198	We evaluate the effectiveness of these mechanisms through a series of iterative interactions, illustrating the model's capacity for reflection, error identification, and the implementation of corrective measures.
+199	The results (evidenced in Figure 25, 26 and 27) underscore the model's ability to not just detect and recover from errors in a manner that mirrors human cognitive processes, but to also refine its subsequent responses, thereby enhancing overall performance and reliability.
+200	For example, Figure 25 presents that [Dolphins|MODEL] is able to reflect on the tail-light signals and predict the correct right turning behavior of the black car; and Figure 26 shows that [Dolphins|MODEL] can reflect and revise the reasoning for the unnecessary yielding decision when encountering a car in a narrow street.
+201	As we conclude our exploration into [Dolphins|MODEL], a novel vision-language model designed for enhancing autonomous vehicles (AVs), we reflect on the significant strides made and the challenges ahead.
+202	[Dolphins|MODEL] has demonstrated a remarkable capacity for holistic understanding and human-like reasoning in complex driving scenarios, marking a substantial advancement in the realm of autonomous driving technology.
+203	By leveraging multimodal inputs and employing the innovative Grounded Chain of Thought (GCoT) process, [Dolphins|MODEL] has shown its proficiency as a conversational driving assistant, capable of addressing a wide spectrum of AV tasks with enhanced interpretability and rapid adaptation capabilities.
+204	However, our journey towards fully optimizing [Dolphins|MODEL] for real-world application in AVs encounters notable challenges, particularly in computational overhead and feasibility.
+205	Our assessment of [Dolphins|MODEL]'s performance on the DriveLM dataset, a realistic benchmark for real-world driving scenarios, revealed an average [inference|STAGE] time of [1.34|VALUE] seconds on an NVIDIA A100, indicating a potential limitation in achieving high frame rates on edge devices.
+206	Additionally, the power consumption associated with running such sophisticated models in vehicles presents a significant hurdle for deployment.
+207	These findings underscore the necessity of further advancements in model efficiency.
+208	Looking forward, the development of customized and distilled versions of these models, as suggested by emerging research [CITE], appears to be a promising direction.
+209	These streamlined models are anticipated to be more feasible for deployment on edge devices, balancing computational demands with power efficiency.
+210	We believe that continued exploration and innovation in this domain are vital for realizing the full potential of AVs equipped with advanced AI capabilities like those offered by [Dolphins|MODEL].

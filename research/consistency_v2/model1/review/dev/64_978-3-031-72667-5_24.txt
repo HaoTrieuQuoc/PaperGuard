@@ -1,0 +1,217 @@
+# dev paper 64: 978-3-031-72667-5_24 | HAC: Hash-grid Assisted Context for 3D Gaussian Splatting Compression
+0	[3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) has emerged as a promising framework for novel view synthesis, boasting rapid rendering speed with high fidelity.
+1	However, the substantial Gaussians and their associated attributes necessitate effective compression techniques.
+2	Nevertheless, the sparse and unorganized nature of the point cloud of Gaussians (or anchors in our paper) presents challenges for compression.
+3	To address this, we make use of the relations between the unorganized anchors and the structured hash grid, leveraging their mutual information for context modeling, and propose a Hash-grid Assisted Context ([HAC|MODEL]) framework for highly compact [3DGS|MODEL] representation.
+4	Our approach introduces a binary hash grid to establish continuous spatial consistencies, allowing us to unveil the inherent spatial relations of anchors through a carefully designed context model.
+5	To facilitate entropy coding, we utilize Gaussian distributions to accurately estimate the probability of each quantized attribute, where an adaptive quantization module is proposed to enable high-[precision|METRIC] quantization of these attributes for improved fidelity restoration.
+6	Additionally, we incorporate an adaptive masking strategy to eliminate invalid Gaussians and anchors.
+7	Importantly, our work is the pioneer to explore context-based compression for [3DGS|MODEL] representation, resulting in a remarkable [size|METRIC] reduction of over [75×|VALUE] compared to vanilla [3DGS|MODEL], while simultaneously improving fidelity, and achieving over [11×|VALUE] [size|METRIC] reduction over SoTA [3DGS|MODEL] compression approach [Scaffold-GS|MODEL].
+8	Our code is available here .
+9	[3D Gaussian Splatting|MODEL] Compression Context Models
+10	Over the past few years, significant advancements have been made in 3D scene representations for novel view synthesis.
+11	Neural Radiance Field ([NeRF|MODEL]) [CITE] proposes rendering colors by accumulating RGB values along sampling rays using an implicit Multilayer Perceptron (MLP), aiming at reconstructing photo-realistic images.
+12	However, the extensive sampling of ray points has been a bottleneck, affecting both the speed of training and rendering.
+13	Recent advances of [NeRF|MODEL] [CITE] introduce feature grids to enhance the rendering process, facilitating faster rendering speeds by reducing the MLP [size|METRIC].
+14	Despite the improvement, these approaches still suffer from relatively slow rendering speeds due to frequent ray point sampling.
+15	In this context, very recently, a new
+16	paradigm of 3D representation, [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) [CITE], emerged.
+17	[3DGS|MODEL] introduces learnable Gaussians to directly represent 3D space explicitly.
+18	These Gaussians, initialized from Structure-from-Motion (SfM) [CITE]
+19	and endowed with learnable shape and appearance parameters, can be directly splatted onto 2D planes for rapid and differentiable rendering within imperceptible intervals using tile-based rasterization [CITE].
+20	As such, the time-consuming volume rendering used in [NeRF|MODEL] can be completely removed.
+21	The advantages of rapid differentiable rendering with high photo-realistic fidelity have stimulated the fast and widespread adoption of [3DGS|MODEL] in the field.
+22	However, [3DGS|MODEL] is not the ultimate solution.
+23	One major drawback is that it requires a considerable number of 3D Gaussians to well represent a large-scale scene (, at the scale of millions of Gaussians for city-scale scenes) and needs a large storage space (, a few GigaBytes (GB)) to store the associated Gaussian attributes for each scene [CITE].
+24	This motivates us to investigate effective compression techniques for [3DGS|MODEL].
+25	Due to their sparse and unorganized nature, compressing 3D Gaussians is challenging and difficult [CITE].
+26	Therefore, most existing [3DGS|MODEL] compression approaches focus solely on parameter "values" but overlook their structural relations.
+27	For example, as illustrated in Figure 1 middle, parameter pruning can be used to mask out the Gaussians whose parameter values are below a certain threshold [CITE].
+28	Another straightforward technique is to apply vector quantization to cluster parameters with similar "values".
+29	Such an approach enables the direct compression of parameters by only retaining more representative ones while maintaining reconstruction fidelity [CITE].
+30	Nevertheless, solely concentrating on "values" fails to
+31	eliminate structural redundancies, which are pivotal for compact representations.
+32	To exploit such spatial relations of Gaussians, [Scaffold-GS|MODEL] [CITE] introduces anchors to cluster related nearby 3D Gaussians and neural-predict their attributes from the anchors' attributes, resulting in significant storage savings.
+33	Despite the improvement, [Scaffold-GS|MODEL] still treats each anchor independently, and there are still substantial anchors that are sparse, unorganized, and hard to compress, due to their point-cloud nature.
+34	To further push the boundary of [3DGS|MODEL] compression, we draw inspiration from the [NeRF|MODEL] series [CITE], contemplating the idea of representing 3D space using well-organized feature grids [CITE].
+35	We pose the question: Is there inherent relations between the attributes of unorganized anchors in [Scaffold-GS|MODEL] and the structured feature grids?
+36	Our answer is affirmative since we observe large mutual information between anchor attributes and the hash grid features.
+37	Based on this observation, we
+38	propose a Hash-grid Assisted Context ([HAC|MODEL]) framework, where our core idea is to jointly learn structured compact hash grid (binarized for each hash parameter) and use it for context modeling of anchor attributes.
+39	Specifically, with [Scaffold-GS|MODEL] [CITE] as our base model, for each anchor, we query the hash grid by the anchor location to obtain an interpolated hash feature, which is then used to
+40	predict the value distributions of anchor attributes, facilitating entropy coding such as Arithmetic Coding ([AE|MODEL]) [CITE] for a highly compact representation of the model.
+41	Note that we employ [Scaffold-GS|MODEL] as our base model as its anchor-centered design provides a good foundation to establish relations with these interpolated hash features.
+42	Furthermore, we introduce an Adaptive Quantization Module (AQM), which dynamically adjusts different quantization step sizes for different anchor attributes for retaining of their original information.
+43	Learnable masks are also employed to mask out invalid Gaussians and anchors, further enhancing the compression ratio.
+44	Our main contributions can be summarized as follows: To our knowledge, we are the first to model contexts for [3DGS|MODEL] compression, , using a structured hash grid to exploit the inherent consistencies among unorganized 3D Gaussians (or anchors in [Scaffold-GS|MODEL]).
+45	To facilitate efficient entropy encoding of anchor attributes, we propose to use the interpolated hash feature to neural-predict the value distribution of anchor attributes as well as neural-predicting quantization step refinement with AQM.
+46	We also employ learnable masks to prune out ineffective Gaussians and anchors.
+47	Extensive experiments on five datasets demonstrate the effectiveness of our [HAC|MODEL] framework and each technical component.
+48	We achieve a compression ratio of 11× over our base model [Scaffold-GS|MODEL] and 75× over the vanilla [3DGS|MODEL] model when averaged over all datasets, while with comparable or even improved fidelity.
+49	Neural Radiance Field and its compression.
+50	The emergence of Neural Radiance Field ([NeRF|MODEL])[CITE] has significantly advanced novel view synthesis by employing a single learnable implicit MLP to generate arbitrary views of 3D scenes through α-composed accumulation of RGB values along a ray.
+51	However, the dense querying of sampling points and the utilization of a large MLP hinder real-time rendering.
+52	To address this problem, subsequent approaches such as [Instant-NGP|MODEL][CITE], [TensoRF|MODEL] [CITE], [K-planes|MODEL] [CITE], and [DVGO|MODEL] [CITE] adopt explicit grid-based representations to facilitate faster training and rendering by reducing the [size|METRIC] of the MLP, which however comes at the cost of increased storage space.
+53	To mitigate the storage increase, compression techniques focusing on reducing the [size|METRIC] of explicit representations have been developed, which can be categorized into either "value"-based or structural-relation-based approaches.
+54	The former category includes pruning [CITE], codebooks [CITE], and methods like quantization or entropy constraint employed in [BiRF|MODEL] [CITE] and [SHACIRA|MODEL] [CITE].
+55	On the other hand, the latter category explores structural relations via wavelet decomposition [CITE], rank-residual decomposition [CITE], or spatial prediction [CITE] to eliminate spatial redundancy, thanks to the well-structured characteristics of these feature grids.
+56	[CNC|MODEL] [CITE] provides a solid proof of concept by sufficiently utilizing such structural information, achieving remarkable RD performance gain.
+57	[3D Gaussian Splatting|MODEL] and its compression. [3DGS|MODEL] [CITE] has innovatively addressed the challenge of slow training and rendering in [NeRF|MODEL] while maintaining high-fidelity quality by representing 3D scenes with 3D Gaussians endowed with learnable shape and appearance attributes.
+58	By adopting differentiable splatting and tile-based rasterization [CITE], 3D Gaussians are optimized during [training|STAGE] to best fit their local 3D regions.
+59	Despite its advantages, the substantial Gaussians and their associated attributes necessitate effective compression techniques.
+60	Unlike [NeRF-based|MODEL] feature grids, 3D Gaussians in [3DGS|MODEL] are sparse and unorganized, presenting significant challenges for establishing structural relations.
+61	Consequently, compression approaches have primarily focused solely on the "value" of model parameters, employing techniques such as pruning [CITE], codebooks [CITE], and entropy constraints [CITE].
+62	To our knowledge, [Scaffold-GS|MODEL] [CITE] and [Morgenstern|MODEL] [CITE] have explored the relations of Gaussians.
+63	In [CITE], authors introduce anchor-centered features to achieve reduced parameter numbers, while in [CITE] dimension collapsing is considered to compress Gaussians in an ordered 2D space.
+64	However, their investigation of spatial redundancy remains insufficient.
+65	In this paper, we emphasize leveraging such structural relations for compression is crucial.
+66	For instance, approaches in image compression [CITE] and video compression [CITE] have demonstrated the effectiveness of eliminating structural redundancy by excavating spatial and temporal relations, thanks to their well-organized data structure.
+67	Motivated by this, with [Scaffold-GS|MODEL] as our base model, we introduce a well-structured hash grid as context to model the inherent consistencies of the sparse and unorganized anchors,
+68	achieving much more compact [3DGS|MODEL] representation.
+69	In Figure 2, we conceptualize our [HAC|MODEL] framework.
+70	In particular, [HAC|MODEL] is based on the baseline [Scaffold-GS|MODEL] [CITE] (Figure 2 top), which introduces anchors with their attributes A (feature, scaling and offsets) to cluster and neural-predict 3D Gaussian attributes (opacity, RGB, scale, and quaternion).
+71	At the core of our [HAC|MODEL], we propose to jointly learn structured compact hash grid (binarized for each parameter) that can be queried at any anchor location to obtain the interpolated hash feature fh (Figure 2 middle).
+72	Instead of directly substituting anchor feature, fh is used as context to predict the value distributions of anchor attributes, which is essential for the subsequent entropy coding, , Arithmetic Coding ([AE|MODEL]).
+73	Our context model (Figure 2 bottom) is a simple MLP that takes fh as input and outputs r for the adaptive quantization module (AQM) (quantize anchor attribute values into a finite set) and the Gaussian parameters (μ and σ) for modeling the value distributions of anchor attributes, from which we can compute the probability of each quantized attribute value for [AE|MODEL].
+74	Note that we draw two MLPs ( MLPq and MLPc) in Figure 2 for easy explanation but they actually share the same MLP layers with outputs at different dimensions.
+75	Besides, an adaptive offset masking module (Figure 2 top-left) is adopted to prune redundant Gaussians and anchors.
+76	In the following, we first introduce the background and then delve into the detailed technical components of our [HAC|MODEL].
+77	[3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) [CITE] represents a 3D scene using numerous Gaussians and renders viewpoints through a differentiable splatting and tile-based rasterization.
+78	Each Gaussian is initialized from SfM and defined by a 3D covariance matrix R3×3 and location (mean) μR3,
+79	where xR3 is a random 3D point, and is defined by a diagonal matrix SR3×3 representing scaling
+80	and rotation matrix RR3×3 to guarantee its positive semi-definite characteristics, such that =RSSR.
+81	To render an image from a random viewpoint, 3D Gaussians are first splatted to 2D, and render the pixel value CR3 using α-composed blending,
+83	measures the opacity of each Gaussian after 2D projection, cR3 is view-dependent color modeled by Spherical Harmonic (SH) coefficients, and I is the number of sorted Gaussians contributing to the rendering.
+84	[Scaffold-GS|MODEL] [CITE] adheres to the framework of [3DGS|MODEL] and introduces a more storage-friendly and fidelity-satisfying anchor-based approach.
+85	It utilizes anchors to cluster Gaussians and deduce their attributes from the attributes of attached anchors through MLPs, rather than directly storing them.
+86	Specifically, each anchor consists of a location xaR3 and anchor attributes A={faRDa, lR6, oR3K}, where each component represents anchor feature, scaling and offsets, respectively.
+87	During rendering, fa is inputted into MLPs to generate attributes for Gaussians, whose locations are determined by adding xa and o, where l is utilized to regularize both locations and shapes of the Gaussians.
+88	While [Scaffold-GS|MODEL] has demonstrated effectiveness via this anchor-centered design, we contend there is still significant redundancy among inherent consistencies of anchors that we can fully exploit for a more compact [3DGS|MODEL] representation.
+89	We begin the analysis by intuitively considering neighboring Gaussians share similar parameters inferred from anchor attributes.
+90	This initial perception leads us to assume anchor attributes are also consistent in space.
+91	Our main idea is to leverage the well-structured hash grid to unveil the inherent spatial consistencies of the unorganized anchors.
+92	Please also refer to experiments in Figure 7 to observe this consistency.
+93	To verify mutual information between the hash grid and anchors, we first explore substituting
+94	anchor features fa with hash features fh that are acquired by interpolation using the anchor location xa on the hash grid H,
+95	defined as fh:= Interp(xa, H).
+96	Here, H={θilRDh|i=1,…,Tl|[l|HPARAM_NAME]=[1|HPARAM_VALUE],…,L} represents the hash gird, where Dh is the dimension of vector θil, Tl is the table [size|METRIC] of the grid for level l, and L is the number of levels.
+97	We conduct a preliminary experiment on the [Synthetic-NeRF|DATASET] dataset [CITE] to assess its performance, as shown in the right panel of Figure 3. Direct substitution using hash features appears to yield inferior fidelity and introduces drawbacks such as unstable training (due to its impact on anchor spawning processes) and decreased testing [FPS|METRIC] (owing to the extra interpolation operation).
+98	These results may further degrade if l and o are also substituted for a more compact model.
+99	Nonetheless, we find the fidelity degradation remains moderate, suggesting the existence of rich mutual information between fh and fa.
+100	This prompts us to ask: Can we exploit such mutual relation and use the compact hash features to model the context of anchor attributes A?
+101	This leads to the context modeling as a conditional probability:
+102	where xa is omitted in the last term as we assume the independence of xa and H (it can be anywhere), making p(H|xa) ~ p(H), and do not employ entropy constraints to xa.
+103	According to information theory [CITE], a higher probability corresponds to lower uncertainty (entropy) and fewer bits consumption.
+104	Thus, the large mutual information between A and fh ensures a large p(A|fh).
+105	Our goal is to devise a solution to effectively leverage this relationship.
+106	Furthermore, p(H) signifies that the [size|METRIC] of the hash grid itself should also be compressed, which can be done by adopting the existing solution for [Instant-NGP|MODEL] compression [CITE].
+107	We underscore the significance of this conditional probability based approach since it ensures both rendering speed and fidelity upper-bound unaffected as it only utilizes hash features to estimate the entropy of anchor attributes for entropy coding but does not modify the original [Scaffold-GS|MODEL] structure.
+108	In the following subsections, we delve into the technical details of our context models.
+109	The principle objective of [HAC|MODEL] is to minimize the entropy of anchor attributes A with the assistance of hash feature fh (, maximize p(A|fh)), facilitating bit reduction when encoding anchor attributes using entropy coding like [AE|MODEL][CITE].
+110	As shown in Figure 2, anchor locations xa are firstly inputted into the hash grid for interpolation, the obtained fh are then employed as context for A.
+111	Adaptive Quantization Module.
+112	To facilitate entropy coding, values of A must be quantized to a finite set.
+113	Our empirical studies reveal that binarization, as that in [BiRF|MODEL] [CITE], is unsuitable for A as it fails to preserve sufficient information.
+114	Thus, we opt for rounding them to maintain their comprehensive features.
+115	To ensure backpropagation, we utilize the "adding noise" operation during [training|STAGE] and "rounding" during [testing|STAGE], as described in [CITE].
+116	Nevertheless, the conventional rounding is essentially a quantization with a step [size|METRIC] of "1", which is inappropriate for the scaling l and the offset o, since they are usually decimal values.
+117	To address this, we further introduce an Adaptive Quantization Module (AQM), which adaptively determines quantization steps.
+118	In particular, for the ith anchor xai, we denote fi as any of its Ai's components: fi{fai, li, oi}RD, where D{Da, 6, 3K} is its respective dimension.
+119	The quantization can be written as,
+121	We use a simple MLP-based context model MLPq to predict from hash feature fhi a refinement riR1, which is used to adjust the predefined quantization step [size|METRIC] Q0. Note that Q0 varies for fa, l, and o.
+122	(5) essentially restricts the quantization step [size|METRIC] qiR1 to be chosen within (0, 2Q0), enabling fi to closely resemble the original characteristics of fi,
+123	maintaining a high fidelity.
+124	Gaussian Distribution Modeling.
+125	To measure the bit consumption of fi during [training|STAGE], its probability needs to be estimated in a differentiable manner.
+126	As shown in Figure 3 left, all three components of anchor attributes A exhibit statistical tendencies of Gaussian distributions, where l displays a single-sided pattern due to Sigmoid activation.
+127	This observation establishes a lower bound for probability prediction when all fis in A are estimated using the respective μ and σ of the statistical Gaussian Distribution of fa, l and o.
+128	Nevertheless, employing a single set of μ and σ for all attributes may lack [accuracy|METRIC].
+129	Therefore, we assume anchor attributes A's values independent, and construct their respective Gaussian distributions, where their individual μ and σ are estimated by a simple MLP-based context model MLPc from fh.
+130	Specifically, for the ith anchor and its quantized anchor attribute vector fi, with the estimated μiRD and σiRD, we can compute the probability of fi as,
+131	where φ and represent the probability density function and the cumulative distribution function, respectively.
+132	Consequently, we define an entropy loss as the summation of bit consumption over all fis:
+133	N is the number of anchors and fi,j is fi's j-th dimension value.
+134	Minimizing the entropy loss encourages a high probability estimation for p(fi), which in turn encourages accurate μi and small σi, guiding the learning of the context model.
+135	Adaptive Offset Masking.
+136	From Figure 3 left, we can also see that o exhibits an impulse at zero, suggesting the occurrence of substantial unnecessary Gaussians.
+137	Thus, we employ the technique introduced by [Lee|MODEL] [CITE] to prune invalid o by utilizing straight-through [CITE] estimated binary masks.
+138	Specifically, we apply the same marking loss Lm in [CITE] to encourage masking as many Gaussians as possible.
+139	This process effectively masks out invalid offsets and saves storage space directly.
+140	Additionally, we implement anchor pruning: if all the attached o are pruned on an anchor, then this anchor no longer contributes to rendering and should be pruned entirely (including its xa and A).
+141	Hash Grid Compression.
+142	As shown in (3), the [size|METRIC] of the hash grid H also significantly influences the final storage [size|METRIC].
+143	To this end, we binarize the hash table to {-1, +1} using straight-through estimation (STE) [CITE] and calculate the occurrence frequency hf [CITE] of the symbol "+1" to estimate its bit consumption:
+144	where M+ and M- are total numbers of "+1" and "-1" in the hash grid.
+145	During [training|STAGE], we incorporate both the rendering fidelity loss and the entropy loss to ensure the model improves rendering quality while controlling total bitrate consumption in a differentiable manner.
+146	Our overall loss is
+147	Here, LScaffold represents the rendering loss as defined in [CITE], which includes two fidelity penalty loss terms and one regularization term for the scaling l.
+148	The second part in (9) is the estimated controllable bit consumption, including the estimated bits Lentropy for anchor attributes and Lhash for the hash grid.
+149	The last term Lm in (9) is the masking loss adopted from [CITE] to regularize the adaptive offset masking module.
+150	λe and λm are trade-off hyperparameters used to balance the loss components.
+151	Note that we incorporate different techniques or loss items at different iterations to stabilize the training process.
+152	Please refer to the supplementary Sec. A for more details.
+153	For the encoding/decoding process, the binary hash grid H is first encoded/ decoded using [AE|MODEL] with hf.
+154	Then, hash feature fh is obtained through interpolation based on H and xa.
+155	Once fh is acquired, the context models MLPq and MLPc are then employed to estimate quantization refinement term r and parameters of the Gaussian Distribution (, μ and σ) to derive the probability p(f) for entropy encoding/decoding with [AE|MODEL].
+156	In this section, we first present our [HAC|MODEL] framework's implementation details and then conduct evaluation experiments to compare with existing [3DGS|MODEL] compression approaches.
+157	Additionally, we include ablation studies to demonstrate the effectiveness of each technical component of our method.
+158	Finally, we visualize the bit allocation map for better understanding.
+159	We implement our [HAC|MODEL] based on the [Scaffold-GS|MODEL] repository [CITE] using the PyTorch framework [CITE] and [train|STAGE] the model on a single NVIDIA RTX 4090 GPU.
+160	We increase the dimension of the [Scaffold-GS|MODEL] anchor feature fa (, Da) to 50, and disable its feature bank as we found it may lead to unstable training.
+161	For the hash grid H, we utilize a mixed 3D-2D structured binary hash grid, with 12 levels of 3D embeddings ranging from 16 to 512 resolutions, and 4 levels of 2D embeddings ranging from 128 to 1024 resolutions.
+162	The maximum hash table sizes are 213 and 215 for the 3D and 2D grids, respectively, both with a feature dimension of Dh=4. We set λm to 5e-4, and change λe from 5e-4 to 4e-3 for variable bitrates.
+163	We set Q0 as 1, 0.001 and 0.2 for fa, l and o, respectively.
+164	We combine MLPq and MLPc to a single 3-layer MLP with ReLU activation.
+166	We compare our [HAC|MODEL] with existing [3DGS|MODEL] compression approaches.
+167	Notably, [CITE] mainly adopt codebook-based or parameter pruning strategies, while [Scaffold-GS|MODEL] [CITE] explores Gaussian relations for compact representation.
+168	Additionally, [EAGLES|MODEL] [CITE] and [Morgenstern|MODEL] [CITE] employ non-contextual entropy constraints and dimension collapse techniques, respectively.
+170	We follow [Scaffold-GS|MODEL] to perform evaluations on multiple datasets, including the small-scale [Synthetic-NeRF|DATASET] [CITE] and the four large-scale real-scene datasets: [BungeeNeRF|DATASET] [CITE], [DeepBlending|MODEL] [CITE], [Mip-NeRF360|MODEL] [CITE], and Tanks&[Temples|MODEL] [CITE].
+171	Note that we evaluate the entire 9 scenes from [Mip-NeRF360|MODEL] dataset [CITE].
+172	Covering diverse scenarios, these datasets allow us to comprehensively demonstrate the effectiveness of our approach.
+174	To comprehensively evaluate compression Rate-Distortion (RD) performance, we calculate relative rate ([size|METRIC]) change of our approach over others under a similar fidelity.
+175	Note that [BD-rate|MODEL] [CITE] is incalculable as other methods can typically only output a single rate, while four are needed for its calculation.
+177	Quantitative results are shown in Table 1 and Figure 4, the qualitative outputs are presented in Figure 5. Please refer to the supplementary Sec. C for detailed metrics of each scene.
+178	Our [HAC|MODEL] has demonstrated significant [size|METRIC] reduction of over [75×|VALUE] compared to the vanilla [3DGS|MODEL] [CITE] with even improved fidelity.
+179	The [size|METRIC] reduction also exceeds [11×|VALUE] over the base model [Scaffold-GS|MODEL] [CITE].
+180	Notably, our highest fidelity surpasses [Scaffold-GS|MODEL], primarily due to two factors: 1) the entropy loss effectively regularizes the model to prevent overfitting, and 2) we increase the dimension of the anchor feature (, Da) to 50, resulting in a larger model volume.
+181	Although other compression approaches (mid chunk) can reduce the model [size|METRIC] by primarily using pruning and codebooks, they still exhibit significant spatial redundancy.
+182	Specifically, [Morgenstern|MODEL] [CITE] achieves a comparably small [size|METRIC], but significantly sacrifices fidelity due to the dimension collapsing.
+184	Our bitstream consists of five components: anchor attributes A (comprising fa, l and o), binary hash grid H, offset masks, anchor locations xa and MLPs.
+185	Among them, A is encoded using entropy codec [AE|MODEL] [CITE] with estimated probabilities from [HAC|MODEL].
+186	It accounts for the dominant portion of the storage.
+187	The hash grid H and the masks are binary data and are encoded by [AE|MODEL] using the respective occurrence frequency.
+188	The last two components are stored directly in 16 and 32 bits, respectively.
+189	When analyzing the bit allocation of each component, they are 14.90MB (8.76MB, 2.52MB, 3.62MB), 0.15MB, 0.52MB, 2.77MB, and 0.16MB for these five components on the most challenging [BungeeNeRF|DATASET] dataset [CITE] with [λe|HPARAM_NAME]=[4e-3|HPARAM_VALUE]. With scenes become simpler, the storage share of A decreases as the value distribution become easier to predict.
+190	In this subsection, we conduct ablation studies to demonstrate effectiveness of each technical component.
+191	We conduct experiments on both the most challenging large-scale [BungeeNeRF|DATASET] dataset [CITE] and the small-scale [Synthetic-NeRF|DATASET] dataset [CITE] to support convincing and solid results.
+192	We assess the effectiveness of individual technical components by disabling either of the following: 1) mutual information from the hash grid, 2) the adaptive quantization module, 3) adaptive offset masking.
+193	The results are presented in Figure 6. Firstly, we set the hash grid to all zeros to eliminate mutual information.
+194	This leads to a degradation of conditional probability from p(A|fh) to p(A), which indicates that probability of f can only be estimated by the statistic μ and σ from the left part of Figure 3. Consequently, the bit consumption drastically increases as the probability can no longer be accurately estimated.
+195	Regarding the latter two components, they contribute from different perspectives.
+196	Disabling AQM (we remove r while retaining Q0 to ensure a necessary decimal quantization step) results in a significant drop in fidelity, especially in more complex scenes or at higher rates, as f fails to retain sufficient information for rendering after quantization.
+197	Differently, offset masking can achieve remarkable rate savings in simpler scenes or lower rate segments due to more significant positional redundancy in Gaussians.
+198	Overall, all three components provide a worthwhile tradeoff for improved RD performance.
+199	While [HAC|MODEL] measures the parameters' bit consumption, we are interested in the bit allocation across different local areas in the space.
+200	In Figure 7, we utilize scenes in [Synthetic-NeRF|DATASET] dataset [CITE] for visualization, and represent bit allocation conditions by voxelized colored balls.
+201	As observed from the 2nd column of visualized sub-figures, the model tends to allocate more total bits to areas with complex appearances or sharp edges.
+202	For instance, specular objects in "materials" and instrument stands in "drums" exhibit higher total bit consumption due to the complex textures.
+203	The analysis of the 4th column from an averaging viewpoint reveals varied trends in bit consumption per anchor.
+204	In high bit-consumption voxels, creating more anchors for precise modeling averages the bit per anchor, smoothing or reducing bit consumption for each.
+205	This aligns with our assumption that anchors demonstrate inherent consistency in the 3D space where nearby anchors exhibit similar values of attributes, making it easier for the hash grid to accurately estimate their value probabilities.
+207	Use of additional models in [HAC|MODEL] results in increased training time, approximately 0.9× longer than [Scaffold-GS|MODEL].
+208	For the challenging [BungeeNeRF|DATASET] dataset [CITE], the [training times|METRIC] are [38.2 m|VALUE] for [3DGS|MODEL] [CITE], [15.1 m|VALUE] for [Scaffold-GS|MODEL] [CITE] and [27.6 m|VALUE] for [HAC|MODEL].
+209	For the small-scale [Synthetic-NeRF|DATASET] dataset [CITE], training times are 3.4 m, 4.4 m and 9.0 m, respectively.
+210	This increase of training time in our model over [Scaffold-GS|MODEL] is our main limitation, but it is still fast.
+212	The encoding/decoding process takes approximately 0.87 seconds and 26.7 seconds on [Synthetic-NeRF|DATASET] and [BungeeNeRF|DATASET] dataset under [λe|HPARAM_NAME]=[4e-3|HPARAM_VALUE], respectively.
+213	The dominant time consumption occurs during Codec execution of [AE|MODEL] on the CPU (over 90%), as we only use a single thread.
+214	[Inference|STAGE] time.
+215	The [inference|STAGE] process benefits from the design of context modeling, allowing for the removal of the hash grid once A is decoded.
+216	Consequently, no additional operations are required during rendering, resulting in a similar [FPS|METRIC] with [Scaffold-GS|MODEL].
+217	The rendering [FPS|METRIC] are [75|VALUE], [232|VALUE] and [283|VALUE] for [3DGS|MODEL], [Scaffold-GS|MODEL] and [HAC|MODEL] on [BungeeNeRF|DATASET], and 401, 326 and 341 on [Synthetic-NeRF|DATASET].
+218	The improved [FPS|METRIC] of our model compared to [Scaffold-GS|MODEL] is likely due to the pruning of invalid Gaussians/anchors, which in turn facilitates faster rendering.
+219	We pioneered an investigation into the relationship between unorganized and sparse Gaussians (or anchors) and well-structured hash grids, leveraging their mutual information for compact [3DGS|MODEL] representations.
+220	Our Hash-grid Assisted Context ([HAC|MODEL]) framework has achieved SoTA compression performance with remarkable leading over concurrent works.
+221	Extensive experiments have demonstrated the effectiveness of our [HAC|MODEL] and its technical components.
+222	Overall, our work has successfully mitigated the major challenging of [3DGS|MODEL] models, , large storage, enabling its adoption in large-scale scenes and diverse devices.
+223	The paper is supported in part by The National Natural Science Foundation of China (No. 62325109, U21B2013).
+224	MH is supported by funding from The Australian Research Council Discovery Program DP230101176.

@@ -1,0 +1,214 @@
+# val paper 12: 978-3-031-72967-6_14 | UNIKD: UNcertainty-filtered Incremental Knowledge Distillation for Neural Implicit Representation
+0	Recent neural implicit representations (NIRs) have achieved great success in the tasks of 3D reconstruction and novel view synthesis.
+1	However, they require the images of a scene from different camera views to be available for one-time training.
+2	This is expensive especially for scenarios with large-scale scenes and limited data storage.
+3	In view of this, we explore the task of incremental learning for NIRs in this work.
+4	We design a student-teacher framework to mitigate the catastrophic forgetting problem.
+5	Specifically, we iterate the process of using the student as the teacher at the end of each time step and let the teacher guide the training of the student in the next step.
+6	As a result, the student network is able to learn new information from the streaming data and retain old knowledge from the teacher network simultaneously.
+7	Although intuitive, naively applying the student-teacher pipeline does not work well in our task.
+8	Not all information from the teacher network is helpful since it is only [trained|STAGE] with the old data.
+9	To alleviate this problem, we further introduce a random inquirer and an uncertainty-based filter to filter useful information.
+10	Our proposed method is general and thus can be adapted to different implicit representations such as neural radiance field ([NeRF|MODEL]) and neural surface field.
+11	Extensive experimental results for both 3D reconstruction and novel view synthesis demonstrate the effectiveness of our approach compared to different baselines.
+12	NIRs Incremental learning Knowledge distillation
+13	Recent neural implicit representations (NIRs) [CITE] such as [NeRF|MODEL] and neural surface field have attracted increasing attention in the last few years because of their great success in novel view synthesis and 3D reconstruction.
+14	The key to these representations is to memorize the volume density or SDF value and view-dependent color of every spatial point in the scene with a multi-layer perceptron (MLP).
+15	Although the simple MLP networks implicitly represent the 3D scenes precisely, they require all images of a scene from different camera views to be available for a one-time training.
+16	This is expensive especially for scenarios with large-scale scenes and limited data storage.
+17	In view of this limitation, we explore an important task of incremental learning for NIRs in this work.
+18	In the incremental setting, the model [trains|STAGE] on the current data without accessing any previous data, but tests on both current and previous data.
+19	The main challenge for incremental learning is the catastrophic forgetting problem [CITE], where the network [trained|STAGE] on only new incoming images drastically forgets the previously learned knowledge.
+20	This is evident from the result of [MonoSDF|MODEL] [CITE] in Fig. 1, where the network is trained continuously with new incoming data captured along the yellow trajectory.
+21	The triangles represent camera views at different time steps, and green denotes the camera view at the current time step and gray ones for previous steps.
+22	We can see that the model fails to reconstruct the 3D scene observed at t=0 after being [trained|STAGE] with new data.
+23	The catastrophic forgetting problem is widely discussed in the incremental learning literature [CITE], and the most related work to ours is Continual Neural Mapping (CNM) [CITE].
+24	CNM is the first work that introduces the incremental setting for 3D reconstruction using the Signed Distance Function (SDF).
+25	A data-replay strategy [CITE] is adopted in CNM to mitigate the forgetting problem.
+26	However, the data-replay still requires part of the previous training data to be stored.
+27	Additionally, CNM only shows results for SDF-based 3D reconstruction, while we aim for a general pipeline for different NIRs such as [NeRF|MODEL] and neural surface field.
+28	In this work, we propose a student-teacher pipeline to tackle the catastrophic forgetting problem in incremental NIRs.
+29	Specifically, we first [train|STAGE] the model with currently available data, and then use the trained model as the teacher model with knowledge distillation strategy [CITE] to self-supervise the student network.
+30	We iterate this process by using the student as the teacher at the end of each time step, and letting the teacher guide the training of the student in the next step.
+31	As a result, the student is able to learn from the newly available data and preserve the old knowledge from the teacher simultaneously.
+32	Furthermore, we also propose an alternate optimization strategy such that the new data and knowledge from the teacher can be effectively imparted to the student.
+33	The aim of introducing the teacher network is to impart the knowledge obtained from the previous training steps to the current student network.
+34	[R2L|MODEL] [CITE] uses random input views to distill information from a well-trained [NeRF|MODEL] to a compact network.
+35	However, the teacher network is trained only with the old views in our case and thus is unable to generate useful knowledge for the unseen views.
+36	To solve this problem, we further introduce a random inquirer and an uncertainty-based filter for filtering useful knowledge.
+37	We adopt the self-supervised uncertainty modeling from [CITE] to predict the uncertainty of the network for each input ray.
+38	The inquirer randomly generates camera views for the uncertainty module and the filter removes the uncertain queries based on a confidence score.
+39	Intuitively, the uncertainty module would only have high confidence for the previously seen or similar data, and hence it is able to filter out the incorrect knowledge generated from the random query.
+40	We evaluate the effectiveness of our proposed approach on two popular NIRs, [NeRF|MODEL] [CITE] and [MonoSDF|MODEL] [CITE].
+41	Extensive experimental results on both 3D reconstruction and novel view synthesis show that our approach mitigates the catastrophic forgetting problems effectively without storing previous training data.
+42	Specifically, our method significantly improves [39.6%|VALUE] and [61.3%|VALUE] over [MonoSDF|MODEL] in terms of [F1|METRIC] on the large-scale datasets [ICL-NUIM|DATASET] [CITE] and [Replica|DATASET] [CITE].
+43	Moreover, our approach outperforms [NeRF|MODEL] by [36.3%|VALUE] and [63.9%|VALUE] in terms of [PSNR|METRIC] on the object-scale [360Capture|DATASET] [CITE] and large-scale [ScanNet|DATASET] [CITE] datasets, respectively.
+44	Our contributions are summarized as follows:
+45	We explore the incremental learning task for general NIRs.
+46	We propose a student-teacher pipeline to mitigate catastrophic forgetting in incremental learning.
+47	We design the uncertainty filter and the random inquirer to generate and select useful information for the student network.
+48	We significantly outperform baselines by a large margin for both 3D reconstruction and novel view synthesis.
+49	The neural implicit representations (NIRs) [CITE] have shown remarkable potential in various computer vision tasks, such as novel view synthesis [CITE] and 3D reconstruction [CITE].
+50	The pioneering work [NeRF|MODEL] [CITE] introduced a simple yet effective MLP network to implicitly capture the 3D scene and propose a differentiable rendering method for generating novel view images.
+51	Many follow-up works have attempted to enhance [NeRF|MODEL] to fully exploit their potential, such as real-time rendering [CITE], faster training [CITE], sparse view [CITE], generalizable model [CITE], lightning changing [CITE], better representation [CITE], etc...
+52	Some recent works [CITE] proposed neural implicit surfaces and incorporated the signed distance function (SDF) into [NeRF|MODEL] for smooth and accurate surface reconstruction.
+53	[MonoSDF|MODEL] [CITE] further leveraged monocular depth and normal priors to achieve more detailed reconstruction for larger 3D scenes.
+54	Despite the great success, existing NIRs suffer from the catastrophic forgetting problem when continuously learning from streaming data.
+55	In view of this problem, we focus on the under-explored and yet important incremental settings for NIRs in this paper.
+56	Incremental learning is a classical machine learning problem where only partial data is available for [training|STAGE] at each step.
+57	Existing methods typically fall into three categories [CITE]: data replay [CITE], parameter regularization [CITE], and parameter isolation [CITE].
+58	In this paper, we revisit some classical incremental approaches to build strong baselines.
+59	Specifically, [PTAM|MODEL] [CITE] introduced keyframes replaying (KR) to avoid forgetting, [MAS|MODEL] [CITE] measured the parameter importance for each task and regularized the important parameters, [PackNet|MODEL] [CITE] assigned parameters subsets explicitly to different tasks by constituting binary masks, [POD|MODEL] [CITE] and [AFC|MODEL] [CITE] employed knowledge distillation on the intermediate network features.
+60	[CNM|MODEL] [CITE] is the first work on incremental learning for neural surface field, which reconstructs 3D surface from streaming depth inputs using a reply-based method [CITE].
+61	[CLNeRF|MODEL] [CITE] applies the data replay on [NeRF|MODEL] for novel view synthesis.
+62	However, their method still requires access to some of the previous data to prevent forgetting and they mainly focus on the SDF or [NeRF|MODEL] representation.
+63	In comparison, our approach can be adapted to different NIRs without access to any previous data.
+64	Traditional simultaneous localization and mapping (SLAM) [CITE] is able to reconstruct 3D scenes with streaming data, which share similar spirits with our incremental setting.
+65	Recently, some works such as [iMAP|MODEL] [CITE] and [NICE-SLAM|MODEL] [CITE] have adopted neural implicit representation as the scene representation in SLAM and achieved promising performance.
+66	These approaches mitigate the forgetting problem by storing keyframes, as done in traditional SLAM.
+67	The drawback of using keyframes is that memory usage will increase accordingly as the scene gets larger.
+68	On the other hand, Recent NeRFusion [CITE] and [Block-NeRF|MODEL] [CITE] handle large-scale scenes by incrementally reconstructing a global scene representation by fusing local voxel representations.
+69	However, the voxel-based representation requires substantial storage and the fusion stage requires all the images of a scene.
+70	Moreover, all those approaches work on one specific neural implicit representation while we propose a general approach, which is also memory-efficient.
+71	In this section, we present a unified formulation for the currently dominant NIRs including [NeRF|MODEL] [CITE] and neural surface field [CITE].
+72	The principal idea is to use a simple neural network such as MLPs to memorize the color c=(r,g,b), volume density σ for each location x=(x,y,z) and camera view direction d=(θ, φ) in a 3D scene.
+73	While existing neural surface field predicts SDF value which is then converted to density, we use (c,σ)=F(x, d) to represent both [NeRF|MODEL] and neural surface field networks in this paper for simplicity.
+74	The per-pixel RGB c(r) value of an image can be rendered with N 3D points taken along the ray r from the camera center to the pixel as:
+75	where Ti=(-j=1i-1σjδj) is the accumulated transmittance along the ray r from camera center to ith 3D point, δi indicates the distance between ith sample and (i+1)th sample.
+76	Since the whole pipeline is differentiable, the rendering output can be directly supervised by the RGB image:
+77	represents the rendering loss. c*(r) denotes the ground truth color and R represents a group of rays from one or more camera views.
+78	Leik is the SDF regularizer for neural surface field [CITE], and Lprior represents the geometry prior term [CITE].
+79	Generally, the prior term consists of depth and normal priors.
+80	More details about the depth and normal priors are provided in supplementary material.
+81	Note that Lrgb is the fundamental term for both [NeRF|MODEL] and neural surface field.
+82	Leik and Lprior are prior terms used in [CITE], which we denote with [.].
+83	Despite the impressive performance, existing NIRs require [training|STAGE] on the entire set of images covering all views.
+84	In practice, this may not be feasible in the scenario of limited data storage or streaming data, which may require the network to be [trained|STAGE] on new data without revisiting old ones.
+85	This may lead to the catastrophic forgetting of existing NIRs, where the network quickly forgets previously learned knowledge while acquiring new knowledge.
+86	To address this issue, we explore the task of incremental learning for NIRs with the goal of mitigating the catastrophic forgetting problem.
+87	In this section, we first introduce the incremental setting for NIRs.
+88	We then represent our proposed student-teacher pipeline with an uncertainty based filter and an alternative optimization strategy.
+89	We consider a common scenario in the robotics or vision community, where T+1 groups of data D={D0,D1,…,DT} come in sequentially.
+90	The data for each time step t consists of N pairs of images It and the corresponding camera poses Pt, i.e.., Dt={dt0,dt1,…,dtN}, where dtn=(Itn,Ptn).
+91	Generally, the camera poses do not overlap between different time steps.
+92	The task of incremental learning for NIRs aims to continually learn from the newly arriving data Dt and also preserve the knowledge from previously seen data D0:t-1.
+93	The overall framework of our approach is illustrated in Fig. 2. It comprises a student and a teacher network, both sharing the same architecture with a density branch, a color branch, and an uncertainty branch.
+94	At each time step t, the student learns simultaneously from the currently available data Dt and the previously learned knowledge from the teacher network.
+95	The student model trained in this step is then utilized as the teacher model in the next step and imparts its acquired knowledge to the next student.
+96	We iterate this process throughout the training process.
+97	To explore the knowledge space of the teacher network, we design a random inquirer that generates camera views for the teacher network.
+98	However, the teacher network can generate erroneous information for randomly generated views because it only [trains|STAGE] on previously seen data D0:t-1. We further design an uncertainty branch to predict uncertainty scores and select only reliable information from the teacher network.
+99	At each time step t, we utilize the available data Dt to [train|STAGE] the student network directly with rendering loss.
+100	Except for the density and color, we also predict the uncertainty value for each input to measure the confidence.
+101	We adopt the self-supervised uncertainty formulation from [CITE] to model the uncertainty of the network for each input ray.
+102	This formulation has also been used in previous [NeRF-W|MODEL] [CITE] to distinguish the static and transient scenes.
+103	With a different objective, we aim to indicate the confidence of the network on the current input.
+104	Specifically, we build an additional branch that shares the same input as the color branch to predict the uncertainty (c,σ,β)=F(x,d).
+105	We adopt Softplus as the activation function on the uncertainty for stable training.
+106	Finally, we compute the pixel-wise uncertainty from each sample point using the same volume rendering technique as the color:
+107	Ti represents the accumulated transmittance expressed by Eqn.
+108	(1), and βmin denotes a hyper-parameter that ensures the minimum uncertainty following [CITE].
+109	The objective function of supervised training is:
+110	where η denotes the margin of the uncertainty regular term to avoid negative values.
+111	Note that we only need to supervise the color and the uncertainty is implicitly learned from the loss function.
+112	Intuitively, on one hand, the network needs to predict a high uncertainty value when the color prediction is inaccurate in order to minimize the loss function.
+113	On the other hand, the regularization term (βt(r)) prevents the network from predicting infinite uncertainty.
+114	The network [trained|STAGE] with only the currently available data at each time step tends to forget the previously learned knowledge, referred as the catastrophic forgetting problem.
+115	To prevent this, we further introduce a teacher network to impart the previously learned knowledge to the current model.
+116	At each time step t, the student network Ft concurrently learns from the teacher network Ft-1 and the new coming data Dt.
+117	The student network is then used as the teacher network after each step.
+118	We iterate the process of using the student as the teacher at the end of each step, and let the teacher guide the student in the next step.
+119	As a result, the student network can learn both new knowledge from Dt and old knowledge from Ft-1 and hence mitigate the forgetting problem.
+120	To facilitate the knowledge imparting from the teacher to the student network, we introduce a knowledge distillation loss [CITE].
+121	Moreover, we initialize the parameters of the student network with that of the teacher network.
+122	This initialization strategy also helps to mitigate the forgetting problem since the parameters are learned from previously seen data.
+123	The role of the teacher network is to impart old knowledge, which means the inputs should be the same as the training data from the previous time steps.
+124	However, the previous training data is not accessible under the incremental setting.
+125	To solve this problem, we design a constrained random inquirer to generate inputs for the teacher network.
+126	For scenes where the camera moves along a trajectory, we randomly generate camera views in the range of each degree of freedom of the camera matrix from the previous data.
+127	Specifically, we store the range of six values in the camera matrix, i.e.., r=(xmin, xmax, ymin, ymax, zmin, zmax, αmin, αmax, βmin, βmax, γmin, γmax), at each time step t.
+128	We first randomly choose a time step k from 0:t-1 at time step t, and then randomly generate a group of the six values in the range of rk to compute the camera matrix.
+129	The role of the random inquirer is to explore the knowledge space of the teacher network such that we can extract useful information, i.e.. the knowledge from previous time steps.
+130	However, the teacher network might output incorrect knowledge since it has been trained only on D0:t-1, while the input generated from the random inquirer covers the whole dataset.
+131	To overcome this issue, we utilize the uncertainty module as described in Sec. 4.3.0.1 for useful knowledge selection.
+132	Specifically, we take the average of the output uncertainty value over rays from one camera view, and only select camera views with an uncertainty smaller than a threshold βthr, i.e..:
+133	Rv is the rays for camera view v generated from the random inquirer, NRv is the number of rays samples, and R* is the collection of data samples we use for knowledge distillation.
+134	Intuitively, the network tends to output lower uncertainty for previously seen data compared to unseen ones, and thus we can use R* to approximate the unavailable data from the previous training step.
+135	Note that the selection is conducted in terms of camera views, i.e.. average over all ray samples instead of a single ray.
+136	This is empirically shown to better distinguish the seen and unseen images.
+137	Finally, we use the teacher network to guide the student network via a knowledge distillation loss:
+138	where ct-1(r) and ct(r) represent the output color of the teacher and student model, respectively.
+139	R* denotes useful data selection from Eqn.
+141	With knowledge distillation, the student network is able to preserve the previously learned knowledge throughout the whole training process.
+142	We propose an iterative optimization mechanism to enable the student network to learn simultaneously from the current data Dt and knowledge from the teacher network.
+143	Specifically, we alternatively optimize the supervised loss Eqn.
+144	(4) and the knowledge distillation loss Eqn.
+146	where i denotes the iteration number, Lprior_dis represents that the prior comes from the teacher network instead of the [pre-trained|STAGE] model as in the Lprior.
+148	We apply our approach to currently dominant implicit representations [NeRF|MODEL] [CITE] and neural surface field [CITE], and show results for both novel view synthesis and 3D reconstruction.
+149	The previous NIRs conducted experiments on different types of scenes, thus we consider the following datasets to cover: a) Object-scale scenes, i.e.. 360Capture [CITE]; b) Large-scale synthetic scenes, i.e..
+150	[ICL-NUIM|DATASET] [CITE] and [Replica|DATASET] [CITE]; c) Large-scale real-world scenes, i.e..
+151	[ScanNet|DATASET] [CITE].
+152	For incremental setting, we divide the images of each scene and the corresponding camera poses into 10 time steps D={D0,D1,…,D9}.
+153	We compare against a) the main baselines [NeRF|MODEL] [CITE] and [MonoSDF|MODEL] [CITE] under both incremental and batch training settings; b) SLAM-based NIRs [iMAP|MODEL] [CITE] and [NICE-SLAM|MODEL] [CITE]; c) [Reply-based NIRs CNM|MODEL] [CITE] and [KR|MODEL] [CITE] (replay 10 keyframes following [iMAP|MODEL] [CITE]), ; d) Four representative incremental learning baselines [MAS|MODEL] [CITE], [PackNet|MODEL] [CITE], [POD|MODEL] [CITE], [AFC|MODEL] [CITE].
+154	For 3D reconstruction, we follow [MonoSDF|MODEL] [CITE] to report [Chamfer Distance|METRIC] ([CD|METRIC]) and [F1|METRIC] score with a threshold of 5cm.
+155	For novel view synthesis, we follow [NeRF|MODEL] [CITE] to report [PSNR|METRIC], [SSIM|METRIC], and [LPIPS|METRIC].
+156	In the 3D reconstruction experiments, we adopt [MonoSDF|MODEL] [CITE] as our backbone.
+157	Our network F consists of an SDF network, a color network, and an uncertainty network.
+158	The density network consists of eight fully connected (FC) layers with 256-channel, the color and uncertainty networks are both two FC layers with 256-channel.
+159	We [train|STAGE] our network with a [batch size|HPARAM_NAME] of [1024|HPARAM_VALUE] rays, where each ray samples 96 points.
+160	In the novel view synthesis experiments, we adopt [NeRF|MODEL] [CITE] as our backbone.
+161	Specifically, our network F consists of a density network, a color network, and an uncertainty network.
+162	The density network consists of eight fully connected (FC) layers with 256-channel, the color and uncertainty networks are both one FC layer with 128-channel.
+163	We [train|STAGE] our network with a [batch size|HPARAM_NAME] of [1024|HPARAM_VALUE] rays, 64 points per ray for the coarse network and 64+128 points per ray for the fine network.
+164	We adopt [AlexNet|MODEL] [CITE] to compute [LPIPS|METRIC].
+165	We first evaluate our approach for the neural surface field based representation.
+166	We adopt [MonoSDF|MODEL] as the backbone and show 3D reconstruction results on the large-scale datasets [ICL-NUIM|DATASET] and [Replica|DATASET].
+167	We show the results of our approach and the baselines on the [ICL-NUIM|DATASET] dataset in Tab. 1. We can see that the performance of [MonoSDF|MODEL] drops significantly when trained under incremental setting compared to the results under batch training ([MonoSDF|MODEL]*).
+168	Note that batch training means that all data are available for one-time training, which is the upper bound of incremental training.
+169	The incremental baselines only achieve minor improvement compared with [MonoSDF|MODEL] with the exception of KR.
+170	However, KR requires more memory as shown in Tab. 7. In comparison, our approach improves over the [MonoSDF|MODEL] baseline by [39.6%|VALUE] in [F1|METRIC] and is even slightly better than batch training while keeping a low memory usage.
+171	We further show results on the [Replica|DATASET] dataset in Tab. 2. We can see that [MonoSDF|MODEL] and incremental baselines ([MAS|MODEL], [PackNet|MODEL], and KR) suffer from the forgetting problem, which can be evident from the performance drop compared to [MonoSDF|MODEL]*.
+172	Our approach improves [MonoSDF|MODEL] by [61.3%|VALUE] for [F1|METRIC] and also achieves similar performance with batch training.
+173	Compared to the SLAM-based baselines, our model outperforms [iMAP|MODEL] by a large margin and is only slightly worse than [NICE-SLAM|MODEL].
+174	The better performance of [NICE-SLAM|MODEL] can be attributed to the use of more powerful representations compared to our backbone [MonoSDF|MODEL].
+175	Moreover, the memory usage of SLAM-based baselines is larger than ours and increases as the scene gets larger, as discussed in Sec. 5.5. Note that we compare with different baselines on the two datasets since CNM and SLAM-based NIRs ([iMAP|MODEL], [NICE-SLAM|MODEL]) show results on the [ICL-NUIM|DATASET] and [Replica|DATASET], respectively.
+176	We further show the qualitative comparison of the [ICL-NUIM|DATASET] and [Replica|DATASET] datasets in Fig. 3. We can see that the [MonoSDF|MODEL] baseline learns well for the current scene (scenes outside the red box) but fails on previously seen scenes (highlighted with red boxes) completely.
+177	In comparison, our approach is able to reconstruct detailed geometries for both current and previous scenes, achieving similar quality with "[MonoSDF|MODEL]*" and ground truth.
+178	We then evaluate our approach for the novel view synthesis task.
+179	We adopt [NeRF|MODEL] as our backbone and show results for the 360Capture and [ScanNet|DATASET] datasets.
+180	The four columns D0, D3, D6, D9 denote the testing dataset at the corresponding time step.
+181	The results are obtained from the final model, which has been trained incrementally on all views D0:9. Thus D9 is the test dataset of current views and D0:8 are the test datasets of previous views.
+182	We show the results of our approach and baselines on the 360Capture dataset in Tab. 3. We can see that the [NeRF|MODEL] baseline suffers from the forgetting problem, leading to a large performance drop on the testing data at previous steps D0,D3,D6. The incremental baselines ([MAS|MODEL], [PackNet|MODEL], and KR) mitigate the forgetting problem to some extent with limited improvement.
+183	In comparison, our approach is able to perform consistently well on previous testing data with improvements over the [NeRF|MODEL] baseline by [39.6%|VALUE], [48.0%|VALUE], and [35.9%|VALUE] for D0,D3,D6, and [36.3%|VALUE] for D0:9 in [PSNR|METRIC].
+184	We further show results for the more challenging large-scale [ScanNet|DATASET] dataset in Tab. 4. We can see that both the [NeRF|MODEL] baseline and incremental baselines perform poorly on the testing datasets of previous time steps because of the severe forgetting problem caused by little overlap between images in this dataset.
+185	Benefiting from the student-teacher pipeline, our method still achieves promising results with significant improvements over incremental baselines ([MAS|MODEL], [PackNet|MODEL], and KR) and SLAM-based baseline [iMAP|MODEL].
+186	Comparable performance is also achieved with batch training [NeRF|MODEL]*, which further demonstrates the effectiveness of our approach.
+187	We further show qualitative comparison on the [ScanNet|DATASET] scene 101 and 360Capture scene Vasdeck in Fig. 4. As we can see, the original [NeRF|MODEL] suffers from the catastrophic forgetting problem and outputs images on previous time steps D0, D3, D6 with severe artifacts including noise and blur.
+188	In comparison, our approach generates realistic images with comparable quality to the batch training.
+189	This suggests the effectiveness of our proposed approach in mitigating the forgetting problem.
+190	As shown in Tab. 5, we conduct ablation studies for both neural surface field and [NeRF|MODEL] representations on the [ICL-NUIM|DATASET] and 360Capture datasets, respectively.
+191	We verify the contribution of our proposed components student-teacher modeling (s-t) and uncertainty-based filter (filter) by removing each component at a time.
+192	As can be seen that the performance drops when each component is removed.
+193	Specifically, our approach becomes the original [NeRF|MODEL] or [MonoSDF|MODEL] when the student-teacher modeling is removed, and the model fails completely.
+194	Without the uncertainty-based filter, the performance drops significantly for incremental 3D reconstruction task on the [ICL-NUIM|DATASET] dataset.
+195	This is because the output of the teacher network is not necessarily correct for any input generated from the random inquirer, and the incorrect information can mislead the student during the knowledge distillation.
+196	Additionally, we also show results when the camera poses of previous time steps are stored, denoted as w/ P0:t.
+197	We can see that we achieve comparable performance with this scenario although we do not store any data from the previous time step.
+198	We also apply our proposed approach to the most recent [NeRF|MODEL] models, including [Tri-MipRF|MODEL] [CITE] and [ZipNeRF|MODEL] [CITE], to show the generalization over different backbones.
+199	As shown in Tab. 6, we consistently outperform different backbones on [ScanNet|DATASET].
+200	As Tab. 7 shown, we further provide the memory usage analysis for all methods presented in Tab. 1 and Tab. 2. Among the baselines, [iMAP|MODEL], [NICE-SLAM|MODEL], CNM, KR, and [POD|MODEL] require additional space to store keyframes, [MAS|MODEL], [PackNet|MODEL], and [AFC|MODEL] need memory to save the importance score or masks for network parameters.
+201	[POD|MODEL], [AFC|MODEL], and ours use a distillation strategy that stores the teacher model.
+202	The batch training method [MonoSDF|MODEL]* requires much more memory than other baselines for storing a full batch of data.
+203	We can conclude that our model achieves better performance with smaller memory usage based on the memory usage (Tab. 7) and the performance comparison (Tab. 2).
+204	Memory replay technique plays a crucial role in mitigating the forgetting problem in existing SLAM-based methods [CITE] and incremental [NIRs|MODEL] [CITE].
+205	These approaches require additional memory allocation to store the previously seen data.
+206	To understand the relationship between memory utilization and performance, we conducted experiments using the strongest baselines [NICE-SLAM|MODEL] with varying memory capacities on the large-scale scene [Apartment|MODEL] [CITE], as shown in Fig. 5. We can see that performance improves as memory usage increases from 0 to 5,000MB (equivalent to the batch training method [MonoSDF|MODEL]*).
+207	In comparison, our approach performs similarly to [MonoSDF*|MODEL] ([5.12cm|VALUE]) while maintaining minimal memory consumption (around 3MB).
+208	In this paper, we explore the task of incremental learning for Neural Implicit Representations (NIRs).
+209	We propose a student-teacher pipeline for mitigating the catastrophic forgetting problem.
+210	To improve the effectiveness of the data provided by the teacher network, we further design a random inquirer and an uncertainty-based filter for useful knowledge distillation.
+211	Supervised learning and knowledge distillation are iteratively utilized for the combination of preserving old information and learning current new data.
+212	Experiments on both 3D reconstruction and novel view synthesis demonstrate that our model achieves great improvement compared to baselines under the incremental setting.
+213	This research work is supported by the Agency for Science, Technology and Research (A*[STAR|DATASET]) under its MTC Programmatic Funds (Grant No. M23L7b0021).
+214	main.bbl IEEEtran
+215	figureSfigure tableStable

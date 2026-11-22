@@ -1,0 +1,120 @@
+# dev paper 135: 978-3-031-73650-6_14 | Cross-Input Certified Training for Universal Perturbations
+0	Existing work in trustworthy machine learning primarily focuses on single-input adversarial perturbations.
+1	In many real-world attack scenarios, input-agnostic adversarial attacks, e.g. universal adversarial perturbations (UAPs), are much more feasible.
+2	Current certified training methods train models robust to single-input perturbations but achieve suboptimal clean and UAP [accuracy|METRIC], thereby limiting their applicability in practical applications.
+3	We propose a novel method, [CITRUS|MODEL], for certified training of networks robust against UAP attackers.
+4	We show in an extensive evaluation across different datasets, architectures, and perturbation magnitudes that our method outperforms traditional certified training methods on [standard accuracy|METRIC] (up to [10.3%|VALUE]) and achieves SOTA performance on the more practical certified UAP [accuracy|METRIC] metric.
+5	Certified Training Adversarial Perturbations
+6	Over the last few years, deep neural networks (DNNs) have found widespread application in safety-critical systems (autonomous driving [CITE], medical diagnosis [CITE], etc.), emphasizing the need for their robustness and reliability.
+7	The reliability of DNNs has been especially challenged by adversarial examples [CITE], inputs which have been maliciously modified to cause misclassification.
+8	To counteract this, many recent works have proposed methods for formally verifying safety of DNNs [CITE] and for [training|STAGE] DNNs to have stronger formal guarantees [CITE].
+9	However, despite the many advancements in this area, current certified training methods achieve suboptimal clean [accuracy|METRIC] and focus primarily on single-input adversarial perturbations.
+10	A majority of adversarial perturbations work is focused on computing an lp bounded single-input additive perturbation [CITE].
+11	In many practical scenarios, attackers can not feasibly compute and apply single-input adversarial perturbations in real-time.
+12	Recent work has shown input-agnostic attacks, specifically, universal adversarial perturbations (UAPs) to be a more realistic threat model [CITE].
+13	UAPs have no dependence on single inputs, instead they are learned to affect most inputs in a data distribution.
+14	For these scenarios, it is overly conservative to assume the single-input adversarial region model for verification/certified training.
+15	Existing work [CITE] on training networks to be empirically robust to UAPs suggests that focusing on this more realistic threat model leads to improved [accuracy|METRIC].
+17	The training problem for the UAP robustness (3.1) involves maximizing the expected loss under a single perturbation applied to multiple inputs.
+18	The maximization requires relational cross-executional reasoning; applying the same perturbation to multiple inputs.
+19	This is harder to optimize than the standard adversarial robustness problem (2.4) which is the expectation of maximum loss.
+20	The maximization in standard robustness can be broken down into simpler single-input optimization problems.
+22	We propose the first certified training method for universal perturbations, Cross-Input certified [TRaining|STAGE] for Universal perturbationS ([CITRUS|MODEL]), for robustness to UAP-based adversaries.
+23	Our method is based on the following key insight: [training|STAGE] on cross-input adversarial sets satisfies the UAP robustness objective and leads to less regularization and higher standard [accuracy|METRIC] than [training|STAGE] on single-input adversarial sets.
+24	Main Contributions.
+25	Our main contributions are:
+26	A UAP robustness training objective and theoretical investigation on a set of upper bounds for the UAP loss based on maximizing over sets of common perturbations (3).
+27	We develop [CITRUS|MODEL], the first certified training method for UAP robustness designed using our upper bounds (4).
+28	A thorough evaluation showing that [CITRUS|MODEL] obtains better [accuracy|METRIC] (up to [10.3%|VALUE] higher) and SOTA certified UAP [accuracy|METRIC] compared to existing certified training methods [CITE] on popular datasets for certified training such as [CIFAR10|MODEL] and [TinyImageNet|MODEL].
+29	We further show that against SOTA universal adversarial training methods [CITE], [CITRUS|MODEL] obtains much more [certified UAP accuracy|METRIC] ([35.62%|VALUE] compared to [1.51%|VALUE]).
+30	In this section, we provide the necessary background for [CITRUS|MODEL].
+31	Given an input-output pair (x,y) X Rdin×Z, and a classifier f: Rdin → Rdout which gives score fk(x) for class k (let f(x) = arg maxk fk(x)).
+32	An additive perturbation, v Rdin, is adversarial for f on x if f(x + v) ≠ y.
+33	A classifier is adversarially robust on x for an lp-norm ball, Bp(0, ε), if it classifies all elements within the ball added to x to the correct class.
+34	Formally, v Bp(0, ε). f(x + v) = y.
+35	In this paper, we focus on l∞-robustness, i.e. balls of the form B∞(x, ε) {x' = x + v | v∞ ≤ ε}, so will drop the subscript ∞.
+36	Note, our method can be extended to other lp balls.
+37	An additive perturbation u Rdin is considered a UAP if it has a high probability of being adversarial for all elements in an input distribution.
+38	Formally, let p(u) Px X[f(x + u) ≠ f(x)], then u is a UAP with threshold p(u).
+39	We can define worst-case UAP robustness over a data distribution, X, and ball B(0, ε) as the highest UAP threshold, γ∗, for any vector in the ball.
+40	Formally, we have γ∗ = (γ) s.t. u B(0, ε). p(u) ≤ γ.
+41	Above we introduced the idea of adversarial robustness, verification is the process of formally proving robustness properties.
+42	The proportion of inputs that we can prove robustness on is denoted as the certified [accuracy|METRIC] of a network.
+43	One popular and effective method is interval bound propagation (IBP) or Box propagation [CITE].
+44	IBP first over-approximates the input region, b0 = B(x, ε), as a Box [x0, x0] where each dimension is an interval with center x and radius ε.
+45	Let our network, f = L1 ° [L2|METRIC] ° … ° Ln, be the composition of n linear or ReLU activation layers (for this paper we consider networks of this form, although our methods could be extended to other architectures).
+46	We then propagate the input region b0 through each layer.
+47	For details of this propagation see [CITE].
+48	At the output layer, we would like to show that the lower bound of the true class is greater than all upper bound of all other classes, i.e. i dout, i≠ y. oi - oy < 0. Further verification methods are mentioned in 6.
+49	For single-input robustness, we minimize the expected worst-case loss due to adversarial examples leading to the following optimization problem [CITE]:
+50	Where L is a loss over the output of the DNN.
+51	Exactly solving the inner maximization is computationally impractical, in practice, it is approximated.
+52	Underapproximating the inner maximization is typically called adversarial training, a popular technique for obtaining good empirical robustness [CITE], but these techniques do not give formal guarantees and are potentially vulnerable to stronger attacks [CITE].
+53	We will focus on the second type of training, called certified training which overapproximates the inner maximization.
+54	The IBP verification framework above adapts well to training.
+55	The Box bounds on the output can be encoded nicely into a loss function:
+56	To address the large approximation errors arising from Box analysis, [SABR|MODEL] [CITE], a SOTA certified training method, obtains better standard and certified [accuracy|METRIC] by propagating smaller boxes through the network.
+57	They do this by first computing an adversarial example, x' B(x, ε - τ) in a slightly truncated l∞-norm ball.
+58	They then compute the IBP loss on a small ball around the adversarial example, B(x', τ), rather than on the entire ball, B(x, ε), where τ ε.
+59	Even though this is not a sound approximation of adversarial robustness, SABR accumulates fewer approximation errors due to its more precise Box analysis; thus, reduces overregularization and improves standard/certified [accuracy|METRIC].
+60	In this section, we introduce our formal training objective for certified UAP robustness.
+61	This objective is hard to compute so we instead seek to bound this objective.
+62	Lower bounds are akin to adversarial training and, as we show, in [5.3|VALUE] do not obtain good certified [accuracy|METRIC] against universal perturbations.
+63	Therefore, we define upper bounds that can be efficiently computed.
+64	These form the backbone for the [CITRUS|MODEL] algorithm.
+65	(1) gives the training objective for standard single-input adversarial robustness: minimizing the expected loss over the data distribution due to worst-case adversarial perturbations crafted separately for each input.
+66	For UAP robustness, we minimize the worst-case expected loss from a single perturbation applied to all points in the data distribution.
+67	For this paper we assume that L refers to a standard loss function where adversarial additive perturbations incur greater loss than safe perturbations.
+68	Since UAPs are input-agnostic we maximize the expected value over uB(0,ε).
+69	Solving this maximization exactly is computationally impractical [CITE].
+70	To create an efficient training algorithm for certified UAP robustness we need an efficiently computable upper bound for the maximization.
+71	It is necessary to reduce the approximation error due to the upper bound as existing research has shown that [training|STAGE] with a looser upper bound leads to more regularization and a reduction in clean [accuracy|METRIC] [CITE].
+72	In this section, we introduce the idea of k-common perturbations (k-cp) and show that the maximization of (4) can be upper bounded by the expected loss over the dataset due to the worst-case k-cp (?).
+73	By doing this, we get a set of losses based on k-cps.
+74	In 4 we use the upper bounds derived in this section to create an algorithm for certified UAP training which we show experimentally (5) reduces regularization and increases [accuracy|METRIC] while also achieving certified UAP [accuracy|METRIC].
+75	We first define a boolean predicate, Af:Rdin×N → {true, false} which is true when f is adversarial for x, y:
+76	uRdin is a k-common perturbation on a data distribution X for a network f, if there exists a set of k inputs for which u is adversarial.
+77	That is, if {(xi, yi) |i [k]} X. i=1k Af(xi + u, yi).
+78	Note that if u is a k-cp then u is also a (k-1)-cp, …, 1-cp.
+79	Next, we define a boolean predicate function X, f: Rdin×N→ {true, false} which computes whether a given perturbation u is a k-cp w.r.t. X and f
+80	Since is monotonic w.r.t. k, there is a unique j for each u where X, f(u, j) transitions from 1→ 0, i.e. jN s.t. i≤ j.
+81	X, f(u, i) and i>j.
+83	X, f: Rdin→N is a function which computes the transition point of X, f for u.
+84	That is, X, f(u) = arg maxkN k· X, f(u, k).
+85	For ease of notation, we refer to (·) X, f(·) and (·) X, f(·).
+86	A k-cp set, CX, f(k, ε), is the set of all perturbations in B(0, ε) that are k-cps w.r.t. X and f.
+87	That is, CX, f(k, ε) = {u | u B(0, ε), (u, k)}.
+88	Let u∗ B(0, ε) be the point at which the expectation of (4) is maximized (without loss of generality, we assume u∗ is unique).
+90	If u∗ is a k-cp then the loss for an individual input when perturbed by u∗ is bounded by maximizing the loss for that input over the entire k-cp perturbation set (Lemma 1).
+91	We also know that all j-cps are k-cps for j<k so C(j, ε) C(k,ε) (Lemma 2).
+92	These two lemmas allow us to bound L(f(x + u∗), y) for each pair (x, y).
+93	Formal statements and proofs of these lemmas can be seen in Appendix A.1. We can now show that the maximization in (4) can be upper bounded by an increasing sequence of values.
+94	Each value is an expectation, over the full data distribution, of the worst-case loss achievable by a k-cp.
+96	Given X Rdin×N, network f:Rdin→Rdout, u∗ as defined in (5), and norm-bound ε R. Let ∗ = X, f(u∗) and E(k, ε) = E(x,y) X[ uCX, f(k, ε)L(f(x + u), y)], then
+97	LHS equals E(x,y) X[ L(f(x + u∗), y)] via Lemma 5 which is upperbounded by E(∗, ε) by Lemma 1 applied to each element in the distribution.
+98	E(∗, ε) is upperbounded by E(∗-1, ε), …, E(1, ε) by Lemma 2 applied to each element in the distribution.
+99	Full proof is in Appendix A.1.
+100	In this section, we will leverage ? to develop our [CITRUS|MODEL] algorithm for certified training against UAPs.
+101	? gives us a sequence of upper bounds for the maximization of the UAP robustness objective.
+102	We will now focus on a batch-wise variant of these upper bounds for [training|STAGE].
+103	Given a batch of inputs XB Rdin×Z, current input (x, y) XB, and for each k [∗] we get the following loss functions
+104	However, in practice, computing ∗ is intractable as it would either require computing individual adversarial regions [CITE] and intersecting them or require finding u∗ [CITE].
+105	LkCP is only an upper bound when k ≤ ∗ as if k > ∗ then ∗ does not fall in the k-cp region.
+106	Ideally, we would use the tightest upper bound (L∗CP), to induce the least amount of overapproximation; however, in practice, we do not know ∗.
+107	For this paper, we consider L2CP as it leads to efficient training algorithms.
+108	L1CP is akin to standard certified [training|STAGE] for single-input adversarial perturbations.
+109	Current research shows that networks trained by SOTA standard certified training can not eliminate single-input adversarial perturbations altogether [CITE], i.e. ∗ ≥ 1 for these networks.
+110	Thus, when training networks to be certifiably robust to UAPs it is safe to assume that ∗ ≥ 1. L2CP penalizes perturbations affecting multiple inputs while still having a high chance of being an upper bound to the UAP robustness problem (if ∗ = 1 then we likely do not have any adversarial perturbations which affect multiple inputs and have succeded in [training|STAGE] a network certifiably robust to UAPs).
+111	L2CP is still not usable for [training|STAGE] as it is expensive to compute C(2,ε) (which would require intersecting single-input adversarial regions [CITE]).
+112	To make this usable, we first show that for a given input L2CP can be upper bounded by computing the maximum loss over the 1-cp perturbation sets from the other inputs in the batch.
+113	Formally, we have
+114	Given XBRdin×Z, a network f:Rdin→Rdout, a given input (x0, y0), and norm-bound ε R. Then,
+115	Figure 1 gives a simplified visual guide for our proof, where |XB| =5. The light red region ( ) represents the set of adversarial perturbations for x0. In Figure 1 a) we see the 2-cp set ( ) on top of x0, L2CP maximizes the loss over .
+116	Assuming that we have a standard loss function where adversarial perturbations ( ) have greater loss than safe perturbations ( ) ( v, v' B(0, ε).
+117	Af(x0 + v, y) Af(x0 + v', y) L(f(x0 + v), y0) ≤ L(f(x0 + v'), y0)), then for x0 the maximum loss over (LHS) occurs where and intersect (Figure 1 b).
+118	We can compute an upper bound on the LHS by maximizing over an overapproximation of the intersection set.
+119	This overapproximation can be computed by considering all the single-input adversarial perturbation sets (Figure 1 c).
+120	Finally, a key observation is that since we are trying to overapproximate the intersection set we do not have to include the set of adversarial perturbations for x0 reducing overregularization (Figure 1 d).
+121	This loss in overregularization is significant as seen in 4.4. The formal proof can be found in Appendix A.2.
+122	Although we cannot exactly compute CX/(x,y),f(1, ε), [SABR|MODEL] [CITE] shows that we can approximate this set in certified [training|STAGE] with small boxes around a precomputed adversarial perturbation.
+123	This observation leads to our final loss.

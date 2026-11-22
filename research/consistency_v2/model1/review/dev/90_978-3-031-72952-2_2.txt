@@ -1,0 +1,240 @@
+# dev paper 90: 978-3-031-72952-2_2 | Rethinking and Improving Visual Prompt Selection for In-Context Learning Segmentation
+0	As a fundamental and extensively studied task in computer vision, image segmentation aims to locate and identify different semantic concepts at the pixel level.
+1	Recently, inspired by In-Context Learning (ICL), several generalist segmentation frameworks have been proposed, providing a promising paradigm for segmenting specific objects.
+2	However, existing works mostly ignore the value of visual prompts or simply apply similarity sorting to select contextual examples.
+3	In this paper, we focus on rethinking and improving the example selection strategy.
+4	By comprehensive comparisons, we first demonstrate that ICL-based segmentation models are sensitive to different contexts.
+5	Furthermore, empirical evidence indicates that the diversity of contextual prompts plays a crucial role in guiding segmentation.
+6	Based on the above insights, we propose a new stepwise context search method.
+7	Different from previous works, we construct a small yet rich candidate pool and adaptively search the well-matched contexts.
+8	More importantly, this method effectively reduces the annotation cost by compacting the search space.
+9	Extensive experiments show that our method is an effective strategy for selecting examples and enhancing segmentation performance. https://github.com/LanqingL/[SCS|MODEL] In-Context Learning Visual Prompt Image Segmentation
+10	[Image|MODEL] segmentation is a fundamental task in computer vision, aiming to locate and identify different semantic concepts at the pixel level.
+11	It is essential in multiple applications such as autonomous driving [CITE], video surveillance [CITE] and complex reasoning [CITE].
+12	To achieve precise segmentation, researchers have proposed a variety of segmentation models [CITE].
+13	Although these methods have made considerable progress, they require [training|STAGE] the specialist model for each segmentation task.
+14	Recently, inspired by In-Context Learning (ICL) [CITE], several generalist segmentation frameworks have been proposed and achieved impressive performance such as [MAE-VQGAN|MODEL] [CITE] and [SegGPT|MODEL] [CITE].
+15	Different from the traditional frameworks, ICL-based segmentation methods establish a promising paradigm for localizing vision concepts by feeding one or a few examples as references during [inference|STAGE].
+16	Meanwhile, the methodology offers a general solution for various real-world scenarios [CITE].
+17	ICL learning is a relatively new research line in computer vision, while the fundamental ideas can be traced back to the Natural Language Processing (NLP) field [CITE].
+18	With the development of Large Language Models (LLM), numerous studies have already proved that selecting a suitable context is crucial for following human instruction and improving performance [CITE].
+19	However, related researches about this topic is still limited in our community.
+20	As shown in Fig.1 (a), existing works typically randomly select examples [CITE] or simply apply similarity sorting to construct contextual prompts [CITE].
+21	The above insights motivate us to question: 1) Whether different contexts would significantly impact performance? 2) What is the critical factor of visual prompt selection for ICL-based segmentation models?
+22	In this paper, we first try to answer the above questions.
+23	By comprehensive comparisons, we find that the ICL-based models are sensitive to different examples.
+24	With multiple experiments, the performance gap between using different contextual examples even exceeds 5 points.
+25	Furthermore, we synthetically investigate the effectiveness of the existing prompt selection strategy.
+26	Surprisingly, although the similarity measure (i.e., choosing the most similar examples as contexts) provides a relatively effective approach for demonstration search,
+27	assembling the most dissimilar contexts results in better performance in ~40% of the test instances.
+28	To reveal the potential reasons, we empirically demonstrate that the diversity of contexts is a crucial factor in guiding segmentation and enhancing performance (more details in Sec. 3).
+29	Beyond the above discussions, we rethink the role of contextual examples and propose a new Stepwise Context Search method, which is called [SCS|MODEL] for short.
+30	As shown in Fig. 1 (b), the [SCS|MODEL] focuses on maintaining the diversity of the candidate pool and adaptively searching the well-matched contexts.
+31	Meanwhile, our method significantly reduces the annotation cost by searching the typical examples.
+32	Specifically, given a large unlabeled database, we first apply a basic cluster algorithm to compact the search space and improve annotation efficiency.
+33	Then, we extract the two most dissimilar members in each cluster as candidate examples.
+34	By collecting these representative members from all clusters, we construct a small yet rich candidate pool.
+35	Furthermore, considering the significant impact of examples on performance, we further introduce a novel adaptive search module based on reinforcement learning.
+36	It heuristically utilizes segmentation scores as rewards, guiding the model in determining final demonstrations.
+37	Extensive experiments across various datasets have shown the effectiveness of our method.
+38	To summarize, our contributions are as follows.
+39	We take a step forward to systematically analyze the influence of example selection on the ICL-based segmentation frameworks and empirically demonstrate that the diversity of contexts is a key factor in guiding segmentation.
+40	We propose a new [SCS|MODEL] method to efficiently select visual prompts by constructing a small yet rich candidate pool.
+41	Meanwhile, an adaptive search module is designed to further choose the well-matched demonstrations.
+42	The proposed model significantly improves the segmentation performance of ICL-based frameworks and achieves state-of-the-art on [PASCAL-5i|MODEL] [CITE], [COCO-20i|DATASET] [CITE] and iSALD-5i [CITE].
+43	As a fundamental task in computer vision, visual segmentation entails locating and identifying different semantic concepts at the pixel level.
+44	Numerous works for specific tasks have continued to flourish over the years.
+45	For example, [Crossover-Net|MODEL] [CITE] learns the vertical and horizontal crossover relation for medical image segmentation.
+46	[RFNet|MODEL] [CITE] fuses RGB and depth information which is designed for real-time road-driving segmentation.
+47	[CITE] proposes DGEN, a densely connected global entropy network in which noise is suppressed by context information losses.
+48	[MSNANet|MODEL] [CITE] accurately extracts water bodies from remote sensing scenes by utilizing multiscale attention.
+49	Recently, inspired by ICL learning, several general segmentation methods have been proposed [CITE].
+50	Different from these specialist models, the paradigm can locate visual concepts by feeding a few examples, known as the In-Context Learning (ICL) segmentation frameworks.
+51	In-context learning (ICL) is a new learning paradigm that initially emerged from [GPT-3|MODEL] [CITE].
+52	It presents a text fill-in-the-blank problem with examples, eliminating the necessity for [fine-tuning|STAGE] model parameters on downstream NLP tasks.
+53	In the vision domain, [MAE-VQGAN|MODEL] [CITE] transforms various visual tasks into grid inpainting problems and proposes the first ICL-based segmentation framework.
+54	Different from the previous segmentation methods, this new paradigm provides a promising manner to segment arbitrary objects with a few examples.
+55	[Painter|MODEL] [CITE] adopts masked image modeling on continuous pixels, unifying the output form across different visual tasks.
+56	As a variant of Painter, [SegGPT|MODEL] [CITE] integrates visual segmentation tasks into in-context coloring problems and demonstrates powerful capabilities in target segmentation.
+57	Beyond the previous works, we present comprehensive experiments on example selection for visual ICL models.
+58	With the development of LLMs, the selection of contextual examples is important for ICL learning [CITE].
+59	The emerging studies can be categorized into rule-based unsupervised methods and supervised methods.
+60	[KATE|MODEL] [CITE] uses the KNN mechanism to enhance a retriever for selecting in-context examples.
+61	[EPR|MODEL] [CITE] adopts a contrastive learning strategy to [train|STAGE] a dense retriever.
+62	[UDR|MODEL] [CITE] explores the process of retrieval demonstrations for various tasks in a unified manner.
+63	However, few studies investigate these effects in the vision domain.
+64	Current works typically select examples randomly [CITE] or simply apply similarity sorting to construct contextual demonstrations [CITE].
+65	Different from the previous rule-based methods, we introduce an adaptive search method with a small yet rich candidate pool.
+66	This strategy effectively reduces the annotation cost and boosts segmentation performance.
+67	In this section, we would first present a simple overview of the ICL-based segmentation frameworks.
+68	Then, we construct extensive experiments to comprehensively analyze the influence of different examples and the effectiveness of the existing selection strategies.
+69	Finally, we experimentally proved that contextual diversity is an important factor for guiding segmentation.
+70	The design of segmentation models has achieved tremendous development in recent years [CITE].
+71	However, these solutions require expensive annotation cost and face challenges in adapting to new scenarios.
+72	In contrast, the ICL-based segmentation frameworks [CITE] can implement various specific tasks by leveraging several segmented examples.
+73	The convenient and versatile vision models provide a promising perspective for our community.
+74	As shown in Fig. 1, the goal of ICL-based segmentation methods is to predict segmentation regions based on exhibited one or a few prompts.
+75	By reorganizing the input format, the models can imitate provided contexts to mask specific object regions.
+76	Specifically, given a query image Iq, these segmentation frameworks first select n example images Ed={Iid}i=1n with corresponding masks Gd={Gid}i=1n as contextual demonstrations from a huge database.
+77	Here, Iid and Gid denote the i-th selected example and corresponding mask.
+78	By reformating the input, models can perform multiple segmentation tasks across different scenarios.
+79	The above operations can be formulated as:
+80	where the S(·) and Im are the generalist segmentation model and predicted mask results, respectively.
+81	Although the above calculations provide a convenient way to segment objects at arbitrary granularities, the success of the paradigm greatly relies on the given contextual examples.
+82	In fact, the basic idea of ICL-based vision models comes from the NLP field, in which it has been proved that contextual prompts play an important role in executing reasoning and boosting performance.
+83	However, in the vision community, existing approaches mostly simply choose the demonstrations (i.e., Ed and corresponding Gd) based on random sampling [CITE] or rely on similarity sorting [CITE].
+84	To explore the impact of the visual prompts on performance, we construct a series of quantitative analyses on the PASCAL dataset [CITE] with the state-of-the-art ICL-based segmentation model [SegGPT|MODEL] [CITE].
+85	Note that the [SegGPT|MODEL] involves two [training stages|STAGE] (i.e., [pre-training|STAGE] and in-context tuning).
+86	In the tuning process, the [SegGPT|MODEL] depends on the whole annotation (including base and new classes) to improve the performance.
+87	Since the main advantage of the ICL-based framework is to implement few-shot tasks, we only use the [pre-trained|STAGE] weights provided by the [SegGPT|MODEL] [CITE] to construct experiments.
+88	Following [CITE], the mean intersection over union ([mIoU|METRIC]) is adopted as the evaluation metric.
+89	As mentioned above, research on the influence of different examples in segmentation remains insufficient.
+90	In this paper, we aim to fill this gap by conducting experiments to quantitatively analyze the impact of different demonstrations.
+91	Specifically, we randomly select examples from the entire training set with 5 different seeds.
+92	As shown in Fig. 4 (a), we report the best, worst, and average results across the 5 experiments.
+93	It reveals that allocating different contexts would dramatically affect the segmentation scores under the 1-shot and 5-shot settings.
+94	In particular, the best results can surpass the worst by margins of 5.6 and 4.1 points, respectively.
+95	Due to the huge performance discrepancy between different contextual prompts, designing an automated method for searching well-matched examples emerges as a critical challenge.
+96	To the best of our knowledge, the related researches to our work are [CITE], where they simply rely on cosine similarity to select examples with qualitative analysis.
+97	In this paper, we try to rethink the strategy through a quantitative discussion across different similarity computation manners.
+98	Specifically, we explore two types of image similarity calculation strategies including appearance-level and semantic-level.
+99	For the appearance-level comparison, [PSNR|MODEL] [CITE], [SSIM|MODEL] [CITE], [FSIM|MODEL] [CITE] and [HaarPSI|MODEL] [CITE] obtain the similarity between the test instance and the entire training set.
+100	On the other hand, for semantic-level comparison, we follow [CITE] to utilize the off-the-shelf image encoders (i.e., [CLIP|MODEL] [CITE] and [ViT|MODEL] [CITE]) for feature extraction.
+101	To verify the effectiveness of these similarity-based approaches, we carefully select the examples based on cosine similarity sorting.
+102	As shown in Fig. 4 (b), each metric is represented by two bars including nearest>farthest (yellow bar) and nearest<farthest (green bar).
+103	We take yellow as an example, it denotes the proportion of instances where using the most similar examples (nearest) as contexts results in a better [IoU|METRIC] than using the most dissimilar ones (farthest), and the green bar indicates the opposite.
+104	Surprisingly, we observed that assembling the most dissimilar contexts leads to superior performance for numerous test instances.
+105	There is a substantial portion of the test samples (~[40%|VALUE]) that achieve better [IoU|METRIC] scores by utilizing the farthest examples.
+106	The above results indicate that using similarity measures is not the only way to search for contextual examples.
+107	Based on the above analyses, it is imperative to explore a more effective way for searching visual prompts.
+108	In Fig. 4 (b), we find that applying the most dissimilar examples can also yield satisfactory performance for some instances.
+109	The results motivate us to investigate whether combining the nearest and farthest contexts can obtain a performance boost.
+110	Consequently, we further construct a series of experiments to verify the hypothesis across different ICL-based models.
+111	More specifically, based on similarity sorting, we use two Nearest examples (NN), two Farthest examples ([FF|MODEL]), and a combination of the Nearest example and the Farthest example (NF) as contextual demonstrations, respectively.
+112	As shown in Fig. 7, we report related results across different similarity measure manners.
+113	It can be observed that the performance using NF examples significantly surpasses the other two selection strategies in all measures.
+114	Regarding [ViT|MODEL], the NF achieves better performance that outperforms equipping the two nearest examples by a margin of 2.4 points.
+115	In this section, we would try to summarize the above findings with a deeper discussion.
+116	Based on the insights presented in Sec. 3.2, we find that the ICL-based segmentation framework is sensitive to contextual examples.
+117	Given the different visual prompts, the performance gap is even over 5 points on the [mIoU|METRIC].
+118	Therefore, building an effective prompt selection method is important for boosting the segmentation results and achieving stable performance.
+119	To further explore the key factors that influence example selection, we design experiments in Sec. 3.3 and Sec. 3.4. The results demonstrate that combining both similar and dissimilar demonstrations can significantly enhance the [IoU|METRIC] scores.
+120	We argue that the underlying reason is that this manner provides richer semantic information about the segmented objects by expanding the diversity of visual prompts.
+121	Based on the above insights, a natural idea is to select these considerable discrepancy examples as contextual prompts for each test instance.
+122	However, implementing the straightforward strategy would incur substantial annotation cost and complex computation, since each test sample needs to compare and rerank the candidate list.
+123	To mitigate the above problems, we introduce a novel stepwise context search ([SCS|MODEL]) method that maintains the diversity of the candidate pool and reduces the cost of annotation.
+124	Moreover, considering the necessity of selecting appropriate contextual examples for different test queries, we further design an adaptive search module.
+125	It can dynamically select contexts from the candidate pool based on given test samples.
+126	Based on the discussion in Sec. 3, we design a new [SCS|MODEL] method to construct a small yet rich candidate pool and adaptively search the contextual demonstrations.
+127	Compared to previous works, our method has two potential advantages: 1) Fewer Annotations.
+128	The [SCS|MODEL] focuses on building a small yet diverse candidate pool.
+129	It only needs to annotate a portion of samples while achieving better performance. 2) Adapting Selection.
+130	Compared to the previous rule-based mechanism [CITE], our method can adaptively search the well-matched examples for different test instances.
+131	Next, we would introduce our method in detail.
+132	As mentioned in Sec. 3, it is important to provide examples for the ICL-based segmentation paradigm.
+133	However, previous research mostly depend on huge annotations as contextual candidates, it would inevitably suffers from expensive annotation cost.
+134	Motivated by the of Sec. 3.5, we aim to build a small yet diverse candidate pool that can be used for subsequent context searching.
+135	Given N unlabeled samples, follow in [CITE], we utilize [CLIP|MODEL] to extract image feature into d-dimensional vectors, represented by F={fi}i=1N, fiRd, where fi is the i-th encoded image feature.
+136	To construct a candidate pool comprising a set of representative examples, we employ k-means clustering algorithm [CITE] to generate M clusters C={cm}m=1M, which can be determined by minimizing the sum of squared intra-cluster norms:
+137	where μm is centroid of cluster cm.
+138	Initially, this algorithm randomly selects M centroids
+140	Each instance is assigned by computing the distance to all selected centroids.
+141	The process is iteratively executed until the clusters are stable.
+142	To construct the candidate pool, a simple method is to select members closest to the centroid, while previous studies have shown that samples closest to the center do not necessarily represent the entire cluster [CITE].
+143	Moreover, related works have provided several alternative sampling methods such as density sorting [CITE] and entropy sorting [CITE].
+144	In this paper, we design a simpler and more efficient sampling strategy without complex computation.
+145	Specifically, for each cluster cm, which includes members Fm={fk}k=1K, where K denotes the number of members in cm.
+146	We sort them into a list [fk(1), fk(2), ..., fk(K)] in the ascending order of their distance to the cluster's center.
+147	Based on the findings of Sec. 3.3, aggregating the nearest and farthest examples can cover more diverse demonstrations.
+148	Thus, we consider the fmk(1) and fmk(K) as typical samples for each cluster.
+149	By collecting these samples from all clusters, we obtain the final candidate pool D={f1k(1),f1k(K),f2k(1),...fMk(1),fMk(K)}, which contains a total of 2M samples.
+150	To simplify, we use fdm and Idm to represent m-th image feature and corresponding image, respectively.
+151	In this module, our goal is to select well-matched examples from the constructed candidate pool.
+152	As shown in Fig. 8, we propose a new adaptive search module that can further search and assemble the suitable contexts for given queries.
+153	Specifically, for a given test instance Iq, we first apply the same image encoder ( [CLIP|MODEL]) to extract the corresponding feature vector fqRd.
+154	Then, we concatenate the image feature fq and each example fdm from the candidate pool.
+155	These fused features are fed into a search agent that consists of a group of light and simple Multi-Layer Perceptrons (MLP).
+156	The search computation can be denoted as follows:
+157	where adm represents the probability of m-th example in the candidate pool.
+158	To guide the search agent in learning select examples, we apply the [IoU|METRIC] scores as rewards for selecting well-matched demonstrations from the candidate pool.
+159	Specifically, following the format of the ICL-based segmentation model, we reorganize query Iq, the original image of context examples Id and corresponding mask Gd into a joint image, as shown in Fig. 8. These images are then fed into the ICL-based segmentation model to obtain the [IoU|METRIC] scores U={ud}d=[12M|VALUE].
+160	Inspired by [CITE], we use the average [IoU|METRIC] score uavg as the base score.
+161	By applying reinforcement learning, the gradient is calculated by:
+162	where adm and θ are the probability of m-th example and the parameters of the search agent.
+163	Based on the above computation, this gradient would tend to increase the probability of the m-th context when its [IoU|METRIC] scores udm are higher than the average [IoU|METRIC] score uavg.
+164	During [inference|STAGE], we directly input the test samples and candidate pool examples into the search agent.
+165	The contextual examples are then determined by sorting them based on probability scores ad as detailed in Eq. (3).
+166	We use different prompt selection strategies and various generalist segmentation frameworks to demonstrate the superiority of our method.
+167	Furthermore, we compare our approach with traditional methods and conduct extensive qualitative and quantitative studies on multiple datasets.
+169	We follow the previous works [CITE] and evaluate our approach on [PASCAL-5i|MODEL] [CITE], [COCO-20i|DATASET] [CITE] and iSALD-5i [CITE].
+170	PASCAL-5i includes 20 semantic categories and is created from PASCAL [VOC 2012|MODEL] [CITE] with external annotations from [SDS|MODEL] [CITE].
+171	[COCO-20i|DATASET] is built upon [MSCOCO|MODEL] [CITE], which is a more challenging dataset and contains 80 categories.
+172	For all categories, both [COCO-20i|DATASET] and PASCAL-5i are evenly divided into 4 folds for cross-validation, where each fold is selected as the test set and the remaining three folds are used for [training|STAGE].
+173	The iSALD-5i contains 15 geospatial categories which derived from iSALD [CITE] in the remote sensing image semantic segmentation task.
+174	Similarly, the iSALD-5i is also partitioned into 3 folds for cross-validation.
+175	Evaluation Metric.
+176	Following [CITE], mean intersection over union ([mIoU|METRIC]) and foreground-background [IoU|METRIC] ([FBIoU|METRIC]) are adopted as evaluation metrics.
+177	The former measures the average overall [IoU|METRIC] values for all object classes, while the latter reports the average [IoU|METRIC] scores for the foreground and background.
+178	Implementation details.
+179	For both datasets, the [Adam|OPTIMIZER] [CITE] is used as our optimizer and the maximum number of training epochs is 10. We use the [CLIP-ViT|MODEL] [CITE] image encoder to extract image features.
+180	During [training|STAGE], all images are resized to 224×224 and fed into the image encoder.
+181	The dimension of extracted feature vectors is 1024. We [train|STAGE] on one 4080 GPU with an [initial learning rate|HPARAM_NAME] of [1e-3|HPARAM_VALUE], which is dropped by half every [5|HPARAM_VALUE] [epochs|HPARAM_NAME].
+182	The number of clusters M and [batch size|HPARAM_NAME] is set to [10|HPARAM_VALUE] and 8.
+183	In Table 1, we show a performance comparison of two general ICL-based segmentation models with and without proposed [SCS|MODEL].
+184	Following [CITE], all results are reported by repeating the random experiment five times.
+185	It can be observed that our method can significantly boost performance in all settings including 1-shot and 5-shot settings.
+186	In particular, for the 1-shot setting, the [SCS|MODEL] leads to [MAE-VQGAN|MODEL] with the [mIoU|METRIC] gain of [7.0|VALUE] and [6.5|VALUE] on the [PASCAL-5i|DATASET] and [COCO-20i|DATASET] dataset, respectively.
+187	Besides, compared to previous rule-base models [CITE] in 1-shot and 5-shot semantic segmentation tasks, our method surpasses it by a considerable margin.
+189	following the few-shot setting and ensuring a fair comparison, we report related results based on the [pre-trained|STAGE] weights for [SegGPT|MODEL] [CITE].
+190	It can be observed that our method significantly outperforms these rule-based visual prompt selection methods for [SegGPT|MODEL] by [9.7|VALUE] and [6.8|VALUE] on the 1-shot and 5-shot settings for [COCO-20i|DATASET].
+191	More importantly, the above results demonstrate that the proposed [SCS|MODEL] can be considered as a "plug-and-play" module to enhance the segmentation ability of ICL-based frameworks.
+192	To clarify the effectiveness of our method, we conduct further ablation studies on the [COCO-20i|DATASET] dataset with the 5-shot setting.
+193	The [SegGPT|MODEL] is used as the basic model due to its outstanding segmentation performance.
+194	Effects of Cluster.
+195	In Table 2, we first build a baseline by randomly selecting examples from the entire training set.
+196	The average result is reported across 5 different seeds.
+197	In the second row of Table 2, we follow [CITE] and utilize cosine similarity ranking to select the top-5 examples as contexts.
+198	In the third row, we investigate the impact of the cluster on in-context example selection, using the closest examples to each cluster centroid to construct the candidate pool.
+199	Compared to the baseline, the results show that compacting the search space not only reduces annotation cost but also improves model performance.
+200	Effects of Sort.
+201	As shown in row 4 of Table 2, we experimentally demonstrate that integrating our sorting mechanism results in [1.9|VALUE] [mIoU|METRIC] improvement compared to directly using the closest examples to each cluster centroid.
+202	The inherent reason is that centroid examples describe a limited feature space [CITE], making it challenging to support a variety of different contexts for test instances.
+203	In contrast, our sorting mechanism introduces the nearest and farthest examples
+204	, which constructs more diverse demonstrations for ICL learning.
+205	Effects of Adaptive Search Module.
+206	Finally, we further explore the effectiveness of our adaptive search module in the last row of Table 2. Compared to using a simple similarity sorting method, our approach shows an improvement of [3.4|VALUE] points.
+207	Meanwhile, benefiting from the diverse candidate pool, our [SCS|MODEL] achieves state-of-the-art performance and outperforms the baseline by a considerable margin.
+208	In this section, we explore several alternative model settings to further discuss the proposed method.
+209	All experiments are conducted on the [COCO-20i|DATASET] with the [SegGPT|MODEL] model.
+210	In the first two rows, we first compare the performance using different metrics.
+211	Specifically, we use the rule-based methods to select the contextual examples from the complete training set. which including Entropy sorting [CITE] and Foreground sorting [CITE].
+212	In particular, "Entropy" is executed by calculating the maximum entropy values.
+213	The "Foreground" refers to a two-stage approach [CITE].
+214	It uses an object detector [CITE] to extract the foreground boxes and the foreground similarity is used as the metric.
+215	From the 1-shot and 5-shot results, it can be observed that our [SCS|MODEL] can dramatically outperform these methods by a large margin.
+216	In rows 3-4, we construct the experiments with different feature encoders.
+217	We replace the [CLIP-ViT|MODEL] with [ViT|MODEL] [CITE] and [CLIP-resnet|MODEL] [CITE] to obtain image feature vectors, These extracted features would be utilized to construct the candidate pool and perform the adaptive searching.
+218	The results show that our [SCS|MODEL] is robust for different image encoders.
+219	Finally, in rows 5-6 of Table 3, we replace our selection mechanism with several alternative manners.
+220	However, these approaches mostly involve complex computation.
+221	For example, the [Density-sort|MODEL] [CITE] requires additional computations on the order of O(MN) in each iteration to update density lists, where M is the number of clusters and N is the size of the unlabeled data.
+222	Instead, our method uses the basic clustering algorithm and obtains a comparable performance.
+223	More Segmentation tasks.
+224	In this section, we evaluate the effect of our method on more segmentation tasks and datasets.
+225	Because [MAE-VQGAN|MODEL] cannot distinguish between individual instances of objects within the same class, we construct more experiments with the [SegGPT|MODEL] model.
+226	Specifically, we report instance segmentation results on PASCAL-5i in Table 4 and aerial image semantic segmentation results on iSALD-5i in Table 5. The above results indicate that the [SCS|MODEL] can enhance the segmentation ability for various real-world scenarios.
+227	Qualitative Results.
+228	As shown in Fig. 9, to further analyze and verify the proposed method, we visualized the qualitative segmentation results on [COCO-20i|DATASET] with the [SegGPT|MODEL].
+229	The first and third columns represent the visual prompts (highlighted in green) based on similarity sorting and our [SCS|MODEL] method, respectively.
+230	The second and fourth columns show the corresponding segmentation results (highlighted in red).
+231	The last column represents the ground truth mask (highlighted in purple).
+232	As illustrated in the first row, the baseline model selects the most similar context to the query (i.e., chopping board, knife and carrot), while the segment result is not satisfactory, as the model can not recognize the knife in the image.
+233	Instead, Our method selects an image from the candidate pool that accurately segments out the mask.
+234	The above results demonstrate that similarity sorting is not the only golden standard and improving the diversity of context prompts can boost the segmentation results.
+235	In this paper, we focus on the example selection method for the ICL-based segmentation frameworks.
+236	By building comprehensive comparisons,
+237	we empirically demonstrate that diversity of contexts is a key factor in guiding segmentation and boosting performance.
+238	Beyond the above insights, we propose a new stepwise context search method that improves the diversity of the candidate pool and significantly alleviates the annotation cost.
+239	We hope that this work can promote further research to better understand in-context learning in computer vision.
+240	Acknowledgement.
+241	This work was supported by National Natural Science Foundation of China (No.62102323), the Innovation Capability Support Program of Shaanxi(Program No. 2023KJXX-142) and National Natural Science Foundation of China (U23B2013).

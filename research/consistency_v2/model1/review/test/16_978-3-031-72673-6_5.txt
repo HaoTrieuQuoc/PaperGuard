@@ -1,0 +1,242 @@
+# test paper 16: 978-3-031-72673-6_5 | MaRINeR: Enhancing Novel Views by Matching Rendered Images with Nearby References
+0	Rendering realistic images from 3D reconstruction is an essential task of many Computer Vision and Robotics pipelines, notably for mixed-reality applications as well as training autonomous agents in simulated environments.
+1	However, the quality of novel views heavily depends of the source reconstruction which is often imperfect due to noisy or missing geometry and appearance.
+2	Inspired by the recent success of reference-based super-resolution networks, we propose [MaRINeR|MODEL], a refinement method that leverages information of a nearby mapping image to improve the rendering of a target viewpoint.
+3	We first establish matches between the raw rendered image of the scene geometry from the target viewpoint and the nearby reference based on deep features, followed by hierarchical detail transfer.
+4	We show improved renderings in quantitative metrics and qualitative examples from both explicit and implicit scene representations.
+5	We further employ our method on the downstream tasks of pseudo-ground-truth validation, synthetic data enhancement and detail recovery for renderings of reduced 3D reconstructions.
+6	One of the fundamental problems of computer vision and robotics is reconstructing the environment from sensorial data such as color or depth cameras or LiDAR scanners.
+7	These pipelines produce a computer-friendly representation of the space which can be either explicit (e.g., point-clouds, meshes), implicit (e.g, occupancy nets [CITE], neural radiance fields – [NeRF|MODEL] [CITE]), or hybrid (e.g., Gaussian splats [CITE]) which serve as starting point for many subsequent tasks, notably novel-view synthesis, environment understanding, planning, and navigation.
+8	All existing methods have limitations: point-clouds are highly dependent on the sensor quality [CITE], often contain artifacts due to moving objects [CITE], and are not suitable for occlusion checking [CITE] or pattern rendering.
+9	Meshing algorithms often create both appearance and geometric artifacts and inconsistencies while connecting the vertices and coloring / texturing the polygons [CITE].
+10	More modern implicit methods show exemplary rendering performance but often require very densely sampled frames or even depth maps which are not always available [CITE].
+11	Furthermore, these methods also need extensive per-scene training.
+12	The performance decreases drastically as the frame-rate and the input modalities are reduced.
+13	Any artifacts or inconsistencies produced by the reconstruction pipeline can lead to significant impact in downstream tasks.
+14	To create renderings of novel views without 3D scene representation, image based rendering methods, such as [IBRnet|MODEL] [CITE], learn to interpolate between existing views of the 3D scene.
+15	However, the novel view renderings can also contain artifacts such as blurry image parts or noisy geometry.
+16	While methods exist to remove such artifacts for a specific type of pipeline, such as [NeRFLiX|MODEL] [CITE] for neural radiance fields, these techniques often lack the ability to remove artifacts produced by other types of pipelines.
+17	To address these limitations, we propose a post-processing step of novel rendered views entitled [MaRINeR|MODEL] by Matching the Rendered Images with Nearby References.
+18	To this end, we make further use of input images to the reconstruction process as reference data.
+19	Our task is strongly connected with Reference-based Super-Resolution ([RefSR|MODEL]) since similar to renderings from low-quality or noisy 3D reconstructions, a naively up-scaled version of a low-resolution (low-res.) image lacks details.
+20	[RefSR|MODEL] methods use details present in a closely related high-resolution (high-res.) reference image to help super-resolve the low-res. image.
+21	We notice that the methods used to match between low-res. and high-res. image domains for information transfer and fusion can more generally be used to transfer details from a reference to a related image of any nature.
+22	However, the classically used CUFED5 [CITE] dataset is not suitable for our task of novel view enhancement.
+23	We therefore generate new training and test datasets building upon the recently released [LaMAR|DATASET] [CITE] dataset.
+24	The enhanced novel views show promising results for different downstream tasks.
+25	First, our method quantitatively and qualitatively narrows the gap between renderings and real images, including these of implicit representations.
+26	As a by-product, this improves the quality of data obtained when using digital twins for [training|STAGE] reinforcement agents, following the recent advances in egocentric human synthetic data generation [CITE].
+27	Second, many recent datasets (12 [Scenes|MODEL] [CITE], [RIO10|MODEL] [CITE], [LaMAR|DATASET] [CITE]) designed pseudo-ground-truth pipelines to automatically and accurately register trajectories from various devices, notably in the context of mixed reality experiences.
+28	One common way to validate the [accuracy|METRIC] of these pipeline is through qualitative checks between the aligned images and an associated rendering from a 3D reconstruction.
+29	Narrowing the render-to-real gap by removing the artifacts and improving the textural [accuracy|METRIC] and realism opens the door to automating this process by taking advantage of existing geometric methods to estimate the [accuracy|METRIC] of the ground-truth (GT).
+30	Third, for any downstream application, decisions have to be made to reduce the size of 3D representations in order to efficiently process them at the cost of reduced detail [accuracy|METRIC] and realism.
+31	Our method is capable of recovering the lost details and realism of such 3D reconstructions as illustrated in Figure 2. We will release the source code of our paper upon acceptance.
+32	To summarize, our contributions are: tightitemize We introduce [MaRINeR|MODEL] which, to the best of our knowledge, is the first method enhancing novel views by using a close-by reference image that is applicable for renderings from a wide range of 3D reconstruction pipelines.
+33	An extensive evaluation of the proposed method is performed, providing not only a qualitative and quantitative analysis of the method but also an overview of the robustness of [MaRINeR|MODEL] to different datasets, temporal conditions and temporal changes in scenes, while discussing limitations.
+34	We showcase the excellent performance of our model in several applications: elimination of manual checks in pseudo-GT pipelines, improvement of synthetic [AR|METRIC] trajectories, and enhancing the output of neural renderings. tightitemize
+35	We provide an overview of related research fields which also incorporate information from a reference image into a target image, notably reference-based image super-resolution and style transfer. 4pt Reference-based image Super-Resolution ([RefSR|MODEL]).
+36	The goal of [RefSR|MODEL] is to recover high-res. from low-res. images by transferring missing details from high-res. reference images.
+37	The methods usually work by aligning and fusing features extracted from low-res. and ref. images.
+38	While early work uses hand crafted features [CITE], more recent works use either [pre-trained|STAGE] features [CITE] or [train|STAGE] the feature extraction end-to-end with the task [CITE].
+39	The alignment of the ref. and low-res. features proposes a challenge because of the resolution difference.
+40	Some methods use implicit alignment: [CrossNet|MODEL] [CITE] estimates the optical flow between ref. and low-res. images.
+41	Because optical flow fails at capturing long distance correspondences, [SSEN|MODEL] [CITE] utilizes deformable convolutions which ensure a large receptive field.
+42	Other work uses explicit alignment by feature or patch matching.
+43	[SRNTT|MODEL] [CITE] uses feature similarity and transfers textures from the ref. images at different scales.
+44	To reduce the computational complexity, [MASA|MODEL] [CITE] proposes a coarse-to-fine correspondence matching module.
+45	[C2-Matching|MODEL] [CITE] introduces knowledge distillation and contrastive learning methods to improve the matching between low-res. and ref. despite the resolution gap.
+46	[WTRN|MODEL] [CITE] uses wavelets to separate high and low frequency parts of the images, which helps to more transfer more visually plausible texture patterns.
+47	[DATSR|MODEL] [CITE] uses [Swin-Transformers|MODEL] [CITE] to replace the commonly used residual blocks [CITE], leading to more robust matches and texture transfer.
+48	[HMCF|MODEL] [CITE] improves the matching between low-res. and ref. of similar objects with different texture by using high-to-low-level feature matching and complementary information fusion.
+49	[RRSGAN|MODEL] [CITE] uses generative adversarial networks and deformable convolutions.
+50	[FRFSR|MODEL] [CITE] notes that the commonly used perceptual and adversarial loss have an adverse effect on texture transfer and reconstruction.
+51	As a solution, they propose the use of a texture reuse framework.
+52	[RRSR|MODEL] [CITE] uses a reciprocal learning strategy to strengthen the training process by using the super resolution result as reference to help super-resolve a low-res. variant of the original high-res. reference.
+53	[CMRSR|MODEL] [CITE] notes that due to the gap between inputs and reference, the super resolution image often yields distortions and ghosting artifacts and they propose a contrastive attention-guided multi-level feature registration module to mitigate those.
+54	There are also methods that use multiple references as input such as [CIMR-SR|MODEL] [CITE], [AMRSR|MODEL] [CITE], [AMSA|MODEL] [CITE] or [LMR|MODEL] [CITE].
+55	We notice that many of ideas to align ref. and low-res. features are not limited to align images with resolution differences but can be used more broadly to also align rendered images to real images. 4pt Style Transfer ([ST|MODEL]).
+56	Artistic style-transfer methods transfer the style of a style image to a content image.
+57	A subcategory is the universal [ST|MODEL] methods [CITE], which transfer any style to the content image.
+58	This can be done by separating content and style information in the images.
+59	[AdaIN|MODEL] [CITE] transfers channel-wise mean and variance feature statistics.
+60	[WCT|MODEL] [CITE] uses whitening and coloring transformations, where the whitening transformation can remove the style of the content image and the coloring transformation can incorporate the style of the style image.
+61	However the separation of content and style is challenging and some content can be corrupted.
+62	[ArtFlow|MODEL] [CITE] calls this issue content leak and introduces a reversible neural flow-based network to avoid it.
+63	[StyTr2|MODEL] [CITE] uses transformers to extract and maintain global image information, which then help with the content leak problem.
+64	For universal [ST|MODEL], the style images usually have little content in common with the content image.
+65	The results look like an artistic version of the content image which is however far from being realistic.
+66	Semantic [ST|MODEL] methods [CITE] work with style images that contain similar objects as the content image.
+67	The goal is to build semantic correspondences between similar objects and map the style region only to the semantically similar content regions [CITE].
+68	[NNST|MODEL] [CITE] matches [VGG|MODEL] [CITE] features between content and style and replaces the content features with the nearest style features.
+69	[MST|MODEL] [CITE] uses graph cuts for matching between content and style features.
+70	While those methods work well at transferring the semantic correspondences, they can introduce distortions and don't produce photo-realistic images.
+71	Photo-realistic [ST|MODEL] methods aim at transferring the style of the color distribution while preserving the structures of the content image [CITE].
+72	[WCT2|MODEL] [CITE] adds a wavelet based correction to the whitening and coloring transforms of [WCT|MODEL] [CITE].
+73	This helps to preserve the structural and statistical properties of the [VGG|MODEL] features during stylization.
+74	The result is a more photo-realistic image without distortions.
+75	However, photo-realistic [ST|MODEL] assumes that the content image is already photo-realistic.
+76	If this image contains artifacts, then those are also carried over to the stylized image.
+77	The [MaRINeR|MODEL] pipeline, illustrated in Figure 3, takes as input a rendering with noisy appearance and geometry as well as a nearby reference and outputs an enhanced version of the rendering by transferring relevant information from the reference.
+78	The pipeline starts by densely extracting features at multiple levels from both input images with a shared convolutional encoder.
+79	Next, the deepest features extracted from the rendering are matched to those of the reference to retrieve similar content.
+80	These matches are then used to warp the reference features at different levels.
+81	The warped reference features are fused with those of the rendering in the decoder.
+82	Given the severe artifacts sometimes present in novel views, we employ an iterative refinement approach that repeats the process by replacing the input rendering with the enhanced output of the previous iteration.
+83	We start from the MASA [RefSR|MODEL] [CITE] pipeline and implement several changes in architecture, loss function as well as data augmentation to make it amenable to the novel task of reference-based rendering enhancement.
+85	As mentioned above, we use a shared convolutional encoder to extract features at multiple levels from both the rendered image I and the reference R, for simplicity assumed both of size H × W. We use three levels, each halving the resolution of the previous one, yielding two sets of dense tensors: {FI1 RH × W × [F1|METRIC], FI2 RH2 × W2 × F2, FI3 RH4 × W4 × F3} and {FR1, FR2, FR3} for the rendering and the reference, respectively, where Fi is the number of channels of the output of level i.
+86	These features will next be used to find corresponding patches between the rendering and the reference in a coarse-to-fine fashion.
+87	4pt Feature matching.
+88	We use the Matching and Extraction Module ([MEM|METRIC]) from [MASA|MODEL] [CITE] to match the deepest features of both input images, FR3 and FI3, using cosine similarity.
+89	The [MEM|METRIC] performs matching first on a coarse grid with a stride and then densely within a fixed-size window around the resulting matches.
+90	This step yields a mapping m of indices from the level 3 features of the rendering to those of the reference and associated matching scores s:
+91	This mapping is used to warp and weight the reference features at each of the three levels i, where blocks of features with size relative to the spatial resolution of the current level are cropped and moved together resulting in warped feature maps {FR → I1, FR → I2, FR → I3}.
+92	In contrast to [RefSR|MODEL] methods which have an input with lower resolution and thus need to perform the matching on the [F1|METRIC] features of the low-res. input and down-scaled reference [CITE], we use deeper features, allowing us to leverage the increased robustness to find better quality matches.
+93	Weighting the warped features based on the matching scores reduces the impact of features with low confidence matches.
+94	This enables the model to only use the reference features if they have a confident match and otherwise use the rendering features when fusing them in the decoder.
+96	Using the deepest features of the rendering FI3 and the warped reference features FR → I3, FR → I2 and FR → I1, we fuse them using Spatial Adaptation Modules ([SAM|MODEL]) [CITE], Dual Residual Aggregation Modules (DRAM) [CITE] and residual blocks [CITE], as shown in Figure 4. [SAM|MODEL] learns to remap the distribution of the reference features to the one of the rendering features.
+97	DRAM fuses features of different spatial resolution aiming to refine and aggregate the details of both branches and up-sample the low-res. features with a transposed convolution.
+98	The decoder procedure can be summarized as follows:
+99	where Pi stands for processing the features using a convolution and Ni residual blocks [CITE], for a convolution to merge the features and ↑ for bilinear interpolation.
+100	We merge the level 3 rendering features FI3 with the warped level 3 reference features FR → I3 by concatenating and processing them using a convolution, leveraging that the rendering and warped reference features are of similar spatial resolution.
+101	The [SAM|MODEL] aligns the rendering and warped reference feature distributions such that the DRAM can successfully merge the features.
+102	The output image is then created from O1 using a convolution to reduce the feature dimension.
+103	In contrast, [RefSR|MODEL] methods such as MASA deal with features with a different spatial resolution that can not directly be merged.
+104	MASA first fuses the low resolution features of level 3 to 1 together before merging the reference features.
+105	For the task of [RefSR|MODEL] this is beneficial because the result is encouraged to be structurally similar to the input with only additional details from the reference.
+106	For the task of rendering enhancement where the rendering can contain structures that come from artifacts, merging the features of similar spatial resolution enables the model to also take structural information from the reference.
+107	This is beneficial to remove rendering artifacts or fill in missing image parts caused by gaps in the source 3D reconstruction.
+108	4pt Iterative refinement.
+109	Since the gap between the rendering and the reference can be large due to rendering artifacts that occlude the underlying geometry, we found it beneficial to apply the model several times in an iterative fashion.
+110	The first iteration can thus focus on removing artifacts and enhancing the image.
+111	The following iterations are then more successful in establishing correspondences and transferring the missing details to the enhanced rendering.
+112	To this end, we supervise the model after each iteration, thus obtaining a more general model that can deal with a wide variety of rendering qualities.
+113	Our goal is to preserve the spatial information of the rendering while removing artifacts, adding details from the reference, and producing a visually pleasing result.
+114	To this end, we combine a reconstruction loss, perceptual loss, and adversarial loss with associated weights λrec, λper, and λadv, written as:
+115	4pt Reconstruction loss.
+116	The enhanced rendering IER should be close to the GT image taken at the same pose as the rendering by using the information present in the close-by reference.
+117	We adopt the following reconstruction loss:
+118	where ·1 is the 1 norm.
+119	4pt Perceptual loss.
+120	The perceptual loss is widely used by [RefSR|MODEL] models [CITE] to enhance the visual quality of the result by guiding the resulting image to be more semantically similar to the GT.
+121	This loss is formulated as:
+122	where φi(·) denotes the outputs of [ImageNet|MODEL] [CITE]-[pretrained|STAGE] [VGG16|MODEL] [CITE] at layers relu1_1, relu2_2 and relu3_3. Contrary to [RefSR|MODEL] methods, we chose to use more shallow features [CITE] since the domain gap between rendering and reference leads to a mismatch between the deeper features and therefore causes increased artifact generation.
+123	We show qualitative results in the supplementary.
+124	4pt Adversarial loss.
+125	The drawback of the perceptual loss is that it tends to generate grid like artifacts [CITE].
+126	The adversarial loss [CITE] helps to remove those artifacts and generate visually pleasing images:
+127	where Ldisc represents the discriminator loss and Ladv is the generator loss.
+128	We adopted the [Relativistic GAN|MODEL] [CITE] formulation following MASA [CITE].
+130	We use the recently introduced [LaMAR|DATASET] dataset [CITE] to create training and test datasets.
+131	[LaMAR|DATASET] [CITE] consists of scenes represented by 3D scans and localized [AR|METRIC] device trajectories within those scenes.
+132	The devices used were iPhones/iPads and HoloLens 2. We use the RGB trajectories from the iPhones and iPads.
+133	The dataset consists of three different scenes: CAB, LIN and HGE.
+134	CAB is a multi-floor office building, LIN is a few blocks of an old town and HGE the ground floor of a historical university building.
+135	We create a training set from CAB and LIN, where CAB contains mostly indoor and LIN outdoor images.
+136	Test sets are created from CAB, LIN and HGE.
+137	HGE is used to test generalization to novel scenes.
+138	For this we take the trajectories, which are a sequence of RGB image and camera pose pairs.
+139	The poses are used to render an image from the 3D scan, which we use as the input rendering to be enhanced.
+140	The RGB image is used as the GT.
+141	As reference we use a nearby image with a different pose than the GT.
+142	Example pairs can be seen in Figure 5. The renderings can contain artifacts due to the scan quality.
+143	Because the trajectories and the 3D scan were not recorded at the same time, different objects, illumination and seasonal changes can be present within the rendering and the GT.
+144	The CAB and LIN training set contains 21350 image pairs.
+145	The CAB, LIN and HGE test sets consist of 329, 608 and 492 image pairs.
+146	The datasets contain different references of various levels for each rendering: a low level indicates that the reference pose is close to the GT pose (easier) and a high level indicates that the reference is further away (harder).
+147	Because [RefSR|MODEL] methods usually [train|STAGE] on the CUFED [CITE] dataset which consist of images with resolution 160x160, we also rescale our dataset images to this resolution.
+148	4pt Implementation details.
+149	The encoder consists of 3 levels where each level is connected to the next one and consists of 1 convolutional layer and 4 residual blocks [CITE].
+150	In our experiments, we keep the number of feature channels fixed to [Fi|HPARAM_NAME] = [64|HPARAM_VALUE] for all levels.
+151	We [train|STAGE] on 160x160 images following the convention of recent [RefSR|MODEL] methods [CITE].
+152	In the decoder we use [N3|HPARAM_NAME] = [12|HPARAM_VALUE], [N2|HPARAM_NAME] = [8|HPARAM_VALUE] and [N1|HPARAM_NAME] = [4|HPARAM_VALUE] residual blocks in the merge and fusion layers.
+153	We [train|STAGE] our model for [60|HPARAM_VALUE] [epochs|HPARAM_NAME] using only the reconstruction and perceptual loss and [fine-tune|STAGE] the model for [20|HPARAM_VALUE] [epochs|HPARAM_NAME] using additionally the adversarial loss.
+154	In our experiments, the weight coefficients λrec, λper and λadv are 1, 1 and 0.001. For [training|STAGE] we use a NVIDIA Tesla A100 40GB GPU with a [batch size|HPARAM_NAME] of [9|HPARAM_VALUE] for 37 hours.
+155	We use two data-augmentation strategies specifically targeted to our task.
+156	For generalization to a wide range of rendering qualities, we augment the training data with renderings from down-sampled versions of the meshes containing only 10% of the original triangles.
+157	To ensure that the model removes artifacts and enhances the rendering even if the reference image is far away or has little content in common, we pick the training reference images randomly from within a 5s temporal window in the sequence.
+158	4pt Evaluation metrics.
+159	Because we start from a [RefSR|MODEL] method, we use the same metrics for evaluation, notably: Peak Signal Noise Ration ([PSNR|METRIC] ↑) and Structural Similarity Index Measure ([SSIM|METRIC] ↑).
+160	To follow the convention [CITE], all [PSNR|METRIC] and [SSIM|METRIC] results are evaluated on the Y channel of the YCbCr color space.
+161	Because [PSNR|METRIC] and [SSIM|METRIC] can not determine visual quality we also report the Learned Perceptual Image Patch Similarity ([LPIPS|METRIC] ↓) [CITE] and the Edge Restoration Quality Assessment ([ERQA|METRIC] ↑) [CITE].
+162	[LPIPS|METRIC] represents the visual quality with respect to the human perception.
+163	Because [PSNR|METRIC] and [SSIM|METRIC] do not align with human perception when it comes to value blurry images against images with details [CITE], we also use [ERQA|METRIC] that measures how well a method performs at restoring edge details.
+164	We conduct quantitative and qualitative comparisons between our method and existing [RefSR|MODEL] and [ST|MODEL] methods.
+165	The [RefSR|MODEL] methods we compare with are [MASA|MODEL] [CITE] and [DATSR|MODEL] [CITE].
+166	The [ST|MODEL] methods are the universal method [Artflow|MODEL] [CITE], the photorealistic method [WCT2|MODEL] [CITE] and the semantic method [NNST|MODEL] [CITE].
+167	Table 1 shows the results of the quantitative comparison.
+168	The metrics are calculated between the GT and the enhanced rendering.
+169	The row Render is the baseline and shows the scores of the not enhanced rendering and the GT.
+170	In the column CABRef.=GT the GT is used as the reference showing the methods' performance when using the optimal reference image.
+171	[MaRINeR|MODEL] successfully enhances the rendering leading to a significant improvement in all metrics.
+172	It also performs better at the task than existing [RefSR|MODEL] and [ST|MODEL] methods.
+173	Even though HGE is a novel scene, our model performs similarly well as on the CAB and LIN scenes, demonstrating that our model exhibits a strong generalization ability.
+174	Because in our dataset different objects can be present in rendering and GT, the enhanced rendering will not necessarily exactly look like the GT.
+175	This is also reflected in the scores, which are generally lower then when comparing [RefSR|MODEL] methods where the GT and low-res. match content-wise.
+176	4pt Qualitative comparison.
+177	Figure 11 shows a visual comparison with [RefSR|MODEL] and [ST|MODEL] methods.
+178	[RefSR|MODEL] methods stay close to their low-res. input structure and color wise.
+179	They add details from the reference which are first transformed to the low-res. color distribution.
+180	Therefore they can not remove artifacts and the color distribution is not adapted to the one of the reference.
+181	Style-transfer methods on the other hand have a built in trade-off between content preservation and style transfer.
+182	Photo-realistic methods successfully adapt the color distribution of the reference while not changing the content of the rendering, which inadvertently also preserve the artifacts.
+183	Universal style transfer methods transfer both the color and content from the reference to the output so some artifacts can disappear.
+184	However, they do not distinguish between real content and artifacts and therefore introduce unrealistic distortions into the image.
+185	[Semantic|DATASET] style transfer methods match between content and style and successfully transfer the style of matching objects.
+186	If no matches are found, then the methods also introduce distortions.
+187	Our model successfully transfers the colors, removes rendering artifacts while preserving the underlying content and fills in missing parts.
+188	Novel view enhancement can be applied to a variety of situations.
+189	We showcase the benefits of using our model for eliminating manual sanity checks, enhancing synthetic trajectories and as post-processing tool for renderings of [NeRFs|MODEL].
+190	4pt Validation of localization pseudo-ground-truth.
+191	A limitation of automatic pseudo-GT pipelines for localization is that they often require manual validation.
+192	For instance, the [LaMAR|DATASET] [CITE] pipeline registers sequences of images recorded by [AR|METRIC] devices, into a common 3D reconstruction based on a high quality LiDAR scanner.
+193	To check if the generated alignment is accurate, manual checks between renderings from mesh and input images are needed.
+194	To automate those, an option is to estimate a homography between the rendering of the scene at the estimated pose and the associated image of the input sequence.
+195	The homography should be identity if the localization of the pipeline was successful.
+196	However, estimating a homography between the rendered and real image is not accurate because of the domain gap.
+197	Using our method, we can enhance the renderings and improve the [accuracy|METRIC] of the estimated homography.
+198	We use [SuperPoint|MODEL] [CITE] for feature extraction and [SuperGlue|MODEL] [CITE] for matching.
+199	Figure 13 and Table 2 show that with our method we increase the number of matches and the inlier ratio supporting the homography.
+200	This leads to a more accurate homography estimation, characterized by the homography error [CITE] in the table which is optimally zero.
+201	Because of the increased [accuracy|METRIC] of the homography we can therefore eliminate the manual sanity checks and replace them with an automated tool.
+202	4pt Enhancing synthetic trajectories.
+203	When creating large [AR|METRIC] datasets, substantial human effort is needed to record [AR|METRIC] devices trajectories.
+204	With recent advances in simulating natural human body movements in 3D scenes such as [EgoGen|MODEL] [CITE], synthetic trajectories can be generated effortlessly to extend the existing datasets.
+205	However, because of the quality of the underlying 3D representations, there is a gap between synthetic and real images.
+206	Figure 14 shows that with our method we can take a synthetic trajectory and enhance it using a nearby existing reference image from previously recorded trajectories.
+207	4pt [NeRF|MODEL] postprocessing.
+208	Training NeRFs can be computationally expensive and requires a large number of images to generate accurate 3D representations [CITE].
+209	A sufficient number of images may not always be available and [training|STAGE] a small model on a large scene with not enough data can lead to noisy representations.
+210	Figure 9 shows how our off-the-shelf model removes the artifacts created by the nerfacto [CITE] model on the Floating tree and Egypt scenes.
+211	Both scenes are large and detail-rich outdoor scenes.
+212	We use the smallest nerfacto model with default parameters and enhance the evaluation images using the closest training image as reference. ? shows that our model successfully enhances the nerfacto rendering with respect to [ERQA|METRIC] and [LPIPS|METRIC].
+213	We refer to the supplemental for more ablations of the architecture and loss function weights.
+214	4pt Reconstruction method.
+215	Contrary to [LaMAR|DATASET] [CITE] which uses a NavVis scanner running LiDAR-inertial SLAM followed by the [Advancing Front|MODEL] [CITE] algorithm for meshing, we report results on the 12 Scenes [CITE] dataset which uses RGB-D SLAM on Kinect data and [BundleFusion|MODEL] [CITE] in Table 3.
+216	4pt Iterative refinement.
+217	Figure 10 shows the effect of refining the rendering over subsequent iterations.
+218	With one iteration the model fails matching regions with large artifacts.
+219	When using two or more iterations, the first iteration removes the artifacts, allowing the correspondence matching to succeed in the next ones.
+220	We see the largest improvement when using [2|HPARAM_VALUE] [iterations|HPARAM_NAME].
+221	More iterations gives only a small improvement but linearly increases the [inference|STAGE] time.
+222	4pt Data augmentation.
+223	We analyze the effectiveness of our data augmentation strategies.
+224	Table 4 left shows the model trained without the augmentation performs worse on meshes with different resolutions.
+225	Table 4 right shows that for the case without random reference augmentation, the performance is better when the reference is the GT image.
+226	As soon as the reference level increases, the performance drastically drops compared to the augmented model.
+227	While the model detects and removes rendering artifacts, it is also possible that some content is wrongly detected as an artifact and removed.
+228	This can lead to blurry or smeared out image parts.
+229	The model preserves the content of the rendering, but may transfer additional content from the reference.
+230	Currently the model works best on images with resolution in the order of 160 with any aspect ratio.
+231	Larger resolutions are only indirectly supported, by first down-scaling the rendering, running our model and then up-scaling the image again using a super resolution method, such as [Real-ERSGAN|MODEL] [CITE].
+232	This could be addressed in the future by transitioning to a more advanced matching pipeline such as [LoFTR|MODEL] [CITE] or [CroCro|MODEL] [CITE] which would come at the cost of more [inference|STAGE] time.
+233	The model is targeted to enhance low quality renderings, thus high quality renderings are only improved with very close references.
+234	The method matches objects on a texture level and not on a semantic level.
+235	This means that the objects should have similar texture, where the rendering is a low quality version.
+236	The current model may introduce flickering between neighboring frames of a sequence.
+237	For video prediction, the pipeline may be further extended to ensure temporal consistency between the generated frames.
+238	In this work, we propose a novel method to enhance renderings of 3D reconstructions.
+239	Specifically, we use localized images in the 3D scene to enhance renderings from the 3D reconstruction.
+240	Our experiments verify that our model enhances the rendering better than existing models in the domains of [RefSR|MODEL] or style transfer.
+241	It is scene and device agnostic, robust to mesh resolution changes, generalizes to greyscale and reliably removes 3D reconstruction artifacts.
+242	Possible applications include automatization of manual sanity checks in ground-truthing pipelines, enhancement of synthetic training data and improvement of neural renderings [trained|STAGE] with limited data or resources.
+243	This project is partially funded by the Swiss National Science Foundation (SNSF) Advanced Grant number TMAG-2_216260.

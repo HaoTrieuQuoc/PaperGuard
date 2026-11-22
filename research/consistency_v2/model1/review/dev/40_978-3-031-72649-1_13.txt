@@ -1,0 +1,169 @@
+# dev paper 40: 978-3-031-72649-1_13 | MambaIR: A Simple Baseline for Image Restoration with State-Space Model
+0	Recent years have seen significant advancements in image restoration, largely attributed to the development of modern deep neural networks, such as CNNs and Transformers.
+1	However, existing restoration backbones often face the dilemma between global receptive fields and efficient computation, hindering their application in practice.
+2	Recently, the Selective Structured State Space Model, especially the improved version [Mamba|MODEL], has shown great potential for long-range dependency modeling with linear complexity, which offers a way to resolve the above dilemma.
+3	However, the standard [Mamba|MODEL] still faces certain challenges in low-level vision such as local pixel forgetting and channel redundancy.
+4	In this work, we introduce a simple but effective baseline, named [MambaIR|MODEL], which introduces both local enhancement and channel attention to improve the vanilla [Mamba|MODEL].
+5	In this way, our [MambaIR|MODEL] takes advantage of the local pixel similarity and reduces the channel redundancy.
+6	Extensive experiments demonstrate the superiority of our method, for example, [MambaIR|MODEL] outperforms [SwinIR|MODEL] by up to [0.45dB|VALUE] on image [SR|MODEL], using similar computational cost but with a global receptive field.
+7	Code is available at [URL] .
+8	Image Restoration State Space Model [Mamba|MODEL]
+9	[Image|MODEL] restoration, aiming to reconstruct a high-quality image from a given low-quality input, is a long-standing problem in computer vision and further has a wide range of sub-problems such as super-resolution, image denoising, .
+10	With the introduction of modern deep learning models such as CNNs [CITE] and Transformers [CITE], state-of-the-art performance has continued to be refreshed in the past few years.
+11	To some extent, the increasing performance of deep restoration models largely stems from the increasing network receptive field.
+12	First, a large receptive field allows the network to capture information from a wider region, enabling it to refer to more pixels to facilitate the reconstruction of the anchor pixel.
+13	Second, with a larger receptive field, the restoration network can extract higher-level patterns and structures in the image, which can be crucial for some structure preservation tasks such as image denoising.
+14	Finally, Transformer-based restoration methods which possess larger receptive fields experimentally outperform CNN-based methods, and the recent work [CITE] also points out that activating more pixels usually leads to better restoration results.
+15	Despite possessing many attractive properties, it appears that there exists an inherent choice dilemma between global receptive fields and efficient computation for current image restoration backbones.
+16	For CNN-based restoration networks [CITE], although the effective receptive field is limited (as shown in Figure 1(a)), it is appropriate for resource-constrained device deployments due to the favorable efficiency of convolution parallel operations.
+17	By contrast, the Transformer-based image restoration methods usually set the number of tokens to the image resolution [CITE], therefore, despite the global receptive field, directly using the standard Transformer [CITE] will come at an unacceptable quadratic computational complexity.
+18	Moreover, employing some efficient attention techniques such as shifted window attention [CITE] for image restoration, usually comes at the expense of a globally effective receptive field (as shown in Figure 1(b)), and does not intrinsically escape out of the trade-off between a global receptive field and efficient computation.
+19	Recently, structured state-space sequence models (S4), especially the improved version [Mamba|MODEL], have emerged as an efficient and effective backbone for constructing deep networks [CITE].
+20	This development hints at a potential solution to balancing global receptive field and computational efficiency in image restoration.
+21	In detail, the discretized state space equations in [Mamba|MODEL] can be formalized into a recursive form and can model very long-range dependencies when equipped with specially designed structured reparameterization [CITE].
+22	This means that Mamba-based restoration networks can naturally activate more pixels, thus improving the reconstruction quality.
+23	Furthermore, the parallel scan algorithm [CITE] renders [Mamba|MODEL] to process each token in a parallel fashion, facilitating efficient [training|STAGE] on modern hardware such as GPU.
+24	The above promising properties motivate us to explore the potential of [Mamba|MODEL] to achieve efficient long-range modeling for image restoration networks.
+25	However, the standard [Mamba|MODEL] [CITE], which is designed for 1D sequential data in NLP, is not a natural fit for image restoration scenarios.
+26	First, since [Mamba|MODEL] processes flattened 1D image sequences in a recursive manner, it can result in spatially close pixels being found at very distant locations in the flattened sequences, resulting in the problem of local pixel forgetting.
+27	Second, due to the requirement to memorize the long sequence dependencies, the number of hidden states in the state space equations is typically large, which can lead to channel redundancy, thus hindering the learning of critical channel representations.
+28	To address the above challenges, we introduce [MambaIR|MODEL], a simple but very effective benchmark model, to adapt [Mamba|MODEL] for image restoration.
+29	[MambaIR|MODEL] is formulated with three principal stages.
+30	Specifically, the 1)Shallow Feature Extraction stage employs a simple convolution layer to extract the shallow feature.
+31	Then the 2)Deep Feature Extraction stage performs with several stacked Residual State Space Blocks (RSSBs).
+32	As the core component of our [MambaIR|MODEL], the RSSB is designed with local convolution to mitigate local pixel forgetting when applying the vanilla [Mamba|MODEL] to 2D images, and it is also equipped with channel attention to reduce channel redundancy caused by the excessive hidden state number.
+33	We also employ the learnable factor to control the skip connection within each RSSB.
+34	Finally, the 3)High-Quality Image Reconstruction stage aggregates both shallow and deep features to produce a high-quality output image.
+35	Through possessing both a global effective receptive field as well as linear computational complexity, our [MambaIR|MODEL] serves as a new alternative for image restoration backbones.
+36	In short, our main contributions can be summarized as follows: We are the first work to adapt state space models for low-level image restoration via extensive experiments to formulate [MambaIR|MODEL], which acts as a simple but effective alternative for CNN- and Transformer-based methods.
+37	We propose the Residue State Space Block (RSSB) which can boost the power of the standard [Mamba|MODEL] with local enhancement and channel redundancy reduction.
+38	Extensive experiments on various tasks demonstrate our [MambaIR|MODEL] outperforms other strong baselines to provide a powerful and promising backbone solution for image restoration.
+39	[Image|MODEL] restoration has been significantly advanced since the introduction of deep learning by several pioneering works, such as [SRCNN|MODEL] [CITE] for image super-resolution, [DnCNN|MODEL] [CITE] for image denoising, [ARCNN|MODEL] [CITE] for [JPEG|MODEL] compression artifact reduction, .
+40	Early attempts usually elaborate CNNs with techniques such as residual connection [CITE], dense connection [CITE] and others [CITE] to improve model representation ability.
+41	Despite the success, CNN-based restoration methods typically face challenges in effectively modeling global dependencies.
+42	As transformer have proven its effectiveness in multiple tasks, such as time series [CITE], 3D cloud [CITE], and multi-modal [CITE], using transformer for image restoration appears promising.
+43	Despite the global receptive field, transformer still faces specific challenges from the quadratic computational complexity of the self-attention [CITE].
+44	To address this, [IPT|MODEL] [CITE] divides one image into several small patches and processes each patch independently with self-attention.
+45	[SwinIR|MODEL] [CITE] further introduces shifted window attention [CITE] to improve the performance.
+46	In addition, progress continues to be made in designing efficient attention for restoration [CITE].
+47	Nonetheless, efficient attention design usually comes at the expense of global receptive fields, and the dilemma of the trade-off between efficient computation and global modeling is not essentially resolved.
+48	State Space Models (SSMs) [CITE], stemming from classics control theory [CITE], are recently introduced to deep learning as a competitive backbone for state space transforming.
+49	The promising property of linearly scaling with sequence length in long-range dependency modeling has attracted great interest from searchers.
+50	For example, the Structured State-Space Sequence model (S4) [CITE] is a pioneer work for the deep state-space model in modeling the long-range dependency.
+51	Later, S5 layer [CITE] is proposed based on S4 and introduces MIMO SSM and efficient parallel scan.
+52	Moreover, [H3|MODEL] [CITE] achieves promising results that nearly fill the performance gap between SSMs and Transformers in natural language.
+53	[CITE] further improve S4 with gating units to obtain the Gated State Space layer to boost the capability.
+54	More recently, [Mamba|MODEL] [CITE], a data-dependent SSM with selective mechanism and efficient hardware design, outperforms Transformers on natural language and enjoys linear scaling with input length.
+55	Moreover, there are also pioneering works that adopt [Mamba|MODEL] to vision tasks such as image classification [CITE], video understanding [CITE], biomedical image segmentation [CITE] and others [CITE].
+56	In this work, we explore the potential of [Mamba|MODEL] to image restoration with restoration-specific designs to serve as a simple but effective baseline for future work.
+57	The recent advancements of the class of structured state-space sequence models (S4) are largely inspired by the continuous linear time-invariant (LTI) systems, which maps a 1-dimensional function or sequence x(t) R → y(t) R through an implicit latent state h(t) RN.
+58	Formally, this system can be formulated as a linear ordinary differential equation (ODE):
+59	where N is the state size, A RN× N, B RN × 1, C R1× N, and D R.
+60	After that, the discretization process is typically adopted to integrate (1) into practical deep learning algorithms.
+61	Specifically, denote Δ as the timescale parameter to transform the continuous parameters A, B to discrete parameters A, B. The commonly used method for discretization is the zero-order hold (ZOH) rule, which is defined as follows:
+62	After the discretization, the discretized version of (1) with step size Δ can be rewritten in the following RNN form:
+63	Furthermore, the (3) can also be mathematically equivalently transformed into the following CNN form:
+64	where L is the length of the input sequence, denotes convolution operation, and K RL is a structured convolution kernel.
+65	The recent advanced state-space model, [Mamba|MODEL] [CITE], have further improved B, C and Δ to be input-dependent, thus allowing for a dynamic feature representation.
+66	The intuition of [Mamba|MODEL] for image restoration lies in its development on the advantages of S4 model.
+67	Specifically, [Mamba|MODEL] shares the same recursive form of (3), which enables the model to memorize ultra-long sequences so that more pixels can be activated to aid restoration.
+68	At the same time, the parallel scan algorithm [CITE] allows [Mamba|MODEL] to enjoy the same advantages of parallel processing as (4), thus facilitating efficient training.
+69	As shown in Figure 2, our [MambaIR|MODEL] consists of three stages: shallow feature extraction, deep feature extraction, and high-quality reconstruction.
+70	Given a low-quality (LQ) input image ILQ RH × W × 3, we first employ a 3× 3 convolution layer from the shallow feature extraction to generate the shallow feature FS RH × W × C, where H and W represent the height and width of the input image, and C is the number of channels.
+71	Subsequently, the shallow feature FS undergoes the deep feature extraction stage to acquire the deep feature FDl RH × W × C at the l-th layer, l {1,2,… L}.
+72	This stage is stacked by multiple Residual State-Space Groups (RSSGs), with each RSSG containing several Residue State-Space Blocks (RSSBs).
+73	Moreover, an additional convolution layer is introduced at the end of each group to refine features extracted from RSSB.
+74	Finally, we use the element-wise sum to obtain the input of the high-quality reconstruction stage FR = FLD + FS, which is used to reconstruct the high-quality (HQ) output image IHQ.
+75	The block design in previous Transformer-based restoration networks [CITE] mainly follow the Norm → Attention → Norm → MLP flow.
+76	Although Attention and SSM can both model global dependencies, however, we find these two modules behave differently (see supplementary material for more details) and simply replacing Attention with SSM can only obtain sub-optimal results.
+77	Therefore, it is promising to tailor a brand-new block structure for Mamba-based restoration networks.
+78	To this end, we propose the Residual State-Space Block (RSSB) to adapt the SSM block for restoration.
+79	As shown in Figure 2(a), given the input deep feature FDl RH× W × C, we first use the LayerNorm (LN) followed by the Vision State-Space Module (VSSM) [CITE] to capture the spatial long-term dependency.
+80	Moreover, we also use learnable scale factor s RC to control the information from skip connection:
+81	Furthermore, since SSMs process flattened feature maps as 1D token sequences, the number of neighborhood pixels in the sequence is greatly influenced by the flattening strategy.
+82	For example, when employing the four-direction unfolding strategy of [CITE], only four nearest neighbors are available to the anchor pixel (see Figure 3(a)), i.e., some spatially close pixels in 2D feature map are instead distant from each other in the 1D token sequence, and this over-distance can lead to local pixel forgetting.
+83	To this end, we introduce an additional local convolution after VSSM to help restore the neighborhood similarity.
+84	Specifically, we employ LayerNorm to first normalize the Zl and then use convolution layers to compensate for local features.
+85	In order to maintain efficiency, the convolution layer adopts the bottleneck structure, i.e., the channel is first compressed by a factor γ to obtain features with the shape RH × W × Cγ, then we perform channel expansion to recover the original shape.
+86	In addition, SSMs typically introduce a larger number of hidden states to memorize very long-range dependencies, and we visualize the activation results for different channels in Figure 3(b) and find notable channel redundancy.
+87	To facilitate the expressive power of different channels, we introduce the Channel Attention (CA) [CITE] to RSSB.
+88	In this way, SSMs can focus on learning diverse channel representations after which the critical channels are selected by subsequent channel attention, thus avoiding channel redundancy.
+89	At last, another tunable scale factor s' RC is used in residual connection to acquire the final output FDl+1 of the RSSB.
+90	The above process can be formulated as:
+91	To maintain efficiency, the Transformer-based restoration networks usually divide input into small patches [CITE] or adopt shifted window attention [CITE], hindering the interaction at the whole-image level.
+92	Motivated by the success of [Mamba|MODEL] in long-range modeling with linear complexity, we introduce the Vision State-Space Module to image restoration.
+93	The Vision State-Space Module (VSSM) can capture long-range dependencies with the state space equation, and the architecture of VSSM is shown in Figure 2(b).
+94	Following [CITE], the input feature X RH × W × C will go through two parallel branches.
+95	In the first branch, the feature channel is expanded to λ C by a linear layer, where λ is a pre-defined channel expansion factor, followed by a depth-wise convolution, [SiLU|MODEL] [CITE] activation function, together with the 2D-SSM layer and LayerNorm.
+96	In the second branch, the features channel is also expanded to λ C with a linear layer followed by the SiLU activation function.
+97	After that, features from the two branches are aggregated with the Hadamard product.
+98	Finally, the channel number is projected back to C to generate output Xout with the same shape as input:
+99	where DWConv represents depth-wise convolution, and denotes the Hadamard product.
+100	The standard [Mamba|MODEL] [CITE] causally processes the input data, and thus can only capture information within the scanned part of the data.
+101	This property is well suited for NLP tasks that involve a sequential nature but poses significant challenges when transferring to non-causal data such as images.
+102	To better utilize the 2D spatial information, we follow [CITE] and introduce the 2D Selective Scan Module (2D-SSM).
+103	As shown in Figure 2(c), the 2D image feature is flattened into a 1D sequence with scanning along four different directions: top-left to bottom-right, bottom-right to top-left, top-right to bottom-left, and bottom-left to top-right.
+104	Then the long-range dependency of each sequence is captured according to the discrete state-space equation.
+105	Finally, all sequences are merged using summation followed by the reshape operation to recover the 2D structure.
+106	To make a fair comparison with previous works [CITE], we optimize our [MambaIR|MODEL] with L1 loss for image [SR|MODEL], which can be formulated as:
+107	where ||·||1 denotes the L1 norm.
+108	For image denoising, we utilize the Charbonnier loss [CITE] with [ε|HPARAM_NAME] = [10|HPARAM_VALUE]-3:
+109	Dataset and Evaluation.
+110	Following the setup in previous works [CITE], we conduct experiments on various image restoration tasks, including image super-resolution (i.e., classic [SR|MODEL], lightweight [SR|MODEL], real [SR|MODEL]) and image denoising (i.e., Gaussian color image denoising and real-world denoising), and [JPEG|MODEL] compression artifact reduction ([JPEG|MODEL] CAR).
+111	We employ [DIV2K|MODEL] [CITE] and [Flickr2K|MODEL] [CITE] to train classic [SR|MODEL] models and use DIV2K only to train lightweight [SR|MODEL] models.
+112	Moreover, we use [Set5|DATASET] [CITE], [Set14|DATASET] [CITE], [B100|MODEL] [CITE], [Urban100|DATASET] [CITE], and [Manga109|DATASET] [CITE] to evaluate the effectiveness of different [SR|MODEL] methods.
+113	For gaussian color image denoising, we utilize [DIV2K|MODEL] [CITE], [Flickr2K|MODEL] [CITE], [BSD500|MODEL] [CITE], and [WED|MODEL] [CITE] as our training datasets.
+114	Our testing datasets for guassian color image denoising includes [BSD68|MODEL] [CITE], [Kodak24|MODEL] [CITE], [McMaster|MODEL] [CITE], and [Urban100|DATASET] [CITE].
+115	For real image denoising, we [train|STAGE] our model with 320 high-resolution images from [SIDD|DATASET] [CITE] datasets, and use the [SIDD|DATASET] test set and [DND|DATASET] [CITE] dataset for [testing|STAGE].
+116	Following [CITE], we denote the model as [MambaIR+|MODEL] when self-ensemble strategy [CITE] is used in [testing|STAGE].
+117	The performance is evaluated using [PSNR|METRIC] and [SSIM|METRIC] on the Y channel from the YCbCr color space.
+118	Due to page limit, the results of [JPEG|MODEL] CAR are shown in the supplementary material.
+119	Training Details.
+120	In accordance with previous works [CITE], we perform data augmentation by applying horizontal flips and random rotations of 90°, 180°, and 270°.
+121	Additionally, we crop the original images into 64 × 64 patches for image [SR|MODEL] and 128 × 128 patches for image denoising during [training|STAGE].
+122	For image [SR|MODEL], we use the [pre-trained|STAGE] weights from the ×2 model to initialize those of ×3 and ×4 and halve the [learning rate|HPARAM_NAME] and total training iterations to reduce training time [CITE].
+123	To ensure a fair comparison, we adjust the training [batch size|HPARAM_NAME] to [32|HPARAM_VALUE] for image [SR|MODEL] and 16 for image denoising.
+124	We employ the [Adam|OPTIMIZER] [CITE] as the optimizer for [training|STAGE] our [MambaIR|MODEL] with [β1|HPARAM_NAME] = [0.9|HPARAM_VALUE], [β2|HPARAM_NAME] = [0.999|HPARAM_VALUE]. The [initial learning rate|HPARAM_NAME] is set at 2 × 10-4 and is halved when the training iteration reaches specific milestones.
+125	Our [MambaIR|MODEL] model is [trained|STAGE] with 8 NVIDIA V100 GPUs.
+126	Effects of different designs of RSSB.
+127	As the core component, the RSSB can improve [Mamba|MODEL] with restoration-specific priors.
+128	In this section, we ablate different components of the RSSB.
+129	The results, presented in Table 1, indicate that (1) applying 1D scan on flattened images can lead to local pixel forgetting, and the utilization of simple convolution layers can effectively enhance the local interaction.
+130	(2) Without using additional convolution and channel attention, i.e., directly employing off-the-shelf [Mamba|MODEL] for restoration, can only obtain sub-optimal results, which also supports our previous analysis.
+131	(3) Replacing Conv+ChanelAttention with MLP, whose resulted structure will be similar to Transformer, also leads to unfavorable results, indicating that although both SSMs and Attention have the global modeling ability, the behavior of these two modules is different and thus accustomed block structure should be considered for further improvements.
+132	Effects of Different Scan Modes in VSSM.
+133	To allow [Mamba|MODEL] to process 2D images, the feature map needs to be flattened before being iterated by the state-space equation.
+134	Therefore, the unfolding strategy is particularly important.
+135	In this work, we follow [CITE] which uses scans in four different directions to generate scanned sequences.
+136	Here, we ablate different scan modes to study the effects, the results are shown in Table 2. Compared with [one-direction|MODEL] (top-left to bottom-right) and [two-direction|MODEL] (top-left to bottom-right, bottom-right to top-left), using four directions of scanning allows the anchor pixel to perceive a wider range of neighborhoods, thus achieving better results.
+137	We also include other ablation experiments, such as the layer number of RSSBs, please see supplementary material for more analysis.
+138	Classic Image Super-Resolution.
+139	Table 3 shows the quantitative results between [MambaIR|MODEL] and state-of-the-art super-resolution methods.
+140	Thanks to the significant global receptive field, our proposed [MambaIR|MODEL] achieves the best performance on almost all five benchmark datasets for all scale factors.
+141	For example, our Mamba-based baseline outperforms the Transformer-based benchmark model [SwinIR|MODEL] by 0.41dB on [Manga109|DATASET] for × 2 scale, demonstrating the prospect of [Mamba|MODEL] for image restoration.
+142	We also give visual comparisons in Figure 4, and our method can facilitate the reconstruction of sharp edges and natural textures.
+143	Model Complexity Comparison.
+144	We give comparison results of computational complexity with varying input sizes in Figure 5. As one can see, our method is far more efficient than the full-attention baseline [CITE] and exhibits linear complexity with input resolution which is similar to the efficient attention techniques such as [SwinIR|MODEL].
+145	These observations above suggest that out [MambaIR|MODEL] has similar scale properties as shifted window attention, while possessing a global receptive field similar to standard full attention.
+146	Lightweight Image Super-Resolution.
+147	To demonstrate the scalability of our method, we [train|STAGE] the [MambaIR-light|MODEL] model and compare it with state-of-the-art lightweight image [SR|MODEL] methods.
+148	Following previous works [CITE], we also report the number of parameters (#param) and MACs (upscaling a low-resolution image to 1280 × 720 resolution).
+149	Table 4 shows the results.
+150	It can be seen that our [MambaIR-light|MODEL] outperforms [SwinIR-light|MODEL] [CITE] by up to 0.34dB [PSNR|METRIC] on the × 4 scale [Manga109|DATASET] dataset with similar parameters and MACs.
+151	The performance results demonstrate the scalability and efficiency of our method.
+152	Real-world Image Super-resolution.
+153	We also investigate the performance of the network for real-world image restoration.
+154	We follow the training protocol in [CITE] to [train|STAGE] our [MambaIR-real|MODEL] model.
+155	Since there are no ground-truth images for this task, only the visual comparison is given in Figure 6. Compared with the other methods, our [MambaIR|MODEL] exhibits a notable advancement in resolving fine details and texture preservation, demonstrating the robustness of our method.
+156	Gaussian Color Image Denoising.
+157	The results of gaussian color image denoising are shown in Table 5. Following [CITE], the compared noise levels include 15, 25 and 50. As one can see, our model achieves the best performance on most datasets.
+158	In particular, it surpasses the [SwinIR|MODEL] [CITE] by even 0.48dB with [σ|HPARAM_NAME]=[50|HPARAM_VALUE] on the [Urban100|DATASET] dataset.
+159	We also give a visual comparison in Figure 7. Thanks to the global receptive field, our [MambaIR|MODEL] can achieve better structure preservation, leading to clearer edges and natural shapes.
+160	Real Image Denoising.
+161	We further turn to the real image denoising task to evaluate the robustness of [MambaIR|MODEL] when facing real-world degradation.
+162	Following [CITE], we adopt the progressive training strategy for fair comparison.
+163	The results, shown in Table 6, suggest that our method achieves comparable performance with existing state-of-the-art models [Restormer|MODEL] [CITE] and outperforms other methods such as [Uformer|MODEL] [CITE] by 0.12dB [PSNR|METRIC] on [SIDD|DATASET] dataset, indicating the ability of our method in real image denoising.
+164	In this work, we explore for the first time the power of the recent advanced state space model, i.e., [Mamba|MODEL], for image restoration, to help resolve the dilemma of trade-off between efficient computation and global effective receptive field.
+165	Specifically, we introduce the local enhancement to mitigate the neighborhood pixel forgetting problem from the flattening strategy and propose channel attention to reduce channel redundancy.
+166	Extensive experiments on multiple restoration tasks demonstrate our [MambaIR|MODEL] serves as a simple but effective state-space model for image restoration.
+167	This work is supported in part by the National Natural Science Foundation of China, under Grant (62302309, 62171248), Shenzhen Science and Technology Program (JCYJ20220818101014030, JCYJ20220818101012025), and the PCNL KEY project (PCL2023AS6-1).

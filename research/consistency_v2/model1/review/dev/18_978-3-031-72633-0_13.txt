@@ -1,0 +1,218 @@
+# dev paper 18: 978-3-031-72633-0_13 | Towards Multi-modal Transformers in Federated Learning
+0	Multi-modal transformers mark significant progress in different domains, but privacy concerns on high-quality data hinder their further improvement.
+1	Federated learning (FL) has emerged as a promising privacy-preserving paradigm for [training|STAGE] models without direct access to the raw data held by different clients.
+2	Despite its potential, a considerable research direction regarding the unpaired uni-modal clients and the transformer architecture in FL remains unexplored.
+3	To fill this gap, this paper explores a transfer multi-modal federated learning (MFL) scenario within the vision-language domain, where clients possess data of various modalities distributed across different datasets.
+4	We systematically evaluate the performance of existing methods when a transformer architecture is utilized and introduce a novel framework called Federated modality complementary and collaboration ([FedCola|MODEL]) by addressing the in-modality and cross-modality gaps among clients.
+5	Through extensive experiments across various FL settings, [FedCola|MODEL] demonstrates superior performance over previous approaches, offering new perspectives on future federated training of multi-modal transformers.
+6	Code is available at https://github.com/imguangyu/[FedCola|MODEL] .
+7	Federated Learning Multi-modal Learning Transformer
+8	Multi-modal transformers have led to remarkable advancements across a spectrum of downstream tasks [CITE].
+9	Nevertheless, [training|STAGE] these models demands voluminous and high-quality data [CITE].
+10	Although high-quality training datasets contain a wealth of information, acquiring such data is resource-intensive.
+11	Moreover, many of these datasets are often closely guarded by various entities and fall under diverse privacy regulations, resulting in data silos [CITE].
+12	These silos pose remarkable challenges to further improvements in the field, as they prevent the leveraging of isolated datasets to enhance model training and performance.
+13	In response to this challenge, federated learning (FL) [CITE] proposes a novel training paradigm typically designed to circumvent the need for direct access to raw data.
+14	FL enables a decentralized approach to model training.
+15	Specifically, a central server cyclically disseminates a global model to a selected pool of clients for local training.
+16	After the local training, the server receives the model updates from the clients, averages them with specific weights as the global aggregation, and applies the aggregated updates to the global model.
+17	The process continues until convergence.
+18	FL allows collaborative [training|STAGE] on heterogenous data spread over geographically remote clients while simultaneously preserving their data privacy and offers a promising solution to the issue of data silos by facilitating the collaborative improvement of models.
+19	Current FL research predominantly addresses uni-modal scenarios and explores different aspects, such as local training [CITE], personalization [CITE], aggregation [CITE], and initialization [CITE].
+20	Nonetheless, in domains with rich multi-modal data, such as healthcare and the Internet of Things (IoTs) [CITE], multi-modal federated learning (MFL) are gaining attention [CITE].
+21	Studies have explored horizontal MFL in healthcare, which enables training clients that share identical input modalities (, all clients have text and image) [CITE], and vertical MFL in the IoTs, which enables clients that possess a single modality from the same users with multi-modal data (, some clients may have text-only data, while some have their corresponding image data) [CITE].
+22	However, operating explicitly in either of the settings excludes other uni-modal clients with unpaired data from participating in the MFL process.
+23	Unpaired uni-modal data has shown the capability to improve the multi-modal model under a centralized setting [CITE].
+24	Therefore, transferring knowledge from those uni-modal clients can further extend the scope of training data in FL, providing an important impact for MFL.
+25	But only a few studies have explored this transfer MFL setting [CITE] shown in Fig. 1.
+26	Although promising, there are two key challenges in the transfer MFL due to the different modality data and training objectives across clients; see Fig. 1. First, restrictive data accessibility of the uni-modal clients.
+27	Multi-modal clients can directly gain cross-modal knowledge from local training data, but uni-modal clients have never accessed the other modalities.
+28	Consequently, the client models become biased toward the local modality, leading to a cross-modality gap.
+29	Meanwhile, even within the same modality, multi-modal and uni-modal models are [trained|STAGE] with different objectives, leading to an in-modality gap.
+30	To tackle these challenges, we propose a novel framework for the transfer MFL in both local training and global aggregation, leveraging the unified design of transformers across different modalities.
+31	During the local training, we propose a mixture strategy to leverage the modality-complementary information, together with a weight compression trick for efficient communication.
+32	During the global aggregation, we propose an aggregation with disaggregation strategy to aggregate general knowledge while maintaining specific knowledge for each local objective.
+33	With these collaboration techniques for both local training and global aggregation, we build and propose a novel framework, Federated modality Complementary and collaboration ([FedCola|MODEL]), providing insights for FL on multi-modal transformers, and highlight the main contributions of this paper:
+34	Transfer multi-modal FL (§3).
+35	To the best of our knowledge, this paper is the first to explore transformers in transfer multi-modal FL, filling the gap between centralized and federated training of multi-modal transformers.
+37	We propose a novel framework, [FedCola|MODEL], to enable advanced collaboration between different modalities with only the parameters in both local training and global aggregation.
+38	Cross-modality knowledge-sharing (§ 4.2).
+39	We illustrate that cross-modality knowledge-sharing can be achieved without directly accessing the data but only with the model weights and provide new insights on convergence conditions of collaboration and quantified contributions.
+40	Empirical study (§ 5).
+41	We conduct extensive experiments on real-world datasets under different FL settings, domain gaps, and numbers of participating clients, demonstrating the effectiveness of the proposed framework.
+42	Federated learning has emerged as a powerful approach for decentralized, privacy-preserving machine learning.
+43	In practice, heterogeneity in different aspects exists among clients, including statistical heterogeneity and system heterogeneity.
+44	Most current FL focuses on addressing the statistical heterogeneity for clients with data from the same domain, the same modality, but different distributions [CITE].
+45	Meanwhile, the other line of work focuses on enabling edge devices with limited resources to address the system heterogeneity [CITE].
+46	Meanwhile, FL can also be categorized by the focus of the product, which can either be the performance of the global model on more generalized test data or the performance of the client models on their local data.
+47	These two categories lead to two separate directions of FL: global and personalized [FL|MODEL] [CITE].
+48	In this paper, we explore and address the heterogeneity in the modality level to obtain a generalized multi-modal transformer, which falls into the scope of global FL without system heterogeneity.
+49	Multi-modal FL.
+50	Modality collaboration, or multi-modal fusion, allows different modalities to train and learn collaboratively by sharing high-level common knowledge and has recently been introduced in [FL|MODEL] [CITE].
+51	The scope of multi-modality in FL is limited to a handful of works, and the potential is largely unexplored.
+52	For instance, earlier works consider a homogeneous model for each modality [CITE] and further involve clients with missing modality [CITE]; recently, [CITE] took a step towards a larger server model training by knowledge transfer of diverse smaller client models, and [CITE] use knowledge-transfer between uni and multi-modal clients with heterogeneous data and learn a larger global model.
+53	We note that some multi-modal frameworks are restrictive, barring the participation of uni-modal clients [CITE]; [CITE] lifts this barrier but still relies on the auxiliary from a public dataset shared with all clients.
+54	In this paper, we focus on transferring the knowledge without any public data but with the multi-modal capability of transformers, further reducing the restrictions.
+55	Vision transformers in FL.
+56	Although vision transformers have become the de facto architecture in centralized computer vision tasks, their exploration under FL remains limited.
+57	[Qu|MODEL] [CITE] evaluate the performance of vision transformers under global FL settings and showcase their robustness against data heterogeneity.
+58	Meanwhile, [Sun|MODEL] [CITE] and [Li|MODEL] [CITE] study the personalization of vision transformers in personalized FL.
+59	Further, research with other aspects of vision transformers (., [pre-trained|STAGE] transformers) have also gained attention [CITE].
+60	With a different perspective in this paper, we focus on the multi-modal capability and unified architecture of the transformer, paving the path for further large federated multi-modal transformers.
+61	We consider a transfer multi-modal FL setting in the vision-language domain with a total of N clients.
+62	That is, we have Nv image clients, Nl text clients, and Nvl image-text clients, with Nv+Nl+Nvl=N. Clients with the same modality own non-IID local training data with the same local objective.
+63	Uni-modal clients conduct classification tasks, while multi-modal clients conduct cross-modal retrieval tasks as their local objectives.
+64	The server owns a hold-off multi-modal test set for evaluation.
+65	At the beginning of the FL process, the server initializes global models, w(0)=(w(0, v), w(0, vlv), w(0, vll), w(0,l)) for each modality combination.
+66	The entire process runs for T global communication rounds.
+67	In each round, t, for each modality type M with a sample rate rM, a total of rMNM is selected to perform the local training.
+68	Note that if all modality combinations share a fixed uniform sample rate, then rM=r.
+69	Each selected client, i, downloads the global models, w(t), performs [training|STAGE] for E local epochs, and sends the local update, w(t+1)i = w(t+1)i - w(t) to the server.
+70	The server, first, aggregates the updates for each modality combination separately with a uni-modal aggregation algorithm.
+71	When [FedAvg|MODEL] is used, the global updates for modality type M is
+72	where [nM|HPARAM_NAME]=[i|HPARAM_NAME]=[1|HPARAM_VALUE], M(i)=MrMNMni is the total training samples on selected clients and M is a mapping that maps the client index i to its corresponding modality type.
+73	Additionally, in our setting, we perform further collaboration across all modality types to get collaborated updates w(t+1) as
+74	where Ω is the collaboration matrix for all parameters in all models w.
+75	Finally, we update the global models by w(t+1) = w(t) + w(t+1) that goes in for the next round.
+76	After T rounds, we evaluate w(T, vl) with the multi-modal test data on the server.
+77	Detailed discussion on the general transfer MFL framework and convergence guarantee in our setting are given in the supplementary material.
+78	In this section, we introduce our framework and outline two methods to mitigate cross-modality and in-modality gaps.
+79	To address the cross-modality and in-modality gaps, a key goal is to unify the learned representation into a shared feature space [CITE].
+80	Under centralized training, those gaps can be addressed by joint training in a multi-task fashion with all the data in different modalities.
+81	However, parameters are the only knowledge carrier in FL, due to the privacy requirements of local clients, preventing any direct joint training across client data and tasks.
+82	Instead, we leverage the unifying architecture of transformers across modalities and develop a novel framework with new insights into local training and global aggregation; see Fig. 2. Specifically, we split the model into three parts: (i) embedding layers, (ii) transformer blocks, and (iii) task head.
+83	Among different clients, the transformer blocks are in a unified architecture, while the embedding layers and task heads are specified based on their input modalities and local training objectives.
+84	We propose a novel complementary local training pipeline on the uni-modal clients (§ 4.2) while exploring the collaborative aggregation on the server (§ 4.3).
+85	Local [training|STAGE] on uni-modal clients is inherently limited to utilizing only the local data available on the respective clients, thus preventing information access from other modalities.
+86	This limitation becomes particularly pronounced when employing disparate model architectures for encoding images and texts.
+87	Specifically, images cannot be encoded using the model deployed on text clients, and vice versa.
+88	Consequently, the valuable knowledge encapsulated within the text modality, which could complement the local data, remains untapped by image clients relying solely on model weights derived from other modalities.
+89	With the adoption of transformer blocks possessing a unified architecture, tokenized local data can now be encoded using blocks originating from other modalities.
+90	This cross-modal encoding capability enables the design of paradigms to integrate signals from diverse modalities into local training processes.
+91	As recent progress on the Mixture of Experts (MoE) [CITE], each layer from different expert models can be mixed by weights generated by a router, providing a new perspective for parameter collaborations.
+92	In contrast to the original MoE formulation, wherein all expert models are considered equally significant and the router learns to weigh them based on input characteristics, the scenario of local [training|STAGE] on uni-modal clients presents a more straightforward approach.
+93	Given that all input data on uni-modal clients pertains to the local modality, there exists a clear emphasis on prioritizing local information, with models from other modalities serving as auxiliary components.
+94	To signify local modality, we employ a learnable parameter initialized to 0 as the gate, g.
+95	This parameter enables adaptive learning, determining how complementary knowledge from other modalities contributes to the local modality.
+96	Formally, the output of the layer with the gate g when takes x as the input can be formulated as Wlocalx + gWoutx , where Wlocal and Wout are the local and out model weights respectively.
+97	In this way, uni-modal clients can learn modality-complementary knowledge during local training, closing the cross-modality gap.
+98	To conduct complementary local training, we additionally download the transformer blocks from the other complementary modality and add gates for all linear layers within the transformer blocks, as shown in Fig. 2 (Left), encompassing self-attention layers and MLPs for the complementary cross-modal contribution.
+99	However, if we directly send the updates of the modified local model, the upload communication cost will be almost doubled due to the involvement of more parameters.
+100	To remedy this, we compute the equivalent weights for each layer after the local training as Wlocal + gWout as a compression trick since they are linear, so the total uploading size is reduced to the size of the original model.
+101	Regarding the download size, we further explore options to reduce the required model weights from the complementary modality in § ?.
+102	In this way, we provide the flexibility of the trade-off between performance and communication costs.
+103	Global aggregation in FL presents both opportunities and challenges.
+104	On one hand, aggregating model weights from diverse clients promises to enhance generalizability, while on the other, the inherent heterogeneity among clients poses significant obstacles to effective aggregation [CITE].
+105	While aggregation within the same modality constitutes a uni-aggregation problem, extensively studied within uni-modal FL, our focus shifts towards the collaboration dynamics among different modality/task combinations.
+106	A given modality may be represented across multiple client types, , image-only clients and hybrid image-text clients both use image data.
+107	The image models within these clients are [trained|STAGE] on data from the same modality but with distinct local objectives.
+108	Consequently, the parameters of image models within these clients encapsulate the broader domain-specific knowledge inherent to image data and the intricacies of their respective local objectives.
+109	Given that the transformer blocks adhere to a uniform architecture, direct aggregation of their model weights is feasible.
+110	However, such a uniform aggregation approach risks diluting the specific knowledge pertinent to individual local objectives.
+111	To remedy this, we propose an aggregation with disaggregation strategy that captures overarching modality knowledge while safeguarding task-specific insights.
+112	Inspired by transformers in centralized training paradigms [CITE], we observe that self-attention layers encode inter-token relationships, embodying more generalized knowledge.
+113	Conversely, the subsequent MLPs, serve to adapt this generalized knowledge to the local objectives, thus encapsulating domain-specific knowledge.
+114	This insight motivates us to develop the selective aggregation of updates exclusively from self-attention layers of transformer blocks within the same modality following the aggregation of updates for each modality combination of clients.
+115	Concurrently, we advocate for the disaggregation of other components, constituting what we term in-modal collaboration.
+116	Formally, the in-modal collaboration matrix Ω (with compatible dimensions of the identity matrix, I) is given as:
+117	Note that Ωattni,j combines the self-attention layers and Ωothersi,j combines the MLPs.
+118	However, such an aggregation will cause misalignment between the model weights with and without collaboration.
+119	Intuitively, the updates from a single client are coherent across different layers since they are directly trained.
+120	Scaling the updates for specific layers will break the coherence and lead to a misalignment in the global updates, as shown in Fig. 3(a).
+121	Quantitively, during the initial uni-aggregation within the same modality type, the updates from client i are equally applied to each layer of the global model with the coefficient of ninM(i).
+122	For the collaborative aggregation, the updates to the self-attention layers are scaled to ninM(i)+nvl, leading to layer-level misalignment.
+123	Meanwhile, for the updates on the image-text model, self-attention layers in it are scaled with nvlnv+nvl and nvlnl+nvl separately, leading to a modality-level misalignment.
+124	To fix such a misalignment, we propose a compensation scheme to align the updates for different layers.
+125	Specifically, we scale the updates to the non-collaborated layers with the same coefficient as the self-attention layers.
+126	With compatible dimensions of the identity matrix, I, and the matrix of all zeros, 0, the compensation scheme is formulated as
+127	Such a compensation scheme will ensure that the updates to the different parts of the transformer blocks are aligned, as shown in Fig. 3(b).
+128	With in-modal collaboration, both uni-modal and multi-modal clients can gain more generalized multi-modal knowledge by aggregating from more training data.
+129	Meanwhile, the specific knowledge for their local objective is maintained by the aggregation with disaggregation strategy.
+130	Consequently, the in-modality gap is mitigated by the collaborative aggregation.
+132	We follow the previous work's setting to select the datasets for each modality type [CITE].
+133	We use [CIFAR-100|DATASET] [CITE] as the image data for image clients and the AG NEWS [CITE] dataset as the text data for text clients.
+134	We evaluate the performance on two different multi-modal datasets, [Flickr30k|DATASET] [CITE] and [COCO|DATASET] Captions [CITE].
+135	We sample 10,000 images along with 50,000 corresponding captions from [Flickr30k|DATASET], noted as Flickr10k, and 50,000 image-text pairs from [COCO|DATASET] Captions.
+136	To further evaluate the impact of the domain gap between uni-modal and multi-modal clients, we use two medical domain datasets to provide a larger domain gap.
+137	Specifically, we use [OrganCMNIST|MODEL] [CITE] as the medical image dataset and the Medical Abstract [CITE] dataset as the medical text dataset.
+138	Classification tasks are performed on the uni-modal clients [trained|STAGE] with cross-entropy loss, while cross-modal retrieval tasks are performed on multi-modal clients [trained|STAGE] with contrastive loss [CITE].
+140	We choose a practical FL setting as our default setting and further provide two more challenging scenarios with more heterogeneity and less participation.
+141	Specifically, we set a number of the image, text, and multi-modal clients as 12,12,8 in our default setting.
+142	We partition the training data to corresponding clients following non-IID Dirichlet distributions with [α|HPARAM_NAME]=[0.5|HPARAM_VALUE] without overlapping.
+143	In each round, [r|HPARAM_NAME]=[0.25|HPARAM_VALUE] of the clients on each modality type will train 5 local epochs and participate in the aggregation in a total of [T|HPARAM_NAME]=[30|HPARAM_VALUE] rounds.
+144	For the setting with more heterogeneity, we partition the data following a Dirichlet distribution with a smaller [α|HPARAM_NAME]=[0.1|HPARAM_VALUE], and for the setting with less participation, we use a lower participation rate of r=0.125.
+145	Model architecture.
+146	We employ an [ImageNet|MODEL] [pre-trained|STAGE] [ViT-Small|MODEL] [CITE] as the transformer blocks.
+147	Images are embedded with a patch embedding layer with a [patch size|HPARAM_NAME] of [16|HPARAM_VALUE], and texts are embedded with a [BERT|MODEL] tokenizer [CITE].
+148	The model architecture will be the embedding layers, transformer blocks, and the classification head in the uni-modal clients, while two separate embedding layers, transformer blocks, and retrieval heads in the multi-modal clients.
+149	All the training images are resized to 224×224, and texts are tokenized with a maximum length of 40.
+150	Comparison methods.
+151	Considering there is no previous work focusing on the same setting, we compare our proposed method with the following methods that can apply to the transfer multi-modal FL setting: Uni-modal methods: We compare our proposed method with [FedAvg|MODEL] [CITE] and [FedProx|MODEL] [CITE] as the most widely applied baselines for uni-modal FL.
+152	Adapted multi-modal methods: Considering methods for horizontal and vertical multi-modal FL are infeasible under the transfer MFL setting, only a few multi-modal FL methods are applicable.
+153	We choose [CreamFL|MODEL] [CITE], which is the state-of-the-art knowledge-distillation-based method for multi-modal FL, and [FedIoT|MODEL] [CITE], which extends [FedAvg|MODEL] with a multi-modal aggregation strategy, as the comparison methods.
+154	Implementation details of the adaptation are provided in the supplementary material.
+155	Evaluation Metrics.
+156	Following a related setting in previous multi-modal [FL|MODEL] [CITE], we evaluate the sum of the [Top-1|METRIC] Recalls on the image-to-text and text-to-image retrieval under settings with 1k and 5k test images, for which higher is better.
+157	As shown in Table 1, we first evaluate the performance of all methods under the default setting.
+158	Consistent with previous exploration on transformers in [FL|MODEL] [CITE], [FedAvg|MODEL] is a strong baseline when transformers are applied as the backbone.
+159	Meanwhile, [FedProx|MODEL], which has shown effectiveness with CNNs, is less effective than [FedAvg|MODEL] with transformers.
+160	Similarly, [CreamFL|MODEL] and [FedIoT|MODEL] show a performance gain compared with [FedAvg|MODEL] only under certain settings.
+161	However, our proposed method, [FedCola|MODEL], consistently surpasses all other methods across diverse settings and datasets.
+162	[FedCola|MODEL]'s incorporation of complementary modalities in local training enables sharing knowledge embedded within model weights across varied clients in FL.
+163	Simultaneously, through collaborative aggregation, the generalizability of multi-modal models is bolstered by leveraging collaboration with uni-modal counterparts.
+164	We explore each component further in § 6.1. This approach concurrently diminishes the cross-modality gap among distinct uni-modal clients by aggregating them with multi-modal models exhibiting superior alignment, thereby yielding substantial performance improvements.
+165	We then evaluate the performance of all methods under the settings with more heterogeneity and less participation.
+166	As shown in Table 1 (Top), our proposed method, [FedCola|MODEL], still outperforms all other methods and does not undergo a significant performance drop.
+167	This result demonstrates the robustness of our proposed method in handling various FL settings.
+168	Furthermore, the number of selected clients in each modality type will affect the ratio in the aggregation.
+169	Considering the fact that uni-modal data is usually more accessible than multi-modal data, we also evaluate the performance of all methods under the setting with more participating image clients, more participating text clients, and fewer participating multi-modal clients, as shown in Table 1 (Bottom).
+170	We notice that [FedCola|MODEL] consistently outperforms all other methods under all settings, demonstrating the robustness of our proposed method in handling imbalanced aggregation with a consistent performance gain compared to the [FedAvg|MODEL] baseline.
+171	Considering different datasets are used for different modality types, it is important to evaluate the impact of domain gaps.
+172	Anchored by the multi-modal dataset, we further evaluate the robustness of the multi-modal performance when larger domain gaps are introduced.
+173	Specifically, we use the OrganCMNIST [CITE] dataset and the Medical Abstracts [CITE] dataset to replace the image and text datasets on uni-modal clients.
+174	To quantify the domain gap, we use a well-used foundation model, [CLIP|MODEL] [CITE], to extract the averaged feature embeddings for each dataset.
+175	The domain gap g between the embeddings of the datasets e1 and e2 is then computed by the norm of the difference between the embeddings as g=e1-e22. The total domain gaps in a setting will be the sum of gaps in both modalities.
+176	We choose four settings to evaluate the performance of all methods under different domain gaps: 1) the default setting, where [g1|HPARAM_NAME]=[10.11|HPARAM_VALUE], 2) the setting with more text gap by replacing AG NEWS with Medical Abstracts, where [g2|HPARAM_NAME]=[10.84|HPARAM_VALUE], 3) the setting with more image gap by replacing [CIFAR-100|DATASET] with OrganCMNIST, where [g3|HPARAM_NAME]=[11.64|HPARAM_VALUE], and 4) the setting with more gaps on both modalities, where g4=12.36.
+177	We investigate the performance of multi-modal methods compared to the [FedAvg|MODEL] baseline relatively under these settings, and the result is shown in Fig. 5. We notice that [FedCola|MODEL] consistently outperforms all other methods under all settings, demonstrating the robustness of our proposed method in handling various domain gaps.
+178	However, larger domain gaps do have a negative impact on the performance of [FedCola|MODEL], and we leave addressing the challenge of large domain gaps as future work.
+179	Similarly, [FedIoT|MODEL] struggles the most in the setting with more gaps since its collaboration is based on the capability of multi-modal clients.
+180	When the domain gap is large, the multi-modal clients are not able to provide effective information to the uni-modal clients, leading to a performance drop.
+181	[CreamFL|MODEL], on the other hand, shows a more stable performance under different domain gaps since their collaboration is based on the public dataset, which is less affected by the domain gap despite being unable to consistently outperform the uni-modal [FedAvg|MODEL] baseline.
+182	Impact of each module.
+183	As shown in Table 5, we observe that when the in-modal collaboration is applied, the performance is improved to 88.70 by the better generalizability gained from the collaborated self-attention layers.
+184	By further addressing the misalignment between layers and modalities, the performance is further improved to 90.09. Finally, with the cross-modal collaboration on the local training, each uni-modal model learns from the other modalities, improving the performance to 91.96.
+185	Designs for complementary local training.
+186	For the out-modality model weights, they can be either trainable or frozen during the local training.
+187	As shown in Table 7, the trainable weights from the other modalities are more effective than the frozen out-modality weights, indicating that the collaboration is more effective when out-modality weights are updated during the local training.
+188	Meanwhile, considering introducing such out-modality weights will increase the downloading cost, so we propose alternative strategies, which are more communication-efficient.
+189	We notice that although leveraging the entire transformer blocks is more effective for complementary local training, performing it with the self-attention layers only provides a better trade-off between performance and communication cost.
+190	Designs on collaborative aggregation.
+191	During the collaborative aggregation, we choose to perform the collaboration on the self-attention layers between the same modalities (, in-modal collaboration).
+192	We also study the alternative strategy for collaborative aggregation.
+193	The collaboration can be performed on MLPs or the entire transformer blocks, and the collaboration range can be extended to all models instead of the same modalities as the model architectures are the same (, all collaboration).
+194	As shown in Fig. 7, the self-attention layers are the most effective for collaboration, supporting that the self-attention layers carry more general and collaborative knowledge.
+195	Meanwhile, the collaboration between the same modalities is more effective than the collaboration between all models, indicating that the cross-modality gap is more significant than the in-modality gap.
+196	We leave the exploration of the cross-modal collaboration on the global aggregation as future work.
+197	Unlike centralized training, where all data is owned by one data center aiming at one objective [CITE], the data in FL are from different clients for different local tasks.
+198	We further study the performance on uni-modal tasks and quantify the contributions of each type of client to the performance gain.
+199	Such an analysis provides insights into the fairness of the collaboration and an initial guideline for profit sharing among different clients [CITE].
+200	Performance on uni-modal tasks.
+201	We evaluate the performance of each method on the uni-modal tasks.
+202	As shown in Table 9, we observe that [FedCola|MODEL] maintains the performance on the uni-modal tasks and improves the multi-modal performance, while the other methods sacrifice the uni-modal performance.
+203	Quantifying the contributions of uni-modal clients.
+204	Quantifying the contribution is a significant problem in federated learning regarding fairness.
+205	We leverage the Shapley value [CITE] to investigate the contribution of each type of uni-modal client.
+206	The Shapley value is a solution to the problem of fair distribution of the total gains generated by the coalition of players.
+207	It is the average marginal contribution of a player to all possible coalitions.
+208	In our case, the coalition is the combination of different modality clients.
+209	We consider all four possible coalitions of the participation of uni-modal clients: 1) No uni-modal clients, 2) only image clients, 3) only text clients, and 4) both image and text clients.
+210	For each coalition, we evaluate the performance on [Flickr|METRIC] and assume the probability of each coalition is equal.
+211	The Shapley value of image clients and text clients is 4.74 and 6.14, respectively, indicating that the text clients contribute more to the performance gain in the default setting.
+212	Consequently, the profit sharing should be more favorable to the text clients.
+213	To verify the scaling-up capability, we study the trend of the performance on multi-modal evaluation when more uni-modal datasets (, [CIFAR-100|DATASET], AG NEWS, OrganCMNIST, and Medical Abstracts) are involved.
+214	As shown in Table 9, the performance increases when more generalized data is leveraged in FL, supporting the scaling-up capability of the proposed framework.
+215	In this work, we present [FedCola|MODEL], a novel framework tailored for transfer MFL focussing on transformers.
+216	By integrating complementary local training and collaborative aggregation techniques that solely depend on model parameters and dispense the need for public data, [FedCola|MODEL] demonstrates improved performance over previous approaches under diverse FL scenarios, including different domain gaps and numbers of participating clients.
+217	Our framework proves its effectiveness through extensive numerical experiments and offers new insights into the dynamics of collaboration, including conditions for convergence and the specific contributions of different client types.
+218	We envision that our contributions will encourage further investigation into multi-modal federated training paradigms, particularly to train large transformer architectures.
+219	This work is partially supported by the NSF/Intel Partnership on MLWiNS under Grant No. 2003198.

@@ -1,0 +1,219 @@
+# dev paper 113: 978-3-031-73235-5_26 | E.T. the Exceptional Trajectories: Text-to-camera-trajectory generation with character awareness
+0	Stories and emotions in movies emerge through the effect of well-thought-out directing decisions, in particular camera placement and movement over time.
+1	[Crafting|MODEL] compelling camera trajectories remains a complex iterative process, even for skilful artists.
+2	To tackle this, in this paper, we propose a dataset called the Exceptional Trajectories ([E.T.|MODEL]) with camera trajectories along with character information and textual captions encompassing descriptions of both camera and character.
+3	To our knowledge, this is the first dataset of its kind.
+4	To show the potential applications of the [E.T.|MODEL] dataset, we propose a diffusion-based approach, named Director, which generates complex camera trajectories from textual captions that describe the relation and synchronisation between the camera and characters.
+5	To ensure robust and accurate evaluations, we [train|STAGE] on the [E.T.|MODEL] dataset CLaTr, a Contrastive Language-Trajectory embedding for evaluation metrics.
+6	We posit that our proposed dataset and method significantly advance the democratization of cinematography, making it more accessible to common users.
+7	Cinematography is a collaborative and complex crafting process that mixes technical, artistic and storytelling skills.
+8	The ultimate objective is to communicate a distinct message to the audience, at a cognitive (e.g., revealing facts), emotional and aesthetic level, through tasks such as laying out the scene (mise-en-scène), setting up the lighting and making decisions to place and move the camera in relation to the characters, their actions or the overall scene content.
+9	In this context, the camera is the only window into this staged world and therefore plays a critical role in conveying the director's intention.
+10	Through more than a hundred years of practice, cinematography has forged a common language for directors – the film grammar – that prescribes how to place and move the camera to achieve intended effects.
+11	Yet mastering camera placements and motions remains challenging, especially for novice users confronted with hundreds of possibilities and little insights into how to generate the best ones.
+12	To lower the barriers in handling camera placement and camera motion, researchers have introduced a variety of methods.
+13	These include purely geometric approaches [CITE], optimization- and control-based strategies [CITE], as well as deep learning-grounded methodologies [CITE] to interactively or automatically compute the parameters of camera trajectories.
+14	Typically, these methods address cinematographic tasks as either cinematic-rule-based control [CITE] or example-based imitation [CITE], conceptually resembling discriminative and regression models or registration and adaptation methods, respectively.
+15	Such techniques, however, suffer from the need to either design the underlying geometric model for each type of motion, or to design carefully crafted cost functions for each motion, and are often limited in their capacity to combine mixed motions creatively.
+16	Recent advances in video generation [CITE] enable users to explore more creative possibilities by capturing and reproducing camera motion in their generated videos.
+17	Jiang et al. [CITE] followed this path and addressed camera trajectory generation using diffusion models, which incorporate a high degree of controllability.
+18	Yet, this work displayed two main drawbacks: first, it relied on a character-centric coordinate system to simplify the problem, thus limiting its generation capabilities, and second its evaluation metrics relied on camera trajectory features with oversimplified assumptions.
+19	In other domains, the generative techniques often rely on the availability of large datasets enriched with textual descriptions, such as language-motion obtained via motion capture (mocap) [CITE] or language-vision [CITE] datasets.
+20	Yet in cinematography, there is no movie datasets where crucial cinematic information such as camera and character trajectories are available.
+21	Most recent approaches build on synthetic data [CITE], or general videos from streaming platforms (see [CITE] for drone trajectory generation, or [CITE] for dedicated real-estate videos) without the cinematic features that conform to the film grammar.
+22	Some example-based approaches address cinematic transfer tasks from real film clips [CITE], these approaches only retarget and adapt the camera trajectory with little control or variability in the results and do not encode cinematographic knowledge.
+23	In this work, we propose a new camera trajectory dataset extracted from real movie clips, called [E.T.|MODEL] the Exceptional Trajectories.
+24	It comprises camera trajectories together with textual descriptions of both camera and character trajectory over time (see Figure 2).
+25	[E.T.|MODEL] contains more than 11M frames with the corresponding camera and character trajectories, as well as two types of captions: camera-only and camera-character, describing the trajectory of the camera with respect to the trajectory of the character.
+26	To our knowledge, [E.T.|MODEL] is the first extensive dataset with geometric information on both camera and character trajectories accompanied by textual descriptions.
+27	To exploit this dataset, we also propose Director (DiffusIon tRansformEr Camera TrajectORy), a diffusion-based model that generates camera trajectories by leveraging text descriptions and character information, as shown in Figure 1. This allows us to better encode the correlation between character and camera trajectories.
+28	Moreover, unlike previous methods [CITE] that use a constrained character-relative coordinate system, we propose to use a global coordinate system.
+29	Director relies on a classical diffusion framework with three distinct architectures for conditioning: in-context, AdaLN and cross-attention settings.
+30	Furthermore, we propose a language-trajectory embedding: CLaTr (Contrastive Language-Trajectory), trained at scale using the [E.T.|MODEL] dataset.
+31	CLaTr serves as a foundation for computing default generative metrics similar to Frechet-Inception-Distance ([FID|METRIC]) [CITE] for generated trajectories.
+32	Our experiments show that all three architectures of Director successfully leverage the combination of input captions and character trajectories as conditions.
+33	Overall, Director sets the new state-of-the-art on the camera trajectory generation task.
+34	Our contributions are: (1) We introduce the [E.T.|MODEL] camera trajectory dataset extracted from real movie clips.
+35	We complement camera trajectories with character trajectories and captions for both camera and character.
+36	(2) We present Director, a camera trajectory diffusion model that exploits both character trajectories and textual descriptions.
+37	It offers higher controllability and granularity for users than existing approaches [CITE] and achieves state-of-the-art performances.
+38	(3) We propose CLaTr, a robust and accurate language-trajectory embedding, which facilitates the evaluation of camera trajectory generation models.
+39	Camera control.
+40	Over the past twenty years, there have been several paradigm shifts in camera planning and control.
+41	Initial studies [CITE] predominantly focused on geometric modeling [CITE] and rule-based trajectory controls [CITE] to direct and create camera trajectories that comply with either hand-crafted cinematic rules or image-based criteria.
+42	With the progress of deep learning, [CITE] introduced a method to synthesize camera trajectory for 3D animations in two stages: (i) capturing cinematic styles from a reference clip using a Mixture-of-Experts model, and (ii) generating trajectories based on 3D character animations autoregressively.
+43	Subsequent research [CITE], building on this, incorporates keyframing to provide extra control such as positional and velocity constraints.
+44	More recently, [JAWS|MODEL] [CITE] pioneered the direction for example-based camera retargeting within a Neural Radiance Field ([NeRF|MODEL]) [CITE] setting, by optimising camera trajectory directly given the 2D reference clip in a 3D [NeRF|MODEL].
+45	All these example-based methods share a common limitation: they struggle with generalization because they require carefully selected reference videos to ensure high quality.
+46	Unlike example-based methods, many cinematic-rule-based methods readily integrate with Deep Reinforcement Learning (DRL) and Imitation Learning (IL) techniques, particularly in the drone cinematography domain: [CITE] exploit optical flow and human poses to guide drone controls via an IL framework.
+47	Similarly, [CITE] use DRL to control drone actions for multiple rewards, including obstacle avoidance, target tracking, shooting style etc. Recently, [GAIT|MODEL] [CITE] employs an aesthetic score-based RL method instead of handcrafted rewards to control the camera in the virtual 3D environment.
+48	However, these RL-based camera control approaches also have limitations: (1) they need environment-specific training; (2) they inherently restrict the diversity of results, often leading to collapsed trajectory styles.
+49	Instead, we leverage the generalization capabilities of generative models to address the camera control task.
+50	Camera diffusion.
+51	Generative models have recently gained much progress and attention in domains such as textual-conditioned image generation [CITE], video synthesis [CITE] and human motion generation [CITE].
+52	Among these, diffusion models stand out for their strong ability to produce high-fidelity and diverse generative samples [CITE], making them particularly well-suited for camera trajectory generation tasks.
+53	The first application of diffusion models in camera control is the Cinematographic Camera Diffusion ([CCD|MODEL]) [CITE], which relies on the [MDM|MODEL] architecture (human Motion Diffusion Model) [CITE] and is [trained|STAGE] on synthetic data.
+54	However, [CCD|MODEL] simplifies the task by expressing all the camera trajectories in character-centric relative coordinates.
+55	Its small-scale synthetic training dataset also limits the broader application of the method (e.g., only 48-size vocabulary is used during [training|STAGE]), thus making it unable to generate camera trajectories from real datasets and, in turn, impractical for common users.
+56	In contrast, in our proposed [E.T.|MODEL] dataset, we represent camera trajectories in a global coordinate system, distinct from character trajectories.
+57	This approach allows for more diverse correlations between character and camera movements.
+58	Additionally, [E.T.|MODEL] offers a rich vocabulary (~ 5.4k) and extensive camera trajectory data.
+59	Recent literature also includes several text-to-video generation techniques that can handle different categories of camera motions [CITE].
+60	These methods, however, assume access to 3D camera trajectories, whereas our approach generates them.
+61	Furthermore, they typically overlook the camera's primary targets (i.e., the characters), which are essential for defining camera trajectories.
+62	In contrast, our dataset contains character information, and we leverage it to generate camera trajectories that focus on a specific target character.
+63	Camera trajectory datasets.
+64	Many modern generative methods leverage large multimodal datasets.
+65	For instance, in text-to-image generation, the default dataset is [LAION|MODEL] [CITE] with around 400 million image-text pairs.
+66	Similarly, in human motion synthesis, the large-scale [KIT|MODEL] [CITE] and [HumanML3D|DATASET] [CITE] datasets offer detailed textual captions that enhance comprehension of human motion.
+67	Yet, for camera control, only a few datasets are available [CITE].
+68	This is largely due to the intricacies involved in extracting camera poses from real-world videos, especially in cinematic contexts due to the presence of stylistic elements ( motion blur or depth-of-field).
+69	Zhou et al. [CITE] applied Structure-from-Motion (SfM) methods to YouTube real-estate videos, creating the [RealEstate10K|MODEL] dataset.
+70	This dataset, designed primarily for 3D reconstruction, comprises solely smooth camera movements and limited scene variation, lacking the nuanced complexity of cinematic camera motion and human presence.
+71	More recently Jiang et al. [CITE] introduced a synthetic cinematic camera trajectory dataset, aiming to circumvent extraction challenges.
+72	However, this dataset oversimplifies the intricate cinematic dynamics present in real-world movies.
+73	A recent breakthrough in 3D human pose estimation for videos, termed [SLAHMR|MODEL] [CITE], offers a compelling trade-off between robustness and [accuracy|METRIC] by jointly optimizing camera and character trajectory estimations.
+74	Motivated by the lack of camera trajectory datasets, the capabilities of [SLAHMR|MODEL] and the recent advances in other domains, we propose a new multi-modal camera trajectory dataset [E.T.|MODEL] extracted from cinematic content, which we enhance with automatically generated captions for camera and character trajectories.
+75	We introduce a camera trajectory dataset called Exceptional Trajectories ([E.T.|MODEL]), extracted from real movies.
+76	[E.T.|MODEL] is built upon the Condensed Movies Dataset (CMD) [CITE].
+77	Each sample in [E.T.|MODEL] represents a camera trajectory at the shot level together with a character trajectory and two types of textual captions: a camera-only caption, which describes the camera motion; and a joint camera-character trajectory caption, which describes the motion of the camera according to the motion of the character (see Figure 2).
+78	Below, we describe the key properties and statistics of [E.T.|MODEL] (Section 3.1) followed by the creation pipeline (Section 3.2).
+79	The key properties of [E.T.|MODEL] are as follows:
+80	Cinematic content.
+81	The camera trajectories in [E.T.|MODEL] are both realistic and cinematic, since they are extracted from real-world movies (Table 1).
+82	This dual nature allows for effective modelling of various visual styles, in contrast to [RealEstate10k|MODEL]'s [CITE] focus on shots characterized by smooth camera trajectories and limited scene variation.
+83	Furthermore, by extracting data from real-world movies, [E.T.|MODEL] sets itself apart from [CCD|MODEL] [CITE], which only relies on synthetic camera trajectories.
+85	[E.T.|MODEL] is built upon 16,210 different scenes from [CMD|MODEL] [CITE].
+86	It comprises 115K samples spanning 11M frames and totalling 120 hours of footage, offering extensive and diverse camera and character (human) trajectories based on real movies.
+87	In contrast, existing human motion datasets are much smaller, with only 11.23 hours for [KIT|MODEL] [CITE] and 28.59 hours for [HumanMl3D|MODEL] [CITE] (see Table 1).
+88	When compared against datasets with camera trajectories, it far exceeds [CCD|MODEL] [CITE] in terms of hours, frames and samples.
+89	Although its scale is comparable to [RealEstate10k|MODEL] [CITE], it provides additional character trajectories and captions referring to real movies as opposed to [RealEstate10k|MODEL], which focuses only on camera trajectories in another domain.
+90	Controllability.
+91	[E.T.|MODEL] stands out by comprising not only camera and character trajectories but also camera-only and camera-character captions (see Figure 2).
+92	Incorporating caption information into the model offers multiple advantages: (1) it democratizes the input format for general users; and (2) it adds complementary semantic information to the trajectory data.
+93	In comparison, [RealEstate|MODEL] lacks captions entirely.
+94	[CCD|MODEL]'s captions are limited by a small vocabulary size and focus only on camera while lacking character information.
+95	The richness and complexity of [E.T.|MODEL]'s captions are on par in terms of vocabulary size –above a thousand– with human motion datasets such as KIT and [HumanML3D|DATASET], which provide detailed, hand-crafted human motion descriptions.
+97	Figures 6- 6 display the statistics of the [E.T.|MODEL] dataset, confirming the diversity and all six degrees of freedom coverage of both camera and character trajectories (see more in Appendix B.1.)
+98	[E.T.|MODEL] is constructed by a three-step process (see Figure 3).
+99	First, we extract the 3D coordinates of cameras and characters over time, which we further refine to form uniform trajectories.
+100	Second, we perform motion tagging, i.e. partition each trajectory into segments with each segment comprising a pure camera motion that we label (tag).
+101	Third, we generate captions that describe both the camera and the character trajectory over time.
+102	We detail each step below.
+103	To extract camera and character poses, we apply on each shot the joint camera and 3D human poses estimator [SLAHMR|MODEL] [CITE].
+104	Given the complexity of estimating 3D poses from 2D data, the raw outputs tend to be noisy.
+105	To address this, we perform various pre-processing steps such as alignment, filtering, smoothing and cropping to a maximum length of 300 frames as in [CITE].
+106	Refer to the Appendix B.2 for further details.
+107	Our objective is to partition camera or character trajectories into segments of pure motion: tags.
+108	Besides static, we consider the six fundamental motions across three degrees of freedom.
+109	They include lateral movements left, and right; vertical movements up and down; and depth movements forward and backwards.
+110	Each trajectory is partitioned into motion tags with one, two, or three pure camera motions, totalling 27 combinations (see Figure 6).
+111	We propose a thresholding-based method that uses trajectory velocity for motion tagging: This method consists of two stages: (i) for each dimension (XYZ), we use an initial threshold on velocity to detect whether the camera or character remains static along the dimension; (ii) when multiple dimensions are non-static, we calculate pairwise velocity rates and use a threshold to pinpoint dominant velocities.
+112	A dimension is classified as static if its velocity is outmatched.
+113	The tag of motion between two points is then determined by the combination of non-static dimensions.
+114	Finally, we apply smoothing to avoid noisy and sparse tags and hence enhance the overall trajectory-level tagging.
+115	For camera trajectory tagging, we use the rigid body velocity SE(3) – derived from rotation and translation– to account for the camera's facing direction. this enables us to differentiate between similar motions, such as `trucking', where the camera moves along an axis with a perpendicular facing direction, and `depth', where the facing direction aligns with the movement axis.
+116	For character trajectory tagging, we assume that characters face the direction of their movement.
+117	Hence, we represent character trajectory using only the linear velocity, as derived from the translation of their hip centres.
+118	These result in a coarse description of both camera and character trajectories over time as shown in Figure 3 (left).
+119	Our objective is to provide rich textual descriptions of the extracted camera trajectories according to the character trajectory.
+120	In movie, cameras typically move relative to the subject being filmed, i.e., the main character.
+121	Therefore, for each shot, we first identify the main character following [CITE] based on the temporal and spatial coverage of their bounding boxes within the shot.
+122	Then, for both camera and main character trajectories, we generate captions for each motion tag, as shown in the center of Figure 3. Then, inspired by [CITE], our goal is to convert the descriptions obtained via motion tagging for camera and character trajectories into detailed textual annotations.
+123	For this, we prompt an LLM –[Mistral-7B|MODEL] [CITE]– to generate camera trajectory captions by referencing the main character's trajectory as anchor points.
+124	Our prompt formulation follows a structured approach with context, instruction, constraint, and example.
+125	Further details can be found in the Appendix B.3.
+126	This step results in a rich description of both camera and character trajectories over time as shown in Figure 3 (right).
+127	Here, we introduce our proposed DiffusIon tRansformEr Camera TrajectORy ( Director) method for camera trajectory generation (Section 4.1).
+128	Director takes as input the character trajectory with the camera-character caption and generates a camera trajectory.
+129	Additionally, we present the Contrastive Language-Trajectory embedding (CLaTR) that serves as a basis for creating a common space between text and trajectories (Section 4.2), enabling the computation of evaluation metrics.
+130	We consider a camera trajectory x1:N as a sequence of N consecutive camera poses.
+131	Each camera pose x = [R|t] comprises a rotation R representing the camera's orientation and a translation t indicating its position.
+132	We aim at generating camera trajectories under two conditions: (i) a target character trajectory h1:N capturing the 3D positions of the main character; and (ii) a textual description c specifying the desired camera movement relative to the character movement.
+133	We follow the general diffusion paradigm established in [EDM|MODEL] [CITE].
+134	In essence, diffusion models consist of randomly sampling x0 ~ N(0, σmax2 I), and progressively denoising it to reach the endpoint xK of this process, distributed according to the initial data distribution.
+135	During the [training stage|STAGE], we perturb an initial data distribution with standard deviation σdata, with i.i.d.
+136	Gaussian noise with standard deviation σ.
+137	When σmax σdata, the noise distribution equivalent to a normal distribution N(0, σmax2 I).
+138	We use these modified versions of the initial data distribution to [train|STAGE] a denoiser module D, which takes as input a sample x to denoise, the two conditions (character trajectory h and the caption c), and the corresponding standard deviation σ.
+139	Then, D is [trained|STAGE] using the denoising score matching loss:
+140	During the sampling phase, we apply the 2nd order deterministic sampling introduced in [EDM|MODEL] [CITE] with classifier-free guidance [CITE].
+141	Director (DiffusIon tRansformEr Camera TrajectORy) takes as input the character trajectory and the caption and generates a camera trajectory.
+142	Its architecture is illustrated in Figure 10. The base of Director is a pre-norm Transformer [CITE].
+143	We condition the transformer on the diffusion timestep, the character trajectory, and a textual description that describes the relative movement between the camera and character trajectories (see Figure 2).
+144	The timestep is tokenized using a sinusoidal positional embedding [CITE] and then mapped with an MLP.
+145	Inspired by the DiT architecture variants [CITE], we explore three distinct ways to include the conditioning in the denoising process (Figure 10).
+146	Director A (Figure 10).
+147	The conditioning is added to the context of the transformer input.
+148	We only use the global clip token for the text, and we do a linear embedding of the character trajectories, which in turn gets averaged pooled into a single token.
+149	Director B (Figure 10).
+150	Both conditionings (character trajectory and caption) are concatenated into a single token which gets mapped at each layer into 6 vectors, γ1, β1, λ1, γ2, β2, λ2. Then, the layer-norm of the transformer is replaced by the following AdaLN operation:
+151	where LN refers to the Layer Normalization, γ, β are the scale and bias, respectively.
+152	The AdaLN operation is performed before each self-attention and feed-forward layer in the transformer.
+153	The output of each self-attention and cross-attention is rescaled by λ.
+154	Following [CITE], we initialize the modulation such that the output is zero.
+155	Director C (Figure 10).
+156	We leverage the full sequence length of the conditioning.
+157	We retrieve the [CLIP-embedded|MODEL] text sequence and the linearly projected trajectory and concatenate them into a single sequence.
+158	We then use 2 layers of transformer encoders to pre-process this sequence, which is then incorporated into the Director transformer with a cross-attention block.
+159	Given the scarcity of relevant camera trajectory methods and datasets, the community has not introduced adequate metrics for this task.
+160	In the concurrent cinematic camera trajectory diffusion work [CITE], the authors evaluate their model with metrics from the human motion community.
+161	For this, they [train|STAGE] a dedicated camera trajectory classifier to extract features.
+162	However, their classifier is [trained|STAGE] on a simplistic task, comprising only six basic camera motion classes on synthetic data, which fails to capture the true complexity of camera trajectories.
+163	To address this lack of proper evaluation metrics, in this section, we propose to extend existing metrics from text-image-based and text-motion-based generation (which rely on feature embeddings to measure the generation quality) to text-trajectory generation.
+164	The main obstacle is that no commonly accepted text-trajectory feature embedding exists.
+165	Therefore, we propose to learn a general text-trajectory embedding in a contrastive [CLIP-like|MODEL] manner to acquire an accurate and robust feature representation, which can serve as a foundation for computing camera trajectory evaluation metrics.
+166	We introduce Contrastive Language-Trajectory embedding (CLaTr) by capitalizing our multi-modal dataset [E.T.|MODEL] with a [CLIP-like|MODEL] approach [CITE].
+167	Our language-trajectory embedding follows the methodology outlined in [CITE], originally designed for human motion.
+168	CLaTr consists of a [VAE|MODEL] [CITE] framework with trajectory and text encoders and a shared feature decoder.
+169	CLaTr is [trained|STAGE] with three losses: (a) a reconstruction loss LR, quantifying trajectory reconstruction of both trajectory and text features; (b) four [KL|MODEL] loss terms LKL, which regularize each modality distribution and also enforce inter-modality similarity; and (c) a cross-modal embedding similarity loss LE, ensuring alignment between text and trajectory features.
+170	See Appendix C for more details.
+171	A>c< B>c< C>c< S>c<
+172	We train Director with a [batch size|HPARAM_NAME] of [128|HPARAM_VALUE] using the [AdamW|OPTIMIZER] optimizer with a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE], (β1,β2) = ([0.9|VALUE],0.95) and a [weight decay|HPARAM_NAME] of [0.1|HPARAM_VALUE]. We use a [cosine|HPARAM_VALUE] decay [learning rate|HPARAM_NAME] scheduler with [5k|HPARAM_VALUE] [steps|HPARAM_NAME] of [warmup|HPARAM_NAME] for a total of [170k|HPARAM_VALUE] [steps|HPARAM_NAME] in bfloat16 mixed [precision|METRIC].
+173	The model has 8 layers with a hidden dim of 512 and 16 attention heads.
+174	We use [dropout|HPARAM_NAME] and [stochastic depth|HPARAM_NAME] of [0.1|HPARAM_VALUE]. We set the default temporal input size to 300 to match the [E.T.|MODEL] sample size (see Section 3.2) and use masking to handle inputs with fewer than 300 frames.
+175	For the camera trajectory, we use the 6D continuous representation for rotation [CITE] combined with the 3D translation component.
+176	For the character trajectory, we use the 3D position of the character's hip center.
+177	We use two sets of metrics.
+178	First, we assess camera trajectory quality, specifically how well the generated camera trajectories match the distribution of the ground truth camera trajectories.
+179	For this, we use the CLaTr-based metrics described in Section 4.2: the Frechet CLaTr Distance ([FDCLaTr|METRIC]) similar to [FID|METRIC] [CITE]), [Precision|METRIC] (R), [Recall|METRIC] (R), Density (D) and Coverage (C) [CITE].
+180	As the validation set comprises only a few samples and these metrics need a critical amount of samples (10k+), we compare to the train set as it is common practice in small dataset generative models (e.g. [CIFAR|DATASET] image generation [CITE]).
+181	Second, we use text-camera coherence metrics, which measure the coherence between the given caption (text) and the generated camera trajectory.
+182	For this, we use the CLaTr-Score ([CS|METRIC]) (see Section 4.2), similar to [CLIP-Score|MODEL] [CITE].
+183	Additionally, we derive Classifier [Precision|METRIC] ([C-P|METRIC]), Classifier [Recall|METRIC] ([C-R|METRIC]) and Classifier F1-Score (C-F1) by performing motion tagging (described in Section 3.2) on generated camera trajectories and compare them to the ground truth.
+184	In our experiments, we train and evaluate our model on two different subsets of the [E.T.|MODEL] dataset.
+185	First, the pure camera trajectory subset, where we only keep the samples having a single camera motion trajectory (e.g. "the camera trucks right").
+186	Second, the mixed camera trajectories subset, which excludes some static-only camera trajectories to create a balanced subset.
+187	In this way, we can both correctly compare against methods suited for simple, pure trajectories and emphasize the difficulty of the mixed compositional camera trajectories.
+188	We compare in Table 2 Director with concurrent methods on the pure subset (top) and mixed subset (bottom).
+189	We report in Table 2 and Figure 3 quantitative results of the different Director architectures against the previous state-of-the-art [CCD|MODEL] [CITE], and [MDM|MODEL] [CITE], a default modern method in human motion.
+190	We observe that overall we outperform both works on all metrics and both subsets.
+191	Particularly, in the mixed trajectory subset (bottom of Table 2), we demonstrate superior camera trajectory quality metrics (left section of Table 2) with a margin of [-3.0|VALUE] [FDCLaTr|METRIC] against [MDM|MODEL] and [-32.1|VALUE] against [CCD|MODEL].
+192	Additionally, our method excels in text-camera coherence (right section of Table 2) within the same subset, achieving a substantial improvement of +[3.6|VALUE] [ClaTR-Score|METRIC] against [MDM|MODEL] and +[15.7|VALUE] against [CCD|MODEL].
+193	Additionally, we show in Figure 3 the trade-off between [FDCLaTr|METRIC] (trajectory quality) and CLaTr-Score (conditioning coherence) for varying guidance weights.
+194	The optimal point is at the bottom right, where [FDCLaTr|METRIC] is lowest and CLaTr-Score is highest.
+195	We observe that the [MDM|MODEL] curve (blue) consistently lies above Director's curves, indicating that [MDM|MODEL] performs worse.
+196	These results reveal the effectiveness of our method both in generating high-quality camera trajectories and in handling the input caption conditioning.
+197	We observe in Table 2 and Figure 3 that Director C outperforms other variants, followed closely by Director A. The cross-attention mechanism in Director C enables effective incorporation of conditioning into the model, leading to its superior performance.
+198	Director A offers a compelling balance of efficiency and performance: it exhibits comparable results to Director C with a simpler concept and fewer parameters.
+199	In contrast, Director B excels in text-camera coherence on the pure trajectory subset (top-right of Table 2) but struggles on the mixed trajectory subset (bottom-right of Table 2).
+200	We attribute this to the AdaLN's ability to condition the model in simple setups, but its failure to capture sequential complexity in harder scenarios.
+201	Figure 15 shows generated camera trajectories from Director (architecture C).
+202	Each sub-figure displays the trajectories with pyramid markers for keyframes, along with character meshes and corresponding captions.
+203	The output trajectories are smooth and consistent with the input conditions.
+204	We highlight four key strengths of our method:
+205	Controllability (Figure 15).
+206	Director offers high controllability: by modifying only two words in the caption, the user can generate all kinds of camera trajectories, e.g. " trucks right ", " trucks left ", " booms top " and " booms bottom ".
+207	[Diversity|METRIC] (Figure 15).
+208	Given the same input conditions (i.e. character trajectory and caption), Director generates diverse camera trajectories, allowing users to explore a wide range of creative and unique outputs.
+209	Complexity (Figure 15).
+210	Director can handle complex input conditions, including character trajectories (e.g., "moves right" then "stops") and camera trajectories descriptions (e.g., " stays static and pushes-in " and " trucks right and remains static ").
+211	Character-awareness (Figure 15).
+212	Director effectively considers the character, generating camera trajectories that follow the character's movement when the prompt and character trajectory are mirrored.
+213	We designed and implemented [E.T.|MODEL], a dataset of camera and character trajectories extracted from movie sequences that we believe will be very beneficial to the community.
+214	In addition to their trajectories, [E.T.|MODEL] comes with text captions that describe the camera and character trajectories over time.
+215	We showed how [E.T.|MODEL] can be exploited to [train|STAGE] a diffusion-based approach to generate complex camera trajectories from high-level textual descriptions which correlate the trajectory of the camera with the trajectory of the characters.
+216	For this, we propose the diffusion-based method Director, which sets the new state of the art on camera trajectory generation.
+217	In the future, we plan to address the expressiveness of the trajectory captions, by including more information about modifiers and the exact position on the screen where the characters should be located.
+218	This work was supported by ANR-22-CE23-0007, ANR-22-CE39-0016, Hi!Paris grant and fellowship, and was granted access to the HPC resources of IDRIS under the allocation 2023-AD011013951 made by GENCI.
+219	We would like to thank Hongda Jiang, Mathis Petrovich, Pierre Vassal and the anonymous reviewers for their insightful comments and suggestions.

@@ -1,0 +1,216 @@
+# dev paper 63: 978-3-031-72667-5_20 | Imaging Interiors: An Implicit Solution to Electromagnetic Inverse Scattering Problems
+0	Electromagnetic Inverse Scattering Problems (EISP) have gained wide applications in computational imaging.
+1	By solving EISP, the internal relative permittivity of the scatterer can be non-invasively determined based on the scattered electromagnetic fields.
+2	Despite previous efforts to address EISP, achieving better solutions to this problem has remained elusive, due to the challenges posed by inversion and discretization.
+3	This paper tackles those challenges in EISP via an implicit approach.
+4	By representing the scatterer's relative permittivity as a continuous implicit representation, our method is able to address the low-resolution problems arising from discretization.
+5	Further, optimizing this implicit representation within a forward framework allows us to conveniently circumvent the challenges posed by inverse estimation.
+6	Our approach outperforms existing methods on standard benchmark datasets.
+7	Project page: https://luo-ziyuan.github.io/Imaging-Interiors .
+8	Electromagnetic inverse scattering problems Implicit neural representations Computational photography
+9	As electromagnetic waves can penetrate objects' surfaces, they play a key role in non-invasive imaging.
+10	Compared with modalities like X-ray and MRI, electromagnetic waves provide a potentially low-cost and safe approach [CITE] for non-invasive imaging.
+11	Non-invasive imaging via electromagnetic waves needs to be completed by solving the Electromagnetic Inverse Scattering Problems (EISP).
+12	The typical scenario and the associated physical quantities of EISP are displayed in Figure 1. In EISP, we need to infer the distribution of the scatterer's relative permittivity from the measured scattered fields [CITE].
+13	Then, the values of relative permittivity can be visualized to image the objects' internal structures.
+14	However, solving EISP has never been an easy task.
+15	The first challenge comes from the inverse estimation process, where the scatterer's relative permittivity is derived from the measured scattered fields.
+16	The multiple scattering effects inherent to the EISP further significantly complicate this inverse estimation [CITE].
+17	Furthermore, continuous spaces are usually discretized into finite elements or grids to facilitate numerical computations for electromagnetic computations.
+18	This process of discretization inherently leads to a loss of details and a decrease in image resolution for [EISP|MODEL] [CITE].
+19	This consequently poses challenges in accurately distinguishing internal small objects in close proximity.
+20	The scattering mechanism is crucial in solving [EISP|MODEL] [CITE].
+21	Recent deep-learning-based methods [CITE] first obtain a rough image using traditional algorithms (e.g., [BP|MODEL] [CITE] shown in Figure 1) and then refine this rough result using image-to-image translation networks.
+22	However, with the imaging process being divided into two distinct stages, the measured physical data are overlooked in the second phase, inevitably resulting in images of inferior quality (e.g., [BPS|MODEL] [CITE] and [PGAN|MODEL] [CITE] shown in Figure 1).
+23	Besides, as the relative permittivity distributions can vary greatly across different objects, a single network may be insufficient to reflect these differences.
+24	Therefore, a more appropriate approach is to optimize for each object while thoroughly considering the scattering mechanisms.
+25	[Traditional|MODEL] methods like [Twofold SOM|MODEL] [CITE] and [Gs SOM|MODEL] [CITE] achieve this goal by discretizing continuous relative permittivity values into discrete variables expressed as to-be-optimized matrices [CITE].
+26	However, they cannot address the low-resolution issues that arise from discretization, as shown in Figure 1. Moreover, these methods have difficulties in handling sparse measurement data, which usually leads to low reconstruction quality.
+27	Thus, we need a more powerful representation scheme beyond the discrete matrix form.
+28	Since the scatterer’s relative permittivity distribution used for imaging is intimately related to the spatial position [CITE], the envisioned approach should indicate such location-dependent physical quantity.
+29	Moreover, for better imaging quality, the approach should have the capacity to eliminate the low-resolution curse made by discretization.
+30	Therefore, we propose to represent the scatterer's relative permittivity distribution via Implicit Neural Representations (INR), as INR has remarkable capability in modeling location-dependent relationships [CITE].
+31	Its flexibility in handling image resolutions [CITE] also helps to alleviate the curse made by discretization.
+32	Besides, INR is known for its case-by-case optimization strategy, which can faithfully reflect each object's internal differences.
+33	In addition, INRs exhibit a strong capacity to recover information from incomplete data across a range of tasks [CITE], which can address the difficulties caused by sparse measurement.
+34	We then optimize the INR of each object by making sure that this representation can produce results akin to the actual measurements.
+35	Such an optimization based on forward estimation can help to address the difficulties caused by inverse estimation.
+36	Once the optimization settles down, we can access the relative permittivity values by using their corresponding locations and visualize them for imaging purposes.
+37	Our solution is illustrated in Figure 2. We use the Multilayer Perceptron (MLP) as the backbone of INR.
+38	Specifically, two MLPs are used to represent the relative permittivity and the induced current.
+39	It allows us to bypass complex matrix inversions in optimization, largely reducing the computational cost.
+40	To optimize the implicit representations, we propose to use a data loss and a state loss by fully considering the relationships between various physical quantities in the scattering process.
+41	Meanwhile, a random sampling strategy is designed for comprehensive consideration of each spatial position during optimization.
+42	Our primary contributions can be summarized as follows: We propose a solution to EISP based on forward estimation to avoid difficulties triggered by inverse estimation.
+43	We introduce the use of the learnable INR for the object's relative permittivity distribution to indicate the location-dependent quantity and achieve flexibility in imaging resolution.
+44	We explore a novel strategy that utilizes two separate MLPs for two physical quantities to avoid complex computations caused by matrix inversion.
+45	The research for solving EISP has established standard benchmarks for evaluation [CITE].
+46	We strictly follow these standard benchmarks in our research, including system settings, datasets, and metrics.
+47	Electromagnetic inverse scattering problems (EISP).
+48	Conventional approaches for EISP can be classified as non-iterative and iterative categories.
+49	Non-iterative methods tackle nonlinear issues by converting them into linear equations, such as the Born approximation [CITE], Rytov approximation [CITE], and back-propagation (BP) method [CITE].
+50	Since non-iterative methods are limited by reconstruction quality, other methods, such as the Subspace Optimization Method (SOM) [CITE], Contrast Source Inversion (CSI) Method [CITE], Distorted Born Iterative Method (DBIM) [CITE], and other Newton-type methods [CITE], are proposed to solve this problem in an iterative way.
+51	Despite their feasibility, their performance is highly sensitive to the initial guess, which undermines their robustness.
+52	Neural networks have recently been employed to construct nonlinear mappings linking the dispersed fields and the obscure constitutive attributes of scatterers [CITE].
+53	Most methods consider EISP in two stages [CITE], where traditional approaches [CITE] are first employed to obtain coarse images, and then the trained image-to-image neural networks are used for post-processing.
+54	However, due to the lack of consideration for scattering mechanisms, those methods encounter nearly all the difficulties faced by deep learning [CITE], which easily causes their post-processing efforts to fail.
+55	We consider an implicit forward approach to overcome the aforementioned difficulties by optimizing a trainable implicit representation within a forward process.
+56	Implicit neural representations (INR).
+57	Implicit neural representations usually employ an MLP to map from local coordinates to the associated values on that coordinates [CITE], such as intensity for images and videos, or occupancy value for 3D volumes.
+58	The basics of INR are briefly explained below.
+59	INR is a neural network Fθ: x Fθ(x) that continuously maps the coordinates x to the corresponding quantity of interest.
+60	For the data expressed as a function : x (x), the INR Fθ is a solution to Fθ(x) - (x) = 0. Typically, the weight of INR, θ, can be obtained through optimization.
+61	INR has shown its advantages in parameterizing geometry and learning priors over shapes, as demonstrated by [DeepSDF|MODEL] [CITE], [Occupancy Networks|MODEL] [CITE], and [IM-Net|MODEL] [CITE].
+62	A considerable amount of subsequent research has proposed volumetric rendering of 3D implicit representations, including [Neural Radiance Fields|MODEL] ([NeRF|MODEL]) [CITE] and its acceleration [CITE], quality enhancement [CITE], and copyright protection [CITE].
+63	In the realm of 2D image representation, [CPPNs|MODEL] [CITE] first proposed the use of neural networks to parameterize images implicitly.
+64	[SIRENs|MODEL] [CITE] proposed generalization across implicit representations of images via hypernetworks.
+65	[X-Fields|MODEL] [CITE] parameterizes the Jacobian of pixel position with respect to view, time, and illumination.
+66	In this work, we employ INR as the backbone to represent the scatterer's properties, which is able to characterize the complex spatial correlation in EISP and produce better imaging quality.
+67	As shown in Figure 1, for an EISP system, the object to be imaged is defined as the unknown scatterer, and the enclosed space is represented by a square Region of Interest (ROI) denoted by D. Transmitters and receivers are positioned around D to emit electromagnetic waves and measure the scattered electromagnetic fields, respectively.
+68	Generally, the data measurement process can be split into two stages.
+69	At the [first stage|STAGE], the induced current is excited as the electromagnetic waves from the transmitters interact with the scatterer, aka wave-scatterer interaction.
+70	Subsequently, the induced current serves as a radiation source, generating the scattered fields.
+71	The total electric fields within D can be described by Lippmann-Schwinger equation [CITE], aka state equation, as follows:
+72	where x and x are the spatial coordinates.
+73	Ei is the incident electric fields directly from transmitters, while Et is the total electric fields consisting of the original incident fields coming directly from transmitters and the scattered fields coming from scatterers. k0 is the wavenumber computed from the signal frequency, and g is the free space Green's function.
+74	The relationship between the induced current J and total electric fields Et can be expressed as follows:
+75	In (2), is the contrast defined as (x)=r(x)-1, where r(x) denotes the relative permittivity of the unknown scatterer.
+76	The second equation describes the scattered fields as a reradiation of the induced current [CITE], aka data equation, as follows:
+77	where Es is the scattered ﬁelds that can be measured by receivers at surface S around the ROI D.
+78	Since the digital signal analysis is only available on discrete variables [CITE], (1) to (3) are inevitably transformed to their discrete counterparts.
+79	Specifically, the ROI D is discretized into M × M square subunits and the method of moments [CITE] is employed to obtain the discrete scattered fields.
+80	The relationship between discrete contrast and discrete relative permittivity r can be expressed as = r - 1. Then, (1) can be reformulated as follows:
+81	where Et, Ei, and J are the discrete Et, Ei, and J, respectively.
+82	GD is discrete free space Green’s function in D. The discrete version of (2) can be represented as follows [CITE]:
+83	where Diag() is the diagonal matrix of contrast function.
+84	Similarly, (3) can be discretized as follows:
+85	where Es is the discrete Es, and GS is the discrete Green’s function to map contrast source J to scattered fields Es.
+86	The task of EISP is to infer the relative permittivity r, a value closely related to , from the scattered fields Es measured by receivers, and then visualize it in an image.
+87	In an EISP system, knowing only Ei and Es makes it challenging to estimate inversely from Es based on (6).
+88	Furthermore, the inherent nonlinearity originating from GD · J in (4) complicates the estimation process [CITE].
+89	Ultimately, r, a variable with continuous characteristics, can only be derived using the aforementioned discrete equations, thereby compromising the imaging resolution.
+90	Consequently, an effective strategy is necessary to produce more accurate outcomes for EISP.
+91	As depicted in Figure 2, our fundamental idea is to solve the inverse scattering problem within a forward estimation process, which can be described by reformulating (4) to (6) as follows:
+92	where I is the identity matrix.
+93	Contrary to previous approaches [CITE] that treat as unknown, we regard the contrast as a known quantity, by establishing relative permittivity r involved in (2) as a learnable implicit representation.
+94	Then, we can calculate Es triggered by (7).
+95	During [training|STAGE], by contrasting the calculated Es with the measured true ones, the learnable representation can finally reach its optimum status.
+96	Since we do not aim to inversely express as an explicit function of Es, this optimization-in-forward approach can alleviate the challenges associated with inverse estimation and nonlinearity.
+97	The use of INR also ensures enhanced flexibility in imaging resolution.
+98	During [inference|STAGE], we can directly obtain the relative permittivity values by querying the representation with the corresponding coordinates.
+99	Representation for relative permittivity.
+100	We use a multilayer perceptron (MLP) with parameters θ to map the continuous spatial coordinates x to its associating relative permittivity values, which can be briefly described as follows:
+101	where r denotes the relative permittivity obtained by querying the spatial coordinates within the continuous representation Fθ.
+102	We further apply the positional encoding for x to facilitate the fitting capability of the model as follows:
+103	where Ω is a hyperparameter controlling the spectral bandwidth.
+104	To optimize this continuous representation, we apply a series of equations defined by the computation of forward estimation, and then compare the scattered fields incited by this representation with the measured true ones.
+105	As discussed in 3, since the discretization is unavoidable during the forward computation, we only query discrete spatial coordinates during optimization to align with the discretization policy set by the method of moments [CITE].
+106	Though we can directly perform the forward computation via (7), the computation complexity caused by its internal matrix inversion places a high demand on computing resources and potentially compromises the stability of problem-solving [CITE].
+107	Representation for induced current.
+108	To avoid the complexity caused by matrix inversion, instead of the explicit computation defined in (7), we implicitly represent J as its continuous form using another MLP.
+109	By analyzing (7), the induced current is related to two variables: the discrete contrast and the incident electric fields Ei caused by transmitters.
+110	To faithfully describe such correlation, we propose to consider the representation for J as the mapping based on the spatial coordinates x and the transmitter's position xt, which can be defined as follows:
+111	where Hφ is a continuous function consisting of fully connected networks.
+112	Random spatial sampling.
+113	Due to the necessity of discretization in numerical computations to perform forward process, we need to spatially query the representations Fθ and Hφ at some positions to obtain their discrete forms.
+114	A typical approach is to divide the ROI D evenly into grids and deterministically sample the center location of each grid [CITE].
+115	However, the representations would only be queried at a fixed discrete set of locations in this way [CITE].
+116	To take a comprehensive consideration of each spatial position, we use a random sampling scheme where we partition ROI D into M × M evenly-spaced grids, and the center of (m,n) grid is (xm, yn).
+117	Each sample location (xmsample, ynsample) is then randomly drawn from a Gaussian distribution: xmsample ~ N (xm, σ2), ynsample ~ N (yn, σ2), where σ is a hyperparameter to control the dispersion level of sample points around their means.
+118	By probabilistically sampling each spatial position, this scheme can alleviate the overlook of specific locations.
+119	The continuous representations obtained before can estimate corresponding physical quantities using spatial coordinates, but optimizing them directly with estimated values is hard because obtaining their true values is difficult [CITE].
+120	Therefore, we indirectly refine the representations denoted by Fθ and Hφ by proposing a data loss and a state loss while fully considering the physical relationships.
+122	Based on 3, the wave-scatterer interaction leads to the induced current when the electromagnetic waves from transmitters interact with the scatterer.
+123	Then, the induced current generates the scattered fields, which can be measured by receivers.
+124	Thus, a straightforward way to refine the representations is to minimize the distance between the scattered fields computed from the representations and the true ones.
+125	With the discrete induced current J sampling from the continuous representation Hφ defined in (10), we can obtain the predicted scattered fields by reformulating the data equation in (6) as follows:
+126	where GS denotes the discrete Green's function, and Jp and Esp denotes the discrete induced current and predicted scattered fields inspired by the p-th transmitter, respectively.
+127	We then define our data loss used to contrast the predicted scattered fields with the measured true ones as follows:
+128	where Esp is the true scattered fields measured by receivers, and Nt denotes the number of all transmitters.
+129	The data loss enhances the optimization of the representation by accounting for discrepancies associated with all transmitters.
+131	Although the data loss is straightforward, it cannot be used to optimize Fθ.
+132	Since the induced current Jp is directly obtained by querying its representation Hφ, (12) does not contain any variables related to Fθ.
+133	To effectively optimize Fθ, we consider minimizing the mismatch emerging from the state equation defined in (4) and (5).
+134	Specifically, by reformulating (7), an expression related to p-th transmitter can obtained as follows:
+135	where Jp denotes the discrete induced current sampling from Hφ, denotes the contrast, and Jp indicates the induced current computed via the above mathematical correlation.
+136	Although Jp and Jp originate from distinct sources, both represent the induced current values within the same spatial domain.
+137	If the same spatial coordinates are given, they should yield identical values irrespective of their generation sources.
+138	Therefore, we introduce a state loss to minimize the mismatch between Jp and Jp as follows:
+139	where Nt is the number of all transmitters.
+140	Since (2) has clearly defined the close correlation between and the permittivity values r, the minimization of the state loss can ultimately optimize Fθ and Hφ used for representing the relative permittivity and induced current, respectively.
+142	The overall loss to [train|STAGE] the relative permittivity representation Fθ and induced current representation Hφ can be obtained as follows:
+143	where LTV is a total variation loss for , and λdata, λstate, λTV are hyperparameters to balance the loss functions.
+144	We implement our method using PyTorch.
+145	Two eight-layer MLPs with 256 channels and ReLU activations are used to predict the relative permittivity r and induced current J, respectively.
+146	Similar to the settings in previous methods based on [INRs|MODEL] [CITE], positional encoding is applied to input positions before they are passed into the MLPs.
+147	The ROI D is discretized into 64 × 64 while training.
+148	The hyperparameters for the overall loss are set as [λdata|HPARAM_NAME]=[1.00|HPARAM_VALUE], [λstate|HPARAM_NAME]=[1.00|HPARAM_VALUE], and [λTV|HPARAM_NAME]=[0.01|HPARAM_VALUE]. We use the [Adam|OPTIMIZER] optimizer with default values [β1|HPARAM_NAME] = [0.9|HPARAM_VALUE], [β2|HPARAM_NAME] = [0.999|HPARAM_VALUE], [ε|HPARAM_NAME] = [10|HPARAM_VALUE]-8, and a [learning rate|HPARAM_NAME] [5×10-4|HPARAM_VALUE] that decays following the [exponential|HPARAM_VALUE] scheduler during the optimization.
+149	We optimize the model for [4K|HPARAM_VALUE] [iterations|HPARAM_NAME] on a single NVIDIA V100 GPU for all the datasets.
+151	We strictly follow the established rules in [EISP|MODEL] [CITE] to set the dataset.
+152	We train and test our model on standard benchmarks used for EISP. 1) Synthetic Circular-cylinder dataset is synthetically generated comprising 1200 images of cylinders with random relative radius, number, and location and permittivity between 1 and 1.5. 2) Synthetic [MNIST|DATASET] dataset contains grayscale images of handwritten digits.
+153	Similar to previous settings [CITE], we randomly select 1200 of them to synthesize scatterers with relative permittivity values between 2 and 2.5 according to their corresponding pixel values.
+154	Following previous work to generate the above two synthetic datasets, we use 16 transmitters and 32 receivers equally placed on a circle for regular settings, and the data are generated numerically using the method of moments [CITE] with a 224 × 224 grid mesh to avoid inverse crime [CITE].
+155	For sparse measurement experiments, we decrease the number of receivers from 32 to 8 to utilize only 25% of the regular measurement data. 3) Real-world Institut Fresnel's database contains three different dielectric scenarios, namely FoamDielExt, FoamDielInt, and FoamTwinDiel.
+156	There are 8 transmitters for FoamDielExt and FoamDielInt, 18 transmitters for FoamTwinDiel, and 241 receivers for all the cases.
+157	As the wavelength of the emitted electromagnetic wave should be comparable to or smaller than the size of the target object, we set operating frequency [f|HPARAM_NAME] = [400|HPARAM_VALUE] MHz on synthetic datasets, and [f|HPARAM_NAME] = [5|HPARAM_VALUE] GHz on real-world dataset.
+159	We maintain the same settings as in previous studies [CITE] to ensure a fair comparison.
+160	We compare our method with three traditional methods and four deep learning-based approaches: 1) [BP|MODEL] [CITE]: A traditional non-iterative inversion algorithm. 2) [Twofold SOM|MODEL] [CITE]: A traditional iterative minimization scheme by using SVD decomposition. 3) [Gs SOM|MODEL] [CITE]: A traditional subspace-based optimization method by decomposing the operator of Green's function. 4) [BPS|MODEL] [CITE]: A CNN-based image translation method with an initial guess from the BP algorithm. 5) [CS-Net|MODEL] [CITE]: A CNN-based contrast source reconstruction scheme via subspace optimization. 6) [Physics-Net|MODEL] [CITE]: A CNN-based approach that incorporates physical phenomena during [training|STAGE]. 7) [PGAN|MODEL] [CITE]: A CNN-based approach using a generative adversarial network.
+161	Evaluation methodology.
+162	We evaluate the quantitative performance of our method using [PSNR|METRIC], [SSIM|METRIC], and Relative Root-Mean-Square Error ([RRMSE|METRIC]) [CITE].
+163	For [PSNR|METRIC] and [SSIM|METRIC], a higher value indicates better performance.
+164	For [RRMSE|METRIC] [CITE], a lower value indicates better performance.
+165	[RRMSE|METRIC] is a metric widely used in EISP defined as follows:
+166	where r(m, n) and r(m, n) are the true and reconstructed discrete relative permittivity of the unknown scatterers at location (m, n), respectively, and M × M is the total number of subunits over the ROI D.
+167	Qualitative results on synthetic data.
+168	We first compare the reconstruction quality visually using synthetic data including circular-cylinder dataset [CITE] and [MNIST|DATASET] dataset [CITE] against all baselines and the results are shown in Figure 3. Our method achieves superior visual performance compared to all other baselines.
+169	[Traditional|MODEL] methods, such as [BP|MODEL] [CITE] and [Twofold SOM|MODEL] [CITE], can only recover the rough shape of the target and produce inaccurate results at some junction parts.
+170	[Gs SOM|MODEL] [CITE] can reconstruct the relative permittivity of the targets with relatively high [accuracy|METRIC], but still has obvious visual defects.
+171	Though deep learning-based methods, such as [BPS|MODEL] [CITE], [CS-Net|MODEL] [CITE], [Physics-Net|MODEL] [CITE], and [PGAN|MODEL] [CITE], can produce more accurate estimation, their visual qualities are still far below our proposed method.
+172	Qualitative results on real-world data.
+173	We further test our algorithm on real-world data.
+174	The results for all methods are shown in Figure 4. The visual performance of our method remains superior when applied to real-world data.
+175	Conventional methods exhibit a diminished performance, which, when used as input, further negatively impacts the efficacy of deep learning-based approaches.
+176	Noise robustness.
+177	We also compare the robustness of the models.
+178	By adding different levels of noise to the received scattered fields signal, we use the noisy scattered fields signal to recover the scattered object.
+179	The results are shown in Figure 5. It can be observed that when large noise is added, the results of other baselines are greatly affected.
+180	However, our method can accurately reconstruct the scatterer under larger noise, demonstrating the superior robustness of the proposed method.
+181	Evaluation for flexible resolution.
+182	The continuity of implicit function allows INR to interpolate and infer at arbitrary points in the input space.
+183	This characteristic ensures flexible resolution during the imaging process.
+184	As depicted in Figure 6, we employ a fixed resolution of 64× 64 during [training|STAGE] and acquire images of varying resolutions by sampling the INR at different scales.
+185	The use of the random sampling scheme can avoid artifacts in the results.
+186	Compared to post-super-resolution methods, like [Gs SOM|MODEL] + [HAT-L|MODEL] [CITE], our method can achieve higher quality results.
+187	The resolution flexibility of INR paves the way for more in-depth analysis of reconstructed images at various resolution levels.
+188	Quantitative results.
+189	The quantitative results of the reconstruction quality in Table 1 further validate the proposed method.
+190	Higher [PSNR|METRIC] and [SSIM|METRIC] values suggest our method accurately recovers object shapes and effectively maintains detailed structural information.
+191	Lower relative error values indicate our method's predictions of relative permittivity distribution are more accurate compared to other methods.
+192	Results for sparse measurement.
+193	We use 25% of the standard measurement data to conduct an experiment [CITE], and the results are shown in Figure 7. Our method, leveraging INR, shows superior capability in reconstructing the object's interior from sparse measurements compared with other methods.
+194	This also demonstrates that INR is more suitable for representing the relative permittivity distribution of the object compared to other matrix-based representations like [Twofold SOM|MODEL] [CITE] and [CS-Net|MODEL] [CITE].
+195	Results for 3D scenarios.
+196	Our method can naturally generalize to 3D scenarios.
+197	In 3D scenarios, we utilize 3D Green's functions in (4) and (6), and perform integration over a 3D region of interest.
+198	We augment the input dimension of representations for relative permittivity and induced current to align with the 3D coordinates, while keeping the remaining structures unchanged.
+199	We collect the 3D scattering data from the synthetic 3D [MNIST|DATASET] dataset [CITE] and real-world dataset [CITE].
+200	In the synthetic experiments, we employ 40 transmitters and 160 receivers arranged around a unit cube.
+201	The results shown in Figure 8 demonstrate that our method can reconstruct 3D objects by solving EISP.
+203	Our method, [BP|MODEL] [CITE], [Twofold SOM|MODEL] [CITE], and [Gs SOM|MODEL] [CITE] are case-specific methods that do not require additional training time.
+204	The [BPS|MODEL] [CITE], [CS-Net|MODEL] [CITE], [Physics-Net|MODEL] [CITE], and [PGAN|MODEL] [CITE] are deep-learning methods that necessitate model training.
+205	We count the time for optimization procedure in [inference|STAGE] time, and our method outperforms traditional case-specific methods and [CS-Net|MODEL] [CITE].
+206	Although the [inference|STAGE] of other deep-learning methods is very fast, their training processes are time-consuming.
+207	Additionally, we may be able to reduce the optimization time through modifying the INR structure [CITE] or improving the training process [CITE].
+208	Our approach mainly consists of three parts: the representation for relative permittivity, representation for induced current, and random sampling.
+209	Since both the data loss Ldata and the state loss Lstate are necessary for our method, we cannot easily remove any of them.
+210	We first use a single representation for relative permittivity to replace the two MLPs in our original approach.
+211	Both models are [trained|STAGE] on an NVIDIA V100 GPU.
+212	From the results shown in Table 2, the model with a single MLP takes a longer iteration time to achieve similar performance.
+213	We further remove the random sampling scheme and adopt a uniform sampling approach.
+214	As shown in the last two columns in Figure 6, results without random sampling have lower metric values, and the high-resolution results occasionally meet obvious artifacts.
+215	An implicit solution is presented to the EISP in this paper.
+216	We propose implicitly representing the unknown scatterer's relative permittivity distribution as a trainable representation and optimizing these representations within a forward estimation process.
+217	A two-MLP strategy is employed to reduce the computation complexity.
+218	The experimental results on synthetic and real-world data demonstrate the promising performance of our proposed method.
+219	We will further collaborate with other parties to consider our solution in different scenarios, such as medical diagnostics, in more challenging conditions.
+220	This research is supported by the National Natural Science Foundation of China under Grant No. 62302415, Guangdong Basic and Applied Basic Research Foundation under Grant No. 2022A1515110692, 2024A1515012822, and the Blue Sky Research Fund of HKBU under Grant No. BSRF/21-22/16. It is also supported by National Natural Science Foundation of China under Grant No. 62136001, 62088102. It is also supported by Changsha Technology Fund under its grant No. KH2304007.

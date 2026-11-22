@@ -1,0 +1,231 @@
+# dev paper 16: 978-3-031-72630-9_25 | Be Yourself: Bounded Attention for Multi-Subject Text-to-Image Generation
+0	Text-to-image diffusion models have an unprecedented ability to generate diverse and high-quality images.
+1	However, they often struggle to faithfully capture the intended semantics of complex input prompts that include multiple subjects.
+2	Recently, numerous layout-to-image extensions have been introduced to improve user control, aiming to localize subjects represented by specific tokens.
+3	Yet, these methods often produce semantically inaccurate images, especially when dealing with multiple semantically or visually similar subjects.
+4	In this work, we study and analyze the causes of these limitations.
+5	Our exploration reveals that the primary issue stems from inadvertent semantic leakage between subjects in the denoising process.
+6	This leakage is attributed to the diffusion model’s attention layers, which tend to blend the visual features of different subjects.
+7	To address these issues, we introduce Bounded Attention, a training-free method for bounding the information flow in the sampling process.
+8	Bounded Attention prevents detrimental leakage among subjects and enables guiding the generation to promote each subject's individuality, even with complex multi-subject conditioning.
+9	Through extensive experimentation, we demonstrate that our method empowers the generation of multiple subjects that better align with given prompts and layouts.
+10	In recent years, text-to-image generation has undergone a significant shift with the integration of conditional diffusion models [CITE], allowing for the facile generation of high-quality and diverse images.
+11	The use of attention layers in architectures of such generative models has been identified as a major factor contributing to improved quality of generated images [CITE].
+12	However, these models struggle to accurately generate scenes containing multiple subjects, especially when they are semantically or visually similar.
+13	In this work, we study the problem of multi-subject image generation in attention-based diffusion models.
+14	Our contribution is twofold.
+15	First, we recognize the underlying reasons for the difficulty in generating images containing multiple subjects, especially those sharing semantic similarities.
+16	Second, building on our insights, we present a method aimed at mitigating semantic leakage in the generated images, allowing control over the generation of multiple subjects (see Figure ?).
+17	We demonstrate an innate bias within the common attention-based architectures utilized in diffusion models, which predisposes them to leak visual features between subjects.
+18	In particular, the functionality of attention layers is designed to blend features across the image.
+19	Therefore, they inherently lead to information leakage between subjects.
+20	This phenomenon is particularly noticeable when subjects are semantically similar and, therefore, attend to each other (Figure 1).
+21	A plethora of works tries to mitigate the cross-subject leakage issue, either by modifying the sampling process to better follow different subjects in the prompt [CITE], or by coupling the global prompt with layout information via segmentation maps or bounding boxes labeled with subject classes or local prompts [CITE].
+22	However, the majority of these methods still encounter difficulties in accurately aligning to input layouts, particularly in scenarios involving two or more semantically similar subjects.
+23	In our approach, we guide the image generation with a spatial layout [CITE].
+24	To address cross-subject leakage, we introduce the Bounded Attention mechanism, utilized during the denoising process to generate an image.
+25	This method bounds the influence of irrelevant visual and textual tokens on each pixel, which otherwise promotes leakage.
+26	By applying this mechanism, we encourage each subject to be itself, in the sense that it hinders the borrowing of features from other subjects in the scene.
+27	We show that bounding the attention is needed both in the cross- and self-attention layers.
+28	Moreover, we find additional architectural components that amplify leakage, modify their operation, and present remedies to them.
+29	We show that our method succeeds in facilitating control over multiple subjects within complex, coarse-grained layouts comprising numerous bounding boxes with similar semantics.
+30	Particularly challenging examples are demonstrated in Figure ?, where we successfully generate five kittens with a mix of adjectives.
+31	We conduct experiments on both [Stable Diffusion|MODEL] [CITE] and [SDXL|MODEL] [CITE] architectures and demonstrate the advantage of our method compared to previous ones, both supervised and unsupervised.
+32	Diffusion models, [trained|STAGE] on huge datasets [CITE], have demonstrated their power in learning the complex distributions of diverse natural images [CITE].
+33	Augmenting attention layers into diffusion models and conditioning them on textual prompts by coupling them with visually-aligned text encoders [CITE] leads to powerful text-to-image models [CITE].
+34	In this work, we specifically examine two such open-source text-to-image diffusion models: [Stable Diffusion|MODEL] [CITE], and the more recent [SDXL|MODEL] [CITE].
+35	A critical drawback of current text-to-image models pertains to their limited ability to faithfully represent the precise semantics of input prompts.
+36	Various studies have identified common semantic failures and proposed mitigating strategies, such as adjusting text embeddings [CITE], or optimizing noisy signals to strengthen or align cross-attention maps [CITE].
+37	Nevertheless, these methods often fall short in generating multiple subjects, and do not adhere to positional semantics, such as subjects' number or location.
+38	Addressing the semantic alignment concern, alternative approaches advocate for conditioning the diffusion process on layout information, either by training new models from scratch [CITE] or [fine-tuning|STAGE] an existing one [CITE].
+39	Despite their promise, these methods demand extensive computational resources and prolonged training times.
+40	Moreover, they are constrained by the layout distribution of the training data and the models' architectural bias to blend subject features, a limitation that our Bounded Attention aims to overcome.
+41	To circumvent these challenges, numerous researchers explore training-free techniques, where the generation process itself is modified to enforce layout constraints.
+42	Several optimization-based works employ techniques similar to classifier-free guidance to localize the cross-attention [CITE] and/or self-attention maps [CITE].
+43	While effective in aligning random noise with the intended layout, guiding attention maps to distinct regions may inadvertently lead to undesired behavior, particularly when different subjects share similar semantics and visual features.
+44	Furthermore, these methods often exhibit a deteriorating effect on visual quality, thereby limiting their applicability to only the initial denoising steps and neglecting finer control over shape and visual details, which are determined only in later stages [CITE].
+45	Bounded Attention addresses these shortcomings by regulating attention computation throughout the entire denoising process.
+46	Another approach involves generating each subject separately in its own denoising process [CITE].
+47	While these methods inherently address catastrophic neglect, they tend to generate disharmonious images, and remain susceptible to leakage when merging subjects in subsequent stages.
+48	In contrast, masking attention maps to input bounding boxes [CITE] or attenuating attention in specific segments [CITE] represents a milder variant of this strategy, aimed at avoiding visible stitching.
+49	However, these methods often fall short of fully mitigating subject leakage, compromising semantic alignment.
+50	In comparison, Bounded Attention is able to carefully govern information propagation among subjects in a single denoising process.
+51	While both the trained models and training-free techniques aim to generate numerous objects, they do not mitigate the inherent leakage caused by attention mechanisms.
+52	Unlike our Bounded Attention technique, these methods encounter challenges in effectively generating and controlling a multitude of subjects, especially when they share semantic similarity.
+53	Notably, existing techniques struggle to accurately generate even two semantically similar subjects, whereas our method, as demonstrated succeeds in generating five and even more subjects.
+54	In this work, we examine [Stable Diffusion|MODEL] [CITE] and [SDXL|MODEL] [CITE], which are both publicly available latent diffusion models.
+55	These models operate in the latent space of a [pretrained|STAGE] image autoencoder, and are thus tasked with denoising a latent representation of the image, where each latent pixel corresponds to a patch in the generated image.
+56	Starting from pure random noise zT, at each timestep t, the current noisy latent zt is passed to a denoising [UNet|MODEL] εθ, trained to predict the current noise estimate εθ(zt,y,t) using the guiding prompt encoding y.
+57	At each block, the [UNet|MODEL] utilizes residual convolution layers, producing intermediate features φ(l)(zt), where l denotes the layer's index.
+58	These, in turn, are passed to attention layers, which essentially average different values V(l)t according to pixel-specific weights:
+59	Here, the keys K(l)t = f(l)K(C(l)t) and values V(l)t = f(l)V(C(l)t) are linear projections of context vectors C(l)t.
+60	In the cross-attention layers we inject semantic context from the prompt encoding C(l)t y, while self-attention layers utilize global information from the latent itself C(l)t φ(l)(zt).
+61	The weighting scheme is determined by the attention map A(l)t which represents the probability of each pixel to semantically associate with a key-value pair.
+62	This is done by linearly projecting the latent noisy pixels to queries Q(l)t=f(l)Q( φ(l)(zt) ) and computing their inner product with the keys.
+63	It has been widely demonstrated that the cross-attention maps are highly indicative of the semantic association between the image layout and the prompt tokens [CITE].
+64	Meanwhile, the self-attention maps govern the correspondence between pixels, and thus form the image's structure [CITE].
+65	We begin by studying the causes of semantic leakage in [Stable Diffusion|MODEL] [CITE], and examine the limitations of existing layout-to-image approaches.
+66	Figure 1 illustrates various misalignment failures observed in state-of-the-art layout-to-image training-free methods.
+67	As we shall show, these failures are more prevalent for subjects that share semantic or visual similarity.
+68	Let xs1,xs2R2 be 2D latent coordinates corresponding to two semantically similar subjects s1, s2 in the generated image.
+69	Intuitively, we expect that along the denoising process, the queries corresponding to these pixels, Q(l)t[xs1], Q(l)t[xs2], will be similar and hence also their attention responses.
+70	This, in turn, also implies that they will share semantic information from the token embeddings through the cross-attention layers or visual information via the self-attention layers.
+71	To explore this hypothesis, we investigate the model's behavior when tasked with generating two subjects and analyze their attention features in both cross- and self-attention layers.
+72	Subsequently, we meticulously examine these features and demonstrate how their behavior sheds light on the leakage observed in generated images.
+73	To analyze the leakage caused by cross-attention layers, we examine the cross-attention queries.
+74	We depict these queries in the plots in Figure 2, where each point corresponds to a single query projected to 2D with PCA.
+75	To label each point with its corresponding subject, we compute the subject masks by averaging cross-attention maps [CITE] and color each projected query according to the subject's text color.
+76	The leftmost plot, in which the two subjects were generated separately, serves as a reference point to the relation between the queries when there is no leakage.
+77	For comparative analysis, we also present results for [Layout-guidance|MODEL] [CITE], as a simple representative of current training-free layout-guided approaches, and Bounded Attention, which we shall cover in the sequel.
+78	We consider the cross-attention queries in two examples: "a kitten" and "a puppy", and "a hamster" and a "squirrel".
+79	As can be seen in the reference plots, the kitten and puppy queries share some small overlap, and the hamster and squirrel queries are mixed together.
+80	The level of separation between the red and blue dots in the plots reveals the semantic similarity of the two forming subjects.
+81	Clearly, vanilla [Stable Diffusion|MODEL] struggles to adequately generate the two subjects within the same image.
+82	This is apparent by the visual leakage between the two subjects, as the model cannot avoid averaging their distinct visual properties.
+83	For example, the puppy has the visual features of a kitten, like raised ears and a triangular nose, while the squirrel loses its distinct ear shape and its feet are now pink like the hamster.
+84	Respectively, it can be seen that the queries of the two subjects are mixed, even for the kitten and the puppy which are more separated in the reference plot.
+85	Meanwhile, Layout Guidance (LG), which optimizes zt to have attention peaks for each noun token at their corresponding region, exhibits interesting results.
+86	Its optimization objective implicitly encourages the separation between subjects' cross-attention queries.
+87	This can have positive effects, like the hamster and squirrel having unique colors, but at the same time yields unwanted artifacts, like the puppy losing its face altogether.
+88	Moreover, it can inadvertently push the latent signal out of distribution, causing quality degradation, as evident by the hamster's and squirrel's cartoonish texture.
+89	When it overly pushes the latent out of distribution, it leads to the catastrophic neglect phenomenon (Figure 1).
+90	In comparison, when examining the plots of our method alongside the reference plots, our approach preserves the feature distribution of the subjects' queries, and successfully generates the two subjects, even when the queries are as mixed as in the hamster and the squirrel.
+91	The above analysis yields two immediate conclusions: (i) [Semantic|DATASET] similarity between subjects is reflected by their queries proximity, and leads to mixed queries when the subjects are generated together.
+92	This in turn leads to leakage between the subjects in the generated images, and (ii) enforcing semantic separation by modifying the semantic meaning of the cross-attention queries is harmful.
+93	The former observation represents a crucial architectural limitation in current diffusion models, and the latter pinpoints to a previously unexplored weakness in the widely used latent optimization methodology.
+94	Bounded Attention is designed to overcome these limitations.
+95	We now turn to analyze the leakage caused by self-attention layers.
+96	It has been shown that self-attention features exhibit dense correspondences within the same subject [CITE] and across semantic similar ones [CITE].
+97	Hence, they are suspected as another source of leakage, that we shall study next.
+98	Here, we choose to examine the self-attention maps as a means to understand the leakage.
+99	In Figure 3 we focus on representative pixels (marked in yellow) associated with the subjects' eyes and legs, where visual leakage is most pronounced.
+100	As expected, features from one subject's eye or leg attend to the semantic similar body parts of the other.
+101	As a result, the features of each of the yellow points are directly affected by the features of the counterpart subject, causing leakage.
+102	In both images, the crab and the frog have similar appearances.
+103	In vanilla SD, both have a crab-like color and limbs with frog's toe pads.
+104	In LG, both have frog-like eyes and crab legs.
+105	Notably, this tendency to rely on similar patches aids the model in denoising the latent signal and is essential for achieving coherent images with properly blended subjects and backgrounds.
+106	Nevertheless, it has the drawback of leaking features between disjointed subjects.
+107	Therefore, completely disjointing the visual features during denoising [CITE], or naively pushing self-attention queries apart through optimization [CITE], can lead to subpar results.
+108	Consequently, we introduce the Bounded Attention mechanism to mitigate leakage and guide the latent signal towards subject separability, while avoiding detrimental artifacts.
+109	It's important to highlight that the leakage resulting from both cross- and self-attention layers is intertwined and mutually reinforced.
+110	Therefore, addressing the leakage caused by only one of these layers is insufficient to prevent the leakage in the generated images.
+111	In the two previous sections, our focus was primarily on subjects that share semantic similarity.
+112	Building upon the observation that the [UNet|MODEL]'s inner layers dictate the subject's semantics and shape, while the outer layers control its style and appearance [CITE], we analyzed the inner [UNet|MODEL] layers.
+113	However, leakage can also occur prominently when generating subjects that share visual similarity rather than semantic.
+114	We now turn to explore this scenario and demonstrate that, in such cases, the leakage originates from the [UNet|MODEL]'s outer layers.
+115	In Figure 4, we visualize cross-attention queries at different decoder's layers, when generating the kitten, puppy, lizard, and fruit in isolation.
+116	As can be seen, the queries of the kitten and the puppy are mixed across all [UNet|MODEL]'s layers, aligning with the visual and semantic similarity between these animals.
+117	On the other hand, the queries of the lizard and the fruit are overlapped only in the highest-resolution layer, aligning with the lack of semantic similarity between them.
+118	A closer look reveals that the lizard and the fruit share surprisingly similar textures, which explains the overlap of the queries in the highest-resolution layer.
+119	As explained in the previous sections, this overlap causes leakage between the two subjects, in this case, a visual rather than a semantic leakage (see Figure 1).
+120	Our method takes as input n distinct textual subjects S={si}i=1n contained within a global prompt y, along with their corresponding bounding boxes B={bi}i=1n.
+121	Our objective is to condition the generation process on y, S, and B, while preserving the intended semantics of each subject, all without requiring any training or [fine-tuning|STAGE].
+122	Figure 5 illustrates an overview of our method.
+123	There, the input prompt y is "A kitten and a puppy", S = {"kitten", "puppy"}, and the two corresponding bounding boxes {b1, b2} are illustrated in the top left corner.
+124	Bounded Attention operates in two modes: Bounded Guidance and Bounded Denoising.
+125	Specifically, at the beginning of the denoising process, for t [T,Tguidance], we perform a Bounded Guidance step followed by a Bounded Denoising step.
+126	In the guidance step, we utilize the Bounded Guidance loss.
+127	This interval of timesteps constitutes the optimization phase.
+128	Then, for t [Tguidance, 0], we apply only Bounded Denoising steps.
+129	In both modes, we manipulate the model's forward pass by adopting an augmented weighting scheme in the attention layers, that safeguard the flow of information between the queries and the keys:
+130	where l represents the layer index, t represents the diffusion timestep, and Q(l)t, K(l)t are the queries and keys of the l-th attention layer.
+131	Mt represents time-specific masks composed of zeros and -∞ elements.
+132	We refer to A(l)t as the Bounded Attention map.
+133	When indexing At(l), we use pixel coordinates x for rows, and attention-type-specific context vectors c for columns.
+134	In locations [ x, c ], where Mt [ x, c ] = -∞, it holds that A(l)t [ x, c ] = 0. Therefore, these masks prevent harmful information flow between pixels in self-attention layers, and between pixels and token embeddings in cross-attention layers.
+135	In Bounded Guidance, we backpropagate through the diffusion model to steer the latent signal toward the desired layout, using Gradient Descent.
+136	Our Bounded Guidance loss encourages the Bounded Attention map of each key corresponding to subject si, to be within the bi bounding box.
+137	To this end, for each subject key we consider the ratio between the attention within the corresponding bounding box, to the entire Bounded Attention map (see Figure 5).
+138	Formally, we aggregate the following loss on the different subjects:
+139	where i denotes the index of subject si, A is the mean Bounded Attention map, averaged across heads and layers, and α is a hyperparameter that magnifies the significance of disregarding attention towards the background, as we explain later.
+140	Similarly to the above, When indexing A, pixel coordinates x represent rows, and attention-type-specific context vectors c represent columns.
+141	We designate Ci as the set of all si-related context vectors, i.e., pixel coordinates in bi for self-attention layers, and the token identifiers of si in cross-attention layers.
+142	Additionally, for cross-attention layers, we include the first padding token [EoT] in Ci to enhance layout alignment [CITE].
+143	For each subject si, the mask Mt should block the influence of opposing keys (tokens in sj and pixels in bj for j ≠ i), to avoid the artifacts illustrated in Figure 2. This fosters that the queries of different subjects, including similar ones, are not erroneously forced to be far apart.
+144	Utilizing this loss, our Bounded Guidance step is defined as
+145	Integrating this loss within the cross-attention layers encourages the localization of each subject's semantics within its bounding boxes [CITE].
+146	However, as cross-attention responses tend to peak around more typical patches associated with the subject's semantics (e.g., the face of a human, the legs of a crab, etc.), it may lack control over the subject's boundaries.
+147	By applying the loss within the self-attention layers, we encourage each subject to establish its own boundaries close to its bounding box, thereby discouraging subject fusion (see Figure 1).
+148	In the computation of the loss, we also introduce a hyperparameter α to reinforce attention to the background.
+149	This adjustment aids in preventing subject amalgamation, where a redundant subject is realized from different subject semantics in the background.
+150	To preserve image quality, we limit the application of this mode to an initial time interval [T,Tguidance], following similar works [CITE].
+151	In Bounded Denoising, we compute the model's output and use it as the next latent in the series.
+152	Here, the masks aim to reduce semantic leakage between subjects, as detailed in Section 4, and to prevent unintended semantics from leaking to the background.
+153	Unlike Bounded Guidance and typical attention-based guidance approaches, Bounded Denoising can be applied throughout all time steps to mitigate leaks in fine details, which emerge only in later stages [CITE].
+154	However, coarse masking in later stages may degrade image quality and result in noticeable stitching.
+155	To address this, after the optimization phase, for t [Tguidance,0], we replace each bounding box with a fine segmentation mask obtained by clustering the self-attention maps [CITE] (see Figure 6).
+156	Since the subject outlines are roughly determined in the initial time steps and evolve gradually thereafter [CITE], we refine the masks periodically.
+157	The resulting Bounded Attention maps of cross-attention layers are visualized in Figure 7.
+158	Notably, this mechanism also addresses imperfect alignments between subjects and bounding boxes after the guidance phase, which are more common when generating numerous subjects.
+159	Thus, employing this technique enhances the robustness of our method to seed selection, ensuring proper semantics even when subjects extend beyond their initial confines (see Figures ?,9).
+160	Compared to methods that necessitate strict input masks yet remain susceptible to leakage [CITE], our method offers greater user control with simpler inputs and more satisfactory outcomes.
+161	Further details on the adaptation of Bounded Attention to the cross- and self-attention layers, along with a description of the subject mask refinement process, are provided in Appendix A.
+162	In this section, we conduct both qualitative and quantitative experiments to assess the effectiveness of our Bounded Attention method.
+163	We compare our approach with three training-free baseline methods: Layout-guidance (LG) [CITE], [BoxDiff|MODEL] (BD) [CITE], and [MultiDiffusion|MODEL] (MD) [CITE].
+164	Additionally, we include comparisons with [GLIGEN|MODEL] [CITE] and [ReCo|MODEL] [CITE], which necessitate training.
+165	Since Attention-refocusing ([AR|METRIC]) [CITE] is based on GLIGEN, we categorize it as a trained method for the purpose of our evaluation.
+166	For fairness, when comparing our method with other methods, we use [Stable Diffusion|MODEL].
+167	We begin our experiments by showcasing the effectiveness of our method in challenging scenarios, particularly when tasked with generating multiple semantically similar subjects using [SDXL|MODEL].
+168	In Figure 8, we demonstrate that Bounded Attention is capable of generating subjects with complex positional relations and occlusions, such as stacked cake layers, as well as visually similar subjects that naturally blend into the background, like dogs of various breeds partially submerged in a pool.
+169	Our approach produces all subjects with their distinctive characteristics, even when altering the prompt, seed, or bounding box assignment.
+170	Moving to Figure 9, we generate multiple semantically similar subjects with different modifiers across various seeds.
+171	It is evident that Vanilla [SDXL|MODEL] fails to follow the prompts due to semantic leakage.
+172	In the first row, it inaccurately generates the number of dogs and kittens and mixes between their colors.
+173	In the middle row, the clothing compositions combine fabrics, silhouettes, and colors mentioned in the prompt.
+174	Finally, in the last row, it merges the appearance of the subjects while leaking the pink attribute into the background.
+175	We provide more results in Appendix B.
+176	Next, we conduct a non-curated comparison with the training-free baseline methods and present the results in Figure 10. We showcase the initial six images sampled from seed 0 for each method.
+177	We anticipate that in the absence of Bounded Attention, semantic leakage may freely blend subject features, hindering the intended layout's formation.
+178	It is evident from the results that none of the competing methods is able to consistently construct the input layout.
+179	[Layout Guidance|MODEL] [CITE] frequently neglects one of the subjects, and even when it generates three subjects, it struggles to avoid leakage, resulting in puppies with kitten-like features or incorrect color assignments.
+180	[BoxDiff|MODEL] [CITE] often generates the correct number of subjects but suffers from artifacts in the form of blobs.
+181	Similar to Layout Guidance, it encounters difficulties in properly constructing the puppy.
+182	Surprisingly, even [MultiDiffusion|MODEL] [CITE], which generates the subjects separately, faces challenges in generating them all, with some disappearing or merging together in its bootstrapping phase.
+183	In contrast, our method consistently outperforms these approaches, producing three subjects that align with the both prompt and layout in all six images.
+184	We present a qualitative comparison in Figure 11. All competing methods, including those trained specifically for the layout-to-image task, exhibit significant visual and semantic leakage.
+185	The training-free methods perform the worst: [MultiDiffusion|MODEL] produces disharmonious, low-quality images, while optimization-based methods often result in object fusion, combining different semantics without adhering to the layout.
+186	The training-based approaches closely follow the layout but fail to convery the correct semantics.
+187	In the first row, they neglect the corduroy jacket, leaking the denim texture into the other jacket, or even fusing them together.
+188	In the other rows, the elephant's or penguin's features leak into the rhino or bear, respectively.
+189	Moreover, due to the rigidity of these approaches, stemming from being [trained|STAGE] on perfect bounding boxes, they are unable to depict the penguin riding the bear.
+190	In comparison, our method generates images that align with the input layout and prompt, ensuring each subject retains its unique attributes, semantics, and appearance.
+191	We evaluate our method's effectiveness using the DrawBench dataset [CITE], known for its challenging prompts designed to test a model's ability to compose multiple subjects with specific quantities and relations.
+192	We use the evaluation procedure from previous work [CITE].
+193	Our results, alongside those of other training-free methods, are summarized in Table 1. Unlike other approaches that do not account for semantic leakage, our method demonstrates notable improvements in the counting category.
+194	While other methods struggle to surpass the [recall|METRIC] rates of vanilla SD, [Bounded Attention|MODEL] enhances [recall|METRIC] by [0.1|VALUE], representing a noteworthy advancement.
+195	Moreover, it improves counting [precision|METRIC] and spatial [accuracy|METRIC], highlighting the effectiveness of Bounded Attention in addressing semantic misalignments.
+196	The automatic metrics utilized in Table 1 have limitations in capturing semantic leakage, as they rely on an object detector [CITE] [trained|STAGE] on real images, where such erroneous leakage between subjects is absent.
+197	To address this issue, we conducted a user study.
+198	For a comprehensive evaluation, we enlisted [ChatGPT|MODEL] to provide us with five pairs of visually similar yet distinctly recognizable animals, along with a suitable background prompt and four different layouts.
+199	Subsequently, for each subject pair and its corresponding background prompt, we generated six non-curated images for each layout using our training-free baseline.
+200	For each prompt-layout condition, users were presented with an image set comprising the six images generated by our method and six images produced by a competing method.
+201	Users were then tasked with selecting realistic images that accurately depicted the prompt and layout, devoid of any leakage between subjects.
+202	In total, responses were collected from 32 users, resulting in 330 responses.
+203	The results of the user study are summarized in Table 2, where we report the estimated conditional probability of a selected image being generated by our method compared to corresponding competing methods.
+204	To assess the significance of each component, we conduct an ablation study where we systematically vary our method's configurations by omitting one component in each setting.
+205	Two examples, generated with [SDXL|MODEL] (top row) and SD (bottom row), are illustrated in Figure 12.
+206	Guidance is crucial for aligning the latent signal with the intended layout.
+207	However, attempting to guide the latent signal without our Bounded Guidance mechanism leads to subpar results, as seen in the partial alignment of the lizard with its bounding box, and the puppy's distorted form.
+208	The issue arises from the inherent query entanglement between the two semantically similar subjects in each example.
+209	Without Bounded Guidance, the optimization in the top row reaches a plateau, where aligning the lizard with its bounding box reduces its loss but also increases the turtle's.
+210	In the bottom row, the optimization pushes the two subject queries away from each other, creating artifacts.
+211	Meanwhile, forgoing Bounded Denoising results in noticeable semantic leakage.
+212	In the top example, the lizard is replaced by a turtle, with the "red" attribute erroneously leaking to the wrong subject.
+213	Similarly, in the bottom example, the puppy is replaced with a kitten.
+214	Lastly, incorporating mask refinement in the later stages preserves fine details and prevents them from leaking.
+215	Without mask refinement, the kitten's legs lose the details of their ginger fur texture, the turtle's facial features resemble those of a lizard, and the lizard exhibits shell-like contours on its back.
+216	We introduce Bounded Attention, a technique designed to regulate the accurate generation of multiple subjects within an image.
+217	This approach encourages each subject to "be yourself", emphasizing the importance of preserving individuality and uniqueness without being excessively influenced by other subjects present in the image.
+218	Our development of the Bounded Attention technique stemmed from an in-depth analysis of the root causes behind the misalignment observed between the provided prompt and the resulting generated image.
+219	Our investigation revealed that this misalignment primarily arises due to semantic leakage among the generated subjects, a phenomenon observed in both the cross and self-attention layers.
+220	While Bounded Attention effectively mitigates a significant portion of semantic leakage, it does not entirely eliminate it.
+221	Our findings demonstrate a marked improvement in performance compared to other methods that seek to achieve semantic alignment.
+222	However, residual leakage persists, which we attribute to imperfect optimization during the guidance mode and inaccurate segmentation of the subject prior to the second phase.
+223	While Bounded Attention excels in generating multiple subjects with plausible semantic alignment, its performance may vary across different layouts.
+224	Achieving success with Bounded Attention hinges on a strong match between the seed and the layout.
+225	Moving forward, we aim to explore methods for generating well-suited seeds tailored to specific layouts.
+226	One potential avenue is to introduce noise to the layout image, thereby creating a seed that aligns more closely with the desired outcomes.
+227	We thank Guy Tevet for fruitful discussions and useful suggestions.
+228	This work is partly supported by a research gift from Snap Inc.
+229	ieeenatfullname

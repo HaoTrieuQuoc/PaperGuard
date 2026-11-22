@@ -1,0 +1,196 @@
+# dev paper 9: 978-3-031-72627-9_26 | HeadGaS: Real-Time Animatable Head Avatars via 3D Gaussian Splatting
+0	3D head animation has seen major quality and runtime improvements over the last few years, particularly empowered by the advances in differentiable rendering and neural radiance fields.
+1	Real-time rendering is a highly desirable goal for real-world applications.
+2	We propose [HeadGaS|MODEL], a model that uses 3D Gaussian Splats ([3DGS|MODEL]) for 3D head reconstruction and animation.
+3	In this paper we introduce a hybrid model that extends the explicit [3DGS|MODEL] representation with a base of learnable latent features, which can be linearly blended with low-dimensional parameters from parametric head models to obtain expression-dependent color and opacity values.
+4	We demonstrate that [HeadGaS|MODEL] delivers state-of-the-art results in real-time [inference|STAGE] frame rates, surpassing baselines by up to [2 dB|VALUE], while accelerating rendering speed by over × 10. animatable head avatars gaussian splatting radiance fields
+5	Reconstructing photorealistic 3D heads which are in turn controllable and naturally expressive is essential for building digital avatars that look and behave like real humans.
+6	This has a wide range of applications including AR/VR, teleconferencing, and gaming.
+7	Designing head models that accomplish high fidelity in their appearance, are easy to capture and enable expressive control has been an active research field in recent years, specially due to the fast development of neural and differentiable rendering approaches.
+8	Animatable 3D head reconstruction consists in driving a captured head avatar, based on a target sequence of facial expressions and head poses.
+9	In the last decades, various parametric 3D morphable models (3DMM) have emerged [CITE], which can be fitted to sequences of a moving head and later on enable pose and expression control.
+10	Though these models make it possible to drive a captured avatar via a set of low-dimensional parameters, generally their generated images lack realism.
+11	Other works utilize the fitting of low-dimensional parameters from such 3DMM models for initial estimates and build on other mechanisms to obtain more realistic imagery with animation capabilities [CITE].
+12	In particular, with the recent success of differentiable rendering, various 3D-aware animatable head models emerged that can reconstruct and render 3D heads, while providing the functionality to drive them based on expression parameters from 3DMM models.
+13	These representations can be explicit (mesh, point clouds) [CITE] or implicit (neural) [CITE].
+14	Thereby, the explicit models impose stronger constraints on the head surface, which allows for better expression and pose generalization, while making it more difficult to preserve photo realism, as they inherit the limitations and artifacts of the underlying representation (mesh, point cloud) as observed in [Gao|MODEL] [CITE] and also seen in our experiments (Fig. 4).
+15	With the recent success of neural radiance fields ([NeRFs|MODEL]) [CITE], typically implicit models are based on a [NeRF|MODEL] representation [CITE].
+16	Some of these models [CITE] prioritize time constraints and therefore rely on very fast volumetric [NeRF|MODEL] variants ( [InstantNGP|MODEL] [CITE]) to enable fast training and rendering.
+17	Despite impressive efforts to improve [NeRFs|MODEL] to be more accurate [CITE] and fast [CITE], there is a trade-off between these two aspects that is hard to satisfy simultaneously [CITE].
+18	Moreover, even fast and efficient [NeRF|MODEL] models like [InstantNGP|MODEL] typically enable interactive [inference|STAGE] frame rates at best (10-15 fps) [CITE].
+19	Very recently, [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) [CITE] emerged as a competitive alternative to [NeRF|MODEL], which leads to reasonable photo-realism while bringing the rendering speed to real-time rates.
+20	This is thanks to its representation as a set of 3D Gaussian primitives, with a more efficient space coverage compared to point clouds, combined with efficient tile-based rasterization.
+21	However, in the light of 3D head animation, in its original form, [3DGS|MODEL] does not constitute an intuitive surface or point set that can be directly deformed based on 3DMM deformation, unlike other well-known representations, surface or pointcloud based.
+22	To circumvent this limitation, we propose [HeadGaS|MODEL], a model that enhances 3D Gaussians with head animation capabilities (see Figure 1).
+23	At [test time|STAGE], our model receives a sequence of head poses and expression parameters, and generates a photo-realistic video of the reconstructed avatar.
+24	The core idea behind [HeadGaS|MODEL] is to represent motion by allowing Gaussians to alter their opacity and color over time.
+25	As a consequence, [HeadGaS|MODEL] will result in duplicates of the dynamic face areas, achieving dynamics via over-representation.
+26	Thus, there will be multiple Gaussians representing the same face region, and these duplicates will become active (apparent) one at a time, to support the face geometry at a certain state of expression.
+27	Figure 2 illustrates the opacity change as a result on an expression transition.
+28	Note how Gaussians representing lower lip and chin areas in frame i turn transparent to allow for mouth opening in frame j, while another set of chin Gaussians emerge at a lower location to accommodate the new jaw position in frame j.
+29	To allow for such varying appearance, guided by an expression vector, we introduce a basis of latent features inside each Gaussian.
+30	This learned basis is multiplied with an input expression vector, and its sum is fed to a multi-layer perceptron (MLP) to yield the final color and opacity.
+31	This idea is inspired by traditional blendshape 3DMMs [CITE], and it can be interpreted as a latent-feature shape basis that is blended in the feature domain rather than directly in PCA space [CITE] or meshes [CITE].
+32	Our model is simple and effective, and it can work with various 3DMM representations, as it does not explicitly model deformations with respect to a particular mesh topology.
+33	Practically, in our experiments we show that [HeadGaS|MODEL] can be controlled with expression parameters from two different 3DMMs, namely [FLAME|MODEL] [CITE] and [FaceWarehouse|MODEL] [CITE].
+34	The rendering is done in real-time framerates, at over 100 fps (about 250 fps for 5122 resolution).
+35	We show experimentally that our visibility-varying Gaussians outperform the evident alternative of moving the Gaussians, which we attribute to the fact that adding 3D motion makes the optimization even more complex.
+36	We evaluate our model on publicly available monocular video datasets, commonly used in related works [CITE].
+37	Thereby, we demonstrate that the proposed model yields superior results, while increasing the rendering speed by at least a × 10 factor compared to interactive [NeRF-based|MODEL] baselines [CITE].
+38	We show the applications of [HeadGaS|MODEL] in novel same-person expression transfer, cross-subject expression transfer, as well as novel view synthesis.
+39	To summarize, our contributions include: We formulate a novel framework that can render photo-realistic 3D-aware animatable heads in real-time, adapting an efficient set of 3D Gaussian primitives.
+40	This framework handles face dynamics by allowing opacity and color to change over time, leveraging over-representation.
+41	We extend [3DGS|MODEL] [CITE] with a per-Gaussian basis of latent features, which can be blended with expression weights to enable expression control.
+42	We extensively evaluate our proposed method, and compare it against state-of-the-art approaches, obtaining up to 2dB improvement and × 10 speed-ups.
+43	[NeRF|MODEL] [CITE] represent the scene as an implicit neural radiance field, that queries 3D space and predicts density and view-dependent color via a MLP.
+44	In the following years, many follow-up works have focused on improving different aspects of it such as anti-aliasing [CITE], regularization for sparse views [CITE] and speed [CITE]; or enhancing results post-rendering [CITE].
+45	[DVGO|MODEL] [CITE] replace the MLP of [NeRF|MODEL] with a density and learned feature voxel grid to considerably speed up convergence.
+46	[TensoRF|MODEL] [CITE] factorize the 4D feature voxel grid of a scene into a set of low-rank 2D and 3D tensors which improves efficiency.
+47	[InstantNGP|MODEL] [CITE] employ a hash grid and an occupancy grid to accelerate computation, followed by a small MLP that infers density and color.
+48	[NeRFs|MODEL] have also been used to represent dynamic scenes including human bodies [CITE], human heads [CITE], and generic time-varying scenes [CITE].
+49	Typically these models rely on a canonical space, where all observations are mapped for time consistent reconstruction.
+50	Methods aiming at fast rendering speeds [CITE] build on an [InstantNGP|MODEL] hash grid and achieve interactive frame rates (10-15 fps).
+51	[3DGS|MODEL] [CITE] represent a scene as a set of explicit 3D Gaussians with the motivation to minimize computation in empty spaces.
+52	Their efficient representation combined with tile-based rasterization algorithm allows for accelerated training and real-time rendering (over 100 fps).
+53	A line of works extends the 3D Gaussian representation to model dynamic scenes [CITE].
+54	[Luiten|MODEL] [CITE] propose simultaneous dynamic scene reconstruction and 6-DoF tracking by allowing the Gaussians to change position and rotation over time while enforcing the same color, size and opacity.
+55	[Yang|MODEL] [CITE] learn a MLP based deformation that maps 3D Gaussians to a canonical space. 4D-GS [CITE] propose an efficient deformation field by querying features in shared multi-resolution voxel planes.
+56	Very recent concurrent works model human head [CITE] and body [CITE] avatars with [3DGS|MODEL], by deforming a canonical head via a 3DMM-conditioned MLP [CITE], relying on a tri-plane [CITE], or binding 3D Gaussians in a FLAME mesh [CITE].
+57	Our method is quite different from these works, in that we utilize a per-Gaussian feature basis and opacity induced dynamics.
+58	[Head|MODEL] reconstruction from a set of image observations has been a very active field in the recent years, including models that generalize across subjects [CITE], or rely on multi-view head captures [CITE], which can have a static [CITE] or dynamic form [CITE].
+59	Most related to our proposed method, are works that learn a dynamic, animatable 3D head model from a monocular video sequence that observes the head in various poses and facial expressions, and is capable to generate a novel expression or pose at [test time|STAGE].
+60	A line of works rely on explicit scene representations, such as meshes or point clouds [CITE].
+61	[Neural Head Avatars|MODEL] [CITE] models the geometry and texture explicitly via a hybrid representation consisting of a coarse morphable model, followed by a neural based refinement that predict voxel offsets.
+62	[PointAvatar|MODEL] [CITE] propose a deformable point-based representation, where all points have the same radius.
+63	Our 3D Gaussian set shares some similarity with a point cloud, yet it is more flexible.
+64	Each Gaussian can have its own radius, orientation and different axis lengths.
+65	Recently, [FLARE|MODEL] [CITE] was proposed, a model that updates a traditional graphics pipeline with a few neural components.
+66	[FLARE|MODEL] can optimize a 3D mesh via differentiable rendering, enabling avatars that are animatable and relightable.
+67	Another line of works extend implicit neural radiance representations.
+68	[NerFACE|MODEL] [CITE] use a dynamic [NeRF|MODEL] to combine scene information with a morphable head model to enable pose and expression control.
+69	[IMAvatar|MODEL] [CITE] utilizes neural implicit surfaces [CITE] and learns an implicit deformation field from canonical space to observation based on expression parameters and pose.
+70	With the goal of fast training, and interactive rendering, more recent works extend [InstantNGP|MODEL] [CITE] with head aware models.
+71	[INSTA|MODEL] [CITE] use a tracked FLAME mesh as a geometrical prior to deform the points into canonical space, followed by [InstantNGP|MODEL] [CITE].
+72	[NeRFBlendShape|MODEL] [CITE] follow a different approach, that in contrast to most previous works does not rely on deformation.
+73	Instead, inspired by classic blendshape models for heads [CITE], they utilize a base of multi-level hash grid fields [CITE], where the model can be driven via a linear blending of such hash grid base with the expression vector.
+74	Similarly, [AvatarMAV|MODEL] [CITE] use expression weights to blend a set of motion voxel grids.
+75	Our proposed approach resembles these blending-based ideas, but instead we use the expression vector to blend latent per-Gaussian features to predict expression-specific color and opacity.
+76	Different from all works discussed in this section, we adopt a set of 3D Gaussians as neural radiance representation, to take advantage of the fast rendering benefits, combined with competitive photorealism.
+77	Given a monocular video of a moving head, our goal is to learn a 3D head model and render novel images of this avatar based on a facial expression vector and camera pose.
+78	As a pre-processing step, similar to other works [CITE], we require head poses and a vector of expression weights associated with each frame, and adopt a head tracking pipeline to achieve this.
+79	Note that [HeadGaS|MODEL] does not explicitly build on a certain parametric model, and it can therefore work with different head models.
+80	We have performed experiments with two models [CITE] based on the head tracking frameworks of prior work [CITE].
+81	The resulting rigid head poses are converted to camera poses, to map all observations to the canonical head pose.
+82	In addition, we perform video matting [CITE] followed by face parsing [CITE] to discard background areas and clothing to focus on the head region only.
+83	In the following sections, we will first provide a background on the original [3DGS|MODEL] (Sec. 3.1) and further describe the proposed strategy for animatable [3DGS|MODEL] (Sec. 3.2), the rendering (Sec. 3.3) and its optimization (Sec. 3.4).
+84	Given a set of images of a static scene and the corresponding camera poses, [3DGS|MODEL] [CITE] learn a 3D scene as a set of 3D Gaussians, and can render a novel image from a given viewpoint.
+85	For initialization, [3DGS|MODEL] utilizes a sparse point cloud, typically originating from the [COLMAP|MODEL] [CITE] framework by which they also obtain the camera poses.
+86	Thereby, a 3D Gaussian is represented as a tuple of 3D covariance matrix R3×3, Gaussian center μ R3, color c R3(k+1)2 and opacity α R, G = (, μ, c, α), where k is the degree of the spherical harmonics.
+87	The Gaussians are defined in world space, centered at the mean point
+88	To make optimization stable, guarantee that is positive semi-definite, the covariance matrix is further decomposed into rotation R and scaling S:
+89	Color is given as spherical harmonics (SH) of degree k and is thus view-dependent.
+90	The Gaussian parameters are optimized via a differentiable rasterizer, that projects the current 3D Gaussians to the image space and compares against the ground truth images.
+91	This rasterizer relies on an efficient algorithm for sorting the Gaussians and tiling the image space, which leads to very fast training and rendering.
+92	Alongside the optimizations, [3DGS|MODEL] employs an adaptive mechanism for pruning and densification, to make sure that the set of gaussians represents the space effectively.
+93	For more details, we refer the reader to the [3DGS|MODEL] paper [CITE].
+94	Here we describe how we extend the [3DGS|MODEL] representation with animation capabilities.
+95	The vanilla [3DGS|MODEL] model does not inherently allow for this, as it learns a static set of parameters, which is the same for all frames.
+96	Inspired by 3DMMs, the goal of our model is to explore a blending mechanism for the 3D Gaussian components, using the pre-computed expression parameters as blending weights.
+97	Namely, we want each Gaussian to change color and opacity based on the current expression i.
+98	This leads to 3D Gaussians with dynamic appearance which occasionally appear and vanish depending on the current expression, and additionally allow color changes for non-rigid appearance effects such as wrinkles.
+99	For instance, referring to Figure 2, Gaussians of closed lips visible in frame i will turn transparent in frame j, as the jaw opens, while another set of Gaussians at a different location will become visible to render open lips.
+100	The model will thus learn multiple Gaussians corresponding to the same region in the face, such that these can become opaque as needed.
+101	With the goal of enabling such dynamic appearance, we extend every 3D Gaussian with a basis of latent features F RB × fdim, (see Figure 3).
+102	Our animatable 3D Gaussian representation then becomes Ga = (, μ, F).
+103	The latent base is optimized together with the other parameters of the 3D Gaussian.
+104	At each iteration, we leverage the respective expression weights ei RB of the current frame i, to blend the feature basis F into a 1D vector fi Rfdim
+105	where f0 is a bias term.
+106	We index with i all variables that are specific to a particular frame i.
+107	This frame specific feature fi is then fed into a small MLP φ(·), to compute the color ci as well as the opacity αi
+108	where denotes sinusoidal positional encoding, the learned color is a 1D vector ci R3(k+1)2, and the learned opacity is a scalar αi R. As most of the dynamic effects are already captured by the per-Gaussian feature bases F, we are able to use a very small MLP that does not compromise the rendering speed.
+109	Our MLP is composed of only two linear layers, each followed by LeakyReLU activation [CITE], where the hidden layer has 64 channels.
+110	The last layer consists of two branches, for color and opacity prediction.
+111	We use a sigmoid activation function at the end of the opacity branch to constrain it to be in its appropriate range [0,1].
+112	As color and opacity are learned via the MLP, we omit them from the explicit optimizable Gaussian parameters.
+113	An alternative to blending in the latent space, would be to directly define a basis of explicit Gaussian parameters and similarly blend them based on the expression weights.
+114	However, as these values have an explicit meaning ( color, position), a multiplication with expression weights that are not even learnable, makes this formulation limiting and prone to artifacts, as we also show in our ablation (Sec. 4.2, [Ours w/o MLP|MODEL]).
+115	Interestingly, even though changing the centers and rotations of the Gaussian splats (instead of modifying opacity and colour) would be an intuitive mechanism when it comes to 3D Gaussian animation, our proposed approach results in much better performance (see Sec. 4.2, [Ours w/ Δ|MODEL](μ,R)).
+116	We additionally show that the proposed feature blending strategy is superior to the straight-forward approach of using the expression vector as a condition to the MLP ([Ours w/o blending|MODEL]).
+117	To render frame i, we employ the respective expression ei to populate each Gaussian with expression-dependent color and opacity.
+118	Then, the Gaussians are rendered using the camera view Wi, and similarly to [Kerbl|MODEL] [CITE] we perform the splatting technique on the primitives [CITE].
+119	Given a viewing transform W as well as the Jacobian of the affine approximation of the projective transformation J, the covariance matrix ' in camera coordinates can be obtained from
+120	The Gaussian splats are then rendered via a tile-based differentiable rasterizer [CITE] that pre-sorts all primitives of an image at once.
+121	We initialize the 3D Gaussians centers with 2500 points.
+122	Whenever available, these points are a subset of vertices from the tracked 3DMM meshes ( FLAME based data released by prior works [CITE]).
+123	As there is no mesh available for the data from [Gao|MODEL] [CITE], we sample random points within the given near and far bounds.
+124	Empirically we found that initializing the latent features F with zeros led to the most stable solution.
+125	The model is optimized by rendering the learned Gaussians and comparing the resulting image [Ir|METRIC] against the ground truth Igt.
+126	We minimize the following loss objective
+127	where the λs are weighting factors and Lp denotes the perceptual loss [CITE].
+128	We optimize using [Stochastic Gradient Descent|MODEL] [CITE] with a standard [exponential|HPARAM_VALUE] decay scheduling for the Gaussian position centers μ as well as the MLP.
+129	Following [3DGS|MODEL] [CITE], we combine our optimization with periodic steps of adaptive densification and pruning.
+130	First, this mechanism prunes Gaussians that are almost transparent, α < τα smaller than a threshold.
+131	Second, the densification targets areas that need to be populated with more Gaussians, represented with Gaussians that are too large, or regions that are too sparse and lack detail.
+132	Based on the observation that in both cases the position gradients have high values [CITE], the Gaussians that should be densified are identified utilizing the average gradient magnitude being above a threshold τpos.
+133	In the case of Gaussians that are too small, the objective is to increase volume and therefore the identified Gaussians are simply cloned, preserving their size.
+134	On the other hand, for Gaussians that are too large, the goal is to preserve the overall volume and therefore their scales are decreased by a factor of 1.6 after cloning, obtained empirically by [CITE].
+135	The learning rates for the MLP φ(·), positions μ, latent features F, scale S and rotation R are namely 1.6·10-4, 1.6·10-4, 0.0025, 0.005 and 0.001. We set the latent feature dimensionality to fdim=32. For the FLAME tracking [CITE] we only use the first 52 expression weights, B=52. All Gaussians are fed as a single batch into the MLP.
+136	The Lp loss is based on a VGG network [CITE] and has a weight of [λp|HPARAM_NAME]=[0.1|HPARAM_VALUE], while [λ1|HPARAM_NAME]=[0.8|HPARAM_VALUE] and [λs|HPARAM_NAME]=[0.2|HPARAM_VALUE]. We activate the Lp loss after [10k|HPARAM_VALUE] [iterations|HPARAM_NAME] such that it does not conflict with photometric loss at the early stage of learning.
+137	To save computation, we apply Lp on the image region defined by the head bounding box.
+138	The densification starts after [500|HPARAM_VALUE] [iterations|HPARAM_NAME] and stops with [15k|HPARAM_VALUE] [iterations|HPARAM_NAME].
+139	In our experiments we use an SH degree of k=3. We [train|STAGE] our models on one Tesla V100 GPU for [50k|HPARAM_VALUE] [iterations|HPARAM_NAME] taking about 1 hour.
+140	In this section we describe the evaluation protocol followed by quantitative and qualitative results in three different scenarios, same-subject novel expression and novel view rendering, as well as cross-subject expression driving.
+141	We evaluate our model on three datasets, made publicly available by recent works such as [NeRFBlendShape|MODEL] (we dub this NBS data), [INSTA|MODEL], and [PointAvatar|MODEL].
+142	The NBS data [CITE] contains a set of monocular videos from 8 subjects, where the last 500 frames in each subject constitute the test set.
+143	The [INSTA|MODEL] dataset [CITE] contains 10 subjects, with the last 350 frames of each sequence being the test set.
+144	We additionally evaluate on the 3 subjects made available by [PointAvatar|MODEL] [CITE], where the test sets contain between 880-1800 frames per subject.
+145	For fairness of comparison, when [training|STAGE] our method in all three datasets, we use the same splits and utilize the tracked data (head poses and expression weights) provided originally by the authors, such that tracking quality does not affect the comparison.
+146	To [train|STAGE] our model we use a subset of about 1500-2500 frames from the training set of each subject.
+147	To assess the quality of the synthesized images we report common metrics such as Peak Signal-to-Noise Ratio ([PSNR|METRIC]), Structural Similarity ([SSIM|METRIC]), Learned Perceptual Image Patch Similarity ([LPIPS|METRIC]) [CITE] and the Mean Squared Error ([L2|METRIC]).
+148	All metrics are computed using white background for non-face regions.
+149	Further, we report rendering times in seconds.
+150	We compare against common baselines such as [NeRFBlendShape|MODEL] [CITE], [INSTA|MODEL] [CITE], [PointAvatar|MODEL] [CITE], [NHA|MODEL] [CITE], [IMAvatar|MODEL] [CITE], [AvatarMAV|MODEL] [CITE], [FLARE|MODEL] [CITE] and [NeRFACE|MODEL] [CITE].
+151	The evaluation is carried out using their official code repositories, as well as their official checkpoints whenever available.
+152	Table 1 reports the results of the metric comparison against baselines on the respective test sets.
+153	The three different blocks show namely results on the data released by [INSTA|MODEL], NBS and [PointAvatar|MODEL].
+154	Figure 4 illustrates the qualitative comparison with the most recent baselines in all three datasets.
+155	We observe that the proposed method outperforms all baselines on the [INSTA|DATASET] and NBS datasets in all metrics, with a [PSNR|METRIC] gap of about [2 dB|VALUE].
+156	Referring to Figure 4, we observe that [HeadGaS|MODEL] leads to higher fidelity to ground truth, less artifacts, and identity preservation for all subjects.
+157	Interestingly, as [INSTA|MODEL] relies on mesh deformations, it exhibits artifacts such as noticeable triangles on the skin surface (Figure 4a).
+158	Moreover, our model preserves better details, such as facial expressions, wrinkles, eyebrows, teeth and glass reflections, while other baselines [CITE] often struggle in such aspects.
+159	The comparison against the [PointAvatar|MODEL] baseline shows that we are superior on the [INSTA|MODEL] data by about 2 dB.
+160	On the 3 subjects of the [PointAvatar dataset|DATASET], our method surpasses the baseline in terms of [LPIPS|METRIC] and [SSIM|METRIC], while having very similar [PSNR|METRIC].
+161	Overall, looking at both datasets, the performance of [HeadGaS|MODEL] is superior to that of [PointAvatar|MODEL].
+162	Also qualitatively, we can see that [PointAvatar|MODEL] results have distortions of some parts that undergo significant transformation, including inaccurate teeth deformation (Figure 4c).
+163	We believe that, as an explicit method, [PointAvatar|MODEL] generalizes well for under-observed expressions (resulting in comparable [PSNR|METRIC]).
+164	However, as these cases struggle with deformation realism (teeth wrongly deform in the same way as the mouth), the structural metrics are worse.
+165	Finally, as the table shows, we improve the rendering time of all baselines for 512 resolution by at least a factor of 10. We refer the reader to the supplement for more qualitative results and videos.
+166	In this section we ablate the [HeadGaS|MODEL] components.
+167	First, we [train|STAGE] a model that does not use learned features for blending, but rather a base of colors and opacities, and uses the expression weights to obtain the final color and opacity as a weighted average.
+168	We refer to this model as [Ours w/o MLP|MODEL].
+169	In addition, since an intuitive alternative for dynamic Gaussians would be to deform the points (rather than adapting color and opacity) we introduce [Ours w/ Δ|MODEL](μ,R), which uses the learned feature basis (and a similar MLP) to rather shift the positions μ and rotations R. Additionally, we [train|STAGE] a model that predicts color, opacity, as well as a μ and R shift ([Ours change all|MODEL]).
+170	Further, we run a model without the perceptual loss, [Ours w/o Lp|MODEL], to ablate its effectiveness.
+171	Additionally, to validate the contribution of using the expression parameters as a weight for blending Gaussian features, rather than a simple condition to the MLP, we ablate a variant named [Ours w/o blending|MODEL].
+172	For fairness, we increase the capacity of this MLP until it plateaus.
+173	More details can be found in the supplement.
+174	Table 2 reports the quantitative evaluation of our model components.
+175	We observe that using the expression parameters as a simple condition ([Ours w/o blending|MODEL]) leads to noticeably inferior performance.
+176	In contrast to our model - which learns per-Gaussian dynamics via a feature basis - the per-subject MLP has to learn the face dynamics for all Gaussians at once, leading to poorer expression generalization, as can be also seen on Figure 5. Also, applying a transformation to the positions and rotations leads to worse results ([Ours w/ Δ|MODEL](μ,R)).
+177	We hypothesize this is because, in the context of [3DGS|MODEL] - which is relying on several heuristics - adding another dimension (in the form of spatial 3D motion) further complicates the already difficult optimization, resulting in geometrically inconsistent transformation ( failure to preserve relative distances of points in the skin), especially for large motion.
+178	Figure 5 confirms these results and reveals floater artifacts and less accurate expressions.
+179	We also observe that allowing all parameters to change ([Ours change all|MODEL]) increases the solution space and makes the heuristic-based [3DGS|MODEL] optimization more challenging, leading to blurrier results.
+180	Further, blending the explicit parameters directly ([Ours w/o MLP|MODEL]) leads to a worse performance than our neural variant.
+181	Despite a tighter [PSNR|METRIC] gap, we notice a drastic visual effect on the highly dynamic areas, relevant to the blending, as illustrated in Figure 5. Finally, we see that adding a perceptual loss term Lp leads to an improvement in most metrics.
+182	We refer the reader to the supplement for video comparisons, as well as ablation on additional aspects such as number of Gaussians and speed.
+183	In Figure 7 we render the avatars from multiple views, including the original test set camera (left) and two additional viewpoints (right).
+184	Thereby we render the same facial expression.
+185	We observe that our model can deliver expressions that are consistent across different views.
+186	Videos can be found in the supplement.
+187	Figure 7 reports our cross-subject driving results, use the facial expression from another (ground truth) source subject to drive a target subject.
+188	Here we retain the original head pose of the target subject.
+189	As can be seen in the figure, our model is capable of transferring various expressions, talking, wink, surprise, across different subjects at a reasonable quality.
+197	We presented [HeadGaS|MODEL], a model for animatable head reconstruction and rendering from a monocular video that renders on real-time.
+198	Our extensive evaluation showed that the proposed model results in state-of-the-art performance, clearly surpassing the baselines, while rendering on real-time frame rates (about 250 fps for a 5122 resolution).
+199	We justified our design choices via a set of ablations, where we demonstrated that linearly blending implicit features leads to less artifacts than the alternative of blending explicit parameters directly.
+200	Moreover, we have shown that changing colors and opacity is more effective than the intuitive alternative of transforming the Gaussian mean positions.
+201	Future work can be dedicated to improving the memory efficiency of the [HeadGaS|MODEL] feature bases.

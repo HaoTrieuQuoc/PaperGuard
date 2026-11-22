@@ -1,0 +1,145 @@
+# dev paper 124: 978-3-031-73247-8_12 | Pathology-knowledge Enhanced Multi-instance Prompt Learning for Few-shot Whole Slide Image Classification
+0	Current multi-instance learning algorithms for pathology image analysis often require a substantial number of Whole Slide Images for effective training but exhibit suboptimal performance in scenarios with limited learning data.
+1	In clinical settings, restricted access to pathology slides is inevitable due to patient privacy concerns and the prevalence of rare or emerging diseases.
+2	The emergence of the Few-shot Weakly Supervised WSI Classification accommodates the significant challenge of the limited slide data and sparse slide-level labels for diagnosis.
+3	Prompt learning based on the [pre-trained|STAGE] models (, [CLIP|MODEL]) appears to be a promising scheme for this setting; however, current research in this area is limited, and existing algorithms often focus solely on patch-level prompts or confine themselves to language prompts.
+4	This paper proposes a multi-instance prompt learning framework enhanced with pathology knowledge, , integrating visual and textual prior knowledge into prompts at both patch and slide levels.
+5	The training process employs a combination of static and learnable prompts, effectively guiding the activation of [pre-trained|STAGE] models and further facilitating the diagnosis of key pathology patterns.
+6	Lightweight Messenger (self-attention) and Summary (attention-pooling) layers are introduced to model relationships between patches and slides within the same patient data.
+7	Additionally, alignment-wise contrastive losses ensure the feature-level alignment between visual and textual learnable prompts for both patches and slides.
+8	Our method demonstrates superior performance in three challenging clinical tasks, significantly outperforming comparative few-shot methods.
+9	Pathology image analysis Prompt learning
+10	Deep learning for pathology Whole Slide Image (WSI) classification offers a rapid, objective, and precise diagnostic approach, enhancing prognosis prediction and treatment response assessment [CITE].
+11	Given the gigapixel resolution of WSIs, segmentation into multiple patches is essential for processing.
+12	However, obtaining detailed annotations for each patch is challenging.
+13	Instead, it often results in slide-level ground truth labels.
+14	Multiple Instance Learning (MIL), a prominent weakly supervised paradigm, has emerged as a key technique for WSI classification [CITE].
+15	In MIL, each WSI is treated as a bag, with patches as instances.
+16	During [training|STAGE], only slide-level labels are available, necessitating a comprehensive model to capture relationships between patches and slide labels for accurate classification [CITE].
+17	MIL algorithms achieve slide-level classification by aggregating patch-level features or predictions.
+18	Though effective, existing algorithms typically demand a considerable number of slides for practical training, performing inadequately in scenarios with limited samples.
+19	In clinical practice, challenges such as preserving patient privacy, the rarity of certain diseases, and emerging conditions, particularly for prognosis and rare tumor subtypes, hinder the acquisition of a substantial quantity of [WSIs|MODEL] [CITE].
+20	Recently, the challenging problem of Few-shot weakly Supervised WSI Classification (FSWC) has emerged [CITE].
+21	FSWC is characterized by the limited availability of training WSIs (, typically 2, 4, 8, 16, or 32 per class) and sparse slide-level annotations, with unknown fine-grained annotations for numerous patches in each WSI.
+22	In image classification, recent advancements highlight the effectiveness of Vision-Language Models (VLMs) like [CLIP|MODEL] [CITE], [BLIP|MODEL] [CITE], and [Flamingo|MODEL] [CITE].
+23	These models undergo [training|STAGE] on large-scale language-image pairs using alignment contrastive learning, demonstrating notable zero-shot and few-shot transfer learning capabilities.
+24	In the pathology image domain, despite valuable contributions from initiatives like [MI-Zero|MODEL] [CITE] and [PLIP|MODEL] [CITE] in constructing VLMs for computational pathology, challenges including ethical concerns, annotation scarcity, and storage limitations make it impractical to train foundational models for each specific downstream task [CITE].
+25	Furthermore, existing VLMs exhibit restricted direct zero-shot transfer capabilities for specific downstream tasks [CITE].
+26	Considering these challenges, the application of existing VLMs for developing prompt learning algorithms tailored to few-shot downstream tasks appears promising.
+27	Prompt learning involves adapting a [pre-trained|STAGE] and then fixed VLM to new tasks by integrating task-specific prompts as additional model inputs.
+28	In the context of few-shot learning, these prompts can be either fixed or trainable, with trainable prompts enabling contrastive learning between visual and language features [CITE].
+29	Presently, research on prompt learning for FSWC is limited [CITE].
+30	Previous efforts, such as [MI-Zero|MODEL] [CITE], [PLIP|MODEL] [CITE], and [CITE|MODEL] [CITE], have predominantly focused on the utilization of "patch-level" prompts—textual prompts associated with pathology regions of interest.
+31	Nonetheless, visual or textual prompts in domain-specific downstream tasks may not be understandable (often unseen) for the [pre-trained|STAGE] model and thus may not properly activate the relevant features of the [pre-trained|STAGE] model.
+32	The [TOP|MODEL] framework [CITE] represents the initial endeavor to implement prompt learning by introducing language-based prior descriptions in the prompts.
+33	However, pathology images encompass highly specialized visual features and corresponding pathology-specific terms, posing a challenge for networks to comprehensively understand and learn pathology-related features and specialized descriptions solely through language explanations for classification.
+34	To address this issue, we propose Pathology-knowledge Enhanced Multi-instance Prompt Learning for FSWC named [PEMP|MODEL], with a concise architecture depicted in Fig. 1. [PEMP|MODEL] is a multi-instance prompt learning framework specifically designed for the FSWC problem, incorporating both visual and textual samples (as a form of prior knowledge) at both patch and slide levels.
+35	Drawing inspiration from pathologists learning pathology images and language knowledge from textbooks, we introduce task-specific image examples and corresponding language descriptions, injected in both the visual and textual prompts.
+36	During prompt learning, the model is fed with a more understandable and effective guide (in image examples and plain words) and then activates more meaningful features for the diagnosis of key patch-level and slide-level pathology patterns in scenarios with limited training samples.
+37	The contribution of this work is threefold: We propose a multi-instance prompt learning framework, [PEMP|MODEL], introducing vision and text prior knowledge in the designed prompts at both patch and slide levels.
+38	A combination of static and learnable prompts is employed in the training, effectively adapting the [pre-trained|STAGE] model to focus on key pathology patterns in patches and slides.
+39	We explore the alignment of visual and textual prompts using contrastive losses at both patch and slide levels.
+40	We design lightweight Messenger (self-attention) and Summary (attention-pooling) layers to model relationships of patch-to-patch and patch-to-slide within the same patient data.
+41	We evaluate [PEMP|MODEL]'s performance in addressing three challenging pathology tasks in clinical practice,
+42	including predicting patient survival and lymph node metastasis in early cervical cancer H&E slides and subtype classification for a rare tumor (round cell tumor).
+43	[PEMP|MODEL] achieves superior performance in all these tasks under the few-shot setting, notably outperforming all comparative methods by a large margin ([4%|VALUE] on average).
+44	Current MIL algorithms for WSI classification can be broadly categorized as instance-based [CITE] and bag-based [CITE] methods.
+45	Instance-based methods involve generating pseudo-labels for each patch and training patch classifiers to score all patches within a slide, whereas bag-based methods, the current mainstream, extract patch features and employ techniques like attention weighting [CITE] to aggregate these features into slide-level features.
+46	While existing algorithms perform well with ample training data, they lack specificity for FSWC tasks, struggling with limited samples.
+47	Our proposed [PEMP|MODEL], falling under the bag-based MIL paradigm, distinguishes itself by innovatively addressing FSWC through VLMs and prompt learning, deviating from traditional bag-based MIL approaches.
+48	VLMs, comprising image and text encoders, are [trained|STAGE] on large-scale image-text pairs using alignment contrastive learning to establish a shared feature space.
+49	[Pre-trained|STAGE] VLMs like [CLIP|MODEL] [CITE], [BLIP|MODEL] [CITE], and [Flamingo|MODEL] [CITE] exhibit robust zero-shot and few-shot transferability in image recognition tasks.
+50	However, limited [accuracy|METRIC] in zero-shot transfer has fueled interest in few-shot learning based on VLMs, where the prompt learning paradigm, demonstrating strong performance [CITE], is emerging.
+51	Prompt learning leverages a [pre-trained|STAGE] VLM in the adaptation to new downstream tasks by incorporating task-specific prompts through enriched model inputs.
+52	These prompts could be static with manual designs or learnable vectors[CITE].
+53	In pathology, recent research emphasizes constructing specialized VLMs, such as [MI-Zero|MODEL] [CITE], [PLIP|MODEL] [CITE], and [QUILT|MODEL][CITE].
+54	However, privacy concerns, annotation scarcity, and storage demands make training separate foundational models for each downstream task impractical.
+55	Existing VLMs exhibit limited zero-shot transferability, especially for rare diseases.
+56	Unlike [fine-tuning|STAGE] VLMs at the data level or constructing large datasets like these works, we introduce a novel prompt learning paradigm based on VLMs (e.g., [CLIP|MODEL] with frozen parameters) to address the FSWC problem.
+57	Importantly, our scheme is versatile across various foundation models.
+58	Moreover, MI-Zero, [PLIP|MODEL] and QUILT mainly contribute by collecting large datasets to construct pathology VLMs but lack effective methods for FSWC.
+59	Their simple adapting strategies for FSWC (e.g., [LinearProbe|MODEL] and Attention Pooling) limit their performance in challenging clinical tasks.
+60	In pathology, prompt learning research for FSWC is limited.
+61	Prior works like [MI-Zero|MODEL] [CITE], [PLIP|MODEL] [CITE], and [CITE|MODEL] [CITE] only explore "patch-level" prompts, limiting slide-level classification performance.
+62	[TOP|MODEL] [CITE] introduces prompt learning at both patch and slide levels but lacks task-specific visual knowledge on the vision side.
+63	Relying solely on language explanations is challenging for the networks to understand pathology features with limited training samples.
+64	In contrast, [PEMP|MODEL]'s learning process operates at patch and slide levels, covers visual and textual prompt design, and introduces task-specific image examples and descriptions separately as prior knowledge.
+65	We provide a brief introduction to the problem definition of FSWC and the [pre-trained|STAGE] VLM used in our study.
+66	Given a dataset W={W1, W2, …, WN} containing N WSIs, each WSI Wi is divided into non-overlapping small image patches {pi, j, j=1,2, …, ni}, where ni represents the number of patches obtained from Wi.
+67	It is important to note that the number of patches obtained from each slide may vary.
+68	All patches in Wi collectively form a bag, and each patch serves as an instance of this bag.
+69	Each bag is assigned a label Yi {0,1, …, U}, while the label of each instance is unknown, and U is the number of classes.
+70	FSWC is highly challenging as it allows [training|STAGE] with only a limited number of slides (with labels).
+71	In the FSWC task, "shot" refers to the number of WSIs, e.g., K pairs of WSIs and labels for [training|STAGE] in a K-shot setting, while the trained model is evaluated on a completely independent test set.
+72	Typically, K can take values such as 2, 4, 8, 16, or 32.
+73	The attention-based pooling strategy [CITE] is a classical MIL aggregation method used for WSI classification.
+74	Initially, an encoder φimg is used to extract features fi, j for all patches {pi, j, j=1,2, … ni} in slide Wi, and then aggregate these patch features using an attention-based trainable aggregation function A(·) to obtain the bag feature Fi:
+75	where ai,j is the attention score predicted by the self-attention network, which is parameterized by w and V. The weights ai,j reflect the contribution of each patch in making the slide-level prediction.
+76	The patch-level encoder φimg is from the [pre-trained|STAGE] [CLIP|MODEL] [CITE] and remains fixed during the training process.
+77	We utilize [CLIP|MODEL] [CITE] as the backbone of the proposed framework and also the [pre-trained|STAGE] VLM for feature extraction, which is [trained|STAGE] on a massive dataset of 400 million image-text pairs, including medical data, facilitating efficient knowledge transfer of diverse visual concepts to downstream tasks.
+78	Prompt learning enables the efficient adaptation of a fixed [pre-trained|STAGE] [CLIP|MODEL] in few-shot downstream classification tasks by introducing task-specific prompts into the model input.
+79	These prompts, whether fixed or learnable, can be applied to the text encoder, visual encoder, or both simultaneously.
+80	In the few-shot setting, the training could also involve aligning visual and text features through alignment contrastive learning (AC-Loss) in the specific domain.
+81	Formally, we denote the visual encoder as φimg and the text encoder as φtext.
+82	For a downstream classification task with U classes, a commonly used fixed hand-crafted prompt, denoted as [Class Prompt], guides classification on the text side.
+83	Specifically, assuming the name of the i-th class is "[class-name]," the corresponding hand-crafted prompt is typically designed as "a photo of a [class-name]." These [Class Prompts] are pre-encoded into a vector C={ci}i=1U.
+84	To further enhance generalization to downstream tasks, it is also popular to explore learning a set of continuous context vectors as learnable prompts, denoted as V={v1, v2, …, vM}.
+85	These learnable context vectors V, concatenated with the vectors from [Class Prompt] C, form the complete text prompt ti={v1, v2, …, vM, ci}.
+86	This prompt is then fed into the text encoder φtext to obtain the final textual features for each class, Ti=φtext(ti).
+87	On the visual side, given an image Wi and its label y, its slide features Fi is computed via (1).
+88	Similar to the text side, learnable prompts could also be appended, which will be inputted into the visual encoder φimg.
+89	With a limited number of image-text pairs, the optimization involves minimizing the negative log-likelihood between the visual slide feature Fi and its class text feature Ty, updating all learnable parameters.
+90	During [testing|STAGE], the extracted visual features Fi are used to retrieve the class text features Ty to obtain the probabilities for each class.
+91	where, y represents the ground truth class, U is the total number of classes, sim(·) denotes cosine similarity, and τ is a learnable [temperature|HPARAM_NAME] parameter.
+92	It is crucial to note that during the training process, the parameters of [CLIP's|MODEL] image encoder and text encoder remain fixed and unchanged.
+93	Fig. 2 illustrates the primary workflow of our proposed [PEMP|MODEL], which comprises three learning processes: Visual prompt learning, Textual prompt learning, and Two-level prompt alignment via contrastive learning.
+94	In visual prompt learning, we address three key tasks.
+95	Firstly, we integrate prior visual pathology knowledge into the prompts at both patch-level and slide-level.
+96	This guides the model, particularly with limited training samples, to understand the prompt better and produce more meaningful activations for task-specific key pathology patterns.
+97	Additionally, we also include the learnable prompts on the slide level, triggering the model's precise adaptation to specific tasks.
+98	Thirdly, we introduce a lightweight Messenger (self-attention) Layer and Summary (attention-pooling) Layer.
+99	The former efficiently communicates and models features of different patches within the same slide, while the latter aggregates patch features into slide features using an attention mechanism.
+100	In a similar initiative, textual prompt learning concentrates on modeling language descriptions related to pathology tasks, also incorporating patch-level and slide-level priors.
+101	Pathologists are employed to provide straightforward language descriptions in the overall task, task-related slide-level pathology, and task-related patch-level pathology, avoiding obscure professional terms.
+102	Recognizing the challenges faced by the VLM in understanding key visual features and complex pathology terms in visual examples, we establish a close alignment between textual prompt learning (with integrated pathology language descriptions) and visual prompt learning (with injected visual examples) at both slide and patch levels.
+103	This alignment enhances the organization and cohesion of knowledge-enhanced prompts on both visual and textual sides.
+104	Construction of visual prompts.
+105	In the FSWC task, limited training samples present challenges in acquiring effective knowledge.
+106	Moreover, tasks like survival analysis require finding key factors both locally (, patch-level: necrosis, vascular invasion) and globally (, slide-level: tumor boundary, tumor stroma ratio).
+107	To overcome these, we out-source prior visual pathology knowledge at both patch and slide levels (shown in the top part of Fig. 5), guiding the model with task-specific pathology patterns for diagnosis.
+108	For challenging slide-level diagnostic tasks, relevant patterns manifest at both levels.
+109	Leveraging expertise from pathology professionals, we construct visual patch and slide examples as fixed prompts, as shown in Fig. 5. For each classification task, highly relevant visual patches and slides indicating high and low risks are retrieved from authoritative sources or pathology experts.
+110	For instance, in the prognosis of early cervical cancer, visual patch examples for poor prognosis include "high-grade atypia", "vascular invasion," and "necrosis," while slide examples encompass "overall infiltration with fuzzy tumor boundaries and low tumor stroma ratio." Conversely, low-risk examples include "low-grade dysplasia," "no vascular invasion," and "overall pushing-type with clear tumor boundaries and high tumor stroma ratio."
+111	In total, 6 slides and 6 patch images are used as visual prompts, including 3 typical slides per prognosis category (good and poor), each with 3 local patches in the prognosis of early cervical cancer.
+112	For the Lymph Node Metastasis Prediction Task, we used 4 slides and 4 patches, with two representative slides per category (metastasis and non-metastasis) and two local images per slide.
+113	For Round Cell Subtype Diagnosis, 10 slides and 10 patches were used, with two slides per category, each with two local images.
+114	Selection of these visual examples was guided by clinical experts, with each risk factor represented by one slide and its local patch.
+115	Learning pipeline.
+116	As illustrated in Fig. 2, we assuming Wi represents the training slide containing ni patches named pi,j and utilize the fixed [CLIP|MODEL] image encoder φimg to extract patch features fi, j=φi m g(pi, j) [R1|METRIC] ×, where represents the dimension of the features.
+117	Subsequently, the constructed visual patch examples el are also transformed into patch features zl=φimg(el). zl remains unchanged throughout the training process and is combined with the current slide's patch features as a fixed visual prompt.
+118	Specifically, we match the cosine similarity between fi,j and zl, concatenate the most matched example patch feature with the patch feature as fi, je, and ultimately concatenate all new patch features for the current slide Fie={fi, je}j=1ni Rni × × 2. To model all patch features within a slide effectively, we introduce a lightweight self-attention layer named Messenger Layer (ML).
+119	Taking Fie as input, it outputs FiML:
+120	where Q, K, and V are Query, Key, and Value vectors obtained through linear mapping of Fie, and dw is the feature dimension.
+121	Next, we construct a lightweight Attention Aggregation Layer to aggregate all patch features FiML within a slide into a slide feature FiS.
+122	The attention weights are learnable, and the detailed structure is shown in Section 3.2. Following this, the constructed visual slide examples Em undergo the aforementioned process like Wi (i.e., patch extraction, patch example matching, Messenger Layer, and Summary Layer) to obtain their slide features Zm.
+123	These slide example features are also integrated as prompts into slide-level training.
+124	Similar to the patch-level matching, we match the cosine similarity between FiS and Zm and concatenate the most matched slide example feature with the slide feature.
+125	Additionally, we introduce learnable vector FiP as a slide-level learnable prompt, concatenate it together, and input them into a one-layer fully-connected layer named "projector" to adjust the feature dimension, yielding the final slide visual features Fi R1 ×.
+126	Construction of textual prompts.
+127	Textual prompt learning primarily focuses on modeling language descriptions related to pathology tasks, patch-level, and slide-level pathology priors on the text side.
+128	This knowledge is integrated into the training process through fixed descriptive prompts and learnable prompts (shown in the middle of Fig. 2).
+129	The construction of textual prompts could be divided into mainly three parts.
+130	The following detailed explanation uses the task "predicting the prognosis of early cervical cancer patients from H&E pathology slides of the primary lesion" as an example, also illustrated in Fig. 5.
+131	First, the "Slide task [Token]" primarily serves to prompt the main category of the current task, such as "A Whole Slide Image of cervical cancer from primary tumors with a [poor/good] prognosis." Furthermore, we concatenate learnable prompts (([α]1[α]2 …[α]M)) with the "Slide task [Token]" to adaptively adjust and complement during few-shot training.
+132	Then, the "Slide-level descriptive [Token]" is a straightforward language description corresponding to the aforementioned visual slide examples.
+133	These descriptions are provided by experienced pathology experts, avoiding obscure professional terminology.
+134	For instance, the description corresponding to the "Poor prognosis" category is: "Fuzzy Tumor Boundaries.
+135	The edges or borders of the tumor are fuzzy or hard to distinguish on the slide level.
+136	Low tumor stroma ratio.
+137	Few stroma tissues surrounding the tumors." In contrast, the description corresponding to the "Good prognosis" category is: "Clear Tumor Boundaries.
+138	The edges or borders of the tumor are easy to see and well-defined on the slide level.
+139	High tumor stroma ratio.
+140	Lots of stroma tissue surrounding the tumors." Similarly, we also append learnable prompts (([β]1[β]2 …[β]M)).
+141	Finally, the "Patch-level descriptive [Token]" provides the language description corresponding to the aforementioned visual patch examples.
+142	For example, the description corresponding to the "Poor prognosis" category is: "Vascular and lymphatic invasion: The presence of cancer cells within the blood and lymphatic vessels.
+143	High-level atypia: Pronounced and abnormal variations in the size, shape, and staining pattern of the cells.

@@ -1,0 +1,231 @@
+# dev paper 21: 978-3-031-72633-0_2 | IRGen: Generative Modeling for Image Retrieval
+0	While generative modeling has become prevalent across numerous research fields, its integration into the realm of image retrieval remains largely unexplored and underjustified.
+1	In this paper, we present a novel methodology, reframing image retrieval as a variant of generative modeling and employing a sequence-to-sequence model.
+2	This approach is harmoniously aligned with the current trend towards unification in research, presenting a cohesive framework that allows for end-to-end differentiable searching.
+3	This, in turn, facilitates superior performance via direct optimization techniques.
+4	The development of our model, dubbed [IRGen|MODEL], addresses the critical technical challenge of converting an image into a concise sequence of semantic units, which is pivotal for enabling efficient and effective search.
+5	Extensive experiments demonstrate that our model achieves state-of-the-art performance on three widely-used image retrieval benchmarks as well as two million-scale datasets, yielding significant improvement compared to prior competitive retrieval methods.
+6	In addition, the notable surge in [precision|METRIC] scores facilitated by generative modeling presents the potential to bypass the reranking phase, which is traditionally indispensable in practical retrieval workflows.
+7	The code is publicly available at https://github.com/yakt00/[IRGen|MODEL] .
+8	Image Retrieval Autoregressive Model Generative Model
+9	Generative modeling has made significant progress in a wide range of tasks including machine translation[CITE], conversational modeling[CITE], image captioning[CITE], image classification[CITE], text-to-image synthesis[CITE], and many more.
+10	Originating from language and then expanding to other modalities with specially designed tokenizers, such a universal modeling approach provides a promising direction for unifying different tasks into a versatile [pretrained|STAGE] model, which has attracted widespread attention[CITE].
+11	Yet its potential in image retrieval has been unexplored.
+12	This paper aims to take the unified trend one step further and investigates generative modeling for image retrieval.
+13	radford2019language,radford2018improving,ramesh2021zero,wu2022nuwa,yu2022coca
+14	A practical retrieval system generally consists of two stages: feature representation learning[CITE] and Approximate Nearest Neighbor (ANN) search[CITE].
+15	Most image retrieval methods focus only on one individual stage while ignoring the fact that both stages are inherently and deeply connected in actual service.
+16	Thus, the practical system often requires careful per-task hyperparameter tuning to make the most out of the coordination of the feature extraction and ANN search.
+17	While some efforts have been dedicated to joint learning of embedding and compression (or indexing), such as deep quantization / hashing[CITE], they still rely on a post process conducting non-exhaustive search.
+18	cao2020unifying,simeoni2019local,tan2021instance,teichmann2019detect,jayaram2019diskann,ren2020hm
+19	In this paper, we cast image retrieval as a form of generative modeling and utilize standard Transformer architecture, as in [GPT|MODEL][CITE], to enable end-to-end differentiable search.
+20	Our model, [IRGen|MODEL], is a sequence-to-sequence model that directly generates identifiers corresponding to the given query image's nearest neighbors.
+21	Specifically, the model takes a query image as input
+22	and autoregressively predicts discrete visual tokens, which are considered as the identifier of an image.
+23	The predicted visual tokens are supposed to point to the query image's nearest neighbor.
+25	can be trained directly from the final retrieval target starting with raw images.
+26	Two fundamental concerns need to be addressed to enable efficient and effective image retrieval using generative modeling.
+27	First, autoregressive generative modeling is notable for its slow [inference|STAGE] speed due to the inherently sequential nature, thus the run-time cost for retrieval increases quadratically with the length of the input sequence.
+28	Second, it is particularly difficult to model the semantic relationship between the identifiers if we drastically shortened the image identifier.
+29	Therefore, a semantic tokenizer specially designed for image retrieval is an immediate problem.
+30	We observe that existing image tokenizers[CITE], intended for image generation, are not suitable for image retrieval task, leading to poor performance as we will demonstrate in our experiments.
+31	We hence propose
+32	several key ingredients that first inject semantic information by applying image-level supervision rather than pixel-level reconstructive supervision, then generate dependent tokens in a sequence by leveraging the recursive property of residual quantization, and lastly ensure fast [inference|STAGE] speed by tremendously reducing the length of the sequence via exploiting the global feature instead of spatial patch embeddings.
+33	Afterwards, we intentionally adopt the standard Transformer architecture so that we could scale up the model using existing techniques and infrastructures.
+34	The proposed [IRGen|MODEL] achieves state-of-the-art performance across a diverse range of image retrieval datasets, owing to its end-to-end differentiable search capability.
+35	A comprehensive empirical study over three image retrieval benchmarks proves that our model is superior to prior state-of-the-art baselines, sometimes even surpassing linear scan search methods.
+36	For instance, compared with the best baseline method, including linear scan search, our model achieves remarkable improvement, such as a [20.2%|VALUE] increase in [precision@10|METRIC] on [In-shop Clothes|DATASET][CITE], a [6.0%|VALUE] boost in [precision@2|METRIC] on [CUB200|DATASET][CITE] and a [2.4%|VALUE] enhancement in [precision@2|METRIC] on [Cars196|DATASET][CITE].
+37	To assess the scalability of our model, we further experiment on million-level datasets, namely [ImageNet|DATASET][CITE] and [Places365|DATASET][CITE], and consistently demonstrate superior performance in these challenging scenarios.
+38	It is our belief that generative models have the potential to redefine the landscape of image retrieval.
+39	The application of generative modeling to image retrieval tasks represents an exciting opportunity to unify information retrieval across various modalities.
+40	At a technical level, our model, [IRGen|MODEL], effortlessly bridges the gap between feature representation learning and approximate non-exhaustive search (bypassing vector compression), creating an end-to-end differentiable framework that enables direct optimization based on ultimate retrieval goal.
+41	Furthermore, the entire framework is conceptually straightforward, with all components relying on the standard Transformer architecture, renowned for its remarkable scalability[CITE].
+42	Our contributions are concluded as: [*] To the best of our knowledge, our work represents the first effort in employing a sequence-to-sequence generative model to address image retrieval in a fully end-to-end manner that directly generates the nearest neighbor’s identifier given the query.
+43	[*] We introduce a semantic image tokenizer explicitly designed for image retrieval to obtain image identifiers, facilitating autoregressive training.
+44	It is essential to note that this tokenizer differs significantly from previous quantization models, as our identifier solely represents the image and is not employed for distance computation, as is the case in quantization.
+45	[*] Extensive experiments show that our approach exhibits substantial improvements, achieving new state-of-the-art results.
+46	We have demonstrated its scalability to million-scale datasets and provided throughput number, showcasing its near-real-time performance.
+47	[Image|DATASET] retrieval.
+48	smeulders2000content,lew2006content,liu2007survey,zhang2013image,alzu2015semantic,li2016socializing,zhou2017recent,simonyan2014very,razavian2016visual,sharif2014cnn,noh2017large,yuan2020defense,jun2019combination,noh2017large,xiao2016learning, lagunes2020centroids, wen2016discriminative,bai2019re,cao2020unifying,norouzi2013cartesian,wang2014optimized,babenko2014additive,martinez2014stacked,qiu2017deep,cao2017collective,erin2015deep,bentley1990k,jayaram2019diskann,ren2020hm,andoni2008near,cho2020x,gulrajani2016pixelvae, de2022multilingual,de2021highly,bevilacqua2022autoregressive
+49	Traditionally, hand-crafted features are heuristically designed to describe the image content based on its color[CITE], texture[CITE] or shape[CITE].
+50	Typical features include [GIST|MODEL][CITE], [SIFT|MODEL][CITE], [SURF|MODEL][CITE], [VLAD|MODEL][CITE] and so on.
+51	Recent years have witnessed the explosive research on deep learning based features trained over labeled images.
+52	Besides the evolvement of the network architecture designs[CITE], numerous efforts[CITE] have been dedicated to various loss functions including classification loss[CITE], triplet loss[CITE], contrastive loss[CITE], center loss[CITE] and so on.
+53	The similarity is calculated through distance measure between features or evaluated through re-ranking techniques[CITE].
+54	Another different line of research centers on approximate nearest neighbor search to speed up the search process, accepting a certain level of compromise in search [accuracy|METRIC].
+55	One way is to enable fast distance computation through hashing or quantization techniques such as [LSH|MODEL][CITE], min-Hash[CITE], [ITQ|MODEL][CITE], [PQ|MODEL][CITE], and many others[CITE].
+56	The other way is to reduce the number of distance comparison by retrieving a small number of candidates.
+57	Typical methods include
+58	partition-based indexing[CITE] that partitions the feature space into non-overlapping clusters and graph-based indexing[CITE] that builds a neighborhood graph with edges connecting similar images.
+59	To improve the [recall|METRIC] rate while ensuring fast search speed, hierarchical course-to-fine strategy[CITE] has been the popular choice that the retrieved candidates are refined level by level.
+60	Additionally, a number of works have introduced hybrid indexing[CITE], leveraging the best of both indexing schemes while avoiding their limitations.
+61	Generative modeling.
+62	Deep autoregressive networks are generative sequential models that assume a product rule for factoring the joint likelihood and model each conditional distribution through a neural network.
+63	[AR|MODEL] models have shown powerful progress in generative tasks across multiple domains such as image[CITE], text[CITE], audio[CITE], and video[CITE].
+64	The key component involves linearizing data into a sequence of symbols with notable works such as [VQ-VAE|MODEL][CITE], [RQ-VAE|MODEL][CITE].
+65	Recently, a number of works[CITE] further explored [AR|MODEL] model to empower entity retrieval and document retrieval.
+66	Most related to our work are [NCI|MODEL][CITE] and [DSI|MODEL][CITE], which are concerned with document retrieval.
+67	However, these approaches utilize hierarchical k-means clustering applied to document embeddings derived from a small [pretrained|STAGE] language model to obtain document identifiers.
+68	In contrast, we put forward a novel approach that involves learning the identifier directly from semantic supervision, and showcase its effectiveness in the context of image retrieval.
+69	We posit that this discovery can also be advantageous for document retrieval tasks.
+70	Joint learning.
+71	There is a growing interest[CITE] in the study of joint learning to improve search [accuracy|METRIC].
+72	For example, [JPQ|MODEL][CITE] jointly learns the deep retrieval model (equivalent to an embedding model) and the embedding index (compression).
+73	[DQN|MODEL][CITE] combines [PQ|METRIC] and embedding learning but does not optimize the [PQ|METRIC] clusters.
+74	[DPQ|MODEL][CITE] incorporates [PQ|METRIC] clusters for supervised joint learning, specifically targeting image retrieval.
+75	[HashGAN|MODEL][CITE] and [BGAN|MODEL][CITE] adversarially learn binary hash codes jointly with the embedding model in an unsupervised way.
+76	However, all these prior works focus on end-to-end training of encoding and compression together while overlooking the indexing part (meaning non-exhaustive search), which is challenging to formulate as differentiable.
+77	They leverage quantization (compression index) for distance approximation but still rely on linear scan in their experiments.
+78	In contrast, our approach reframes retrieval as a completely novel end-to-end task, eliminating explicit distinctions between embedding, compression, and indexing.
+79	As Transformer becomes the ubiquitous architecture in computer vision, it has emerged many successful image tokenizers such as [VQ-VAE|MODEL][CITE], [RQ-VAE|MODEL][CITE] and so on.
+80	Despite its success in image generation, they may not be well-suited for the retrieval task for several reasons.
+81	First, the process of decoding latent codes to reconstruct raw images is essential for generating images in synthesis tasks but is redundant for retrieval tasks.
+82	Second, the autoregressive model's [inference|STAGE] speed is heavily influenced by the length of the code sequence, where a shorter sequence is vital for efficient searching in our context.
+83	Presently, code sequences tend to be lengthy (for example, an 8× 8 feature map with a depth of 4 in RQ-VAE leads to a sequence of 256), underscoring the need to significantly reduce sequence length.
+84	Moreover, retrieval tasks require the embedding of semantic information within the latent codes.
+85	However, the current approach to learning latent codes through image reconstruction loss primarily captures low-level details, such as inconsequential local nuances and noise, which may not be beneficial for retrieval.
+86	Building on the insights mentioned earlier, we suggest investigating the global feature extracted from the class token, rather than relying on the default spatial tokens.
+87	This approach offers a substantial reduction in sequence length, reducing it from 64 tokens to a single token.
+88	Moreover, as a result of this approach, the class token inherently contains a condensed, high-level semantic representation.
+89	Let fcls denote the d-dimensional feature vector outputted from the class token, which is taken as the image representation.
+90	We adopt residual quantization (RQ) or stacked composite quantization to approximate this feature.
+91	Suppose there are M codebooks with each containing L elements, Cm={cm1,…, cmL}, RQ recursively maps the embedding fcls to a sequentially ordered M codes, fcls → {l1, l2,…,lM} [L]M. Let r0 = fcls, we have
+92	The process of sequentially generating discrete codes is inherently compatible with sequential autoregressive generation.
+93	This alignment helps alleviate the optimization challenges associated with modeling the relationships within identifiers.
+94	A figure illustrating the image tokenizer can be seen in the supplementary.
+95	To further inject semantic prior, we propose to [train|STAGE] the network under classification loss over both the original embeddings as well as the reconstructed embeddings.
+96	In particular, we consider a series of reconstruction levels denoted as fcls≤ m = i=1m cili, m=1,2,…,M. Each prefix code thus encodes semantic information to a certain degree.
+97	Adding up the M levels of partial reconstruction error, the complete objective function is then formulated as,
+98	where Lcls is the softmax cross-entropy loss and sg[·] is the stop gradient operator.
+99	During [training|STAGE], we adopt alternative optimization to update the codebook and the network.
+100	For computing the gradient of Lcls(fcls≤ m), we follow the straight-through estimator[CITE] as in[CITE].
+101	After optimization,
+102	we hope that images with similar classes have close codes.
+103	In the experiments, we present comparison with other discrete identifiers including random codes and codes from hierarchical k-means algorithm as well as from RQ-VAE.
+104	Once we have established a robust discrete latent structure equipped with semantic prior information, our next step is to [train|STAGE] a powerful autoregressive sequence-to-sequence model solely on these discrete random variables without referring their visual content.
+105	Our encoder-decoder architecture decouples the input embedding from the generation of discrete codes.
+106	The training process involves image pairs (x1, x2), where x2 is the nearest neighbor of x1. Our model's objective is to predict the identifiers of x2 when given x1 as input.
+107	This setup allows the model to learn the semantic relationships between images in the dataset.
+108	The left of Figure 1 provides a concise view of our training pipeline.
+109	After training, the model begins by taking a query image as input to obtain the query embedding, which is decoded to the discrete codes.
+110	It is worth noting that the yielded discrete codes represent the query's nearest neighbor images within the database rather than for the query.
+111	To be specific, let the encoder be denoted as E based on the [ViT|MODEL] base architecture and the decoder be D, a standard Transformer that includes causal self-attention, cross-attention and MLP layers.
+112	We leverage the spatial tokens outputted from the encoder as the input embedding, e = E(x1), which is injected into the decoder through cross attention.
+113	Our training objective involves predicting the next token in the image identifier sequence.
+114	Specifically, we aim to maximize the probability of the i-th token of the image identifier given the input embedding and the previously predicted tokens, p(li|x1,l1,…,li-1,θ), where θ denotes the parameters of both D and E, and l1,l2,…,lM are the M tokens that make up the image identifier for x2, generated by the image tokenizer.
+115	By maximizing the probability of each token, we effectively maximize the likelihood of generating the image identifier of an image,
+116	We apply a softmax cross-entropy loss on a vocabulary of M discrete tokens during [training|STAGE].
+117	During [inference|STAGE], given a query image q, we first calculate the query embedding processed by the encoder E and then generate discrete codes through the decoder D based on the query embedding in an autoregressive manner.
+118	These discrete codes represent an image that is considered as the nearest neighbor to the query image.
+119	This illustrates the process of [Top-1|METRIC] retrieval by generating the sequence codes one by one according to the argmax probability.
+120	To perform Top-K retrieval, our model utilize beam search integrated into the generating process, allowing us to find the top-K images that are the closest matches.
+121	As illustrated in right of Figure 1, this procedure begins by defining a beam size, denoted as K in our case.
+122	Initially, the beam comprises the start-of-sequence token, and the algorithm extends the current set of candidate sequences by considering the next potential tokens in the sequence.
+123	For each candidate sequence, the algorithm outputs probabilities for multiple potential next tokens and adds them to the beam.
+124	The expanded set of sequences is then scored based on the probabilities assigned by the model, which are computed as the product of the probabilities associated with their individual elements.
+125	The top-k sequences with the highest scores are retained, while the others are discarded.
+126	This selection process, which can be implemented with a priority queue in linear time with the candidate list size, is repeated until the last token is decoded.
+127	It's important to note that not all generated identifiers are necessarily valid, meaning that an identifier belonging to the set [L]M may not correspond to any images within the retrieval database.
+128	Therefore, we must validate the generated image identifier at each step, which can be a time-consuming process.
+129	However, we address this challenge by constructing a prefix tree containing valid codes.
+130	In the case of beam search with a prefix tree, the search process is constrained to only consider valid next tokens, as determined by the prefix tree, rather than all the possible next tokens.
+131	This constraint ensures that the search process results in valid images, largely enhancing the efficiency of the retrieval process.
+132	Beam search vs. ANN search.
+133	Indeed, beam search can be regarded as a tree-based manner to perform approximate nearest neighbor (ANN) search.
+134	However, compared to prior methods, there is a significant difference in how they calculate the score to choose the current node.
+135	Traditional methods usually rely on calculating the distance between the query feature and the node's associated feature, using a predefined distance metric to determine the score.
+136	Conversely, in beam search, the score or likelihood is produced by a differentiable neural network conditioned on the query.
+137	This distinction allows the retrieval process to be refined end-to-end.
+138	We evaluate our method on common image retrieval datasets and on two large-scale datasets, [ImageNet|DATASET][CITE] and [Places365|DATASET][CITE].
+139	For a detailed description of the datasets and implementation details, please refer to the supplementary.
+141	We evaluate our model's performance in comparison to five competitive baselines: 1) [ResNet-101|MODEL][CITE] [trained|STAGE] from [ImageNet|DATASET] dataset, denoted as [Res101-Img|MODEL], which is commonly used as a feature extraction tool for various tasks; 2) [CLIP|MODEL][CITE] [trained|STAGE] on 400M image-text pairs, known for powerful zero-shot capability; 3) [CGD|MODEL][CITE], a state-of-the-art method based on ResNet; 4) [IRT|MODEL][CITE], a Transformer-based model for image retrieval and we use the best-performing model [IRTR|MODEL]; 5) [FT-CLIP|MODEL], a baseline [finetuned|STAGE] from [CLIP|MODEL] on the target dataset.
+142	For both [CGD|MODEL] and IRT, we have reproduced these models to ensure consistent data processing and comparable model sizes.
+143	Specifically, we use ResNet-101 for [CGD|MODEL] and DeiT-B for IRT.
+144	We also provide their best results from their original papers for reference.
+145	Search process.
+146	The baseline models primarily focus on effective feature learning.
+147	After training, these models are utilized to extract features for the database images.
+148	During the search process, a given query image is initially passed through the model to obtain its query feature.
+149	Subsequently, this query feature is compared with the features of database images using a specific distance metric.
+150	Following the conventions established in previous works such as[CITE], we employ the cosine distance for the [CLIP|MODEL] model and the Euclidean distance for the other baseline models.
+151	We evaluate two search strategies: linear scan search (K-nearest neighbors or KNN) and approximate nearest neighbor search (ANN).
+152	Linear scan search is known for its [accuracy|METRIC] but is computationally intensive.
+153	In contrast, ANN is significantly more efficient.
+154	For ANN, we explore: (i) the popular [Faiss IVF PQ|MODEL][CITE];
+155	(ii) the state-of-the-art memory-based algorithm [ScaNN|DATASET][CITE] with the default setting; and (iii) the state-of-the-art disk-based SPANN algorithm[CITE].
+156	These evaluation strategies allow us to assess the retrieval performance of our model against a variety of search methods.
+157	Table 1 presents a detailed performance comparison in terms of precision@K, which assesses the percentage of retrieved candidates that share the same class as the query among the top K results.
+158	Our model consistently outperforms all other models, even surpassing those employing linear scan search.
+159	Notably, we achieve remarkable improvements, such as a [20.2%|VALUE] boost in [precision@10|METRIC] on the [In-shop Clothes|DATASET] dataset, a [6.0%|VALUE] increase in [precision@2|METRIC] on the [CUB200|DATASET] dataset, and a [2.4%|VALUE] gain in [precision@2|METRIC] on the [Cars196|DATASET] dataset.
+160	Furthermore, several observations can be made: 1) [Finetuned|STAGE] models, tailored to specific datasets, exhibit significantly better performance compared to off-the-shelf feature extractors like [CLIP|MODEL] and ImageNet-[pretrained|STAGE] ResNet-101. 2) Generally, models equipped with ANN algorithms perform slightly worse than their counterparts using linear scan search.
+161	However, there are exceptions, such as [FT-CLIP|MODEL] with SPANN search on the [Cars196|DATASET] dataset, which demonstrates the importance of end-to-end optimization. 3) Our model consistently maintains high [precision|METRIC] scores as K increases, while other models experience a substantial drop.
+162	Table 2 provides a comparison of different models using the [Recall|METRIC]@K metric.
+163	[Recall|METRIC]@K measures the proportion of queries for which at least one image among the top K retrieved candidates shares the same label as the query image, yielding a score of 1 if true and 0 otherwise.
+164	The table also includes the best [recall|METRIC] results of [CGD|MODEL] and IRT from their respective original papers for reference.
+165	It's important to note that these models may have different data preprocessing, model sizes, and additional training techniques.
+166	Here are the key observations: 1) Our [IRGen|MODEL] model achieves the highest [Recall|METRIC]@1 score compared to all other models.
+167	However, for other [recall|METRIC] scores, our model performs similarly or slightly worse.
+168	This discrepancy may arise from the current objective loss used in autoregressive models, which heavily optimizes for [Recall|METRIC]@1 while giving less emphasis to other [recall|METRIC] values.
+169	One potential solution is to incorporate the beam search process into [training|STAGE] for joint optimization. 2) Different combinations of feature extractors and ANN algorithms exhibit significant variations across the three datasets, highlighting the challenges of achieving coordination in practical scenarios. 3) Notably, despite the high [recall|METRIC] achieved by baselines, they often require an additional re-ranking stage to improve [precision|METRIC], whereas our model already attains high [precision|METRIC] scores without the need for re-ranking.
+170	Figure 2 illustrates the [precision|METRIC]-[recall|METRIC] curve, where [recall|METRIC] represents the true positive rate.
+171	Our approach, [IRGen|MODEL], consistently delivers outstanding performance, maintaining high [precision|METRIC] and [recall|METRIC] simultaneously.
+172	In addition to [precision|METRIC]-[recall|METRIC] analysis, we evaluate our model using the mean reciprocal rank ([MRR|METRIC]) metric, which measures the inverse of the rank of the first relevant item.
+173	We compute [MRR|METRIC] for four different values: 1, 2, 4, and 8, and display the corresponding curves in Figure 3. The baselines employ the SPANN retrieval algorithm.
+174	Our [IRGen|MODEL] model consistently outperforms the baselines across all evaluated metrics, confirming the effectiveness of our framework.
+175	Notably, there is significant variability in the performance gap between each baseline and our model across the three datasets, highlighting the challenges and dataset-dependent nature of retrieval tasks.
+176	Results on million-level datasets.
+177	We further experiment our approach with [ImageNet|DATASET] dataset[CITE] that contains 1,281,167 images and [Places365-Standard|DATASET][CITE] containing about 1.8M images from 365 scene categories.
+178	We compare with the strong baselines including [CLIP|MODEL] model as well as [FT-CLIP|MODEL] model [finetuned|STAGE] based on [CLIP|MODEL] model.
+179	The comparison is reported in Figure 4 and Table 3, focusing on precision@K and MAP@100. Our [IRGen|MODEL] model consistently outperforms the baselines, achieving the best results in terms of precision@K and MAP@100. The [precision|METRIC] values for our model remain consistently high as K increases, while the baselines experience noticeable performance degradation.
+180	These results confirm the effectiveness of our model in handling large-scale datasets like [ImageNet|DATASET], where it maintains high [precision|METRIC] across varying values of K and outperforms the baseline models.
+181	Comparison to supervised deep quantization methods.
+182	We make the comparison with recent supervised deep quantization methods on [ImageNet|DATASET], including the state-of-the-art methods [ADSVQ|MODEL][CITE] and [DPQ|MODEL][CITE].
+183	Notably, these methods exclusively utilize 100 classes from [ImageNet|DATASET], as indicated in their original papers, making it a substantially easier case.
+184	According to the original paper, [DPQ|MODEL][CITE] employed ResNet-50 ([25.56M|VALUE] parameters), [ADSVQ|MODEL][CITE] utilized AlexNet ([60.3M|VALUE] parameters), and [DTQ|MODEL][CITE] also used AlexNet.
+185	To ensure fair comparison, we employ a smaller network, ViT-S (22.1M parameters) and rerun over 100 classes.
+186	Table 4 illustrates the superiority of our approach.
+187	The effect of identifiers.
+188	In our study of image identifiers, we compared four different approaches: (1) assigning random identifiers to images, (2) hierarchical k-means (HKM), (3) Product Quantization ([PQ|METRIC]) and (4) using the image tokenizer [RQ-VAE|MODEL][CITE].
+189	The results of this comparison are summarized in Table 6. The random assignment of identifiers to images yielded expectedly lower performance.
+190	This performance gap can be attributed to the fact that models with random identifiers need to learn not only the interaction between queries and image identifiers but also allocate capacity to learn relationships within the identifiers themselves.
+191	On the other hand, HKM showed superior performance compared to random assignment, underscoring the significance of semantic identifiers.
+192	However, our proposed semantic image identifiers demonstrated a clear improvement over HKM, highlighting their effectiveness in enhancing retrieval performance.
+193	[PQ|METRIC] codes perform worse than the random assigned identifiers.
+194	This underperformance may stem from the model's challenges in constructing semantic information from [PQ|METRIC] codes, which might be incompatible with autoregressive prediction mechanism.
+195	This highlights the significance of our sequence order in autoregressive training process.
+196	In contrast, the performance of RQ-VAE significantly trailed behind our model, with a performance less than 10 percent.
+197	We attribute this difference to the sequence length in RQ-VAE which is too long for the model to effectively capture relationships within the identifiers.
+198	Generalize to new data.
+199	Addressing the inclusion of fresh data holds particular significance, especially in the context of search scenarios.
+200	To assess this capacity, we conduct an experiment where we intentionally withheld 5% of the training data from the [ImageNet|DATASET] dataset during the [training phase|STAGE] and introduced it during [inference|STAGE], all without updating the existing codebook and [AR|MODEL] model.
+201	In this experiment, we compare our model with the formidable baseline [FT-CLIP|MODEL], which is equipped with a linear scan search.
+202	The results, as displayed in Table 5, reveal that our model maintains superior performance even when confronted with new data.
+203	This observation highlights our model's ability to effectively generalize to previously unseen data.
+204	In scenarios where more new data come in with vastly different semantic structure, leading to the distribution of gallery data change drastically, all data-dependent component such as embedding model as well as joint learning methods including [IRGen|MODEL], have to re-[train|STAGE] the model and re-construct the data index.
+205	Essentially, generalization (or dynamic updates) only supports a small number of new data that do not substantially alter the distribution which we have demonstrated in our case.
+206	In future we may extend [IRGen|MODEL] to an adaptive structure capable of capturing the evolving distribution of new data during [training|STAGE].
+207	Storage requirement and [Inference|STAGE] throuput.
+208	We first provide a comprehensive comparison of model capacity on the [ImageNet|DATASET] dataset and the comparison is shown in the Table 7. It is crucial to emphasize that a retrieval system's storage considerations extend beyond just the model; it must also store features for all database vectors, constituting a substantial portion of storage requirements, especially in the context of a large database.
+209	While compression can alleviate this concern, the performance is severely compromised due to quantization.
+210	Our GPU [inference|STAGE] cost, tested on a Tesla P100 PCIe 16GB GPU, is 0.037s/image, which is near-real-time, considering practical retrieval times at the order of 10 milliseconds.
+211	Moreover, our approach achieves [76%|VALUE] [MAP@100|METRIC], Moreover, our approach achieves [76%|VALUE] [MAP@100|METRIC], significantly surpassing the [FT-CLIP with SPANN|MODEL] result of [65.5%|VALUE], and is competitive with [FT-CLIP|MODEL] utilizing linear scan, which achieves [77%|VALUE].
+212	Notably, however, the [FT-CLIP|MODEL] with linear scan method demands 0.14 seconds per image and considerable memory usage.
+213	We further report additional [inference|STAGE] throughput on Inshop dataset for 100 queries, with beam sizes set at 1, 10, 20, and 30 for comparison.
+214	This analysis is conducted on an NVIDIA V100-16G GPU and we break down the time cost of each component during autoregressive retrieval.
+215	As shown in Figure 5, the encoder is quite fast, while the autoregressive decoder becomes the major bottleneck, especially as the beam size increases.
+216	Additional time is consumed for checking the validity of predictions, as it's possible that the predicted identifier may not exist in the database.
+217	Overall, the time cost is within an acceptable range.
+218	For instance, it takes approximately 0.07 seconds (with a beam size of 10) or 0.19 seconds (with a beam size of 30) per query.
+219	For [inference|STAGE] speed, we anticipate that the prevalent reliance on GPUs will swiftly lead to newer GPU generations with increased processing power, more efficient memory management, and improved hardware support, enhancing the speed of our autoregressive retrieval.
+220	Additionally, our model, being GPT-based, can leverage rapidly developed acceleration techniques designed for [GPT|MODEL].
+221	In this paper, we delve into the realm of generative modeling to enable end-to-end image retrieval, a process that directly connects a query image to its closest match.
+222	With the introduction of semantic image tokenizer, we've demonstrated that our model excels at achieving remarkable [precision|METRIC] without compromising [recall|METRIC].
+223	Through extensive ablation studies and evaluations, we've underscored the superior performance of our approach.
+224	We believe that this innovative approach to generative modeling in image retrieval not only pushes the boundaries of this field but also holds potential for broader applications.
+226	While our model has shown significant performance improvements, it's important to acknowledge its limitations.
+227	First, though our model has demonstrated scalability to million-scale datasets, dealing with billion-scale datasets is a complex challenge.
+228	It may necessitate even larger models with higher capacity, potentially impacting [inference|STAGE] speed.
+229	Striking a balance between model capacity and speed is an area that warrants exploration for efficient and effective billion-scale search.
+230	Second Training large autoregressive models requires substantial computational resources, which raises environmental concerns.
+231	Research efforts to enable efficient training, such as fast [fine-tuning|STAGE] of [pretrained|STAGE] models, are crucial to mitigate energy consumption and environmental impact.
+232	This work is supported by Fundamental Research Funds for the Central Universities (2243100004).

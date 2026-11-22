@@ -1,0 +1,191 @@
+# test paper 0: 978-3-031-72624-8_22 | Overcoming Distribution Mismatch in Quantizing Image Super-Resolution Networks
+0	Although quantization has emerged as a promising approach to reducing computational complexity across various high-level vision tasks, it inevitably leads to [accuracy|METRIC] loss in image super-resolution ([SR|MODEL]) networks.
+1	This is due to the significantly divergent feature distributions across different channels and input images of the [SR|MODEL] networks, which complicates the selection of a fixed quantization range.
+2	Existing works address this distribution mismatch problem by dynamically adapting quantization ranges to the varying distributions during [test time|STAGE].
+3	However, such a dynamic adaptation incurs additional computational costs during [inference|STAGE].
+4	In contrast, we propose a new quantization-aware training scheme that effectively Overcomes the Distribution Mismatch problem in [SR|MODEL] networks without the need for dynamic adaptation.
+5	Intuitively, this mismatch can be mitigated by regularizing the distance between the feature and a fixed quantization range.
+6	However, we observe that such regularization can conflict with the reconstruction loss during [training|STAGE], negatively impacting [SR|MODEL] [accuracy|METRIC].
+7	Therefore, we opt to regularize the mismatch only when the gradients of the regularization are aligned with those of the reconstruction loss.
+8	Additionally, we introduce a layer-wise weight clipping correction scheme to determine a more suitable quantization range for layer-wise weights.
+9	Experimental results demonstrate that our framework effectively reduces the distribution mismatch and achieves state-of-the-art performance with minimal computational overhead.
+10	Codes are available at https://github.com/Cheeun/ODM .
+11	[Image|MODEL] super-resolution Network quantization Quantization-aware training
+12	[Image|MODEL] super-resolution ([SR|MODEL]) is a core low-level vision task aimed at reconstructing high-resolution (HR) images from their corresponding low-resolution (LR) counterparts.
+13	Recent advances in deep learning [CITE] have led to astonishing achievements in producing high-fidelity images.
+14	However, the remarkable performance is based on heavy network architectures that incur significant computational costs, limiting practical viability, such as mobile deployment.
+15	To mitigate the computational complexity of neural networks, quantization has emerged as a promising avenue.
+16	Network quantization has proven effective in reducing computational costs without significant [accuracy|METRIC] loss, particularly in high-level vision tasks, such as image classification [CITE].
+17	However, when it comes to quantizing [SR|MODEL] networks to lower bit-widths, substantial performance degradation [CITE] often occurs, posing a persistent and challenging problem to be addressed.
+19	This degradation can be attributed to the significant variance in the feature (activation) distributions of [SR|MODEL] networks.
+20	The feature distribution of a layer exhibits substantial discrepancies across different channels and images, which makes it difficult to determine a single quantization range for a layer.
+21	Early approaches to [SR|MODEL] quantization [CITE] adopt a training scheme to learn the quantization range of each layer.
+22	However, despite careful selection, the quantization ranges do not align with the varied values within the channel and image dimensions, which we refer to as distribution mismatch in features.
+23	Recent approaches aim to address this issue by incorporating dynamic adaptation modules that accommodate the varying distributions.
+24	For example, the quantization range is dynamically adjusted by directly leveraging the distribution mean and variance at [test time|STAGE] [CITE] or by employing input-adaptive dynamic modules [CITE].
+25	Although adapting the quantization function to each image during [inference|STAGE] might handle variable distributions, the dynamic modules introduce considerable computational overhead, potentially compromising the computational benefits of quantization.
+26	In this study, we propose a novel quantization-aware training framework that addresses the distribution mismatch problem with a loss term that regulates the mismatch in distributions.
+27	Although directly minimizing the feature mismatch presents the potential for quantization-friendliness, whether it preserves reconstruction [accuracy|METRIC] is questionable.
+28	We observe that concurrent optimization with the mismatch regularization and the original reconstruction loss can disrupt the image reconstruction process.
+29	Therefore, we introduce a cooperative mismatch regularization strategy, where the mismatch is regulated only when it collaborates harmoniously with the reconstruction loss.
+30	To determine the cooperative behavior, we assess the cosine similarity of the gradients from each loss, then we weigh the gradients of mismatch regularization based on this similarity.
+31	Consequently, we effectively update the [SR|MODEL] network to hold both quantization-friendliness and reconstruction [accuracy|METRIC].
+32	Furthermore, we identify the distribution mismatch among the weights of different layers.
+33	We discover that employing a fixed policy to determine the layer-wise weight quantization range [CITE] can be suboptimal and that a further precise range can be obtained by considering both the current distribution of weights and the distinct tendencies of each layer.
+34	Therefore, we additionally incorporate layer-specific variations using a correction parameter for each layer.
+35	This strategy allows us to accurately find the quantization range for weights while incurring only a minimal overhead (0.01% additional storage size and no additional bitOPs)–a significantly smaller impact compared to methods that use dynamic modules.
+36	Overall, the contributions of our work include the following: [•] We introduce the first quantization framework to address the distribution mismatch problem in [SR|MODEL] networks without dynamic modules, as compared in Table 1. Our framework updates the [SR|MODEL] network to be quantization-friendly and accurate simultaneously.
+37	[•] Based on the observations of the distribution mismatch in [SR|MODEL] networks, we effectively reduce the mismatch by introducing a cooperative mismatch regularization term and a weight clipping correction term.
+38	[•] Compared to existing approaches to [SR|MODEL] quantization, ours achieves state-of-the-art performance with similar or fewer computations.
+39	Convolutional Neural Network (CNN)-based approaches have demonstrated remarkable advancements in the image super-resolution ([SR|MODEL]) task [CITE], but at the cost of substantial computational resources.
+40	The intensive computations required by [SR|MODEL] networks have spurred interest in developing lightweight [SR|MODEL] architectures [CITE].
+41	Furthermore, various strategies for lightweight [SR|MODEL] networks have been explored, including neural architecture search [CITE], knowledge distillation [CITE], and pruning [CITE].
+42	While these methods predominantly focus on reducing network depth or the number of channels, our work specifically aims to lower the [precision|METRIC] of floating-point operations through network quantization.
+43	By mapping 32-bit floating point values of features and weights in convolutional layers to lower-bit representations, network quantization provides a dramatic reduction in computational resources [CITE].
+44	Recent works have successfully quantized various networks to low bit-widths with minimal compromise in [accuracy|METRIC] [CITE].
+45	However, these efforts primarily target high-level vision tasks, whereas networks for low-level vision tasks remain vulnerable to low-bit quantization.
+46	In contrast to high-level vision tasks, [SR|MODEL] poses different challenges due to its inherent high sensitivity to quantization [CITE].
+47	Some works have attempted to recover [accuracy|METRIC] by modifying the network architecture [CITE] or by assigning different bits for each image [CITE] or network stage [CITE].
+48	However, the primary challenge in quantizing [SR|MODEL] networks lies in the vastly distinct feature distributions.
+49	To address this, [Li|MODEL] [CITE] adopted a learnable quantization range for different layers.
+50	Subsequently, recognizing that the distributions vary not only by layer, but also by channel and input, [Hong|MODEL] [CITE] introduced a channel-wise dynamic quantization function.
+51	Additionally, [Zhong|MODEL] [CITE] utilized an input-adaptive dynamic module to tailor quantization ranges for each specific input image.
+52	However, such dynamic adaptations of quantization functions during test-time incur non-negligible computational overheads.
+53	Instead of relying on test-time adaptive modules, our approach focuses on mitigating the feature mismatch before quantization.
+54	Our framework reduces the inherent distribution mismatch in [SR|MODEL] networks with minimal overhead, accurately quantizing [SR|MODEL] networks without dynamic modules.
+55	More recently, [Qin|MODEL] [CITE] introduced additional transformation functions in both the forward and backward processes.
+56	However, performance degradation is still evident in ultra-low bit (, 2-bit) scenarios.
+57	In this section, after a brief introduction to network quantization ([3.1|VALUE]), we first analyze the mismatch in the features of [SR|MODEL] networks ([3.2|VALUE]).
+58	Subsequently, we propose a solution to reduce this feature mismatch during [training|STAGE] (3.3).
+59	Additionally, we examine the mismatch in weights across [SR|MODEL] networks ([3.4|VALUE]) and introduce a quantization range selection scheme that addresses the weight mismatch ([3.5|VALUE]).
+60	The overall training process is summarized in ?.
+61	To reduce the heavy computations of convolutional and linear layers in neural networks, the input features (activations) and weights of each convolution/linear layer are quantized to low-bit values [CITE].
+62	Given the input feature of the i-th convolution/linear layer XiRB× C× H× W, where B, C, H, and W represent the dimensions of the input batch, channel, height, and width, respectively, a quantization operator q(·) quantizes the feature Xi with bit-width b:
+63	where clip(·, l, u) truncates the input into the quantization range of [l, u] and s = u - l2b-1. After truncation, the truncated feature is scaled to [0, 2b-1], then rounded to integer values with Int(·), and rescaled to range [l, u].
+64	For activation quantization, the quantization range is defined by [la, ua].
+65	To obtain better quantization ranges in [SR|MODEL] networks, the clipping parameters la, ua for each layer are typically learned through quantization-aware training [CITE].
+66	Since the rounding function is not differentiable, a straight-through estimator (STE) [CITE] is used to [train|STAGE] the clipping parameters in an end-to-end manner.
+67	Following [CITE], we initialize la and ua as the (100-j)-th and j-th percentile values of the feature, averaged among the training data, where j is set to 99 in our experiments to avoid outliers that corrupt the quantization range.
+68	For weights, as their distributions tend to be symmetric and the mean approximates zero, we utilize a symmetric quantization function.
+69	Thus, for the weight W of each convolution/linear layer, the quantization range is defined by [-uw, uw].
+70	The unfriendliness to quantization in [SR|MODEL] networks arises from diverse feature (activation) distributions, as reported in previous studies [CITE], primarily due to the absence of batch normalization layers in [SR|MODEL] networks.
+71	As illustrated in Figure 1, where there are notable discrepancies between the channel and image distributions, quantization grids are unnecessarily allocated to regions with minimal feature density.
+72	Early [SR|MODEL] quantization methods tackled this issue by employing learnable quantization range parameters [CITE] for each feature.
+73	However, even though the quantization-aware training process strives to find the optimal range for each feature, it fails to account for the channel-wise and input-wise variance in distributions.
+74	This mismatch results in a large quantization error that can impair [SR|MODEL] performance.
+75	To deal with these distribution mismatches, existing methods adopt different quantization ranges for each channel [CITE] or input image [CITE].
+76	Nevertheless, the test-time adaptation modules used to determine these ranges introduce unwanted computational overhead during [inference|STAGE].
+77	Thus, our straightforward solution is to pre-adjust the distributions to be quantization-friendly, thereby eliminating the need for additional adaptations at [inference|STAGE].
+78	The following sections will introduce a new quantization-aware training scheme designed to resolve the distribution mismatch problem.
+79	Instead of trying to identify a quantization range capable of accommodating diverse feature distributions, our approach aims to regularize the distribution mismatch beforehand.
+80	Obtaining an appropriate quantization range for a feature with high image- and channel-wise variance is difficult, as a certain number of channels or images will invariably be distant from the selected quantization range.
+81	In this work, we refer to the total distance of each feature from the selected quantization grid as the mismatch,
+82	where ||·||2 calculates the Frobenius norm.
+83	Further analyses of the definition of mismatch are provided in the supplementary material.
+84	We can reduce the overall mismatch by directly regularizing the mismatch of each feature to be quantized.
+85	The mismatch regularization loss is obtained by summing the mismatch over all quantized features:
+86	The mismatch regularization loss can be used in line with the original reconstruction loss typically used in the general quantization-aware training pipeline for [SR|MODEL] networks:
+87	where L1 loss indicates the l1 distance between the reconstructed image using the quantized network Q and the ground-truth HR image IHR.
+88	Then, the optimization of the parameter θt is formulated as:
+89	where θ LR(θt) denotes the gradient from the original reconstruction loss and θ LM(θt) is the gradient from mismatch regularization loss, and βt refers to the [learning rate|HPARAM_NAME].
+90	Updating the network to minimize the mismatch regularization loss will reduce the overall error from feature quantization.
+91	However, then a question arises: does reducing the quantization error of each feature lead to improved reconstruction [accuracy|METRIC]?
+92	The answer is, according to our observation in Figure 5, not necessarily.
+93	During the training process, the mismatch regularization loss can collide with the original reconstruction loss.
+94	That is, for some parameters, the direction of the gradient from reconstruction loss and that of the mismatch regularization are opposing, referred to as gradient conflict [CITE].
+95	As in Figure 5, the cosine similarity of two gradients oscillates between positive and negative values during [training|STAGE], indicating that the directions of two gradients do not converge and the gradient occasionally conflicts.
+96	Furthermore, as shown in Figure 5, the proportion of parameters undergoing gradient conflict is not minor, implying that the regularization loss can severely hinder the reconstruction loss.
+97	We aim to avoid the conflict between these two losses, in other words, to minimize the mismatch as long as it does not hinder the reconstruction loss.
+98	Thus, we dismiss the mismatch regularization term when it is not cooperative with reconstruction loss and make more use of it when it is cooperative.
+99	Specifically, we determine whether the two losses are cooperative by examining the cosine similarity of the gradients of each loss and then simply weigh the gradient of mismatch regularization by the gradient similarity.
+100	Our cooperative mismatch regularization can be formulated as follows:
+101	where the underlined term, gradient similarity, is defined as sim(va, vb)= cos(va, vb)+ 12 and cos(·, ·)[-1,1] calculates the cosine similarity between two vectors. λR, λM are hyper-parameters to balance the two gradients.
+102	If the directions of two gradients are similar (, smaller than 90° and closer to 0°), the gradient similarity is a large value, then the parameter is updated in the direction where mismatch regularization is also substantially considered.
+103	On the contrary, if the two gradients point in the other direction (, larger than 90° and closer to 180°), the two losses restrain each other, and the gradient similarity is close to 0. In this case, we follow the gradient of reconstruction loss.
+104	This allows the network to reduce the quantization error cooperatively with the reconstruction error.
+105	Details on gradient similarity are in the supplementary material.
+106	The weight distributions of [SR|MODEL] networks have remained relatively unexplored in previous literature.
+107	This is because the weights in [SR|MODEL] networks typically exhibit bell-shaped distributions, which are considered easier to quantize compared to the long-tailed, input-wise and channel-wise distinct activation distributions.
+108	Consequently, many studies [CITE] simply adopt max quantization for weights, setting the quantization range with the maximum value of the current weight distribution.
+109	However, we notice that this is suboptimal and may contribute to low performance when [SR|MODEL] networks are quantized to ultra-low bits (, 2-bit).
+110	The issue arises because, in some layers, the outliers are far from the distribution mean, as visualized in Figure 9, Figure 9. Thus, when the maximum value is used to determine the quantization range for such distributions, the quantization range is dominated by outliers, with quantization grids not allocated to high-density regions (, near 0).
+111	This leads to substantial quantization errors that can accumulate and degrade restoration performance.
+112	In the case of 4-bit quantization (Figure 9), although grids still cover high-density regions to an extent, a number of grids are wasted on low-density areas.
+113	The problem intensifies with low-bit (2-bit) quantization (Figure 9), where quantization errors become significantly larger.
+114	This observation underscores the need for careful selection of the quantization range for layer-wise weights, particularly in low-bit quantization scenarios.
+115	Quantization-aware training process of ODM Input: [Pre-trained|STAGE] 32-bit network P. Output: Quantized network Q.
+116	t=1, …, # iters i=1,…, # layers t=1 Initialize activation quantization range [la, ua] Initialize weight quantization range [- uw, uw] Given quantization range, obtain q(Xi; la, ua) using (1) Given Xi and q(Xi; la, ua), obtain mismatch using (2) Adjust weight quantization range [- uw, uw] using (9) Given quantization range, obtain q(Wi;- uw,uw) using (1) Replace Xi, Wi in P with q(Xi), q(Wi) Calculate mismatch regularization loss ((3)) and reconstruction loss ((4)) Update parameters of Q with two losses cooperatively using (6)
+117	Also, we notice that the error from weight quantization varies across different layers, as shown in Figure 9. For instance, employing the maximum value as the quantization range can be an effective policy for certain layers, yet this policy proves inadequate for others (, the layer shown in Figure 9).
+118	Given the unique tendency of each layer, applying a uniform global policy for selecting the quantization range across all layers is suboptimal.
+119	Existing methods [CITE] utilize a fixed global policy throughout training to set the quantization range clipping parameter uw as follows:
+120	where the global policy f(·) is the same function for all layers (, max(·)).
+121	A simple solution to accommodate layer-specific variations is to make the clipping parameter uw for each layer a learnable parameter [CITE]:
+122	where βt denotes the [learning rate|HPARAM_NAME].
+123	This process determines the clipping parameter uwt to quantize Wt based on the weight of the previous iteration, Wt-1. However, since the weight is also updated at iteration step t (Wt-1Wt), a mismatch occurs between the current weight and the weight quantization range derived from the previous weight.
+124	To address this, we first obtain the quantization range by applying the global policy to the current weight, then adjust the range with a learnable parameter that accounts for layer-specific tendencies.
+125	Our clipping parameter is formulated as follows:
+126	where γw is the learnable parameter for each layer representing the layer-wise adjustment.
+127	Each γw is initially set to 1. To prevent outliers from dominating the initial quantization range, we set the global policy f(·) as the j-th percentile function.
+128	Our clipping correction scheme introduces only one additional parameter per layer; thus, the overall computational overhead is minimal.
+129	For further details, please refer to 4.3.
+130	The efficacy and adaptability of the proposed quantization framework, ODM, are assessed through its application across several [SR|MODEL] networks.
+131	The experimental settings are described ([4.1|VALUE]), and quantitative ([4.2|VALUE]), qualitative ([4.4|VALUE]), and complexity ([4.3|VALUE]) evaluations are conducted on various [SR|MODEL] networks.
+132	Ablation studies are conducted to examine each component of the framework (4.5).
+133	The proposed framework is applied directly to existing representative [SR|MODEL] networks that produce satisfactory [SR|MODEL] results, but involve heavy computations: [EDSR|MODEL] (baseline) [CITE] and [RDN|DATASET] [CITE].
+134	Furthermore, we apply our method to the Transformer-based [SR|MODEL] model, [SwinIR-S|MODEL] [CITE].
+135	Following prior works on [SR|MODEL] quantization [CITE], weights and activations of the high-level feature extraction module are quantized, which is the most computationally demanding.
+136	Training and validation are conducted using the DIV2K [CITE] dataset.
+137	ODM [trains|STAGE] the network for [60K|HPARAM_VALUE] [iterations|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [8|HPARAM_VALUE]. The weights are updated with an [initial learning rate|HPARAM_NAME] of [β0|HPARAM_NAME]=[10|HPARAM_VALUE]-4. For cooperative update, we update clipping parameters with 10·β0 [initial learning rate|HPARAM_NAME].
+138	The learning rates are halved every 15K iteration.
+139	The hyperparameter for the percentile is set to j=99, and to balance the gradient of the loss terms, we set [λR|HPARAM_NAME]=[1|HPARAM_VALUE] and [λM|HPARAM_NAME]=[10|HPARAM_VALUE]-5. Specially, we set [λM|HPARAM_NAME]=[10|HPARAM_VALUE]-6 for [RDN|DATASET] whose overall mismatch is large.
+140	Ablation studies on the hyperparameters are in the supplementary material.
+141	All our experiments are implemented using PyTorch and run on an RTX 2080Ti GPU.
+142	We evaluate our framework on the standard benchmark ([Set5|DATASET] [CITE], [Set14|DATASET] [CITE], [BSD100|MODEL] [CITE], and [Urban100|DATASET] [CITE]) by measuring the peak signal-to-noise ratio ([PSNR|METRIC]) and the structural similarity index ([SSIM|METRIC] [CITE]).
+143	To assess the computational complexity of our framework, we measure bitOPs and storage size.
+144	BitOPs refers to the number of operations weighted by the bit-widths of the two operands.
+145	Storage size is calculated as the number of stored parameters weighted by the [precision|METRIC] of each parameter value.
+146	To evaluate the effectiveness of our proposed scheme, we compare the results with existing [SR|MODEL] quantization works using their official codes: [PAMS|MODEL] [CITE], [DAQ|MODEL] [CITE], and [DDTB|MODEL] [CITE].
+147	For a fair comparison, we reproduce other methods using the same training iterations, [60K|HPARAM_VALUE] [iterations|HPARAM_NAME].
+148	The supplementary materials provide additional experiments that further demonstrate the applicability of ODM, including results on [300K|HPARAM_VALUE] [iterations|HPARAM_NAME], scale 2, and fully quantized settings.
+150	As shown in Table 2, [ODM|MODEL] outperforms other methods in the 4, 3, and 2-bit settings, and notably, the improvement is significant for 2-bit, achieving a gain of more than [0.49 dB|VALUE] for [Set5|DATASET]. We notice that 4-bit [EDSR-ODM|MODEL] achieves closer [accuracy|METRIC] to 32-bit [EDSR|MODEL], with a marginal difference of [0.1 dB|VALUE] for [Set5|DATASET]. This indicates that [ODM|MODEL] can effectively bridge the gap between the quantized network and the 32-bit network.
+152	Similarly, Table 3 compares the results on [RDN|DATASET], whose computational complexity is more burdensome than [EDSR|MODEL].
+153	The results show that ODM consistently achieves superior performance on 4, 3, and 2-bit quantization.
+154	The gain over existing methods is especially large for the 2-bit setting, where it exceeds [0.66 dB|VALUE] for [Set5|DATASET].
+156	Furthermore, we evaluate our framework on the Transformer-based architecture, [SwinIR|MODEL].
+157	The linear and convolutional layers of [SwinIR|MODEL] are quantized.
+158	According to Table 4, [ODM|MODEL] is also proven effective in quantizing [SwinIR|MODEL] across all bit settings, where the improvement is most notable in the 2-bit setting ([0.43 dB|VALUE]).
+159	Comparison with [QuantSR|MODEL].
+160	We also compare our method with the concurrent work, [QuantSR|MODEL] [CITE].
+161	As the training code of [QuantSR|MODEL] has not been released, we base our comparison on the reported performance.
+162	For a fair comparison with [QuantSR|MODEL]'s reported performance, we also [train|STAGE] our model for [300K|HPARAM_VALUE] [iterations|HPARAM_NAME] on [SRResNet|MODEL] [CITE] and [SwinIR|MODEL] [CITE].
+163	In Table 5, the results demonstrate that our method achieves better results than [QuantSR|MODEL]; compared to [QuantSR|MODEL], ours shows a gain of [0.51 dB|VALUE] on 2-bit [SRResNet|MODEL] and a gain of [0.14 dB|VALUE] on 2-bit [SwinIR|MODEL] for [Set5|DATASET].
+165	Along with the [accuracy|METRIC] of [SR|MODEL], we also evaluate the computational complexity of our framework in Table 6. We measure the storage size for the model weights and the bitOPs required for generating a 1920×1080 image with ×4 [SR|MODEL] network.
+166	Overall, our framework, ODM, achieves higher restoration [accuracy|METRIC] with similar or fewer computational resources.
+167	Specifically, our weight-clipping correction involves an additional storage size of [0.06K|VALUE] / 0.15K for [EDSR|MODEL] / [RDN|DATASET].
+168	Since the correction process can be predetermined before test time, no extra bitOPs are required.
+169	Compared to existing methods, our method achieves ×31.7 smaller storage size overhead than [DDTB|MODEL] and 0.5T fewer bitOPs than [DAQ|MODEL] on [EDSR|MODEL].
+170	For [RDN|DATASET], the gap is larger; our method's overhead is ×304.7 smaller in storage size than [DDTB|MODEL] and 51.1T fewer in bitOPs than [DAQ|MODEL].
+171	Moreover, we note that [DAQ|MODEL] adopts a channel-wise dynamic quantization function and [DDTB|MODEL] an asymmetric weight quantization function, which are not favorably supported by hardware.
+172	Despite incurring a minor additional storage size of [0.06K|VALUE] / [0.15K|VALUE] over [PAMS|MODEL], the [accuracy|METRIC] improvement over [PAMS|MODEL] is significant (+[1.99 dB|VALUE] / +[1.64 dB|VALUE]).
+173	The results prove that our method achieves significant [accuracy|METRIC] gain with minimal or no computational overhead.
+174	Figure 10 provides qualitative results and comparisons with the output images of quantized [EDSR|MODEL], [RDN|DATASET], and [SwinIR|MODEL].
+175	Our method, ODM, produces visually cleaner output images compared to existing methods.
+176	In contrast, existing methods, especially [PAMS|MODEL], suffer from blurred lines or artifacts.
+177	These qualitative results stress the importance of alleviating the distribution mismatch problem in [SR|MODEL] networks.
+178	In Table 7, we verify the importance of each attribute of our framework: cooperative mismatch regularization and weight clipping correction.
+179	According to the results, each attribute individually improves baseline [accuracy|METRIC].
+180	[Weight clipping correction|MODEL] improves the baseline by +[1.18 dB|VALUE] for [Set5|DATASET], indicating that considering both the layer-wise trend and the current weight distribution is important for weight quantization.
+181	Also, while directly integrating mismatch regularization with the reconstruction loss ([Model (d)|MODEL]) rather degrades performance by [-0.13 dB|VALUE], our cooperative scheme ([Model (e)|MODEL]) improves the [SR accuracy|METRIC] by +[0.51 dB|VALUE].
+182	This shows that reducing the mismatch in both activations and weights is important for accurately quantizing [SR|MODEL] networks.
+183	Furthermore, we visualize the feature distributions in Figure 11 to validate the importance of our cooperative regularization term.
+184	After training only with the reconstruction loss, the outliers remain far from the quantization grid.
+185	When mismatch regularization loss is simply added to the original reconstruction loss, the activation distribution falls into a narrower range and resembles a multi-modal distribution near the quantization grids.
+186	Although this distribution is quantization-friendly, it significantly deviates from the original activation of the 32-bit network and removes originally dense values (near 0).
+187	This can lead to an [accuracy|METRIC] drop, as demonstrated in Table 7 (d).
+188	In contrast, our cooperative mismatch regularization results in quantization-friendly distribution while largely preserving the activations in the dense region of the original 32-bit network.
+189	[SR|MODEL] networks suffer [accuracy|METRIC] loss from quantization due to the inherent mismatch in feature distributions.
+190	Instead of employing resource-demanding dynamic modules to handle distinct distributions during [test time|STAGE], we introduce a new quantization-aware training technique that alleviates this mismatch through distribution optimization.
+191	We utilize cooperative mismatch regularization to update the [SR|MODEL] network to be quantization-friendly and accurate.
+192	Additionally, to address the mismatch in layer-wise weights, we propose a weight-clipping correction strategy.
+193	These straightforward solutions effectively reduce the distribution mismatch with minimal computational overhead.
+194	This work was supported in part by the IITP grants [No. 2021-0-01343, Artificial Intelligence Graduate School Program (Seoul National University), No.2021-0-02068, and No.2023-0-00156], the NRF grant [No.2021M3A9E4080782] funded by the Korean government (MSIT).

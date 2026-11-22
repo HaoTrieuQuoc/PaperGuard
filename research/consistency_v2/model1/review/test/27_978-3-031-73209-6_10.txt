@@ -1,0 +1,155 @@
+# test paper 27: 978-3-031-73209-6_10 | Gaussian Splatting on the Move: Blur and Rolling Shutter Compensation for Natural Camera Motion
+0	High-quality scene reconstruction and novel view synthesis based on Gaussian Splatting ([3DGS|MODEL]) typically require steady, high-quality photographs, often impractical to capture with handheld cameras.
+1	We present a method that adapts to camera motion and allows high-quality scene reconstruction with handheld video data suffering from motion blur and rolling shutter distortion.
+2	Our approach is based on detailed modelling of the physical image formation process and utilizes velocities estimated using visual-inertial odometry (VIO).
+3	Camera poses are considered non-static during the exposure time of a single image frame and camera poses are further optimized in the reconstruction process.
+4	We formulate a differentiable rendering pipeline that leverages screen space approximation to efficiently incorporate rolling-shutter and motion blur effects into the [3DGS|MODEL] framework.
+5	Our results with both synthetic and real data demonstrate superior performance in mitigating camera motion over existing methods, thereby advancing [3DGS|MODEL] in naturalistic settings.-1
+6	The field of novel view synthesis has seen significant advancements in recent years, with the introduction of Neural Radiance Fields ([NeRF|MODEL], [CITE]) and more recently, Gaussian Splatting ([3DGS|MODEL], [CITE]).
+7	Both classes of methods represent scenes as differentiable, non-mesh-based, 3D representations that allow rendering of new views that are often visually indistinguishable from evaluation images.
+8	One major limitation of these methods is that they generally require high-quality still photographs which can be accurately registered using photogrammetry software, such as [COLMAP|MODEL] [CITE].
+9	Generating 3D reconstructions from casually captured data recorded with a moving hand-held camera, such as a smartphone, would enable faster data collection and integration into a broader range of use cases.
+10	However, image data from a moving sensor is prone to motion blur and rolling shutter distortion, which significantly degrade the quality of the reconstruction and increases the likelihood of failures in pose registration.
+11	[Motion blur|METRIC] effects occur during the camera shutter's opening time due to relative motion between the camera and objects in the scene.
+12	Similarly, rolling shutter effects, caused by the camera sensor scanning the scene line-by-line, lead to warping distortions in fast-moving scenes or during rapid camera maneuvers.
+13	Most of the existing methods aiming to compensate for these imaging effects use classical or deep learning–based approaches to recover sharpened versions of the input images, without the aid of an underlying 3D image formation model for the scene.
+14	The recent 3D novel view synthesis methods, including [NeRF|MODEL] [CITE] and [3DGS|MODEL] [CITE], allow for an alternative approach where a sharp 3D reconstruction is recovered without manipulating the training image data as an intermediary step.
+15	[Deblur-NeRF|MODEL] [CITE], and [BAD-NeRF|MODEL] [CITE] perform this in the context of [NeRFs|MODEL].
+16	In the context of [3DGS|MODEL], [CITE] propose a method for a related but different problem of de-focus blur compensation.
+17	Similarly to [CITE], our work focuses on camera motion blur and applications to real data where this is the most prominent blurring modality, such as hand-held captures of static scenes without extreme close-up shots.
+18	This work offers an alternative deblurring and rolling shutter correction approach for the [3DGS|MODEL] framework.
+19	Instead of learning blurring kernels from the data, as in [CITE], we directly model the image formation process with camera motion and rolling shutter effects leveraging velocity estimates computed using visual-inertial odometry (VIO), a technique that fuses inertial measurement unit (IMU) data with monocular video.
+20	We formulate an efficient differentiable motion blur and rolling-shutter capable rendering pipeline that utilizes screen space approximation to avoid recomputing or hindering the performance of [3DGS|MODEL] operations.
+21	To address the ill-posed nature of the deblurring problem ( [CITE]), we leverage the regularization capabilities of the differentiable [3DGS|MODEL] framework priors information from sensor data.
+22	The performance of our method is evaluated using both synthetic data from the [Deblur-NeRF|MODEL] data set [CITE] as well as real-world data recorded using mobile devices.
+23	Our method is implemented as an extension to the [NerfStudio|MODEL] [CITE] and gsplat [CITE] software packages, which serve as our baseline methods for evaluation.
+24	Our approach consistently outperforms the baselines for both synthetic and real data experiments in terms of [PSNR|METRIC], [SSIM|MODEL], and [LPIPS|METRIC] metrics, and the resulting reconstructions appear qualitatively sharper.
+25	We cover classical and deep learning–based image deblurring and give an overview of prior methods compensating for motion blur and rolling shutter distortion in the context of 3D reconstruction using implicit representations.
+26	[Motion blur|METRIC] compensation has been extensively studied in single and multi-image settings.
+27	Classical approaches attempt to jointly recover sharp input images along with blurring kernels with optimization based methods [CITE].
+28	This task is ill-posed since multiple blurring kernels can result in the same blurred image, and prior work add regularization to account for this [CITE].
+29	Richardson–Lucy deblurring [CITE] attempts to account for spatially varying blurring with projective homographies to describe three-dimensional camera motion.
+30	Deep learning-based methods (, [CITE]) utilize features learned on large training data sets to recover sharp images.
+31	These methods outperform classical approaches that rely on hand crafted image statistics and can better handle spatially varying deblurring.
+32	Similarly, rolling shutter (RS) compensation has been traditionally studied as a problem of optimally warping individual pixels or images to account for the row-wise exposure of frames [CITE].
+33	Modern methods such as [CITE] utilize information from three-dimensional image formation and camera motion to better compensate for RS effects.
+34	Moreover, deep-learning based methods [trained|STAGE] on large data sets demonstrate occlusion and in-painting capability, a feature that traditional methods lack.
+35	Rolling-shutter compensation has also been studied in the scope of Structure-from-Motion (SfM) and Visual-Inertial SLAM methods [CITE].
+36	Simultaneous motion blur and rolling shutter compensation has also been studied, in, , [CITE].
+37	Learning-based methods aimed at generic image blur and artefacts, such as [CITE], have also improved significantly and were used in [CITE] as a pre-processing step to enhance [NeRF|MODEL] reconstruction.
+38	Deblurring differentiable implicit representations for novel view synthesis is a relatively new topic and has been previously studied in [CITE] for [NeRF|MODEL] [CITE] representations and [CITE] in the [3DGS|MODEL] [CITE] context.
+39	Both [CITE] and [CITE] incorporate additional learnable parameters that model blurring effects as part of the rendering pipeline in the form of small Multi-Layer Perceptrons (MLPs) added to the baseline models.
+40	These methods treat the training images as fixed in time and focus on extracting sharper images from blurred inputs.
+41	An alternative method is to model the per frame image formation model by accounting for the motion trajectory during the capture process as presented in [CITE].
+42	Our approach is most similar to [CITE] in the sense that we explicitly model the blur formation process by integrating information over a short camera trajectory.
+43	Rolling shutter effects, which are not considered in the aforementioned works, is separately considered in the [NeRF|MODEL] context in [CITE], which also incorporates additional learnable parameters to the training process.
+44	In contrast, our approach does not include additional MLPs to the [3DGS|MODEL] pipeline, but directly models the local camera trajectory using linear and angular velocities, for which good initial estimates are readily available from IMU data captured from Visual-Inertial Odometry (VIO) pipelines.
+45	Our method also utilizes pose optimization in the [3DGS|MODEL] framework, primarily for better pose registration in the presence of rolling shutter effects, which are not efficiently handled by [COLMAP|MODEL] [CITE].
+46	[Pose|MODEL] refinement can also contribute to sharpening the reconstruction quality by effectively mitigating deblurring caused by the sensitivity of [NeRF|MODEL] and [3DGS|MODEL] based methods on accurate pose estimates.
+47	[Pose|MODEL] refinement has been previously applied to [3DGS|MODEL] in [CITE], but not together with rolling shutter compensation.
+48	Correspondingly, pose optimization with [NeRFs|MODEL] has been studied in several works (, [CITE]), starting with [BARF|MODEL] [CITE].
+49	Utilizing information from VIO in [NeRFs|MODEL] to stabilize pose optimization has been studied in [CITE], but to the best of our knowledge, has not been studied in the [3DGS|MODEL] context.
+50	Our implementation is based on [Nerfstudio|MODEL] [CITE] and gsplat [CITE].
+51	For robust VIO, we utilize the Spectacular AI SDK, a proprietary VISLAM system loosely based on [CITE].
+52	We start with a brief overview of Gaussian Splatting and establishing notation, followed by our formulation of motion blur and rolling shutter effects in the [3DGS|MODEL] framework.
+53	For this, we also introduce a novel screen space approximation and pixel velocity-based rasterization, concluding with pose optimization and its role in the evaluation methodology.
+54	Gaussian Splatting ([3DGS|MODEL], [CITE]) serves as an example and current cornerstone of differentiable rendering, enabling the differentiation of a pixel's colour in relation to model parameters.
+55	This capability allows for the optimization of a loss function by comparing rendered images to real reference images.
+56	In essence, Gaussian Splatting maps the 3D scene into 2D images through a set of Gaussian distributions with additional colour and transparency attributes, each contributing to the region of the scene defined by the its mean and covariance.
+57	In Gaussian Splatting, the colour
+58	of the pixel (x, y) [0, W) × [0, H) of output image i can be differentiated with respect to the model parameters G, and these parameters can be used to optimize a loss function
+59	comparing the rendered images Ci to a set of Nimg real reference images Ci'.
+60	We denote by Pi SE(3) camera pose corresponding to image i and assume C = R3 for RGB colours.
+61	The [3DGS|MODEL] model parameters consist of a set
+62	of Gaussian distributions (μj, j), transparencies αj and view-dependent colours θj CNsh represented by Nsh spherical harmonic coefficient vectors.
+63	We simultaneously model motion blur and rolling shutter as dynamic three-dimensional effects caused by the motion of the camera along a continuous trajectory t P(t).
+64	In terms of [3DGS|MODEL], this can be modelled by changing the rendering equation to
+65	where Tro is the rolling-shutter readout time, Te the exposure time, and ti the frame midpoint timestamp.
+66	Following [CITE], we assume a simple gamma correction model: g(R, G, B) = ([R1|METRIC]/γ, G1/γ, B1/γ) with [γ|HPARAM_NAME] = [2.2|HPARAM_VALUE]. As a result, the colors θj of the splats are defined in linear RGB space, whereas the original version ((1)) models them directly in the gamma-corrected colour space.
+67	We model the camera motion around the frame midpoint time ti as
+68	where (vi, ωi) are the linear and angular velocities of the camera in its local coordinate system (assumed constant throughout the frame interval |Δ t| < 12(Te+Tro)).
+69	We add the velocities as additional optimizable parameters and set their initial values to the estimate from VIO, if available, or zero otherwise.
+70	In our approach, the rendering model of [3DGS|MODEL] is decomposed into two stages: first, transforming the Gaussian parameters from world to pixel coordinates, and then rasterizing these parameters onto the image.
+71	This transformation is pivotal for incorporating motion effects due to camera movement during frame capture.
+72	By approximating the motion in pixel coordinates, we focus on adjusting the Gaussian means to reflect this movement, simplifying the model by primarily altering these means while keeping other parameters stable.
+73	A high-level overview of the process is presented in Figure 3.
+74	These two main phases in the [3DGS|MODEL] rendering model can be writen as Ci(x, y, G, Pi) = r(x, y, p( G, Pi)), where p maps the Gaussian parameters G defined in world coordinates to parameters { Gi,j' = (μi,j', di,j, i,j', αj, ci,j) } defined in pixel coordinates of the currently processed camera i and individual Gaussian j (see A.2 for details).
+75	The subsequent rasterization phase r does not depend on the camera pose Pi.
+76	We incorporate camera motion during the frame exposure interval into our model by approximating its effect in pixel coordinates as
+77	in particular, to simplify and optimize the implementation, we neglect the effect of (small) camera motion on the other view-dependent intermediary variables (di,j, i,j', ci,j) and only model the effect on the pixel coordinates μi,j' of the Gaussian means and introduce a new set of variables, the pixel velocities computed as
+78	where Ji = diag(fx, fy) / di,j is the Jacobian of the projective transform as in [CITE] (see A.4 for details).
+79	We approximate the integral in (3) with a sum of Nblur samples on a fixed uniform grid during the exposure interval
+81	The [3DGS|MODEL] alpha blending stage ( [CITE]) can be written as the sum C(x, y, G) = j Tj ci,j αi,j(μi,j') over the depth-sorted Gaussians, where Tj = l=1j-1(1 - αi,l(μi,l')) is the accumulated transmittance.
+82	The dependency on other Gaussian pixel space parameters Gi,j' other than μi,j' has been omitted as explained in 3.3. With this, (7) becomes
+83	Approximating camera velocity on the Gaussian means in pixel-space has the benefit that the projective transform of the [3DGS|MODEL] pipeline does not need to be repeated to generate each blur sample ( the terms in the outer sum), making the method faster than treating Gaussian velocities in world space.
+84	We approximate the gradient with respect to camera pose components as
+85	where is any component of Ri or a parameter it depends on.
+86	This neglects the effect of small camera motions on view-dependent colours and Gaussian precisions i,j' defined in pixel coordinates, but allows approximating the expression in terms of the Gaussian position derivatives Ci μj,k, which are readily available in the [3DGS|MODEL] pipeline.
+87	This approach is similar to [CITE] and derived in more detail in A.3. To stabilize the reconstruction, we employ simple l2 penalty terms to prevent the poses from drifting too far from their initial estimates.
+88	Due to the well-known gauge invariance studied in classical photogrammetry ( [CITE]), the inverse rendering problem has seven undetermined degrees of freedom: rotating, scaling and translating the coordinate system in all the quantities ( G, { Pi, vi, ωi }i) in consistent manner yields new solution ( G', { Pi', vi', ωi' }i) with equal photometric losses.
+89	While, the l2 penalty on the poses will fix this gauge invariance, it leaves room for small perturbations: the reconstructed scene may slightly rotate and translate, which can cause the evaluation frames to be misaligned with reconstruction where the training frames and Gaussians G are consistent with each other.
+90	To tackle this, we also optimize the poses and velocities of the evaluation frames with fixed gaussians G, which can be achieved by including both test and training frames to the optimization problem, but disabling the back-propagation of gradient data to the parameters G (while allowing it for Pi, vi and ωi) whenever an evaluation index i is selected by the [SGD|OPTIMIZER] optimizer.
+91	We evaluate the performance of our method on two different data sets: synthetic data based on the [Deblur-NeRF|MODEL] data set [CITE] and real data recorded using mobile phones.
+92	We implemented our method as an extension to the open source [3DGS|MODEL] implementation [Splatfacto|MODEL] in [Nerfstudio|MODEL] [CITE], which is based on gsplat [CITE] ( C for details).
+93	[3DGS|MODEL] uses a SfM-based sparse point cloud as seed points for the initialization of the Gaussian means and scales, which is typically obtained from [COLMAP|MODEL] [CITE].
+94	However, with significantly blurry and other otherwise noisy data, [COLMAP|MODEL] often fails which prevents us from obtaining good SfM point cloud for initialization on very blurry synthetic data sets like [Deblur-NeRF|MODEL].
+95	To overcome this, we compute an initial point cloud using [SIFT|MODEL] [CITE] feature matching and triangulation with the COLMAP-estimated poses.
+96	To compare our performance with existing work, we use the [BAD-NeRF|MODEL] re-render [CITE] of the synthetic [Deblur-NeRF|MODEL] data set [CITE].
+97	We computed the results of our method, the [Splatfacto|MODEL] baseline and a variant where, prior to [COLMAP|MODEL] registration, the images were deblurred with [MPR|MODEL] [CITE].
+98	Similarly to [CITE], we only use the blurry images for pose registration in [COLMAP|MODEL].
+99	The results of the experiment are presented in Table 2, where they are also compared to the previous [NeRF-based|MODEL] methods as reported in [CITE], where we also note that the original [Deblur-NeRF|MODEL] [CITE] has been evaluated using ground truth training poses.
+100	Our method clearly outperforms all baselines.
+101	To study the individual components of our method in more detail, we rendered new variants of the [Deblur-NeRF|MODEL] data set to simulate motion blur, rolling shutter, and noisy pose effects respectively (see B for details).
+102	We experiment on the following synthetic data set variants: (i) a motion blur variant, which closely matches the motion blur variant of the original [Deblur-NeRF|MODEL] data set, (ii) a rolling shutter only variant, (iii) and a translational and angular pose noise variant, without RS or motion blur effects.
+103	In the motion blur and rolling shutter variants, we use the synthetic ground truth velocities (vj,ωj) without additional pose noise.
+104	For these variants, we keep poses and velocities fixed during optimization.
+105	In this experiment, the ground truth poses were also used for initial point cloud triangulation instead of COLMAP-estimated poses.
+106	We train [3DGS|MODEL] models for all of the above synthetic data sets using [3DGS|MODEL] [Splatfacto|MODEL] method as our baseline and we compare novel-view synthesis metrics with our method with the appropriate compensation mode enabled (, rolling shutter compensation but no motion blur compensation or pose optimization for RS case).
+107	The results are shown in Table 1 and qualitatively visualized in Figure 1, Figure 2. Our method consistently outperforms the [3DGS|MODEL] baseline across all scenarios, indicating the effectiveness of our approach in compensating for blurring and RS effects arising from camera motion in pixel space.
+108	To the end of real data evaluation, we use a new data set recorded using three different smartphones: Samsung S20 FE, Google Pixel 5 and [iPhone|MODEL] 15 Pro.
+109	The first two are Android phones with a known, and relatively large rolling-shutter readout time Tro.
+110	The data set consists of 11 short handheld recordings of various scenes collected using the Spectacular Rec application [CITE], which records synchronized IMU and video data, together with the built-in (factory) calibration information from each device.
+111	The same application is available both for Android and iOS, and it was used to capture the raw image and IMU data on the devices.
+112	We first process the recorded data with the [Spectacular AI SDK|MODEL] [CITE], to obtain the following: (i) A sparse set of key frames with minimum distance of 10 cm, selected to approximately minimize motion blur among the set of candidate key frames (see A.5 for details).
+113	(ii) For each key frame, the initial estimates for the frame velocities (vjVIO,ωjVIO), based on the fusion of IMU and video data.
+114	(iii) Approximate VISLAM-based poses PjSAI.
+115	As with the synthetic data and in [CITE], we aim to select the least blurry frames for evaluation, which is performed by splitting the (ordered) key frames to subsets of eight consecutive key frames, and for each subset, picking the least blurry one for evaluation.
+116	We use the same motion blur metric as for key frame selection in A.5.
+117	After preprocessing, the poses of the key frames and camera intrinsics are estimated using [COLMAP|MODEL] [CITE] (through [Nerfstudio|MODEL]).
+118	In our main results, we only included sequences in which [COLMAP|MODEL] did not fail due to excessively difficult visual conditions.
+119	In D we present additional experiments where manual calibration results or built-in calibration data from the devices is used in place of [COLMAP|MODEL] intrinsics.
+120	Our baseline comparison involves the [Splatfacto|MODEL] method paired with poses estimated by [COLMAP|MODEL], without any specific compensation for motion blur or rolling shutter effects.
+121	This baseline serves as a reference point for evaluating the efficacy of our proposed motion blur compensation method.
+122	As a baseline for rolling shutter compensation, we experimented with a variant where, prior to the [COLMAP|MODEL] phase, the image data was de-rolled with [CVR|MODEL] [CITE].
+123	For a fair comparison, we enabled the other optimization features in our method in this test.
+124	We also note that this test was omitted with synthetic data as CVR requires access to consecutive frames, which were not available in the sparse synthetic test.
+125	We also performed an ablation study where each of the main components of the method are individually disabled: (i) motion blur compensation, by setting [Te|HPARAM_NAME] = [0|HPARAM_VALUE], Nblur = 1; (ii) rolling shutter compensation by setting Tro = 0; (iii) pose optimization; (iv) pptimization of linear and angular velocities (vi, ωi); (v) velocity optimization initialization from VIO by setting vi = [ωi|HPARAM_NAME] = [0|HPARAM_VALUE] instead of vi = viVIO, ωi = ωiVIO.
+126	The real data results are given in Table 3. All features included in the ablation study display a positive impact and our method achieves the best overall performance in therms of the [PSNR|METRIC] metric.
+127	Performance compared to CVR pre-processing is mixed: while CVR combined with our other compensation features performs best on the data from [Pixel|MODEL] 5, it is worse on S20 and clearly worse if enabled for [iPhone|MODEL] (with low rolling shutter readout time).
+128	Qualitatively we noticed that CVR outputs are often contaminated by various types of artefacts that cause bad performance in [3DGS|MODEL], and conclude that our method is more robust than CVR for rolling-shutter compensation for static scene reconstructions.
+129	Qualitatively, the sharpness of the reconstructions is subtly, but noticeably increased when motion blur compensation is enabled, as demonstrated in the highlighted details in Figure 4, Figure 8. Furthermore, Figure 5 shows that rolling shutter compensation also noticeably improves the reconstruction quality, especially closer to the edges of the evaluation images.
+130	The automatic selection of key frames for evaluation also played a significant role in our analysis, particularly in highlighting areas poorly represented in the training data.
+131	These areas, especially near the edges of the visual field, were more susceptible to artefacts that disproportionately affected the [PSNR|METRIC] metric, underlining the challenges in balancing motion blur compensation with the preservation of image quality across the entire scene.
+132	These effects are visible near the edges of the error metric figures in Figure 4, Figure 8.
+133	The training times corresponding to selected experiments in Table 3 (which were computed on NVidia A100 GPUs) are shown in Table 4. The increase in [training|STAGE] times (here shown for a single test run) varies significantly by case.
+134	On the average, our full method with Nblur = 5 samples is approximately five times slower than the baseline.
+135	Disabling rolling shutter compensation only has a small, and possibly random effect.
+136	However, disabling the motion blur compensation shows that our rolling shutter has a low overhead (26%) compared to the baseline.
+137	We also note that our CUDA implementation was not yet profiled for new bottlenecks, and could have significant potential for further speed improvement for motion blur compensation.
+138	The memory consumption of our approach is not significantly higher than for the baseline [Splatfacto|MODEL] model.
+139	For development purposes, we also successfully [trained|STAGE] on consumer grade GPUs, such as NVidia RTX 4060 TI with 16 GB of VRAM.
+140	We demonstrated how blurring and rolling shutter effects can be efficiently implemented in the Gaussian Splatting ([3DGS|MODEL]) framework.
+141	We quantitatively and qualitatively demonstrated that the method improves over the [3DGS|MODEL] [Splatfacto|MODEL] baseline in both synthetic and real data experiments.
+142	Furthermore, we showed that our method outperforms the previous [NeRF-based|MODEL] state-of-the-art, [BAD-NeRF|MODEL] [CITE] on synthetic data.
+143	We also demonstrated superior performance and robustness compared to baselines where the data was first deblurred or de-rolled using modern deep-learning-based methods, [MPR|MODEL] [CITE] or [CVR|MODEL] [CITE].
+144	Incorporating learning-based aspects directly into the 3D model generation instead of the 2D input data is a new and promising approach studied in, , [CITE].
+145	We believe that, in the context of differentiable rendering and 3D reconstruction, this approach is likely to prove superior to learning-based image manipulation as a pre-processing step.
+146	Modelling local linear trajectories with more complex spline-based shapes as in [CITE] could be an additional follow up work.-1
+147	Data capture in-the-wild is typically done on smart phones with a rolling shutter sensor and during relative motion.
+148	These effects are rarely represented well in modern benchmark data for inverse rendering, limiting the real-world use of [3DGS|MODEL] based methods.
+149	Our work represents a significant step forward in the integration of motion blur and rolling shutter corrections within the [3DGS|MODEL] framework, opening up new avenues for research and application in differentiable rendering and 3D scene reconstruction.
+150	The source code of our implementation is available at https://github.com/SpectacularAI/3dgs-deblur.
+151	Additionally, the smartphone data set can be accessed at https://doi.org/10.5281/zenodo.10848124 and our [Deblur-NeRF|MODEL] data set variant at https://doi.org/10.5281/zenodo.10847884.
+152	MT was supported by the Research Council of Finland Flagship programme: Finnish Center for Artificial Intelligence (FCAI).
+153	AS acknowledges funding from the Research Council of Finland (grant id 339730).
+154	We acknowledge CSC – IT Center for Science, Finland, for computational resources.

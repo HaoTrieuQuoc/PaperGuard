@@ -1,0 +1,235 @@
+# dev paper 12: 978-3-031-72630-9_10 | Distribution-Aware Robust Learning from Long-Tailed Data with Noisy Labels
+0	Deep neural networks have demonstrated remarkable advancements in various fields using large, well-annotated datasets.
+1	However, real-world data often exhibit long-tailed distributions and label noise, significantly degrading generalization performance.
+2	Recent studies addressing these issues have focused on noisy sample selection methods that estimate the centroid of each class based on high-confidence samples within each target class.
+3	The performance of these methods is limited because they use only the training samples within each class for class centroid estimation, making the quality of centroids susceptible to long-tailed distributions and noisy labels.
+4	In this study, we present a robust training framework called Distribution-aware Sample Selection and Contrastive Learning ([DaSC|MODEL]).
+5	Specifically, [DaSC|MODEL] introduces a Distribution-aware Class Centroid Estimation ([DaCC|MODEL]) to generate enhanced class centroids.
+6	[DaCC|MODEL] performs weighted averaging of the features from all samples, with weights determined based on model predictions.
+7	Additionally, we propose a confidence-aware contrastive learning strategy to obtain balanced and robust representations.
+8	The training samples are categorized into high-confidence and low-confidence samples.
+9	Our method then applies Semi-supervised Balanced Contrastive Loss ([SBCL|MODEL]) using high-confidence samples, leveraging reliable label information to mitigate class bias.
+10	For the low-confidence samples, our method computes Mixup-enhanced Instance Discrimination Loss (MIDL) to improve their representations in a self-supervised manner.
+11	Our experimental results on [CIFAR|DATASET] and real-world noisy-label datasets demonstrate the superior performance of the proposed [DaSC|MODEL] compared to previous approaches.
+12	Our code is available at https://github.com/JaesoonBaik1213/[DaSC|MODEL] .
+13	Noisy label Long-tailed learning Contrastive learning.
+14	In recent years, notable achievements have been made in various machine-learning applications owing to large-scale datasets with high-quality annotated labels [CITE].
+15	However, in practice, obtaining a large-scale dataset with accurately annotated labels is challenging and expensive.
+16	A realistic alternative is to collect data from the Internet through web crawling, but this is typically affected by long-tail distributions as well as mislabeled data [CITE].
+17	[Training|STAGE] a model on such datasets results in biases toward head classes and suffers from memorization of label noise [CITE], consequently leading to poor generalization performance.
+18	Numerous methods have been explored to address the challenges of long-tailed distributions and noisy labels.
+19	In long-tailed ([LT|MODEL]) learning, re-balancing techniques are the most straightforward method to mitigate bias toward head classes.
+20	These techniques include oversampling, undersampling [CITE], and adjusting instance-level or class-level weights in loss functions [CITE].
+21	Recently, inspired by the success of supervised contrastive learning (SCL) [CITE], several studies [CITE] have aimed to generate balanced representations by incorporating class distribution information into SCL.
+22	For learning with noisy labels ([NL|MODEL]), various strategies have been proposed.
+23	These include robust loss functions [CITE], sample selection methods for distinguishing clean from noisy samples [CITE], and correcting noisy labels using model predictions [CITE].
+24	Semi-supervised learning (SSL) has also been applied to enhance learning performance by utilizing noisy data in [training|STAGE] [CITE].
+25	These methods often employ suitable distance metrics to identify noisy samples, which are then utilized as unlabeled data for SSL.
+26	Recent studies have leveraged SCL with reliable label information [CITE] and unsupervised contrastive learning [CITE] to produce representations robust to noisy labels.
+27	Despite the success of individual approaches, simultaneously addressing long-tailed distributions and label noise remains a significant challenge.
+28	The combined issue of noisy labels and long-tailed distributions ([NL-LT|MODEL]) complicates the accurate identification of true data distributions, significantly degrading the effectiveness of these methods.
+29	Recent studies [CITE] have employed feature-based noisy sample selection methods to identify noisy labels.
+30	As illustrated in Fig. 4, these methods rely on the distance of input features from the class centroids, which are obtained by averaging the features of high-confidence samples within each class.
+31	However, this approach has several limitations.
+32	First, it uses only a portion of the training data within each class for estimating class centroids.
+33	As shown in Fig. 4, samples mislabeled as other classes are excluded from the centroid estimation process.
+34	This exclusion results in insufficient data samples to reliably determine class centroids, which is particularly problematic for tail classes.
+35	Second, this method assigns equal weight to all samples when calculating class centroids.
+36	In the presence of labeling errors, this uniform weighting overlooks the potential for certain samples to be erroneous.
+37	Last, this approach does not actively seek to enhance representation quality.
+38	This limitation diminishes its effectiveness for tail classes, where obtaining high-quality representations is more critical than for head classes.
+39	We aim to address these limitations by introducing a novel feature-based noisy sample selection method called Distribution-aware Class Centroid Estimation ([DaCC|MODEL]).
+40	As shown in Fig. 4, [DaCC|MODEL] estimates class centroids by weighted averaging the features of samples from various classes.
+41	[DaCC|MODEL] determines these weights based on model predictions, without relying on noisy labels, allowing for the adaptive inclusion of data samples from different classes in the centroid estimation process.
+42	Consequently, our method effectively utilizes informative samples with high-confidence scores when estimating class centroids.
+43	Furthermore, we propose a Confidence-aware Contrastive Learning strategy to achieve balanced and robust representations in noisy, long-tailed classification.
+44	Specifically, we categorize samples into high-confidence and low-confidence groups based on the confidence scores derived from their pseudo-labels.
+45	For the high-confidence group, we employ Semi-supervised Balanced Contrastive Loss ([SBCL|MODEL]), which mitigates class bias using confident label information.
+46	Simultaneously, for the low-confidence group, we introduce Mixup-enhanced Instance Discrimination Loss (MIDL), which enhances data representation in a self-supervised manner.
+47	MIDL utilizes mixup augmentation [CITE] to construct diverse negative keys, which leads to more robust representations for the low-confidence group.
+48	We integrate all the aforementioned components, presenting a novel training framework, referred to as Distribution-aware Sample Selection and Contrastive Learning ([DaSC|MODEL]).
+49	We conduct experiments on both modified [CIFAR|DATASET] datasets and real-world datasets that exhibit [NL-LT|MODEL].
+50	The experiments demonstrate that [DaSC|MODEL] achieves significant performance improvements over existing methods.
+51	The key contributions of this study are summarized as follows: We present a novel class centroid estimation method called [DaCC|MODEL].
+52	This method utilizes the entire set of training samples as compared to the existing methods.
+53	Class centroids are generated by averaging samples with weights obtained by [temperature|HPARAM_NAME]-scaled model predictions.
+54	This strategy leads to more reliable class centroid estimation and efficient use of training data.
+55	We also introduce a confidence-aware contrastive learning strategy to improve the quality of feature representations.
+56	This method applies two different contrastive losses, [SBCL|MODEL] and MIDL, to low-confidence and high-confidence sample groups, respectively.
+57	[SBCL|MODEL] uses label information to achieve a balanced representation of high-confidence samples, while MIDL employs a mixup augmentation to learn a robust representation for low-confidence samples.
+58	Our experimental results confirm that [DaSC|MODEL] achieves state-of-the-art performance across various configurations.
+59	Numerous approaches have been proposed to address the challenges of learning from long-tailed data.
+60	Re-balancing is a classical strategy for addressing class bias, including data re-sampling [CITE] and loss re-weighting [CITE].
+61	Recently, long-tailed data issues have been studied from the perspectives of both representation learning and classifier learning [CITE].
+62	Ensemble-based methods have also been proposed to achieve robust performance under long-tailed data distributions [CITE].
+63	[Various|MODEL] methods have been explored to achieve robust learning against noisy labels.
+64	These methods can be broadly classified into three approaches: 1) estimation of the noise transition matrix [CITE]; 2) robust loss functions [CITE]; and 3) noisy sample selection [CITE].
+65	Recently, some studies have explored applying SSL to address a noisy label issue [CITE].
+66	These methods treated clean samples as labeled data and samples with noisy labels as unlabeled data after detecting correctly labeled samples.
+67	A series of studies have been conducted to resolve both noisy labels and long-tailed distributions.
+68	Meta-learning methods [CITE] have been proposed to prioritize clean data by adaptively learning explicit instance weights from metadata.
+69	[HAR|MODEL] [CITE] introduced an adaptive Lipschitz regularization that takes into account the uncertainty inherent in a particular data sample.
+70	To better differentiate mislabeled examples, [RoLT|MODEL] [CITE] and [PCL|MODEL] [CITE] calculated a centroid of each class by taking the average of the features with high confidence in the corresponding target class.
+71	The obtained class centroids were subsequently used for noisy sample selection in RoLT and as part of the classifier in PCL.
+72	Recently, [SFA|MODEL] [CITE] adopted a Gaussian distribution to estimate the distribution of class centroids, addressing uncertainty in the representation space.
+73	[TABASCO|MODEL] [CITE] employed two different metrics, one derived from model predictions and the other from the estimated class centroids.
+74	It then utilized a Gaussian Mixture Model (GMM) to determine the most appropriate metric for detecting correctly labeled samples with different noise types.
+75	Contrastive learning aims to enhance the representation by comparing sample pairs, pulling semantically similar samples closer together while pushing semantically dissimilar samples further apart.
+76	Contrastive learning has been successfully applied to various tasks [CITE].
+77	Recently, [SCL|MODEL] [CITE] introduced fully supervised contrastive learning to encourage the samples of the same class to lie closer in feature space compared to those of different classes.
+78	Several [LT|MODEL] methods [CITE] have enhanced SCL by utlizing supervision provided by long-tailed training data.
+79	[PaCo|MODEL] [CITE] introduced parametric learnable class centers to learn a balanced representation.
+80	[BCL|MODEL] [CITE] proposed a balanced contrastive loss that uses logit compensation to induce all samples to form a regular simplex.
+81	In [NL|MODEL] learning, several methods [CITE] have employed contrastive learning [CITE] to better distinguish between noisy and clean data.
+82	[MOIT|MODEL] [CITE] proposed interpolated contrastive learning that combines mixup with SCL to learn robust representations.
+83	[Sel-CL|MODEL] [CITE] identified confidence pairs and modeled their pair-wise relations to obtain a robust representation.
+85	Consider a K-class classification task.
+86	We [train|STAGE] the model using the training dataset D={(x(i), y(i))}[Ni|HPARAM_NAME]=[1|HPARAM_VALUE], where N denotes the total number of training samples, x(i) denotes the i-th training sample, and y(i) {1, ...,K}=Y is its associated label.
+87	As a result of labeling errors, a fraction of the training samples are incorrectly labeled, i.e., i [1, N], y(i) ≠ y*(i), where y*(i) indicates the true label for the sample x(i).
+88	We denote the training sample set of class k as Dk = {(x(i), y(i))|y(i)=k}.
+89	The training dataset D follows a long-tailed distribution with an imbalance ratio of ρ, where ρ=k|Dk|/k|Dk|.
+90	Our goal is to achieve robust classification performance on unseen data, given a long-tailed noisy training dataset D.
+92	Fig. 5 illustrates the overview of the proposed [DaSC|MODEL] framework.
+93	Our architecture comprises [DaCC|MODEL], a sample selection module, a shared feature extractor f, a conventional classifier gc, a balanced classifier gb, a pseudo-label generator, and a Multi-Layer Perceptron (MLP) projector q.
+94	Initially, [DaCC|MODEL] computes the class centroids.
+95	Then, correctly labeled samples are identified based on their distance from the class centroids.
+96	The next step is to [train|STAGE] the model using noisy samples as unlabeled samples within the SSL framework [CITE].
+97	For each training sample (x(i), y(i)), two strongly augmented samples x1(i) and x2(i) and a weakly augmented sample xw(i) are generated [CITE].
+98	Additionally, a mixup sample (xmix(i), ymix(i)) is created from x1(i) and x2(i) using mixup augmentation [CITE].
+99	The conventional classifier gc is applied to xmix(i) to produce a model prediction p(mix, c)(i) = [p(mix, c)1(i), …, p(mix, c)K(i)]T, where p(mix, c)k(i) denotes the predicted probability of the k-th class.
+100	The balanced classifier gb is then applied to xmix(i) to produce a model prediction p(mix, b)(i).
+101	This balanced classifier uses [Balanced Softmax|MODEL] [CITE] to mitigate class bias.
+102	Following the [DivideMix|MODEL] [CITE], we employ a pseudo-label generator to produce a pseudo-label y(i), based on the provided labels and model predictions for labeled samples or solely on the model predictions for unlabeled samples.
+103	The projector q is applied to both xmix(i) and the concatenation of x1(i) and x2(i), producing lower-dimensional representations zmix(i) and z(i), respectively.
+104	These representations are used in confidence-aware contrastive learning to enhance representation quality.
+105	Specifically, we classify an input sample x(i) into a high-confidence sample or a low-confidence sample by comparing the maximum confidence score in y(i) with a threshold τc.
+106	Subsequently, we employ [SBCL|MODEL] for the high-confidence sample group and MIDL for the low-confidence sample group.
+107	Conventional sample selection methods proposed in [CITE] used only target class samples to estimate their class centroids.
+108	In contrast, the proposed [DaCC|MODEL] method estimates class centroids using samples from all classes, weighting each sample based on its confidence score.
+109	However, noisy labels can adversely affect the class centroids.
+110	To mitigate this, we apply [temperature|HPARAM_NAME] scaling (TS) to the model predictions, reducing the weights for unreliable samples and increasing them for more reliable ones.
+111	[DaCC|MODEL] takes the i-th image x(i) as input and produces the low-dimensional features z'(i) using the backbone network followed by the MLP projector.
+112	Then, it applies the conventional classifier and the balanced classifier to produce the prediction outputs pc(i)=[p1c(i),...,pKc(i)] and pb(i)=[p1b(i),...,pKb(i)], respectively, where k is the class index.
+113	The class centroid ck for the k-th class is calculated as
+115	where τT denotes the [temperature|HPARAM_NAME] parameter, τ denotes the confidence threshold, and Norm denotes l2 normalization.
+116	As training goes on, we gradually increase the confidence threshold as τ=φtτ, where t is the epoch index.
+117	Following the setting from the previous works [CITE], φ is set to 1.005 and τ is set to 1/K. Note that the samples used to obtain the centroid for the k-th class belong to any classes.
+118	After calculating the class centroids, we identify correctly labeled samples.
+119	The assignment probability of a sample x(i) belonging to class centroid ck is given by
+120	where x · y denotes the dot-product operation.
+121	Subsequently, we fit a two-component GMM to maximize the likelihood of the assignment probability, i.e., (y(i)=k|x(i), c) ~ 2j=1wk,j N(μk,j, σk,j), where μk,j and σk,j are the mean and variance of the j-th Gaussian component.
+122	We expect that correctly labeled samples will cluster close to the class centroids, while noisy samples will be more dispersed.
+123	Therefore, samples with a posterior probability exceeding 0.5 are classified as clean, and the remaining samples are identified as noisy.
+124	Confidence-aware contrastive learning applies different strategies to high-confidence and low-confidence samples.
+125	We classify a sample x(i) by comparing the maximum confidence score in the pseudo-label y(i) with a threshold τc.
+126	If the score exceeds the threshold, the sample is classified as a high-confidence one; otherwise, it is classified as a low-confidence one.
+127	Semi-Supervised Balanced Contrastive Loss.
+128	Given a set of high-confidence samples Bhigh within a mini-batch B, the [SBCL|MODEL] is expressed as
+130	where A x denotes the set subtraction operation, yi is the index of the largest entry of the pseudo-label y(i), Bhighj represents the set of sample indices for high-confidence samples whose predictions correspond to the class j within a mini-batch B, and τs is the [temperature|HPARAM_NAME] parameter.
+131	This method effectively leverages reliable label information from high-confidence samples to penalize head classes, aiding in the learning of balanced representations.
+132	Mixup Enhanced Instance Discrimination Loss.
+133	Building on a simple instance discrimination task [CITE], we propose mixup-enhanced instance discrimination loss for low-confidence samples.
+134	For each sample x(i) within the mini-batch Blow of low-confidence samples, we generate two augmented images, x1(i) and x2(i), serving as the query and positive key, respectively.
+135	We obtain the feature representations z1(i) and z2(i) from x1(i) and x2(i) by applying the backbone network, followed by the MLP projector.
+136	Additionally, we devise a variant that generates a negative key from a mixup image xmix [CITE].
+137	Note that mixup images are used to enhance the diversity of negative samples.
+138	The mixup image is obtained by taking a convex combination between x1(i) and x2(i) as
+139	where λ denotes the mixing ratio obtained from Beta distribution, e.g., λ~ Beta(α,α).
+140	We extract the key representations zmix(i) from xmix(i) and feed this negative key into the queue (i.e., the memory bank) with the fixed size |M|.
+141	Mixup samples serve as hard negative samples [CITE], effectively improving the performance of instance discrimination loss.
+142	The proposed mixup-enhanced instance discrimination loss (MIDL) can be expressed by
+144	where M denotes the memory bank, τm denotes the [temperature|HPARAM_NAME] parameter, z+2(i) denotes the representation of a positive key from a different view of the query representation z1(i) and zmix- denotes the representation of a negative key sourced from the memory bank.
+145	This loss significantly enhances discrimination between low-confidence labeled samples in a self-supervised manner.
+146	Balanced Classifier.
+147	[Various|MODEL] methods [CITE] have implemented balanced classifiers to mitigate class bias towards head classes.
+148	Our method also employs a balanced classifier [trained|STAGE] with [Balanced Softmax|MODEL] [CITE].
+149	We input the mixup image xmix(i) into the feature extractor f, followed by the balanced classifier, to produce the logit η(mix, b)(i)=[η1(mix, b)(i), ..., η(mix, b)K(i) ], where k is the class index.
+150	The loss function for Balanced Softmax is expressed as
+151	where nk denotes the number of samples of class k among the data samples selected by the proposed [DaCC|MODEL].
+152	During the [warmup|HPARAM_NAME] phase, we determine nk based on the distribution of the training dataset D.
+154	To effectively utilize noisy samples, we consider them as unlabeled data and [train|STAGE] the model under a semi-supervised learning (SSL) framework [CITE].
+155	The total training loss is
+156	where LMixMatch denotes the MixMatch loss for the conventional classifier, LBMixMatch denotes the MixMatch loss with LBS for the balanced classifier, and λ[SBCL|MODEL] and λMIDL are the coefficients for [SBCL|MODEL] and MIDL, respectively.
+157	Algorithm ? presents the summary of our [DaSC|MODEL] training framework.
+158	During the test time, we use the average of outputs from the classifiers gc and gb as the final model output.
+159	Furthermore, following previous studies [CITE], we employ a co-training framework against confirmation bias.
+160	[DaSC|MODEL] framework Input: Training dataset D={(xi, yi)}[Ni|HPARAM_NAME]=[1|HPARAM_VALUE], model parameters θ, warmup epochs T0, warmup epochs for semi-supervised balanced contrastive loss TSBCL t=1,… ,T0 L=LCE+LBS+I(t>TSBCL)λ[SBCLLSBCL Update|MODEL] θ t=T0+1,… ,T
+161	Compute the confidence threshold τ=tτ Compute the class centroids c by Eqs. (1)-(3) i=1, …, N Calculate the assignment probability by Eq. (4) Dclean, Dnoisy = GMM()
+162	L=LMixMatch+LBMixMatch+λ[SBCLLSBCL|MODEL]+λMIDLLMIDL Update θ
+164	The proposed method was evaluated on long-tailed version of the [CIFAR-10|DATASET] and [CIFAR-100|DATASET] datasets [CITE], with synthetic noise introduced to the labels.
+165	Additionally, we used real-world noise datasets including [CIFAR-10N|DATASET], [CIFAR-100N|DATASET] [CITE], and Red mini-ImageNet [CITE] for evaluation.
+166	For the synthetic [CIFAR-10|DATASET] and [CIFAR-100|DATASET] datasets, we followed the experimental setup in [CITE].
+167	We initially created long-tailed version of the [CIFAR|DATASET] datasets by setting the number of samples for the k-th class as Nk=k|Dk|·ρk-1K-1, where ρ is the imbalance ratio and K indicates the number of classes.
+168	Subsequently, we introduced two types of synthetic noise into the datasets: symmetric ([Sym.|METRIC]) and asymmetric ([Asym.|METRIC]) label noise.
+169	Symmetric noise involves randomly assigning labels to any other class based on a specified noise ratio.
+170	Asymmetric noise, on the other hand, changes the labels to semantically related classes (e.g., truck → automobile), taking class information into account.
+171	In our experiments, we used noise ratios of 0.4 and 0.6 for symmetric noise and 0.2 and 0.4 for asymmetric noise.
+172	For [CIFAR-10N|DATASET] (10N) and [CIFAR-100N|DATASET] (100N) [CITE], we modified the [CIFAR|DATASET] datasets to the aforementioned long-tailed version and then introduced noisy labels created by human annotations.
+173	Red mini-ImageNet (Red) [CITE] is a smaller version of [ImageNet|MODEL] [CITE] that includes real-world noisy web labels with specific ratios.
+174	In this study, we used web labels with noise ratios of 0.2 and 0.4 for Red mini-ImageNet.
+176	The following baseline methods were compared with our method.
+177	Methods addressing long-tailed distribution include [LA|MODEL] [CITE], [LDAM|MODEL] [CITE], [IB Loss|MODEL] [CITE], and [BBN|MODEL] [CITE].
+178	Methods for dealing with noisy labels include [DivideMix|MODEL] [CITE], [UNICON|MODEL] [CITE], and [TCL|MODEL] [CITE].
+179	The latest methods addressing both noisy labels and long-tailed distribution include [Meta-weight Net|MODEL] [CITE], [RoLT|MODEL] [CITE], [HAR|MODEL] [CITE], [ULC|MODEL] [CITE], [SFA|MODEL] [CITE], and [TABASCO|MODEL] [CITE].
+180	We used PreAct ResNet18 and [ResNet18|MODEL] [CITE] as backbone networks for the experiments on the [CIFAR|DATASET] and Red mini-ImageNet datasets, respectively.
+181	The model was [trained|STAGE] for [100|HPARAM_VALUE] [epochs|HPARAM_NAME] using a [stochastic gradient descent|OPTIMIZER] optimizer with an [initial learning rate|HPARAM_NAME] of [0.02|HPARAM_VALUE], a [momentum|HPARAM_NAME] of [0.9|HPARAM_VALUE], and a [batch size|HPARAM_NAME] of [64|HPARAM_VALUE]. [Weight decay|HPARAM_NAME] of [1 × 10-4|HPARAM_VALUE] and 5 × 10-5 were applied for the [CIFAR|DATASET] and Red mini-ImageNet datasets, respectively.
+182	Contrastive loss was introduced after the first [10|HPARAM_VALUE] [epochs|HPARAM_NAME], and correctly labeled samples were detected after the first [30|HPARAM_VALUE] [epochs|HPARAM_NAME].
+183	Data augmentation techniques included random horizontal flips, random cropping, and [RandAugment|MODEL] [CITE].
+184	Table 1 provides the configuration parameters of our [DaSC|MODEL].
+185	Results on [CIFAR|DATASET] Datasets.
+186	Tables 2 and ? display the performance of the proposed [DaSC|MODEL] on long-tailed noisy versions of the [CIFAR|DATASET] datasets.
+187	We examine both symmetric and asymmetric noise in Tables 2 and ?, respectively.
+188	The proposed [DaSC|MODEL] consistently outperforms other baseline methods in all experimental setups.
+189	For [CIFAR-10|DATASET] with a symmetric noise ratio of [0.4|VALUE], [DaSC|MODEL] achieves performance gains of [2.23%|VALUE] and [3.51%|VALUE] over the current best methods, SFA and TABASCO, respectively.
+190	These performance gains tend to increase as the noise ratio and the number of classes rise.
+191	On [CIFAR-100|DATASET] with a symmetric noise ratio of [0.6|VALUE], [DaSC|MODEL] achieves substantial performance gains of [6.69%|VALUE] and [8.42%|VALUE] over SFA and TABASCO, respectively.
+192	Results on Real-World Datasets.
+193	Table 3 shows the performance of [DaSC|MODEL] on real-world datasets with long-tailed distributions.
+194	These datasets are more challenging than those with synthetic labeling noise because samples are more prone to being mislabeled into semantically similar classes, and noisy labels are unevenly distributed.
+195	Notably, our [DaSC|MODEL] method achieves significant performance gains on real-world datasets created by human annotations, aligning with the experimental results observed in the previous experiments.
+196	Our [DaSC|MODEL] achieves a performance gain of [2.04%|VALUE] over the existing best method, [TABASCO|MODEL] [CITE] with a noise ratio of [0.2|VALUE] on the [Red mini-ImageNet|DATASET] dataset.
+197	Additionally, [DaSC|MODEL] outperforms TABASCO by [5.40%|VALUE] on [CIFAR-10N|DATASET] and by [4.27%|VALUE] on [CIFAR-100N|DATASET].
+198	Ablation Study.
+199	We conducted an ablation study to analyze the impact of the main components in the proposed [DaSC|MODEL].
+200	Table 4 presents the experimental results on [CIFAR|DATASET] datasets with various noise types and ratios.
+201	[DaCC|MODEL] offers significant performance gains over the baseline, confirming the effectiveness of the proposed centroid estimation method.
+202	Specifically, it achieves a [1.85%|VALUE] performance gain on [CIFAR-10|DATASET] with a symmetric noise ratio of [0.4|VALUE]. Incorporating TS into [DaCC|MODEL] leads to further performance improvement of [0.4%|VALUE] gain under the same setup.
+203	Adding [SBCL|MODEL] further enhances performance by [0.76%|VALUE].
+204	The combination of [SBCL|MODEL] and MIDL provides a 1.51% performance gain, resulting in a total performance gain of [3.76%|VALUE] over the baseline.
+205	These performance gains are consistent across various datasets and noise ratios, demonstrating the robustness and versatility of the proposed [DaSC|MODEL].
+206	Hyperparameters.
+207	The proposed [DaSC|MODEL] performs consistently well across various hyperparameter configurations.
+208	The experimental results with different hyperparameter configurations are provided in the supplementary material.
+209	Generation of Negative Keys for MIDL.
+210	Table 5 illustrates the effect of using mixup samples to generate negative keys for MIDL.
+211	In the absence of mixup samples, low-confidence samples are used as negative keys.
+212	Notably, using mixup samples results in better performance compared to not using them, demonstrating that mixup samples provide more effective negative keys for contrastive learning.
+213	Analysis of Confidence-Aware Contrastive Learning.
+214	First, Fig. 8 shows the [accuracy|METRIC] of pseudo-labels relative to true labels for different sample groups.
+215	The terms `All', `High', and `Low' refer to using all samples, a high-confidence sample group, and a low-confidence sample group, respectively.
+216	As expected, the high-confidence samples align more closely with the true labels, while low-confidence samples tend to be less consistent with the true labels.
+217	Next, Table 9 evaluates the effect of using different sample groups for [SBCL|MODEL] and MIDL.
+218	Our results confirm that using the high-confidence sample group for [SBCL|MODEL] and the low-confidence sample group for MIDL yields the best performance among the configurations tested in the experiments.
+219	This highlights the effectiveness of our contrastive learning strategy, which efficiently utilizes each sample group for representation learning.
+220	Performance Evaluation on Different Class Sets.
+221	In Fig. 11, we compare the performance of [DaSC|MODEL] with that of the baseline across different class sets: `Many', `Medium', and `Few'.
+222	This categorization is based on the framework presented in previous work [CITE].
+223	We evaluate both methods on the long-tailed version of [CIFAR-10|DATASET] with symmetric noise of [0.6|VALUE] and asymmetric noise of [0.4|VALUE]. The proposed [DaSC|MODEL] method significantly improves performance across all class sets.
+224	We observe that [DaSC|MODEL] enhances performance not only for the Few and Medium class sets but also for the Many class set.
+225	These improvements suggest that [DaSC|MODEL] effectively enhances data representation using confidence-aware contrastive learning, leading to better recognition of samples across the Many, Medium, and Few class sets.
+226	[Accuracy|METRIC] of Detecting Noisy Labels.
+227	Figure 11 illustrates the area under the curve ([AUC|METRIC]) for [DaSC|MODEL] in detecting noisy labels using centroids for each epoch.
+228	We compare our method with the SFA, with both methods [trained|STAGE] on the long-tailed version of [CIFAR-10|DATASET], incorporating symmetric label noise of [0.6|VALUE] and asymmetric label noise of [0.4|VALUE]. Additionally, we present the [AUC|METRIC] results for both methods specifically for the `Few' class set.
+229	Experimental results demonstrate that our method consistently outperforms SFA throughout the entire training process.
+230	Notably, while the [accuracy|METRIC] of SFA fluctuates across epochs, our method shows a smooth improvement.
+231	In the Few class set, SFA struggles to converge until the end of the training, whereas our method maintains consistently strong detection performance.
+232	These results demonstrate the effectiveness of our method in detecting correctly labeled samples, even within the Few class set.
+233	In this study, we proposed a novel robust learning framework, [DaSC|MODEL], to address the challenges of long-tailed class distribution and noisy label simultaneously.
+234	Recent approaches have employed feature-based noisy sample selection methods that rely on class centroids computed using high-confidence samples within each target class.
+235	In contrast, we introduced [DaCC|MODEL], which estimates class centroids using samples from all other classes.
+236	To obtain high-quality class centroids, we adaptively weight the samples based on a confidence score refined by [temperature|HPARAM_NAME] scaling.
+237	Additionally, we introduced a confidence-aware contrastive learning framework to enhance representation quality.
+238	We first categorized each training sample into a high-confidence sample and a low-confidence sample.
+239	Then, we computed [SBCL|MODEL] for high-confidence samples and MIDL for low-confidence samples.
+240	[SBCL|MODEL] incorporates class-balanced contrastive learning loss using class information from high-confidence samples, while MIDL employs mixup samples derived from low-confidence samples as negative keys for contrastive learning.
+241	Our extensive experiments demonstrated that the proposed [DaSC|MODEL] achieves state-of-the-art performance in widely used benchmarks.

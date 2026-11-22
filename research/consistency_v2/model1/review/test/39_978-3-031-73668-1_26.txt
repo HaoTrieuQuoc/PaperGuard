@@ -1,0 +1,219 @@
+# test paper 39: 978-3-031-73668-1_26 | DiscoMatch: Fast Discrete Optimisation for Geometrically Consistent 3D Shape Matching
+0	In this work we propose to combine the advantages of learning-based and combinatorial formalisms for 3D shape matching.
+1	While learning-based methods lead to state-of-the-art matching performance, they do not ensure geometric consistency, so that obtained matchings are locally non-smooth.
+2	On the contrary, axiomatic, optimisation-based methods allow to take geometric consistency into account by explicitly constraining the space of valid matchings.
+3	However, existing axiomatic formalisms do not scale to practically relevant problem sizes, and require user input for the initialisation of non-convex optimisation problems.
+4	We work towards closing this gap by proposing a novel combinatorial solver that combines a unique set of favourable properties: our approach (i) is initialisation free, (ii) is massively parallelisable and powered by a quasi-Newton method, (iii) provides optimality gaps, and (iv) delivers improved matching quality with decreased runtime and globally optimal results for many instances. footnote*footnotefootnote
+5	[Shape|DATASET] matching Discrete optimisation
+6	The shape matching problem, i.e., finding correspondences between two non-rigidly deformed 3D shapes, lies at the heart of many visual computing tasks.
+7	Resulting correspondences are relevant for many downstream applications in computer vision (3D reconstruction, shape space modelling), graphics (texture transfer, shape interpolation) or medical image analysis (shape-based segmentation, navigation).
+8	Thus, shape matching has received a lot of attention in recent years and has been tackled by numerous variants of both axiomatic and learning-based methods.
+9	Learning-based methods usually provide the best matching performance on the most challenging benchmarks [CITE].
+10	However, a major downside is that they do not provide any guarantees about crucial properties of the final correspondences, such as geometric consistency of matchings: for triangular surface meshes, geometric consistency means that neighbouring triangles of one shape are consistently matched to neighbouring triangles of the other shape (analogous to diffeomorphisms in the continuous domain), cf. ? left.
+11	While axiomatic methods can – in principle – take geometric consistency into account, most existing shape matching approaches disregard it [CITE], mainly due to the resulting non-convexity of the optimisation problem or hard-to-solve constraints.
+12	Although there are some exceptions, respective formulations can typically be solved only for small instances, such as [CITE], or they rely on manual user initialisations to avoid poor local optima and to better constrain the problem [CITE].
+13	We argue that geometric consistency is of crucial importance and it should be considered as an essential aspect for any shape matching pipeline.
+14	Hence, in this work we propose to combine expressive and powerful shape features obtained from a learning-based method with a novel combinatorial solver for the geometrically consistent shape matching formalism [CITE].
+15	We summarise our main contributions as follows: nolistsep We propose a theoretically well-grounded solver for global shape matching that is able to quantify optimality gaps.
+16	We are empirically able to certify global optimality in 90% of the considered shape matching instances.
+17	Our solver extends the dual decomposition approach [CITE] and also addresses specific challenges posed by large shape matching instances.
+18	By doing so we demonstrate a 9 to 11 times faster convergence compared to [CITE] on shape matching problems.
+19	Additionally some components of our solver are generally applicable and yield 5 to 10 times runtime improvements over [CITE].
+20	We outperform the current state-of-the-art learning-based shape matching approach on most considered datasets w.r.t. matching [accuracy|METRIC] and smoothness, while at the same time guaranteeing geometric consistency.
+21	In the following we summarise works that are most relevant to our approach.
+22	For an extensive review of shape matching methods we refer to the surveys [CITE].
+23	Deep Shape Matching.
+24	With the rapid development of deep learning, many learning-based approaches are proposed for 3D shape matching, which can be categorised into supervised and unsupervised methods.
+25	In the context of supervised learning, some methods [CITE] formulate shape matching as a classification problem, while others [CITE] solve the problem based on non-rigid shape alignment.
+26	Nevertheless, supervised methods require ground-truth correspondences, which in practice are hard to obtain.
+27	Therefore, many unsupervised methods were introduced to get rid of the requirement of ground-truth correspondences.
+28	Notably, the functional map framework [CITE] is one of the most dominant ingredients to enable unsupervised learning.
+29	Earlier works [CITE] impose isometry regularisation in the spatial and spectral domain, respectively.
+30	Follow-up works [CITE] use point-based networks [CITE] and lead to better matching performance.
+31	Later, learnable implicit diffusion processes pushed the state of the art in shape matching for a broad range settings [CITE], including near-isometry [CITE], non-isometry [CITE], partiality [CITE], multi-shape matching [CITE] as well as multi-modal matching [CITE].
+32	Meanwhile, instead of solely learning features, several works [CITE] also attempted to learn the basis functions at the same time.
+33	One important ingredient of our work is the utilisation of recent learned feature embeddings.
+34	While existing shape matching approaches that are purely learning-based do not provide any guarantees about geometric consistency (i.e., the smoothness of maps), we propose to combine learned embeddings with an axiomatic optimisation approach in order to guarantee geometric conistency via hard constraints.
+35	Geometric Consistency.
+36	Several 3D shape matching methods provide geometrically consistent matchings by performing local optimisation on initial maps between two shapes.
+37	Continuous maps starting from user-defined correspondences are computed in [CITE].
+38	Refinement of an initial matching in a geometrically consistent manner using heat diffusion in [CITE]. 3D shape matching is casted as image matching problem to obtain smooth maps via a smooth surface-to-image parameterisation in[CITE].
+39	In [CITE] the so-called product manifold filter is used to find smooth maps via a linearisation of the quadratic assignment problem.
+40	Local map refinement of initial maps is done in [CITE] via denoising, or in [CITE] via minimising an elastic energy.
+41	Common triangulations between two shapes have been utilised in [CITE] or via intrinsic triangulation in [CITE].
+42	Mapping of shapes to spheres and then optimising for a homeomorphism is done in [CITE].
+43	While all of the above methods provide high quality and smooth maps they rely on initial correspondences which are non-trivial to find.
+44	Thus these methods can only be considered as local shape matching methods.
+45	Our approach allows to infer smooth maps (i.e., a discrete analogue to a diffeomorphism) between 3D shapes based on an efficient relaxation solver for integer programs.
+46	Algorithms for Global Shape Matching.
+47	Practically relevant and globally optimal 3D shape matching is considered extremely challenging.
+48	Nevertheless, in certain cases respective problems are solvable efficiently: for example 2D to 2D matching via dynamic programming [CITE] analogous to dynamic time warping [CITE], or via graph cuts [CITE]; another example is contour-to-image matching via dynamic programming [CITE] or shortest paths [CITE].
+49	Matching a 2D contour to a 3D mesh can also be phrased as shortest path problem [CITE].
+50	For the 3D to 3D matching scenario there exist several sparse matching methods [CITE], or the popular functional map [CITE] approach that operates in the spectral domain.
+51	Relaxations to bi-stochastic matrices for the QAP are used in [CITE] to map nearby points on one shape to nearby points on the other shape.
+52	Furthermore, an optimisation problem to find a dense discrete diffeomorphism between two 3D shapes is introduced in [CITE].
+53	While this optimisation problem purely relies on linear constraints to ensure geometric consistency, it is nevertheless hard to solve since it optimises over a large number of binary variables.
+54	Thus, various strategies to address this problem have been proposed: a linear programming relaxation [CITE] combined with a coarse-to-fine scheme [CITE], as well as an approach using a combinatorial solver with a problem-specific primal heuristic [CITE].
+55	Still, the mentioned methods do not scale to practically relevant resolutions and oftentimes cannot find good lower-bounds (which as a consequence results in bad primal solutions in many cases).
+56	We show that with our combinatorial optimiser we can find solutions much faster and often times find a globally optimal solution due to faster and better lower bound computation.
+57	We first introduce the integer linear programming (ILP) formulation [CITE] for geometrically consistent shape matching by ensuring neighbourhood consistency of matched elements.
+58	Further, we touch upon the method [CITE] (which solves large-scale ILPs based on smaller subproblems), since we build on it.
+59	Our notation is summarised in Table 1.
+60	The matching formalism in [CITE] aims to find a discrete diffeomorphism between two triangle meshes M and N by solving a constrained binary integer linear program.
+61	The matching is found within the search space P (i.e. the product space) which consists of three types of potential correspondences between M and N: triangle-triangle, triangle-edge and triangle-vertex, see Figure 2 right.
+62	The latter two are needed to account for different triangulation as well as stretching and compression of shapes.
+63	Employing geometric consistency constraints A x = 0 ensures that neighbouring elements in M are matched only to neighbouring elements in N, see ? left.
+64	Additional projection constraints AM x = 1 and AN x = 1 ensure that each triangle in TM and TN respectively are matched exactly once and thus ensure surjectivity.
+65	A solution x fulfilling all constraints yields a discrete diffeomorphism between shapes M and N [CITE].
+66	The full optimisation problem reads
+67	For a detailed derivation of (1) and more insights we refer readers to [CITE].
+68	As mentioned, the solution of this optimisation problem yields a discrete diffeomorphism between two triangle meshes.
+69	This ensures geometric consistency.
+70	Since the problem is a difficult and large combinatorial optimisation problem, only heuristic solvers (cf. [CITE]) exists to solve the problem for reasonable shape resolutions.
+71	We show that by combining deep feature embeddings and adapting a novel combinatorial solver, we can solve the problem significantly faster than before, while at the same time certifying global optimality in most cases.
+72	In order to solve large shape matching integer linear programs (ILPs) (1), we take [CITE] as a starting point.
+73	Its massive parallelism and generic applicability make it a suitable choice.
+74	We give an overview of their approach below.
+75	Since ILPs are NP-hard to solve, a relaxation based on Lagrangian dual is proposed in [CITE].
+76	Formally, denote I and J as the set of variables and constraints, respectively, of the ILP (1).
+77	Moreover, denote the variables in constraint j as Ij, and rows containing variable i as Ji.
+78	Then represent each constraint j as an independent subproblem Sj { s {0,1}Ij : i Ij aji xi = bj }.
+79	The relaxed (dual) problem is written as
+80	where λji is the dual variable for primal variable i and row (constraint) j and λj is the vector containing all variables of j, i.e., λj = (λij)i Ij.
+81	If optima of individual subproblems Sj agree, then the dual problem solves the original problem (1).
+82	In general it provides a lower bound to the original problem.
+83	For more details and derivations we refer to [CITE].
+84	To optimise the dual problem (2) a parallel block coordinate ascent algorithm is proposed in [CITE].
+85	Their update scheme also guarantees that dual objective improves or stays the same during dual optimisation.
+86	To find a feasible solution to (1) (i.e., a matching in our case) it critically relies on optimising the dual problem.
+87	Thus, an improved scheme for solving the dual not only helps in finding better lower bounds but also in recovering better solutions of the original problem.
+88	We now present our shape matching framework.
+89	First, we will discuss improvements to [CITE] for efficiently solving the ILP (1).
+90	Next we propose our improved cost function which helps to obtain more accurate results by injecting more information into the optimisation problem.
+91	The dataflow of our proposed matching pipeline is shown in Figure 3. We note that our approach is initialisation-free in two ways: (i) we maximise a concave optimisation problem (i.e. Problem (2)), so that any local optimum is a global optimum and initialisation of the solver does not play a significant role.
+92	(ii) Our approach does not require landmark correspondence [CITE] or heuristically chosen initial matchings [CITE].
+93	Although the method of [CITE] delivers good performance on large scale ILPs, it exhibits two weaknesses.
+94	First, it can be quite slow to converge as it only relies on first-order updates for optimising the dual (2) and indirectly also the associated primal (1).
+95	We aim for better optimisation of the dual problem by leveraging second-order information.
+96	Second, the equalities AM x = 1 and AN x = 1 involve a large number of variables (cf. Figure 13), thus creating large subproblems, each of which must be processed sequentially, causing bottlenecks when computing on GPUs.
+97	To tackle this issue we propose a technique which splits a subproblem into multiple smaller ones that can be solved in parallel.
+98	Quasi-Newton Updates.
+99	We incorporate second-order information in optimising the dual problem (2) through quasi-Newton updates.
+100	To this end we interleave [L-BFGS|MODEL] [CITE] updates with the first-order min-marginal averaging (MMA) scheme of [CITE].
+101	An iteration of our scheme is given in Algorithm ?.
+102	[ 1] #1 mycommfont Dual variables λ, Hessian inverse estimate H, Previous step size γ gj(λ) s Sj s λj, j J [r]Subgradient of dual obj.
+103	(2) d = Hg(λ) [r]Compute update direction dji = dji - 1 Ji k Ji dki, i I, j Ji [r]Ensure dual feasibility (2) γ ← FindStepSize(λ, d, γ) λ ← λ + γ d [r]Update Dual variables λ ← MMA(λ) [r]First-order update of [CITE] H ← L-BFGS(H, g(λ)) [r]Update inverse Hessian estimate λ, H, γ Quasi-Newton powered MMA (2)
+104	In detail, we first compute a subgradient of the dual objective by finding a minimising assignment for each subproblem.
+105	Next, we calculate the search direction d by multiplying the subgradient with an estimate of the inverse Hessian.
+106	Naively updating the dual variables in this search direction however, can violate dual feasibility (2).
+107	To address this, we project d to a feasible search direction d such that j dij is zero for all i.
+108	Subsequently, a suitable step size is determined that provides sufficient increase in the objective (2).
+109	Using this step size, we perform the quasi-Newton update, followed by a min-marginal averaging (MMA) update of [CITE].
+110	Finally, we update the estimate of the inverse Hessian for use in subsequent iterations.
+111	More detailed information about step size selection and inverse Hessian updates can be found in the Appendix.
+112	Note that due to its general nature, our second-order update scheme is applicable to all problems which fall under the framework of [CITE].
+113	In essence, our algorithm combines two distinct update schemes for dual optimisation.
+114	It employs a first-order update through min-marginal averaging (MMA), which is fast and guarantees non-decreasing objective in its updates.
+115	Our L-BFGS scheme leverages second-order information across MMA iterations and facilitate faster convergence towards the optimum.
+116	Empirically, we observe this hybrid scheme to be significantly faster than either L-BFGS or MMA alone.
+117	Constraint Splitting.
+118	Similar to [CITE] we represent each constraint as a binary decision diagram (BDD) [CITE], a general purpose data structure for encoding functions of binary variables.
+119	Essentially, BDDs are directed acyclic graphs and optimal solutions can be found by computing a shortest path.
+120	For an example of a BDD see Figure 12 in the Appendix.
+121	Shortest paths and other needed computations require sequentially going through nodes in each of the BDDs.
+122	These computations can be parallelized across BDDs on GPUs.
+123	However, when a few long BDDs are present, the full parallelism of GPUs can often not be exploited.
+124	For this reason we propose a BDD splitting technique that takes a BDD as input, together with the desired smaller chunk size, and outputs a number of sub-BDDs of chunk size length that together are equivalent to the original BDD.
+125	The high level idea is as follows: Let us assume we have a constraint of the form i=1k [xi|HPARAM_NAME] = [2|HPARAM_VALUE] and chunk size k/2. By introducing auxiliary variables y1,y2 {0,1} we can split the constraint into two equal-sized sub-constraints i=1k/2 xi - y1 - [y2|HPARAM_NAME] = [0|HPARAM_VALUE] and y1 + y2 + i = k/2k xi = 2. The technical procedure to do this for BDDs representing arbitrary (also non-arithmetic) constraints is detailed in the Appendix, Section A.3.
+126	We use a [pretrained|STAGE] feature extractor to predict per-vertex features FM and FN for both shapes.
+127	These features are used in our adaption of the costs in (1) as
+128	Here mv VM, nv VN and ((m1, n1), (m2, n2), (m3, n3)) forms the p-th product triangle in P. AmvM and AnvN are the mixed areas according to [CITE] at vertices mv and nv on shapes M and N, respectively.
+129	Using our learned cost function allows to infuse more descriptive information into the problem compared to the previously used hand designed costs based on elastic energy from [CITE].
+130	Empirically this yields not only in improved matching [accuracy|METRIC] but also reduces ILP solver runtimes due to easier optimisation.
+131	In this section we experimentally analyse on four shape matching datasets the quality of shape matching as well as runtime of our method and finally show how shapes with higher resolutions can be tackled.
+133	We consider the challenging remeshed version FAUST_r [CITE] of [FAUST|MODEL] [CITE], consisting of 100 human shapes (190 pairs in test set).
+134	Furthermore, we choose the dataset [SMAL|MODEL] [CITE] with 49 animal shapes of eight species (136 pairs in test set).
+135	We also consider the SHREC'20 dataset [CITE] which consists of 10 highly non-isometric deformed animal shapes.
+136	Lastly, we consider [DT4D-H|MODEL] [CITE], which contains nine classes of humanoid shapes sampled from the DeformingThings 4D [CITE] dataset.
+137	We randomly pick 100 intra-class (DT4d-Intra) and 100 inter-class (DT4d-Inter) pairs for evaluation.
+138	We split the datasets for [training|STAGE] and testing as done in [CITE] and consequently evaluate only on unseen shapes (except for SHREC'20).
+139	We evaluate all shape matching methods by downsampling shapes to 450 faces using [CITE], unless stated otherwise.
+140	We compute features on high-resolution shapes and transfer them to the low-resolution shapes using nearest-neighbour search.
+141	Furthermore, we evaluate all methods only on shape pairs which have the same genus, since otherwise there does not exist a solution to (1), i.e., the constraints of the optimisation problem cannot be fulfilled.
+142	We repair any defects (non-manifoldness, open boundaries) by [CITE].
+144	packeddescription [[LP-Relax|MODEL] [CITE]:] The relaxation based approach for solving the ILP (1).
+145	Here, binary constraints are relaxed continuously and the largest element in x is iteratively set to one until the constraints are fulfilled.
+146	Since this approach does not scale to larger problems we consider it only in some of the experiments.
+147	[[Sm-Comb|MODEL] [CITE]:] We compare to the shape matching solver for solving the ILP formulation (1).
+148	Here, the dual is optimised to obtain improved costs on the primal which drive a custom primal heuristic.
+149	[[FastDOG|MODEL] [CITE]:] A general purpose solver for binary optimisation problems including the ILP (1).
+150	It shows good scalability on problems from vision and machine learning due to massively parallel dual and primal optimisation routines.
+151	[[URSSM|MODEL] [CITE]:] The current state-of-the-art for 3D shape matching based on an unsupervised learning-based scheme which, however, does not enforce geometric consistency.
+152	We compare against this method to also evaluate if imposing geometric consistency can further improve shape matching performance.
+153	[[KrnlM|MODEL] [CITE]:] Relaxes a permutation matrix to the set of bi-stochastic matrices while using so-called kernel matrices to efficiently compute solutions of a quadratic assignment problem.
+154	For a fair comparison we use the features computed with the [pretrained|STAGE] feature extractor of [CITE].
+155	[[DiscoMatch|MODEL]:] The ILP formulation with our improved cost function (3) based on the [pretrained|STAGE] feature extractor of [CITE].
+156	For solving the dual (2) we use our quasi-Newton scheme along with the BDD splitting approach from Sec. 4.1. For recovering a primal solution we modify the approach of [CITE] by replacing their dual solver by ours. packeddescription
+157	We will also utilize our improved cost function (3) in evaluation of all existing ILP based solvers for a fair comparison unless state otherwise.
+158	For CPU-based solvers (LP-Relax Sm-Comb) we use an Intel Core i9-12900K CPU and 64GB [RAM|MODEL].
+159	For GPU-based solvers we use an NVIDIA A40 GPU with 48GB DRAM.
+161	We evaluate shape matching methods w.r.t. the following metrics packeddescription [Geodesic Distances:] We follow the Princeton protocol [CITE] for evaluation matching quality.
+162	To do so, we compute geodesic distances on the meshes and normalise them by the square-root of the area of shape (cf. [CITE]).
+163	[Conformal Distortion:] We show conformal distortion errors [CITE] to evaluate geometric consistency and smoothness of the computed point map.
+164	Intuitively, the conformal distortion error evaluates local consistency of triangles after matching (cf. [CITE]).
+165	[Optimality gaps:] To quantify the optimality of a primal solution with objective p, we report the primal dual gap (p - dmax) / p, where dmax is the maximum dual objective by the respective solver.
+166	Note that the primal dual gap cannot be lower than the integrality gap, since (2) is a relaxation of the original ILP (1).
+167	Therefore the primal dual gap provides an upper bound to the optimality gap.
+168	We consider a solution to be globally optimal if the primal-dual gap is less than 10-2. Moreover, we evaluate our dual optimisation scheme (Alg. ?) through relative dual gaps (d* - dt) / d*, where dt is the dual objective at time t and d* is the best known objective for the given instance. packeddescription
+169	In Figure 4, we compare shape matching results w.r.t. mean geodesic errors, conformal distortion errors, and computation times.
+170	Results show that the geometric consistency constraints help to decrease [mean geodesic errors|METRIC] by sometimes over [50%|VALUE].
+171	At the same time smoothness (by means of conformal distortion errors) of the resulting matching increases consistently across all datasets.
+172	Only on SMAL dataset our approach lags behind by a small margin w.r.t. mean geodesic error but still produces a smoother matching.
+173	Note that mean geodesic error does not directly quantify geometric consistency and even though results might have small error values, solutions can still be visually implausible (which can also be seen from qualitative results, cf. Figure 5, Figure 10).
+174	From the runtime perspective in Figure 4 (bottom) our method is by far the fastest method among the ILP-based ones (Sm-Comb, [FastDOG|MODEL], [DiscoMatch|MODEL]).
+175	Moreover our dual optimisation scheme also helps in solving the primal problem (1).
+176	It produces most amount of globally optimal solutions, and fails the least number of times as compared to other ILP solvers, cf. Table 3. Note that mean geodesic errors of all ILP methods yield very similar matching quality since these methods solve the same optimisation problem.
+177	Furthermore, we observe in Figure 4 that KrnlM struggles on all datasets, likely because it searches over the space of permutation matrices to find shape correspondence which is not a valid assumption for shapes with different discretisation.
+178	Thus, we do not include KrnlM in further comparisons.
+179	In Figure 5 and Figure 10 we visualize shape matching solutions.
+180	For showcasing the effect of geometric consistency we transfer triangulation from one shape to the other via the computed matching.
+181	We observe that geometric consistency constraints drastically improve solution quality in our approach as compared to [URSSM|MODEL] which does not impose geometric consistency.
+182	Ablation: Faster Optimisation.
+183	In Figure 6 we compare the convergence of our solver to the fastest existing approach [FastDOG|MODEL] for solving the ILP formulation (1).
+184	We observe that our algorithm produces much better primal and dual objectives (in significantly less time) compared to [FastDOG|MODEL].
+185	Moreover, in Table 3 we compare the number of globally optimal and infeasible solutions found by each solver.
+186	Our solver finds globally optimal solutions in most cases and the smallest number of infeasible solutions.
+187	This shows that our improved dual optimisation also facilitates in primal recovery.
+188	In Figure 9 we compare runtimes of all ILP-based methods on different problem sizes by varying the resolution (number of triangles) for 5 pairs from the FAUST dataset.
+189	We observe that LP-Relax does not scale well with growing problem sizes.
+190	While [FastDOG|MODEL] is faster than all other existing methods, we outperform it as well.
+191	Note that our solver related improvements from Sec. 4.1 are applicable to ILPs beyond shape matching task as well.
+192	To this end we evaluate our solver on some of the difficult datasets used in [CITE] and obtain 5–10 times runtime improvement.
+193	We refer to Sec. A.1 for more details.
+194	Ablation: Energy Adaptation.
+195	In Table 2, we compare runtimes and geodesic errors when the ILP (1) is solved with the elastic energy of [CITE] or with our proposed energy (3).
+196	Our solver is the fastest with both energies and furthermore our energy plays a crucial role in decreasing matching errors and runtimes.
+197	As a proof of concept we evaluate our approach on larger shapes resolutions by employing a coarse-to-fine strategy inspired by [CITE].
+198	We use solutions from coarser shape resolutions to prune (1) on finer ones.
+199	We start with a resolution of 500 triangles and prune the subsequent ILPs with underlying shape resolutions of 1k, 2k, 3k up to 4k triangles.
+200	For pruning the ILPs we only allow matching between triangles which contain vertices of one-ring and two-ring neighbourhood of a given vertex-vertex matching on the coarser resolution (Figure 7).
+201	We evaluate on datasets of [FAUST|DATASET], [DT4D-Intra|DATASET] (by subsampling shapes to [4000|VALUE] triangles) with resulting [mean geodesic errors|METRIC] of [0.0193|VALUE]/[0.0161|VALUE] for ours and [0.0197|VALUE]/[0.0165|VALUE] for [URSSM|MODEL] resp. Note that scale of the geodesic error decreases due to lesser discretisation noise on higher resolutions.
+202	The average computation time of the whole coarse-to-fine pipeline is around 20 minutes from which approximately 30% was spent on dual optimisation.
+203	While [URSSM|MODEL] requires only few seconds however, it does not provide geometrically consistent matchings .
+204	In Figure 7 (right), we show the corresponding qualitative results.
+205	Similar to previous results, our approach leads to better matching quality as compared to [URSSM|MODEL].
+206	Overall, our proposed solver empirically leads to favourable results compared to competing methods: we obtain the largest portion of globally optimal solutions (90%), the smallest amount of infeasible solutions (2%, cf. Table 3), and our solver is up to 11× faster compared to previous approaches (Figure 6).
+207	Despite these positive aspects, there is also a shortcoming: we build upon the product space formalism [CITE] and also inherit its quadratic space complexity (w.r.t. number of triangles).
+208	We found that for our GPU-based solver the memory of modern graphics cards constitutes the main bottleneck when scaling to higher shape resolutions.
+209	With a 48GB GPU, we can solve shape matching problems with up to 1000 triangles per shape, which is an order of magnitude smaller compared to purely learning-based shape matching methods (e.g., [CITE]).
+210	As a proof of concept to circumvent the memory bottleneck, we employ a coarse-to-fine scheme allowing us to compute geometrically consistent matchings of shapes with larger resolutions (4000 triangles).
+211	Yet, our runtimes for the coarse-to-fine scheme (20 minutes) are still higher than the ones of deep learning methods (few seconds).
+212	Nevertheless, we consider our approach to be a large leap forward, especially because our matchings ensure geometric consistency.
+213	Our work bridges the gap between learning-based shape matching and purely combinatorial optimisation formulations.
+214	While learning-based methods are fast and robust, they do not allow to enforce solutions with certain structural or geometric properties.
+215	In contrast, optimisation-based approaches allow for taking such properties into account, but they are generally slower and lead to challenging non-convex problems.
+216	To address these limitations, we pursue a two-fold strategy: (i) infuse learning-based feature embeddings into the cost function of a combinatorial problem, and (ii) propose strategies for better optimisation of the Lagrangian dual (2) by quasi-Newton updates and effectively utilising parallelism in modern GPUs.
+217	This allows us to solve practically relevant 3D shape matching problems faster as compared to previous approaches, often even to global optimality.
+218	We believe that on the one hand our approach is an important contribution for the field of 3D shape analysis per-se.
+219	On the other hand, many downstream applications in visual computing that build upon 3D correspondence problems (e.g. autonomous driving and medical image analysis) can benefit from geometrically consistent matchings.
+220	Lastly, due to its generic nature our approach can directly benefit from future work in more powerful feature extractors.

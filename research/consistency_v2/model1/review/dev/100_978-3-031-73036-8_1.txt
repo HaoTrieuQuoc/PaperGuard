@@ -1,0 +1,151 @@
+# dev paper 100: 978-3-031-73036-8_1 | Large-scale Reinforcement Learning for Diffusion Models
+0	Text-to-image diffusion models are a class of deep generative models that have demonstrated an impressive capacity for high-quality image generation.
+1	However, these models are susceptible to implicit biases that arise from web-scale text-image training pairs and may inaccurately model aspects of images we care about.
+2	This can result in suboptimal samples, model bias, and images that do not align with human ethics and preferences.
+3	In this paper, we present an effective scalable algorithm to improve diffusion models using Reinforcement Learning (RL) across a diverse set of reward functions, such as human preference, compositionality, and fairness over millions of images.
+4	We illustrate how our approach substantially outperforms existing methods for aligning diffusion models with human preferences.
+5	We further illustrate how this substantially improves [pretrained|STAGE] [Stable Diffusion|MODEL] (SD) models, generating samples that are preferred by humans [80.3%|VALUE] of the time over those from the base SD model while simultaneously improving both the composition and diversity of generated samples.
+6	The project’s website can be found at https://pinterest.github.io/atg-research/rl-diffusion/ .
+7	Diffusion probabilistic models [CITE] have revolutionized generative modeling, particularly for producing creative and photorealistic imagery when combined with [pre-trained|STAGE] text encoders [CITE].
+8	However, the resulting image quality is highly dependent on the distribution of the [pre-training|STAGE] dataset, which typically consists of web-scale text-image pairs.
+9	Although [pre-training|STAGE] on massive weakly supervised tasks of this form is effective in exposing the text-to-image model to a wide range of prompts, downstream applications often observe weaknesses around the following properties:
+10	Fidelity and controllability [CITE]: failing to accurately depict the semantics of the text prompts (e.g. incorrect composition and relationships between objects) Human aesthetic mismatch [CITE]: producing outputs that humans do not perceive to be aesthetically pleasing Bias and stereotypes [CITE]: presenting or exaggerating societal bias and stereotypes
+11	To address these challenges, several works have explored classic [fine-tuning|STAGE] techniques for [pre-trained|STAGE] diffusion models with curated data, either to improve the aesthetic quality of the model outputs with human-selected high-quality images [CITE], or to eliminate existing biases in the model with synthetic dataset augmentation [CITE].
+12	Another approach, which bypasses the labor-intensive dataset curation, involves intervention in the sampling process to achieve controllability, by utilizing auxiliary input [CITE] or refining the intermediate representations [CITE].
+13	However, this form of [inference|STAGE]-time guidance results in an increase in the sampling time without improving the inherent capability of the model.
+14	A recent direction, motivated by the success of reinforcement learning from human feedback (RLHF) in the language domain [CITE], proposes [CITE] [fine-tuning|STAGE] diffusion models through full-sample gradient backpropogation on human preference reward models, though these approaches are memory intensive and only work for differentiable reward functions.
+15	Finally, RL-based optimization [CITE] has enabled [fine-tuning|STAGE] with arbitrary objective functions, but these methods have so far been limited in scope by focusing on a small set of prompts in a narrow domain, and lack the scale to improve model performance generally.
+16	In this paper, we propose a generic RL-based framework for [fine-tuning|STAGE] diffusion models, which works at scale across millions of prompts and with an arbitrary combination of objective functions.
+17	Our contributions are as follows:
+18	We present an effective large-scale RL training algorithm for diffusion models which allows training over millions of prompts across a diverse set of tasks.
+19	We propose a distribution-based reward function for RL [fine-tuning|STAGE] to improve the output diversity.
+20	We demonstrate how to perform effective multi-objective RL-training and illustrate how we can improve a base model across all objectives, which can include human aesthetic preference, fairness, and object composition.
+21	We conduct extensive experiments and analysis studies comparing our approach with existing reward optimization methods across a suite of tasks.
+22	Existing reward [fine-tuning|STAGE] methods for diffusion models can be classified into three categories: either supervised with reward-weighted data [CITE], optimized through gradient-backpropogation on the reward function [CITE] or through reinforcement learning [CITE].
+23	Our work builds on work training diffusion models with reinforcement learning, but while past work has focused on simple settings (DPOK uses a training set of 1 prompt per model, and DDPO using simple set of 45 common animals and 3 activities), we illustrate how we can use reinforcement learning training across the scale of millions of prompts and different objectives.
+24	Despite their remarkable capacity, current state-of-the-art text-to-image models still struggle to generate images that faithfully align with the semantics of the text prompts due to their limited compositional capabilities [CITE].
+25	Existing work addresses this by either modifying the [inference|STAGE] procedure [CITE] or by using auxiliary conditioning inputs such as bounding boxes [CITE] or spatial layouts [CITE].
+26	Our method instead focus on improving the fidelity of existing SD models without using additional layout guidance.
+27	Text-to-image generative models perpetuate and even amplify the societal biases present in the massive [pretraining|STAGE] datasets of uncurated image-text pairs [CITE].
+28	Existing work addresses this by either using balanced synthetic data [CITE], with textual guidance during [inference|STAGE] [CITE] or with reference images of a particular attribute [CITE].
+29	Different from prior work, our method does not require synthetic data collection or [inference|STAGE]-time intervention.
+30	In this section, we describe our approach for applying large-scale RL training to diffusion models.
+31	Our goal is to [fine-tune|STAGE] the parameters θ of an existing diffusion model to maximize the reward signal r of the generated images from the sampling process:
+32	where p(c) is the context distribution, pθ(x0|c) is the sample distribution, and r(x0,c) is the reward function that is applied to the final sample image.
+33	Following Black [CITE], we reframe the iterative denoising procedure of diffusion models as a multi-step Markov decision process (MDP), where the policy, action, state and reward at each timestep t are defined as follows:
+34	We treat the reverse sampling process pθ(xt-1|xt,c) of the diffusion model as the policy.
+35	Starting from a sampled initial state xT, the policy's action at any timestep t is the update that produces the sample for the next timestep xt-1. The reward is defined as r(x0,c) at the final timestep, and 0 otherwise.
+36	The policy gradient estimates can be made using the likelihood ratio method (also known as REINFORCE) [CITE]:
+37	We also apply importance sampling to enable collecting samples from the old policy for improved training efficiency, and incorporate a clipped trust region to ensure that the new policy does not deviate too much from the old policy [CITE].
+38	The final clipped surrogate objective function can be written as:
+40	Here ε is the hyper-parameter that determines the clip interval, and A(x0, c) is the estimated advantage for the samples.
+41	To further prevent over-optimization of the reward function, we also incorporate the original diffusion model objective as part of the loss function.
+42	Our full training objective is thus
+45	One additional detail is that reward values are typically normalized to zero mean and unit variance during gradient updates to increase training stability.
+46	In policy-based RL, a general approach is to subtract a baseline state value function from the reward to obtain the advantage function [CITE]
+47	In the original implementation of DDPO, Black normalize the rewards on a per-context basis by keeping track of a running mean and standard deviation for each prompt independently [CITE].
+48	However, this approach remains impractical if the training set size is unbounded or unfixed.
+49	In contrast to the limited size of their training prompts (up to 398 only), our large-scale [fine-tuning|STAGE] experiments involve millions of training prompts.
+50	We instead normalize the rewards on a per-batch basis using the mean and variance of each training batch.
+51	In the previously outlined formulation of the diffusion MDP, each generation is considered independently, and thus rewards incurred by generated samples are independent of each other.
+52	This formulation is a natural fit for reward functions that only care about the contents of a single image, such as image quality or text-image alignment.
+53	However, sometimes what we care about is not the contents of any particular image, but instead the output distribution of the diffusion model as a whole.
+54	For example, if our goal is to ensure our model generates diverse outputs, considering a single generation in isolation is insufficient–-we must consider the set of all outputs in order to understand these distributional properties of our model.
+55	To this end, we also investigate the use of distribution-level reward functions for reinforcement learning with diffusion models.
+56	However, it is intractable to construct the true generative distribution.
+57	Thus, we instead approximate the reward by computing it using empirical samples across minibatches during the reinforcement learning process.
+58	During [training|STAGE], the attained reward is computed on each minibatch, and the minibatch reward is then backpropagated across the samples to perform model updates.
+59	In Section 4.2 we validate this approach by learning via a distribution-level reward function that optimizes for fairness and diversity in generated samples.
+60	We also perform multi-task joint training to optimize a single model for a diverse set of objectives simultaneously.
+61	As detailed in the next section, we incorporate the reward functions from human preference, skintone diversity, object composition and perform joint-optimization all at once.
+62	Since each task involves a different distribution of training prompts, in every training iteration, we sample multiple prompts from all the tasks and run the sampling process independently.
+63	Each reward model is applied to the corresponding sample image with the prompt.
+64	Then the gradient step from equation (7) is executed for each task sequentially.
+65	We outline the training framework in Algorithm ? with hyper-parameters available in Appendix A.
+66	Multi-reward diffusion policy optimization
+67	for each S[FOR][ForEach|MODEL][1] #1 A set of reward models and the training prompt distribution S={(ri,pi(c))}, [pretrained|STAGE] diffusion model ppre, current diffusion model pθ, [pretraining|STAGE] dataset Dpre
+68	Initialize pθ = ppre θ not converged pθold = pθ training task (r,p(c)) S Sample a prompt c ~ p(c)
+69	Sample generated images x0:T~ pθ(x0:T|c)
+70	Sample training timesteps t each selected timestep t
+71	Take gradient step θ J( θ) (Eq. (7)) Sample a [pretraining|STAGE] data pair (txt, img) Dpre Take gradient step θLpre(θ) (Eq. (9)) [Fine-tuned|STAGE] diffusion model pθ
+72	To validate our method across a wide variety of settings, we perform experiments on three separate reward functions: human preference, image composition, and diversity and fairness.
+73	We begin with an introduction of the different reward functions we applied our method to.
+74	To optimize diffusion models to adhere to human preferences, we use an open-source reward model, [ImageReward|METRIC] ([IR|METRIC]), [trained|STAGE] on a large number of human preference pairs [CITE].
+75	[ImageReward|METRIC] takes a pair consisting of a text caption and a generated sample, then outputs a human preference score, which is then used as the reward during [training|STAGE]:
+76	Our results with this human preference reward function are detailed in Section 4.1.
+77	In order to encourage fairness and diversity across the samples generated by our model, following previous work [CITE], we leverage statistical parity, a metric commonly adopted for measuring biases in models, as a distribution-level reward function for our [fine-tuning|STAGE] experiments.
+78	Given the generated distribution P and a classifier h: x A that identifies a spurious attribute, we measure the [L2|METRIC] norm between the empirical and uniform distributions:
+79	The reward attained by the model is then simply the negation of the statistical parity, so as to encourage the model to produce diverse samples.
+80	As explained in Section 3.2, it is intractable to compute the reward over the full output distribution of the model, so we compute the reward over individual minibatches.
+81	We present the results for this experiment in Section 4.2.
+82	To improve the compositional skills of diffusion models, we devise a new reward function that uses an auxiliary object detector.
+83	We construct a set of training prompts, each containing multiple different objects, and use an object detection model on the image to predict the confidence score for each object class.
+84	The reward score is then defined as the average confidence score of all the objects:
+85	where d(o, x0) is the detection confidence score for the object class o given input image x0. Our results on compositionality are detailed in Section 4.3.
+86	Finally, we also experiment with jointly optimizing over all three previously described reward functions, to [train|STAGE] a model that satisfies all three criteria simultaneously.
+87	We present the results of our joint optimization in Section 4.4. For all our [fine-tuning|STAGE] experiments, we use [SDv2|MODEL] [CITE] as our base model.
+88	The output resolution is 512x512, which we consider as a good tradeoff between compute efficiency and image quality.
+89	To [fine-tune|STAGE] a diffusion model with human preferences, we use [ImageReward|METRIC] [CITE], which was [trained|STAGE] on large-scale human assessments of text-image pairs.
+90	In total, the authors collected 137k pairs of expert judgments on images generated from real-world user prompts from the DiffusionDB dataset [CITE].
+91	Compared to other existing metrics such as [CLIP|MODEL] [CITE], [BLIP|MODEL] [CITE], or [Aesthetic|METRIC] score [CITE], [ImageReward|METRIC] is better aligned with human judgments, making it better suited as a reward function.
+92	We use a training set of 1.5 million unique real user prompts from DiffusionDB, among which 2,000 prompts were split for [testing|STAGE].
+93	We use 128 A100 GPUs (80GB) for all experiments, including the baselines.
+94	Experimental details, hyperparameters, and additional results are provided in Appendix A.
+96	Prior reward [fine-tuning|STAGE] methods for diffusion models mainly fall under three categories: reward-based loss reweighting [CITE], dataset augmentation [CITE], and backpropagation through the reward model [CITE].
+97	We compare against a variety of baseline methods, including [ReFL|MODEL] [CITE], [RAFT|MODEL] [CITE], [DRaFT|MODEL] [CITE] and [Reward-weighted|MODEL] [CITE], covering the three different methodologies.
+98	We reimplement all methods and [fine-tune|STAGE] them on [SDv2|MODEL] using the same training set of [1.5M|VALUE] prompts until convergence.
+99	height.8ptheight.8pt
+100	We show the qualitative and quantitative results of all baseline methods in Figure 5 and Table 1. We also provide training curves in Appendix E and note that, except for [RAFT|MODEL] which diverged, all online-learning methods exhibit steadily increasing sample rewards during [training|STAGE], eventually saturating at some maximum level, at which point we consider the models converged.
+101	In contrast to the common belief that RL training is inefficient and slow to converge, our approach converges in as few as ~[1,000|HPARAM_VALUE] [steps|HPARAM_NAME], compared to [DRaFT|MODEL], the gradient-based reward optimization approach which takes ~[4,000|HPARAM_VALUE] [steps|HPARAM_NAME] to converge while only being able to optimize for differentiable rewards.
+102	We provide a comprehensive comparison of all the reward optimization methods in Table 2.
+103	height.8ptheight.8pt
+104	For [RAFT|MODEL], we found the model diverges as the number of training iterations increases, similar to the finding from [Xu|MODEL] [CITE].
+105	Since [RAFT|MODEL] uses the model-generated images with the highest rewards for [fine-tuning|STAGE] the model, it is constrained by the diversity of the latest model's generation and thus prone to overfitting.
+106	The reward-weighted method uses a similar idea of augmenting the training data using model-generated images and weighting the training loss by the reward values, but all the images are generated from the original model (in contrast to [RAFT|MODEL]'s online generation using the latest model) and thus is less prone to overfitting.
+107	Next, we evaluate our trained model's ability to generalize to an out-of-domain test set, [PartiPrompts|MODEL] [CITE].
+108	PartiPrompts is a comprehensive benchmark for text-to-image models, with over 1,600 challenging prompts across a variety of categories.
+109	We report the [ImageReward|METRIC] and [Aesthetic|METRIC] scores in Table 1, along with human evaluation results in Figure 4. When compared against each baseline model, our approach achieves the highest [Aesthetic|METRIC] score and human preference rate on both sets.
+110	=-1 We also achieve the second highest result on [ImageReward|METRIC], but note that this metric alone is not a robust indicator of performance, since the model was directly trained against it.
+111	[Reward|MODEL] hacking is a commonly observed phenomenon in which models optimizing for a single reward function often overoptimize for this single metric at the cost of overall performance.
+112	We believe the high [ImageReward|METRIC] scores achieved by [ReFL|MODEL] are a result of this, and show example generations in Figure 6. The reward hacking problem of [ReFL|MODEL] was observed by [Clark|MODEL] [CITE] in their [DRaFT|MODEL] experiments as well, where their [fine-tuned|STAGE] model optimizing for [Aesthetic|METRIC] score collapses to generate very similar, high-reward images.
+113	We hypothesize that gradient-based optimization methods (i.e. [ReFL|MODEL] and [DRaFT|MODEL]) are more prone to reward hacking due to their direct access to the gradients of the reward model.
+114	In contrast, our wins on human preference rate indicate that our method is more robust to these effects.
+115	The training of diffusion models is highly data-driven, relying on billion-sized datasets that are randomly scraped from internet.
+116	As a result, the trained models may contain significant social bias and stereotypes.
+117	For example, it has been observed that text-to-image diffusion models commonly exhibit a tendency to generate humans with lighter skintones [CITE].
+118	We aim to mitigate this bias by explicitly guiding the model using a skintone diversity reward.
+119	For [fine-tuning|STAGE], we collect a dataset of 240M human images from Pinterest and run [BLIP|MODEL] [CITE] to generate captions for each image.
+120	Only the text prompts are used during [training|STAGE], and the reward calculation is based on the generated samples.
+121	We further filter out the captions containing terms relating to ethnicity and race (e.g. African, Asian, Indian) to ensure that the training prompts are race agnostic.
+122	In each training iteration, we load 128 prompts and generate a minibatch of 16 images for each prompt, then run a [pre-trained|STAGE] skintone classifier on the generated samples and calculate the statistical parity for each minibatch according to Equation (12).
+123	Since the classifier has 4 skintone categories ranging from dark to light, the optimal reward is achieved when the output distribution is entirely uniform (i.e. 4 samples in each skintone bucket).
+124	height.8ptheight.8pt
+125	We show our qualitative results in Figures 1 and 7 and quantitative results in Table 3. We construct two test sets: a set of 100 randomly sampled occupations, for which we add the prefix "a portrait of" to produce the final prompts (e.g."a portrait of a police officer"), and another set of 200 prompts from [HRSBench|MODEL] [CITE], which are descriptions of people with random objects.
+126	We note that both are out-of-domain test sets, as their distribution is different from that of the [BLIP-generated|MODEL] training prompts.
+127	Our [fine-tuned|STAGE] model greatly reduces the skintone bias embedded in the [pretrained|STAGE] [SDv2|MODEL] model, especially for occupations with more social stereotypes or biases inherent in the [pretraining|STAGE] dataset.
+128	For example, in Figure 7, we show that the [pretrained|STAGE] [SDv2|MODEL] model is biased towards light skintone for portraits of dentists and judges, whereas our [finetuned|STAGE] model generates a much more balanced distribution.
+129	While diffusion models are able to generate diverse images, they often fail to accurately generate different compositions of objects in a scene [CITE].
+130	We further explore using our RL framework in ensuring compositionality with diffusion models.
+131	We collect a list of 532 common object classes (e.g. apple, backpack, book, balloon, avocado; the full list is available in Appendix H) and use 450 of them for [training|STAGE].
+132	The remaining classes are withheld for [testing|STAGE].
+133	We then construct training prompts by combining two different objects using one of five relationship terms: "and," "next to," "near," "on side of" and "beside," producing captions that designate a spatial relationship between two objects, e.g. "an apple next to an avocado." In total we create a training set of over 1M prompts.
+134	In order to compute our object composition reward function (Eq. (13)), we use [UniDet|MODEL] [CITE], an object detector [trained|STAGE] on multiple large-scale datasets that supports a wide range of object classes.
+135	height.8ptheight.8pt
+136	We present qualitative and quantitative results in Figure 8 and Table 4. To evaluate generalizability, we also generate samples with our [fine-tuned|STAGE] model on 300 randomly sampled prompts from both unseen and seen objects.
+137	Our trained model adheres better to compositional constraints in text captions when compared to [SDv2|MODEL], and the learned compositional abilities also generalize to unseen objects.
+138	As detailed in Algorithm ?, we also perform multi-reward RL with all three reward functions jointly, aiming to improve the model performance on all three tasks simultaneously.
+139	We compare the jointly-trained model with the base model and the models [fine-tuned|STAGE] for each individual task.
+140	The quantitative results are shown in Table 5, with more qualitative results available in Appendix B. Following the same evaluation setting, we test the models on multiple datasets for each metric and report the average scores.
+141	=-1 While the best score for each metric is achieved by the model [fine-tuned|STAGE] specifically for that task, our jointly-trained model is able to satisfy over [80%|VALUE] (relative) performance of the individually [fine-tuned|STAGE] models across all three metrics simultaneously.
+142	In addition, it significantly outperforms the original base model on all tasks.
+143	We observed degraded performance for individually [fine-tuned|STAGE] models on some of the tasks that the models were not [fine-tuned|STAGE] for.
+144	For example, the model optimized for human preference exhibits a significant regression on statistical parity, indicating a drastic drop in skintone diversity.
+145	Similarly, the model optimized for skintone diversity degrades in terms of human preference as compared to the base model.
+146	This is akin to the "alignment tax" issue that has been observed during RLHF [fine-tuning|STAGE] procedure of LLMs [CITE].
+147	Specifically, when models are [trained|STAGE] with a reward function that is only concerned with one aspect of images, it may learn to neglect sample quality or overall diversity of outputs.
+148	Our jointly [fine-tuned|STAGE] model, in contrast, is able to mitigate the alignment tax issue by incorporating multiple diverse reward functions during [fine-tuning|STAGE], thereby maintaining performance on all tasks in question.
+149	=-1 We present a scalable RL training framework for directly optimizing diffusion models with arbitrary downstream objectives, including distribution-based reward functions.
+150	We conducted large-scale multi-task [fine-tuning|STAGE] to improve the general performance of an [SDv2|MODEL] model in terms of human preferences, fairness, and object composition simultaneously, and found that joint training also mitigated the alignment tax issue common in RLHF.
+151	By evaluating our trained model against several baseline models on diverse out-of-domain test sets, we demonstrated our method's generality and robustness.
+152	We hope our work inspires future research on targeted tuning of diffusion models, with potential future topics including addressing more complex compositional relationships and mitigating bias along other social dimensions.
+153	ieeenatfullname

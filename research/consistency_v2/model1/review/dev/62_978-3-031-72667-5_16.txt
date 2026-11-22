@@ -1,0 +1,204 @@
+# dev paper 62: 978-3-031-72667-5_16 | 3D Single-object Tracking in Point Clouds with High Temporal Variation
+0	The high temporal variation of the point clouds is the key challenge of 3D single-object tracking (3D [SOT|MODEL]).
+1	Existing approaches rely on the assumption that the shape variation of the point clouds and the motion of the objects across neighboring frames are smooth, failing to cope with high temporal variation data.
+2	In this paper, we present a novel framework for 3D [SOT|MODEL] in point clouds with high temporal variation, called [HVTrack|MODEL].
+3	[HVTrack|MODEL] proposes three novel components to tackle the challenges in the high temporal variation scenario: 1) A Relative-Pose-Aware Memory module to handle temporal point cloud shape variations; 2) a [Base-Expansion Feature Cross-Attention|MODEL] module to deal with similar object distractions in expanded search areas; 3) a Contextual Point [Guided|MODEL] Self-Attention module for suppressing heavy background noise.
+4	We construct a dataset with high temporal variation ([KITTI-HV|DATASET]) by setting different frame intervals for sampling in the [KITTI|DATASET] dataset.
+5	On the [KITTI-HV|DATASET] with 5 frame intervals, our [HVTrack|MODEL] surpasses the state-of-the-art tracker [CXTracker|MODEL] by [11.3%|VALUE]/[15.7%|VALUE] in [Success|METRIC]/[Precision|METRIC].
+6	3D single-object tracking High temporal variation Point cloud
+7	3D single-object tracking (3D [SOT|MODEL]) is pivotal for autonomous driving [CITE] and robotics [CITE].
+8	Given the target point cloud and 3D bounding box as template, the goal of 3D [SOT|MODEL] is to regress the target 3D poses in the tracking point cloud sequence.
+9	Existing approaches [CITE] rely on the assumption that the point cloud variations and motion of the object across neighboring frames are relatively smooth.
+10	They crop out a small search area around the last proposal for tracking, thus dramatically reducing the complexity of the problem.
+11	The template and search area features are then typically correlated as shown in Figure 1a, and used to regress the 3D bounding box.
+12	In practice, these approaches are challenged by the presence of large point cloud variations due to the limited sensor temporal resolution and the moving speed of objects as shown in Figure 1b.
+13	We refer to this significant variation in point cloud and object position between two frames as the high temporal variation (HV).
+14	The high temporal variation challenge is non-negligible in existing benchmarks, and exists in other scenarios not yet covered by them, such as: Skipped-tracking, which can greatly reduce computational consumption in tracking and serve a wide range of other tasks such as detection [CITE] and segmentation [CITE].
+15	Tracking in edge devices, which is essential for deploying trackers on common devices with limited frame rate, resolution, computation, and power .
+16	Tracking in highly dynamic scenarios [CITE], which is common in life.
+17	For example, tracking in sports events, highway, and UAV scenarios.
+18	There are three challenges for 3D [SOT|MODEL] in HV point clouds, and existing approaches are not sufficient to address these challenges. 1) Strong shape variations of the point clouds: Point cloud shape variations are usually caused by the occlusion and relative pose transformation between the object and the sensor.
+19	As illustrated in Figure 1b, feature correlation in existing approaches fails because of the dramatic change in the density and distribution of points. 2) Distractions due to similar objects: When objects suffer from a significant motion, the search area needs to be enlarged to incorporate the target, thus introducing more distractions from similar objects.
+20	Most of the existing trackers focus on local scale features, which discards environmental spatial contextual information to handle distractions. 3) Heavy background noise: The expansion of the search area further reduces the proportion of target information in the scene.
+21	While aiming to find the high template-response features in the feature correlation stage, existing methods then neglect to suppress the noise interference and reduce the impact of noise features.
+22	We evaluate state-of-the-art (SOTA) trackers [CITE] in the high temporal variation scenario as shown in Figure 2. Their performance drops dramatically as the temporal variation of scene point clouds enlarges.
+23	To address the above challenges, we propose a novel framework for 3D [SOT|MODEL] in point clouds with High temporal Variation, which we call [HVTrack|MODEL].
+24	Specifically, we propose three novel modules to address each of the three above-mentioned challenges. 1) A Relative-Pose-Aware Memory (RPM) module to handle the strong shape variations of the point clouds.
+25	Different from [CITE], we integrate the foreground masks and observation angles into the memory bank.
+26	Therefore, the model can implicitly learn the distribution variation of point clouds from the relative pose in time.
+27	The information arising from observation angles has been overlooked by all existing trackers. 2) A [Base-Expansion Feature Cross-Attention|MODEL] (BEA) module to deal with the problem of similar object distractions occurring in large scenes.
+28	We synchronize the correlation of the hybrid scales features (base and expansion scales, 3.4) in the cross-attention, and efficiently utilize spatial contextual information. 3) A Contextual Point [Guided|MODEL] Self-Attention (CPA) module to suppress the background noise introduced by the expanded search area.
+29	It aggregates the features of points into contextual points according to their importance.
+30	Less important points share fewer contextual points and vice versa, thus suppressing most of the background noise.
+31	BEA and CPA are inspired by the [SGFormer|MODEL] [CITE], which utilizes hybrid scale significance maps to assign more tokens to salient regions of 2D images.
+32	Our experiments clearly demonstrate the remarkable performance of [HVTrack|MODEL] in high temporal variation scenarios, as illustrated in Figure 2. Our contributions can be summarized as follows:
+33	For the first time, to the best of our knowledge, we explore the new 3D [SOT|MODEL] task for high temporal variation scenarios, and propose a novel framework called [HVTrack|MODEL] for the task.
+34	We propose three novel modules, RPM, BEA, and CPA, to address three challenges for 3D [SOT|MODEL] in HV point clouds: strong point cloud variations, similar object distractions, and heavy background noise.
+35	[HVTrack|MODEL] yields state-of-the-art results on [KITTI-HV|DATASET] and [Waymo|DATASET], and ranks second on [KITTI|DATASET].
+36	Our experimental results demonstrate the robustness of [HVTrack|MODEL] in both smooth and high temporal variation cases.
+37	Most of the 3D [SOT|MODEL] approaches are based on a Siamese framework, because the appearance variations of the target between neighboring frames are not significant.
+38	The work of [Giancola|MODEL] [CITE] constitutes the pioneering method in 3D [SOT|MODEL].
+39	However, it only solved the discriminative feature learning problem, and used a time-consuming and inaccurate heuristic matching to locate the target.
+40	[Zarzar|MODEL] [CITE] utilized a 2D RPN in bird's eyes view to build an end-to-end tracker.
+41	The [P2B|MODEL] network [CITE] employs [VoteNet|MODEL] [CITE] as RPN and constructs the first point-based tracker.
+42	The following works [CITE] develop different architectures of trackers based on [P2B|MODEL] [CITE].
+43	[V2B|MODEL] [CITE] leverages the target completion model to generate the dense and complete targets and proposes a simple yet effective voxel-to-BEV target localization network.
+44	[BAT|MODEL] [CITE] utilizes the relationship between points and the bounding box, integrating the box information into the point clouds.
+45	With the development of transformer networks, a number of works [CITE] have proposed to exploit various attention mechanisms.
+46	[STNet|MODEL] [CITE] forms an iterative coarse-to-fine cross-and self-attention to correlate the target and search area.
+47	[CXTrack|MODEL] [CITE] employs a target-centric transformer to integrate targetness information and contextual information.
+48	[TAT|MODEL] [CITE] leverages the temporal information to integrate target cues by applying an RNN-based [CITE] correlation module.
+49	[Zheng|MODEL] [CITE] presented a motion-centric method [M2-Track|MODEL], which is appearance matching-free and has made great progress in dealing with the sparse point cloud tracking problem.
+50	[Wu|MODEL] [CITE] proposed the first semi-supervised framework in 3D [SOT|MODEL].
+51	While effective in their context, the above methods are designed based on the assumption that the point cloud variation and motion of the objects across neighboring frames are not significant.
+52	In high temporal variation scenarios, this assumption will lead to performance degradation because of the point cloud variations and interference naturally occurring in large scenes.
+53	Here, we introduce [HVTrack|MODEL] to tackle the challenges of 3D [SOT|MODEL] in high temporal variation scenarios.
+54	3D multi-object tracking (MOT) in point clouds follows two main streams: Tracking-by-detection, and learning-based methods.
+55	[Tracking-by-detection|MODEL] [CITE] usually exploits methods such as Kalman filtering to correlate the detection results and track the targets.
+56	[CenterTrack|MODEL] [CITE], [CenterPoint|MODEL] [CITE], and [SimTrack|MODEL] [CITE] replace the filter by leveraging deep networks to predict the velocity and motion of the objects.
+57	The learning-based methods [CITE] typically apply a Graph Neural Network to tackle the association challenge in MOT.
+58	[GNN3DMOT|MODEL] [CITE] leverages both 2D images and 3D point clouds to obtain a robust association. 3DMOTFormer [CITE] constructs a graph transformer framework and achieves a good performance using only 3D point clouds.
+59	3D MOT and 3D [SOT|MODEL] have different purposes and their own challenges [CITE]. 3D MOT is object-level and focuses on correlating detected objects, whereas 3D [SOT|MODEL] is intra-object-level [CITE] and aims to track a single object given a template. 3D [SOT|MODEL] methods usually come with much lower computational consumption and higher throughput [CITE].
+60	Also, 3D MOT is free from the challenges posed by the dynamic change in the search area size, as MOT is not required to adopt the search area cropping strategy in [SOT|MODEL].
+61	Given the template of the target, the goal of 3D [SOT|MODEL] is to continually locate the poses of the target in the search area point cloud sequence Ps = {Ps0,…, Pst,…, Psn | Pst RNs × 3}.
+62	Usually, the target point cloud with labels in the first frame is regarded as the template.
+63	Former trackers [CITE] leverage a 3D bounding box label B0 = (x,y,z,w,l,h,θ) R7 to generate the template in the input.
+64	Here, (x,y,z), (w,l,h) and θ are the center location, bounding box size (width, length, and height), and rotation angle of the target, respectively.
+65	As objects can be assumed to be rigid, the trackers only need to regress the center and rotation angle of the target.
+66	We propose [HVTrack|MODEL] to exploit both temporal and spatial information and achieve robust tracking in high temporal variation scenarios.
+67	As shown in Figure 3, we take the point cloud Pst at time t as the search area, and leverage memory banks as the template.
+68	We first employ a backbone to extract the local spatial features X0 RN × C of Pst, with N and C the point number and feature channel, respectively.
+69	Then, L transformer layers are employed to extract spatio-temporal information.
+70	For each layer l, (i) we capture the template information Meml RKN × C from the Relative-Pose-Aware Memory module, with K the memory bank size ([3.3|VALUE]); (ii) the memory features and search area features Xl-1 are correlated in the [Base-Expansion Features Cross-Attention|MODEL] ([3.4|VALUE]); (iii) the Contextual Point [Guided|MODEL] Self-Attention ([3.5|VALUE]) leverages the attention map in the [Base-Expansion Features Cross-Attention|MODEL] to suppress the noise features; (iv) we update the Layer Features memory bank using Xl-1. After the transformer layers, an RPN is applied to regress the location (xt,yt,zt, θt), the mask Mt RN × 1, and the observation angle α R2. Finally, the mask and observation angle memory banks are updated using the predicted results.
+71	As shown in Figure 1(b), rapid changes in relative pose lead to large variations in the shape of the object point cloud across the frames.
+72	Correlating the object features in (t-2, t-1, t) then becomes difficult, as they have a low overlap with each other.
+73	To address this, we introduce the observation angle into the memory bank.
+74	The observation angle gives us knowledge of the coarse distribution of an object's point cloud.
+75	Thus, the model can learn the variations in point cloud distribution from the historical changes of observation angle.
+76	To exploit the temporal information as the template, we propose a Relative-Pose-Aware Memory (RPM) module.
+77	RPM contains 3 memory banks. 1) A layer features memory bank (LM) RL× K × N × C: We leverage the historical transformer layer features as the template features to reduce the template [inference|STAGE] time in former trackers [CITE]. 2) A mask memory bank (MM) RK × N × 1: Inspired by the mask-based trackers [CITE], we utilize the mask as the foreground representation. 3) An observation angle memory bank (OM) RK × 2. For each transformer layer l, we process the memory features as
+78	where Tl RKN× C denotes the template features, Linear(·) is a linear layer that projects the features from RKN× (C+3) to RKN× C, [·] is the concatenation operation, and Repeat(·) stacks the OM to RK× N× 2. Then, we project Tl into Query (Q), Key (K), and Value (V) using the learnable parameter matrices as
+79	where LN(·) is the layer norm, and PET RKN× C is the positional embedding of the historical point cloud coordinates.
+80	We utilize a linear layer to project the point cloud coordinates to their positional embedding.
+81	Finally, a self-attention is applied for internal interactions between temporal information as
+82	where MHA is the multi-head attention in [CITE], and [Dropout|HPARAM_NAME] is the random dropping operation in [CITE].
+83	Following [CXTrack|MODEL] [CITE], we apply [dropout|HPARAM_NAME] and feed-forward network ([FFN|MODEL]) after self-attention, i.e.,
+84	Most of the existing trackers [CITE] employ a point based backbone [CITE] and focus on local region features, which we call base scale features.
+85	Using only base scale features in the whole pipeline is quite efficient and effective in small scenes.
+86	However, the base scale features are limited in representing the neighboring environment features around the object in large search areas.
+87	To tackle the challenge of similar object distractions, spatial context information across consecutive frames is crucial for effective object tracking [CITE].
+88	Expanding the receptive field of features can help capture spatial contextual information, and such features are called expansion scale features.
+89	Inspired by [CITE], we propose [Base-Expansion Feature Cross-Attention|MODEL] (BEA) to capture both local and more abstract features, and exploit spatial context-aware information.
+90	As shown in Figure 6, the input features Xl-1 are projected into Q. Usually, the memory features Meml would be projected into K and V. Then, multi-head cross-attention adopts H independent heads, and processes them using the same base scale features.
+91	By contrast, we split the H heads into 2 groups.
+92	H/2 heads exploit local spatial context information.
+93	We directly process the base scale features with normal cross-attention, and output base scale features Xl-1base RN× C/2 and attention map Attnbase RN × KN.
+94	The other H/2 heads capture environment context features.
+95	We first apply an [EdgeConv|MODEL] [CITE] to extract more abstract features Memlexpan RKN/8 × C, which are expansion scale features, i.e.,
+96	Then, we project the expansion features into K and V, and perform multi-head cross-attention with Q. Specifically, for the i-th head belonging to the expansion scale branch, we generate Q, K, and V as
+97	where PESi is the positional embedding of search area point cloud coordinates.
+98	Then, cross-attention is performed as
+99	where dh is the feature dimension of the heads, and hiexpan is the output features of the i-th head.
+100	After that, we concatenate the output features and attention map of each head as
+101	where Xl-1expan RN × C/2, and Attnexpan RN × KN/8. Finally, we concatenate the base scale and expansion scale outputs as the resulting correlation feature Xl-1 RN × C. Thus, BEA provides rich hybrid scale spatial contextual information for each point, with a very humble extra computational cost.
+102	Most of the information in the search area will be regarded as noise, because we are only interested in one single object to be tracked.
+103	Existing trackers [CITE] aim to find the features with high template-response in the search area, but neglect the suppress to the noise.
+104	[Zhou|MODEL] [CITE] proposed a Relation-Aware Sampling for preserving more template-relevant points in the search area before inputting it to the backbone.
+105	By contrast, we focus on suppressing the noise after feature correlation via a Contextual Point [Guided|MODEL] Self-Attention (CPA).
+106	As shown in Figure 6, we leverage the base and expansion scale attention maps to generate the importance map I RN × 1 as
+107	The higher the importance of the point, the more spatial context-aware information related to the target it contains.
+108	We sort the points according to the magnitude of their importance values.
+109	Then, all the points will be separated into G groups according to their importance.
+110	For each group with points PiG RGi × C, we aggregate the points into Ui clusters, which we call contextual points.
+111	Specifically, we first reshape the points as PiG RUi × C × Gi/Ui.
+112	Second, a linear layer is employed to project the group to the contextual points PiU RUi × C. We assign fewer contextual points for the groups with lower importance, and suppress the noise feature expression.
+113	Finally, all the contextual points are concatenated and projected into Key KU RU× C and Value VU RU× C. We project Xl-1 to Q and perform a multi-head attention with KU and VU, and an [FFN|MODEL] is applied after attention.
+114	CPA shrinks the length of K and V, and leads to a computational cost decrease in self-attention.
+115	Backbone & Loss Functions.
+116	Following [CXTrack|MODEL] [CITE], we adopt [DGCNN|MODEL] [CITE] as our backbone, and apply [X-RPN|MODEL] [CITE] as the RPN of our framework.
+117	We add two Shared MLP layers to X-RPN for predicting the observation angles (α) and the masks.
+118	Therefore, the overall loss is expressed as
+119	where Lcc, Lmask, Lalpha, Lbox, and Lbox are the loss for the coarse center, foreground mask, observation angle, targetness mask, and bounding box, respectively.
+120	We apply the [L2|METRIC] loss for Lcc, the standard cross entropy loss for Lmask and Lrm, and the Huber loss for Lalpha and Lbox. γ1, γ2, γ3, γ4, and γ5 are empirically set as 10.0, 0.2, 1.0, 1.0, and 1.0.
+121	Training & Testing.
+122	We [train|STAGE] our model on NVIDIA RTX-3090 GPUs with the [Adam|OPTIMIZER] optimizer and an [initial learning rate|HPARAM_NAME] of [0.001|HPARAM_VALUE]. Due to GPU memory limitation, we construct point cloud sequences with 8 frames for [training|STAGE], and set [K|HPARAM_NAME] = [2|HPARAM_VALUE] in [training|STAGE], and [K|HPARAM_NAME] = [6|HPARAM_VALUE] in [testing|STAGE].
+123	Following existing methods [CITE], we set N and C to 128. We stack [L|HPARAM_NAME]=[2|HPARAM_VALUE] transformer layers and apply [H|HPARAM_NAME]=[4|HPARAM_VALUE] heads in BEA and CPA.
+124	We adopt [G|HPARAM_NAME]=[3|HPARAM_VALUE] groups in CPA, and assign [32,64,32] points and U = [4,32,16] contextual points for the groups, respectively.
+125	We leverage two famous 3D tracking benchmarks of [KITTI|DATASET] [CITE] and [Waymo|DATASET] [CITE] to evaluate the general performance of our approach in regular 3D [SOT|MODEL].
+126	In addition, we establish a new [KITTI-HV|DATASET] dataset to test our performance in high temporal variation scenarios.
+127	Regular Datasets.
+128	The [KITTI|DATASET] tracking dataset comprises 21 training sequences and 29 test sequences, encompassing eight object types.
+129	Following prior studies [CITE], we use the sequences 0-16 as training data, 17-18 for validation, and 19-20 for [testing|STAGE].
+130	The [Waymo|DATASET] dataset is large-scale.
+131	We adopt the approach outlined in [LiDAR-SOT|MODEL] [CITE] to utilize 1121 tracklets, which are subsequently categorized into easy, medium, and hard subsets based on the number of points in the first frame of each tracklet.
+133	We build a dataset with high temporal variation for 3D [SOT|MODEL] based on [KITTI|DATASET], called [KITTI-HV|DATASET].
+134	Although high temporal variation scenarios are present in the existing benchmarks, there is no exact threshold to determine whether the scenario is a high temporal variation scenario or not.
+135	Large point cloud variations and significant object motions are two major challenges in high temporal variation scenarios.
+136	Sampling at frame intervals is a good way to simulate these two challenges.
+137	Also, the constructed [KITTI-HV|DATASET] can provide a preliminary platform for exploring tracking in scenarios such as skipped-tracking, edge devices, and high dynamics.
+138	For a fairer comparison with existing methods, we set the frame interval to 2, 3, 5, and 10. We set up more dense testings at low frame intervals to exploit the performance of the existing methods in point cloud variations close to smooth scenarios.
+139	We train and test all methods from scratch individually on each frame interval.
+140	Evaluation Metrics.
+141	We employ [One Pass Evaluation|MODEL] [CITE] to evaluate the different methods in terms of Success and [Precision|METRIC].
+142	Success is determined by measuring the Intersection Over Union between the proposed bounding box and the ground-truth (GT) bounding box.
+143	[Precision|METRIC] is evaluated by computing the Area Under the Curve of the distance error between the centers of the two bounding boxes, ranging from 0 to 2 meters.
+144	Results on HV tracking.
+145	We evaluate our [HVTrack|MODEL] in 4 categories (`Car', `Pedestrian', `Van', and `Cyclist') following existing methods [CITE] in the [KITTI-HV|DATASET] dataset.
+146	The methods we choose to compare with [HVTrack|MODEL] are the most representative [SOT|MODEL] methods from 2020 to 2023 (Most cited methods published in each year according to Google Scholar).
+147	As illustrated in Table 1, our approach consistently outperforms the state-of-the-art methods [CITE] across all frame intervals, confirming the effectiveness of the proposed tracking framework for high temporal variation scenarios.
+148	Notably, the performance gap between our [HVTrack|MODEL] and existing trackers widens as variations are exacerbated.
+149	In the particularly challenging scenario of 10 frame intervals, we achieve a substantial [9.1%|VALUE]↑ improvement in [success|METRIC] and a remarkable [10.4%|VALUE]↑ enhancement in [precision|METRIC].
+150	This showcases the robustness of our method in accommodating various levels of point cloud variation.
+151	Our method delivers outstanding performance on `Car' and `Cyclist', in which we gain a great improvement in 5 frame intervals (9.4%↑/10.3%↑ for `Car' and 10.8%↑/10.7%↑ for `Cyclist') and 10 frame intervals (16.4%↑/19.6%↑ for `Car' and 10.2%↑/16.3%↑ for `Cyclist').
+152	However, the challenge of tracking large objects persists in high temporal variation cases for our method.
+153	Note that the performance of [CXTrack|MODEL] drops dramatically after 3 frame intervals.
+154	In particular, in the medium variation case of 5 frame intervals, we achieve [11.3%|VALUE]↑/[15.7%|VALUE]↑ improvement in overall [success|METRIC]/[precision|METRIC] compared to [CXTrack|MODEL], despite the fact that our [HVTrack|MODEL] shares the same backbone and RPN with [CXTrack|MODEL] [CITE].
+155	Furthermore, [HVTrack|MODEL] surpasses [CXTrack|MODEL] on `Car' and `Cyclist' by a very large margin ([21.7%|VALUE]↑/26.7%↑ for `Car' and 32.5%↑/38.4%↑ for `Cyclist').
+156	The distinct performance gap between [HVTrack|MODEL] and [CXTrack|MODEL] in HV tracking showcases the effectiveness of our feature correlation module design.
+157	Results on regular tracking.
+158	For the [KITTI|DATASET] dataset, we compare [HVTrack|MODEL] with 12 top-performing trackers [CITE].
+159	As shown in Table 2, our overall performance is close to the SOTA tracker [CXTrack|MODEL] [CITE], and achieves the second best result on the average in [success|METRIC] ([2.0%|VALUE]↓ w.r.t. [CXTrack|MODEL]).
+160	Note that [HVTrack|MODEL] outperforms [TAT|MODEL] [CITE] on average ([0.8%|VALUE]↑/[0.3%|VALUE]↑), which utilizes temporal information by concatenating historical template features.
+161	This demonstrates our better design for leveraging the spatio-temporal context information.
+162	However, the performance of [HVTrack|MODEL] drops when dealing with large objects (`Van').
+163	We conjecture this performance drop to be caused by CPA, which will be further explored in 4.2. For the [Waymo|DATASET] dataset, following the benchmark setting in [LiDAR-SOT|MODEL] [CITE] and [STNet|MODEL] [CITE], we test our [HVTrack|MODEL] in 2 categories (`Vehicle', `Pedestrian') with 3 difficulty levels.
+164	All the methods are [pre-trained|STAGE] on [KITTI|DATASET].
+165	The results of [P2B|MODEL] [CITE], [BAT|MODEL] [CITE], and [V2B|MODEL] [CITE] on [Waymo|DATASET] are provided by [STNet|MODEL] [CITE].
+166	As shown in Table 3, our method achieves the best performance in [success|METRIC] ([0.8%|VALUE]↑) and [precision|METRIC] ([1.4%|VALUE]↑).
+167	Notably, [HVTrack|MODEL] does not surpass [CXTrack|MODEL] and reach SOTA on the KTTTI benchmark, while the opposite situation occurs in the larger dataset of [Waymo|DATASET].
+168	The improvement on [Waymo|DATASET] clearly demonstrates the robustness of our method in the large-scale dataset.
+169	Also, [HVTrack|MODEL] surpasses other SOTA methods on all categories of `[Hard|METRIC]' difficulty, revealing our excellent ability to handle sparse cases.
+170	The experimental results show that our method can generally solve the problem of 3D [SOT|MODEL] under various levels of point cloud variations, and achieve outstanding performance.
+171	In this section, we extensively analyze [HVTrack|MODEL] via a series of experiments.
+172	All the experiments are conducted on [KITTI-HV|DATASET] with 5 frame intervals unless otherwise stated.
+173	Ablation Study.
+174	We conduct experiments to analyze the effectiveness of different modules in [HVTrack|MODEL].
+175	As shown in Table 4, we respectively ablate OM, BEA, and CPA from [HVTrack|MODEL].
+176	We only ablate OM in RPM because LM and MM serve as the template and are the indivisible parts of [HVTrack|MODEL].
+177	BEA and CPA are replaced by vanilla cross-attention and self-attention.
+178	In general, all components have been proven to be effective; removing an arbitrary module degrades the `mean’ performance.
+179	Analysis Experiment of BEA.
+180	The performance slightly drops on the `Car' when we apply BEA on [HVTrack|MODEL] as shown in Table 4. We conjecture this to be caused by the side effect of aggregating larger scale features in BEA, which will involve more background noise at each point.
+181	Further, `Car' has a medium size and does not have the distraction of crowded similar objects like small objects (`Pedestrian' and `Cyclist'), nor does it require a larger receptive field like large objects (`Van').
+182	To verify this issue, we further analyze each branch of BEA as shown in Table 5. `Pedestrian', `Van', and `Cyclist' benefit from the expansion branch and achieve a better performance compared to using only the base branch in BEA.
+183	On the other hand, the performance in the `Car' category has the opposite behavior to the other categories.
+184	The experimental results validate our hypothesis that BEA is beneficial to small and large objects, while negatively affecting medium-sized objects.
+185	Analysis Experiment of CPA.
+186	Our method yields better results on `Van' after we remove CPA as shown in Table 4, which reveals the relation between CPA and the large object tracking challenge.
+187	We believe that this is caused by the suppressing strategy in CPA.
+188	Large objects usually have more points, and under the same probability of misclassification of importance, they will have more foreground points assigned as low importance in the attention map, resulting in a part of useful information being suppressed in CPA.
+189	As shown in Figure 7b, the importance conflict in the object leads to tracking failure.
+190	That part of the information will be further suppressed when stacking multiple transformer layers.
+191	However, the performance drops in other categories, without CPA to suppress the background noise for medium and small objects.
+192	As shown in Figure 7a, most of the background points are assigned with low importance and suppressed in the success case, which proves our idea of CPA.
+194	Intuitively, trackers will achieve better performance when leveraging more temporal information.
+195	However, the performance of the trackers cannot continuously improve with the accumulation of historical information, due to inaccuracies in the historical tracklets.
+196	As shown in Table 6, we train [HVTrack|MODEL] with a memory size of 2 due to the GPU memory limitation, and evaluate it with memory sizes from 1 to 8. The performance peaks for a memory size of 6, which is consistent with our assumption.
+197	Thus, we set 6 as our memory size and achieve a tracking speed of [31|VALUE] [FPS|METRIC].
+198	In this paper, we have explored a new task in 3D [SOT|MODEL], and presented the first 3D [SOT|MODEL] framework for high temporal variation scenarios, [HVTrack|MODEL].
+199	Its three main components, RPM, BEA, and CPA, allow [HVTrack|MODEL] to achieve robustness to point cloud variations, similar object distractions, and background noise.
+200	Our experiments have demonstrated that [HVTrack|MODEL] significantly outperforms the state of the art in high temporal variation scenarios, and achieves remarkable performance in regular tracking.
+202	Our CPA relies on fixed manual hyperparameters to suppress noise.
+203	This makes it difficult to balance the performance in different object and search area sizes, leading to a performance drop in tracking large objects.
+204	In the future, we will therefore explore the use of a learnable function to replace the manual hyperparameters in CPA and overcome the large object tracking challenge.
+205	This work is supported in part by the National Natural Science Foundation of China (NFSC) under Grants 62372377 and 62176242.

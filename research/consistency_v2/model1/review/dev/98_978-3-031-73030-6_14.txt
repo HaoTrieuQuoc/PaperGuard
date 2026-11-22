@@ -1,0 +1,211 @@
+# dev paper 98: 978-3-031-73030-6_14 | SceneScript: Reconstructing Scenes With An Autoregressive Structured Language Model
+0	We introduce [SceneScript|MODEL], a method that directly produces full scene models as a sequence of structured language commands using an autoregressive, token-based approach.
+1	Our proposed scene representation is inspired by recent successes in transformers & LLMs, and departs from more traditional methods which commonly describe scenes as meshes, voxel grids, point clouds or radiance fields.
+2	Our method infers the set of structured language commands directly from encoded visual data using a scene language encoder-decoder architecture.
+3	To train [SceneScript|MODEL], we generate and release a large-scale synthetic dataset called [Aria Synthetic Environments|DATASET] consisting of 100k high-quality indoor scenes, with photorealistic and ground-truth annotated renders of egocentric scene walkthroughs.
+4	Our method gives state-of-the art results in architectural layout estimation, and competitive results in 3D object detection.
+5	Lastly, we explore an advantage for [SceneScript|MODEL], which is the ability to readily adapt to new commands via simple additions to the structured language, which we illustrate for tasks such as coarse 3D object part reconstruction.
+6	[Scene|MODEL] representations play a crucial role in machine learning and computer vision applications, enabling accurate understanding of the environment.
+7	Over the years, researchers have explored various options such as meshes, voxel grids, point clouds, and implicit representations, aiming to represent complex real-world scenes with high-fidelity.
+8	Each of these exhibits distinct advantages and limitations that impact their suitability for different tasks.
+9	Meshes offer detailed geometric information but can be expensive in both computation and memory.
+10	Voxel grids provide a volumetric representation but suffer from a trade-off between resolution and memory requirements.
+11	Point clouds are efficient in representing sparse scenes but lack semantics and explicit connectivity information.
+12	Implicit representations, such as [DeepSDF|MODEL] [CITE] and [NeRF|MODEL] [CITE], can be infinitely precise but lack interpretability and editability.
+13	The selection of an appropriate representation directly impacts the performance and efficacy of various tasks including object recognition, scene understanding, and 3D reconstruction.
+14	In this paper, we propose a novel scene representation based on structured language commands as a more efficient and versatile solution.
+15	Our motivation stems from the recent advancements in the field of Large Language Models (LLMs) and "next token prediction" autoregressive methods [CITE], coupled with recent works on exploring generation of sequences to represent geometric structures.
+16	For example, [PolyGen|MODEL] [CITE] demonstrated the ability to describe 3D meshes as a sequence of vertices and faces generated using transformers [CITE].
+17	Similarly, [CAD-as-Language|MODEL] [CITE] showcased the effectiveness of generating Computer-Aided Design (CAD) primitives to represent 2D CAD sketches.
+18	Our main goal is to directly infer a metrically accurate representation of a full scene as a text-based sequence of specialized structured language commands.
+19	Our method, denoted [SceneScript|MODEL], autoregressively predicts a language of hand-designed structured language commands in pure text form.
+20	This language offers several distinct advantages: 1) As pure text, it is compact and reduces memory requirements of a large scene to only a few bytes. 2) It is crisp and complete since the commands are designed to result in sharp and well-defined geometry (similar to scalable vector graphics). 3) It is interpretable, editable and semantically rich by design via the use of high-level parametric commands such as make_door(*door_parameters). 4) It can seamlessly integrate novel geometric entities by simply adding new structured commands to the language. 5) The fact that the scene representation is a series of language tokens similar to [CITE] opens up a plethora of potential new applications in the future such as ways to edit the scene, query it, or spin up chat interactions.
+21	We mainly focus on the problems of architectural layout estimation and object detection as proxy tasks for the efficacy of our [SceneScript|MODEL] language as a scene representation.
+22	Architectural entities such as walls, doors, and windows are highly structured entities, making them an ideal test-bed.
+23	However, one notable drawback of language models is that they require vast amounts of data for [training|STAGE].
+24	Since there is no existing dataset of scene walkthroughs and their corresponding structured language commands, we publicly released [Aria Synthetic Environments|DATASET] (ASE),
+25	a synthetically generated dataset of 100k unique interior scenes.
+26	For each scene, we simulate egocentric trajectories with an entire suite of sensor data from [Project Aria|MODEL] [CITE].
+27	We also release multiple sources of ground truth including depth and instance segmentations.
+28	Importantly, for each rendered egocentric sequence, the architectural layout ground truth is given in our proposed [SceneScript|MODEL] language.
+29	While architectural layout serves as a test-bed, we demonstrate that our method [SceneScript|MODEL] can easily be extended to new tasks via simple extensions to [SceneScript|MODEL] language while keeping both the visual input and network architecture fixed.
+30	We illustrate this on the problem of 3D object detection, which results in a method that jointly infers architectural layout and 3D oriented bounding boxes.
+31	Additionally, we demonstrate more proof-of-concept experiments that show that our method results in a significantly lower barrier to entry for new tasks including representing coarse 3D object reconstruction, curved entities, composition of entities, and entity states.
+32	Our core contributions are:
+33	We propose [SceneScript|MODEL], a method that jointly predicts architectural layout and object bounding boxes of a scene in the form of structured language commands given a video stream.
+34	We demonstrate that [SceneScript|MODEL] can easily be extended to completely new tasks with simple additions of commands to our structured language, significantly lowering the barrier to entry for new tasks.
+35	We release a large-scale synthetic dataset, named [Aria Synthetic Environments|DATASET], comprized of 100k unique high-quality 3D indoor scenes with GT, which will enable large scale ML training of scene understanding methods.
+36	We show that training [SceneScript|MODEL] on [Aria Synthetic Environments|DATASET] leads to generalization on real scenes ( see videos/demos on the project page).
+37	Layout estimation is an active research area, aiming to infer architectural elements.
+38	[Scan2BIM|MODEL] [CITE] proposes heuristics for wall detection to produce 2D floorplans.
+39	Ochmann et al. [CITE] formulate layout [inference|STAGE] as an integer linear program using constraints on detected walls.
+40	Shortest path algorithms around birds-eye view (BEV) free space [CITE] and wall plus room instance segmentation [CITE] have also been explored.
+41	Furukawa et al. [CITE] utilize a Manhattan world-based multi-view stereo algorithm [CITE] to merge axis-aligned depth maps into a full 3D mesh of building interiors.
+42	[RoomNet|MODEL] [CITE] predicts layout keypoints while assuming that a fixed set of Manhattan layouts can occur in a single image of a room.
+43	[LayoutNet|MODEL] [CITE] improves on this by predicting keypoints and optimising the Manhattan room layout inferred from them.
+44	Similarly, [AtlantaNet|MODEL] [CITE] predicts a BEV floor or ceiling shape and approximates the shape contour with a polygon resulting in an Atlanta world prior.
+45	[SceneCAD|MODEL] [CITE] uses a graph neural network to predict object-object and object-layout relationships to refine its layout prediction.
+46	Our approach stands out by requiring neither heuristics nor explicitly defined prior knowledge about architectural scene structure.
+47	In fact, our method demonstrates geometric understanding of the scene which emerges despite learning to predict the GT scene language as a sequence of text tokens.
+48	Recent works have explored transformers for generating objects as text-based sequences.
+49	[PolyGen|MODEL] [CITE] models 3D meshes as a sequence of vertices and faces.
+50	[CAD-as-Language|MODEL] [CITE] represents 2D CAD sketches as a sequence of triplets in protobuf representation, followed by a sequence of constraints.
+51	Both SketchGen [CITE] and [SkexGen|MODEL] [CITE] use transformers to generate sketches.
+52	[DeepSVG|MODEL] [CITE] learns a transformer-based variational autoencoder (VAE) that is capable of generating and interpolating through 2D vector graphics images.
+53	[DeepCAD|MODEL] [CITE] proposes a low-level language and architecture similarly to DeepSVG, but applies it to 3D CAD models instead of 2D vector graphics.
+54	Our approach stands out by utilising high-level commands, offering interpretability and semantic richness.
+55	Additionally, while low-level commands can represent arbitrarily complex geometries, they lead to prohibitively longer sequences when representing a full scene.
+56	The closest work to ours is [Pix2Seq|MODEL] [CITE].
+57	Pix2Seq proposes a similar architecture to ours but experiments only with 2D object detection, thus requiring domain-specific augmentation strategies.
+58	Another closely related work is [Point2Seq|MODEL] [CITE] that [trains|STAGE] a recurrent network for autoregressively regressing continuous 3D bounding box parameters.
+59	Interestingly, they find the autoregressive ordering of parameters outperforms current standards for object detection architectures, including anchors [CITE] and centers [CITE].
+60	We first describe our structured language commands that define a full scene representation including both layout and objects.
+61	After this, we introduce our corresponding large scale training dataset: [Aria Synthetic Environments|DATASET].
+62	We begin with a parameterization that captures the most common layout elements.
+63	For this purpose we use three commands: make_wall, make_door, and make_window.
+64	Each command comes with a set of parameters that results in well-defined geometry.
+65	For example, the full set of parameters for make_wall specifies a gravity-aligned 2D plane, while make_door and make_window specify box-based cutouts from walls.
+66	It is worth noting that this parametrization is arbitrary, and is only made in the context of presenting a proof-of-concept [SceneScript|MODEL] system.
+67	There are infinitely many parametrization schemes, in this work we opt for one that prioritizes ease of use and research iteration speed.
+68	In addition to representing these three major layout entities, we aim to jointly infer objects as oriented bounding boxes.
+69	Thus, we introduce a fourth command: makebbox: id, class, positionx, positiony, positionz, anglez, scalex, scaley, scalez This simple parametrization represents an oriented 3D bounding box that is assumed to be aligned with gravity (assuming it points in the -z direction).
+70	A summary of these commands and their respective parameters are shown in Table 1.
+71	While we have described just four commands to capture structure and objects in an indoor environment, importantly, this text-based parametrization can readily be extended geometrically and/or even semantically to include states or other functional aspects.
+72	For example, changing the mentioned make_door command to include parameters
+73	such as open_degree allows the language to represent door states.
+74	In Section 6, we demonstrate how such extensions to the language allows for [SceneScript|MODEL] to readily adapt to new tasks including coarse 3D object reconstruction.
+75	A single scene can be described as a sequence of our proposed structured language commands.
+76	The sequence requires no specific ordering, and can be of arbitrary length.
+77	From this definition, the 3D scene can easily be obtained by parsing the commands through a simple custom interpreter.
+78	To enable practical indoor scene reconstruction based on our structured language commands (Section 3.1), we publicly released a new dataset called [Aria Synthetic Environments|DATASET].
+79	It consists of a large number of training pairs of egocentric scene walkthroughs linked with corresponding ground truth command sequences.
+80	Since transformers require vast amounts of data, we generated 100k synthetic scenes, which is in comparison infeasible for real-world data.
+81	Each synthetic scene comes with a floor plan model, a corresponding complete 3D scene as well as a simulated agent trajectory and a photo-realistic rendering of this trajectory.
+82	Fig. 1 illustrates the basics of [Aria Synthetic Environments|DATASET].
+83	For brevity, we refer the reader to
+84	Appendix A for further details.
+85	Our pipeline is a simple encoder-decoder architecture that consumes a video sequence and returns [SceneScript|MODEL] language in a tokenized format.
+86	Figure 2 illustrates a high-level overview of our method.
+87	We examine three encoder variants: a pointcloud encoder, a posed image set encoder, and a combined encoder.
+88	The decoder remains the same in all cases.
+89	The encoder computes a latent scene code in the form of a 1D sequence from video walkthrough of the scene.
+90	The decoder is designed to consume these 1D sequences as input.
+91	This enables the integration of various input modalities within a unified framework.
+92	As a preliminary, for each scene we assume access to a set of M posed camera images {I1,...,IM}, e.g., SLAM output.
+93	A point cloud P = {p1, ..., pN} consists of N points, where pi is a 3D point coordinate.
+94	It can come from passive images using SLAM or SfM, or RGB-D / Lidar sensors.
+95	Specifically, we use the Semi-dense Pointclouds from Project [Aria|DATASET]'s [Machine Perception Services|MODEL] [CITE], that are obtained from a visual-inertial SLAM system using [Aria|DATASET]'s monochrome cameras and IMUs.
+96	We discretize the point cloud to 5cm resolution, then employ a sparse 3D convolution library [CITE] to generate pooled features.
+97	The encoder Egeo applies a series of down convolutions, resulting in a reduction of the number of points in the lowest level.
+98	where K N. Fgeo is a condensed latent representation of the point cloud that contains the necessary scene context.
+99	For later use in the transformer decoder, we treat Fgeo as a sequence of feature vectors where the entries fi, i 1 ...
+100	K are sorted lexicographically according to the coordinate of the active site ci, i 1 ...
+101	K. To incorporate positional encoding, we append the coordinates of the active sites to their respective feature vectors fi ← cat(fi, ci).
+102	We additionally explore augmenting the point cloud with image features.
+103	From the original egocentric sequence and associated trajectory, we sample a set of M keyframes, Ii where i 1 ...
+104	M, and compute a set of image features Fi for each.
+105	We then project each point into the set of keyframe cameras and retrieve the feature vector (output by a CNN) at the pixel location:
+106	where π(·) represents the projection function of a 3D point into the camera.
+107	If π(p) falls outside the image bounds, no feature is retrieved.
+108	We combine the set of lifted features for a point through an average, resulting in a single feature vector for each point: [fp|HPARAM_NAME] = [1|HPARAM_VALUE]/Mi=1Mfip.
+109	We form our lifted-feature point cloud, P' = {p'1, ..., p'M}, by concatenating each point's lifted feature with the original XYZ location: p' = cat(fp,p).
+110	P' is then encoded into a context sequence using sparse 3D convolutions, with only the input feature channels adjusted to match the new point feature dimension.
+111	In order to encode the egocentric sequence more directly without a pre-computed point cloud, we adopt a 2D 3D bidirectional transformer encoder following the form defined in [RayTran|MODEL] [CITE].
+112	In this formulation, we initialize a volume representation of the scene as a dense voxel grid of features, V, that coincides with the scene geometry.
+113	In turn, we sample a subset of M keyframes, Ii where i 1 ...
+114	M, from the full stream of posed images.
+115	And for each of these keyframes we compute image features from a CNN, Fi.
+116	Repeated layers of bidirectional attention enable the image and voxel grid features to be refined iteratively in successive transformer blocks through the aggregation of view-point and global-scene information.
+117	As in [RayTran|MODEL] [CITE], the interaction between the two representations is guided by the image-formation process by leveraging known camera parameters and poses.
+118	Attention in these transformer blocks is restricted by patch-voxel ray intersections, where each image patch attends to the voxels it observes and each voxel location attends to all the patches that observe it.
+119	The resulting voxel grid of features is flattened, concatenated with an encoded represention of its XYZ location, and passed to the decoder.
+120	We utilize a transformer decoder [CITE] to decode the scene latent code into a sequence of structured language commands.
+121	The sequence of tokens passes through an embedding layer, followed by a positional encoding layer.
+122	Together with the encoded scene code (Section 4.1), the embedded tokens are passed into the several transformer decoder layers where a causal attention mask is used to ensure autoregressive generation.
+123	More implementation details can be found in Appendix C.2.
+124	We refer to the serialization the structured language into a sequence of tokens as tokenization.
+125	The goal is to construct a bijective mapping between a sequence of structured language commands (Section 3) and a sequence of integer tokens that can be predicted by the transformer decoder architecture.
+126	We utilize the following schema:
+127	For example, a sample sequence for a make_door command may look like:
+128	This schema enables 1D packing of tokens without requiring fixed-size slots or padding like other sequence modelling methods such as [CITE].
+129	Additionally, it does not impose any limitations on the number or the hierarchy of sub-sequences, as they are flexibly separated by a PART token.
+130	This allows for arbitrarily complex scene representations.
+131	The tokenized sequence is discretized into integers at a 5cm resolution, then translated into a sequence of embeddings via learnable lookup table.
+132	Note that by designing the [SceneScript|MODEL] language, we also design the tokenization.
+133	This tokenization scheme is notably different from standard NLP tokenization, which involves Byte-Pair Encodings (BPE) [CITE].
+134	In this section, we introduce the metrics we define to measure performance, and we discuss some qualitative and quantitative results that give insights to our proposed [SceneScript|MODEL] method.
+135	To evaluate [accuracy|METRIC] of the layout estimation, we make use of geometric metrics applied between the ground-truth room layout and our predicted [SceneScript|MODEL] language.
+136	To do so, we define an entity distance, dE, between a pair of entities of the same class.
+137	Each entity, E, is represented as a 3D plane segment comprising of 4 corners {c1, c2, c3, c4}.
+138	The distance between two entities, E and E' is computed as the maximum Euclidean distance between each corner and its counterpart assigned via Hungarian mathcing, i.e.: dE(E, E') = max{||ci - c'π(i)|| : i = 1, ..., 4}, where π(i) is the permutation also found via Hungarian matching.
+139	We threshold dE to define the success criteria for the predicted entities.
+140	We compute the following metrics:
+141	[F1|METRIC] Score @ threshold – the [F1|METRIC] score of the set of predictions is computed at a single dE threshold.
+142	Average [F1|METRIC] Score – the [F1|METRIC] score is computed across a range of entity distance thresholds and averaged.
+143	The scores are computed for each class independently and averaged to overall score.
+144	In addition, scores are computed for each scene and averaged across the dataset.
+145	We use the following range of thresholds (cm) for the average [F1|METRIC] scores: T = {1, 2, ..., 9, [10|VALUE], [15|VALUE], [25|VALUE], [30|VALUE], 50, 75, 100}.
+146	We perform scene layout estimation with the the three encoder variants of [SceneScript|MODEL]: a baseline model with sparse3d convolution pointcloud encoder, an RGB RayTran-based feature volume encoder [CITE], and our proposed lifted feature point encoder.
+147	The same transformer decoder is being used in all three scenarios.
+148	To provide comparison to existing works, we include results from two baseline methods, namely [SceneCAD|MODEL] [CITE] and the recent [RoomFormer|MODEL] [CITE].
+149	For these experiments [SceneCAD|MODEL] and [RoomFormer|MODEL] were both [trained|STAGE] on [Aria Synthetic Environments|DATASET].
+150	Note that [SceneCAD|MODEL] only predicts walls.
+151	Table 2 shows the main results for our F1-based metrics on [Aria Synthetic Environments|DATASET].
+152	[SceneScript|MODEL] exhibits a substantial performance advantage over SOTA layout estimation baselines across multiple metrics.
+153	Both baseline methods encounter a significant decline in [accuracy|METRIC] when dealing with finer details.
+154	See Figure 3 for qualitative comparisons between our method and baseline methods.
+155	The results demonstrate that [SceneScript|MODEL] is robust to the encoding strategy chosen to encode the egocentric capture.
+156	It is able to infer highly accurate scene layouts in all configurations tested, and in each case [SceneScript|MODEL] outperforms the included baselines by a significant margin.
+157	Relative comparison of the encoder strategies reveals that leveraging the pointclouds from a highly specialized and well-tuned system is still able to offer advantages of an, almost, entirely learned approach such as [RayTran|MODEL] [CITE].
+158	A light extension in the form of lifted image features can widen this gap even further.
+159	In particular, we observe that the discrepancy between the encoders becomes particularly apparent as the complexity of the scene increases in the form of increased room count – more details are included in Appendix F.2.
+160	In Appendix F.2, we also show a quantitative evaluation
+161	of per-entity error distances, which aids in further attribution of relative performance gains between the encoding methods.
+162	In this section, we perform evaluation of [SceneScript|MODEL] for object detection on both [Aria Synthetic Environments|DATASET] and [ScanNet|DATASET] [CITE].
+163	For comparison, we include recent and state-of-the-art baseline methods, namely [Cube-RCNN|MODEL] [CITE], [ImVoxelNet|MODEL] [CITE], [3DETR|MODEL] [CITE], and [SoftGroup|MODEL] [CITE].
+164	Worth noting is that [SceneScript|MODEL] does not predict a confidence score for each make_bbox command.
+165	This means that fair computation of the conventional [mAP|METRIC] metric for this task is not possible, as detections cannot be ranked across scenes.
+166	Among other issues, this results in a metric that varies with the order in which scenes are evaluated.
+167	We therefore report F1-score-based metrics, which do not exhibit this order variance.
+168	Further discussion of this, and [mAP|METRIC] numbers for the baselines for reference, can be found in
+170	In Table 3a, all methods were [trained|STAGE] on [Aria Synthetic Environments|DATASET]. [3DETR|MODEL] performs poorly due to its encoder being designed for relatively clean datasets such as [ScanNet|DATASET] [CITE], while semi-dense point clouds from [Aria Synthetic Environments|DATASET] exhibit more noise and less uniformity (see Figure 2 for an example).
+171	[Cube R-CNN|MODEL] and [ImVoxelNet|MODEL] both operate on RGB images, and detections are tracked for the entire sequence via a tracker [CITE] to provide competitive performance.
+172	In Table 3b, our method provides similar performance to both [3DETR|MODEL] and [SoftGroup|MODEL].
+173	Through the addition of the make_bbox command, [SceneScript|MODEL] demonstrates object detection performance on par with SOTA baselines on multiple object detection datasets.
+174	This result illustrates the extensibility of a token-based approach, and that our proposed [SceneScript|MODEL] language representation does not suffer compared to specialised object detection network architectures.
+175	A key advantage offered by [SceneScript|MODEL]'s structured language prediction paradigm is that the expressiveness of its reconstruction can be tailored without requiring a change to the method.
+176	Up to now, we have focussed on showcasing the efficacy of [SceneScript|MODEL] for representing simple layout elements and objects as bounding boxes.
+177	In this section, we showcase this characteristic by increasing the fidelity of our scene representation by introducing coarse 3D object reconstruction.
+178	We turn to a language based on volumetric primitives, motivated by works such as [CITE].
+179	Using simple primitives such as cuboids and extruded cylinders, enables us to coarsely represent arbitrary object categories while maintaining object semantics (e.g. tabletops can be represented by a single cuboid).
+180	Thus, this language can describe many object categories simultaneously.
+181	This representation requires only one additional command over the layout and box commands already discussed previously, namely: makeprim: bboxid, primnum, class, centerx, centery, centerz, anglex, angley, anglez, scalex, scaley, scalez This command and its parameters describe a volumetric primitive (cuboid or extruded cylinder) via its 3D center, 3D rotation, and 3D scale.
+182	The prim_num parameter can be associated with semantics, e.g. tabletops of different tables typically have the same prim_num.
+183	To obtain ground truth make_prim commands that align with the objects in [Aria Synthetic Environments|DATASET], we first run an extension of [Yang|MODEL] [CITE] to obtain cuboid and extruded cylinder primitives of a database of 3D CAD models ([ABO|MODEL] [CITE], which was used to populate [Aria Synthetic Environments|DATASET]).
+184	See Figure 4 (left) for example decompositions.
+185	For this proof-of-concept experiment, we use three categories: table, chair, and sofa.
+186	We then convert these decomposed primitives into make_prim commands that are aligned with the objects in the dataset, which results in [training|STAGE] pairs.
+187	We show qualitative results on [Aria Synthetic Environments|DATASET] in Figure 4. In Figure 5, we show inferences in a few real-world environments despite only having [trained|STAGE] on our simulated dataset.
+188	These results demonstrate that [SceneScript|MODEL]'s general purpose architecture is capable of coarsely reconstructing objects of multiple categories through addition of a new command.
+189	In this section, we have explored just one extension of [SceneScript|MODEL]'s structured scene language in order to demonstrate its flexibility.
+190	The result was greatly increased expressiveness of the scene reconstruction.
+192	we include additional explorations that can further increase the fidelity and [accuracy|METRIC] of [SceneScript|MODEL]'s reconstructions.
+193	These explorations include reconstructing curved walls, inferring object states (such as door opening angles), as well as direct prediction of parametric models using object models deployed commonly by tech artists (e.g., blender geometry nodes) for object reconstruction.
+194	[Scene|MODEL] reconstruction often occurs offline, on pre-recorded walkthroughs of an environment, or derivatives of them, such as a point cloud.
+195	However, we take advantage of [SceneScript|MODEL]'s [inference|STAGE] occurring at an interactive rate, which takes between 2-5s depending on the size of the environment, by implementing streaming of [SceneScript|MODEL]'s live reconstructions into a modern VR headset.
+196	This enables an interactive experience where the user can see the reconstruction overlaid onto the environment they are exploring in real-time.
+197	See the video recording
+198	on the website for examples.
+199	With this the user can actively refine the results, for example through more thorough exploration of areas that may have been missed.
+200	Visualisations of this interface are included in the bottom half for Figure ?.
+201	[SceneScript|MODEL] exhibits certain limitations that should be acknowledged.
+202	First, the structured language commands are manually defined, which requires human intervention at this stage.
+203	Secondly, due to the higher-level nature of our commands, it can be challenging to capture fine-grained geometric details with extremely high [precision|METRIC] (i.e. mm).
+204	As a consequence, the resulting reconstructions based on this representation tend to lead to simpler and coarser geometries, potentially missing intricate nuances at the very high detail level.
+205	These limitations potentially highlight areas for future research and optimization, aiming to automate the command definition process and explore techniques to enhance the representation's ability to capture intricate geometric details accurately.
+206	However, we believe that the ability to built scene representations that are based on structured language commands will be a key part in complex and efficient methods of scene reconstruction in the future, enabling them to be used in conjunction with general purpose LLMs.
+207	We introduced [SceneScript|MODEL], a novel reconstruction method that is based on a tokenized scene representation.
+208	[SceneScript|MODEL] autoregressively predicts a sequence of structured scene language commands given a video stream of an indoor space.
+209	This tokenized scene representation is compact, editable and intepretable.
+210	In addition, we showed that a strength of [SceneScript|MODEL] is the ability to extend to arbitrary elements (e.g. Bezier curves, object part decomposition) with minimal changes.
+211	This research opens up new directions in representing 3D scenes as language, bringing the 3D reconstruction community closer to the recent advances in large language models such as GPT-class models [CITE].

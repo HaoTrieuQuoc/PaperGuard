@@ -1,0 +1,232 @@
+# dev paper 38: 978-3-031-72646-0_2 | Motion-prior Contrast Maximization for Dense Continuous-Time Motion Estimation
+0	Current optical flow and point-tracking methods rely heavily on synthetic datasets.
+1	Event cameras are novel vision sensors with advantages in challenging visual conditions, but state-of-the-art frame-based methods cannot be easily adapted to event data due to the limitations of current event simulators.
+2	We introduce a novel self-supervised loss combining the Contrast Maximization framework with a non-linear motion prior in the form of pixel-level trajectories and propose an efficient solution to solve the high-dimensional assignment problem between non-linear trajectories and events.
+3	Their effectiveness is demonstrated in two scenarios: In dense continuous-time motion estimation, our method improves the [zero-shot performance|METRIC] of a synthetically trained model on the real-world dataset [EVIMO2|DATASET] by [29%|VALUE].
+4	In optical flow estimation, our method elevates a simple [UNet|MODEL] to achieve state-of-the-art performance among self-supervised methods on the [DSEC|DATASET] optical flow benchmark.
+5	Our code is available at [URL] .
+6	Determining the motion of arbitrary projected world points on the image plane over long time intervals is a difficult low-level computer vision problem.
+7	Researchers have studied it as optical flow and lately as point-tracking, with many practical applications in robotics, computational photography, video compression, and object-level tracking [CITE].
+8	The best-performing frame-based methods for optical flow estimation and point tracking use large-scale synthetic datasets.
+9	Synthetic data is diverse and has highly accurate ground truth (GT), but is unrealistic and methods [trained|STAGE] on synthetic data show a sim-to-real gap.
+10	Novel vision sensors called event cameras [CITE] have emerged as promising alternatives to take on the problem.
+11	Inspired by the transient visual pathway, which is responsible for motion perception, they are particularly fit for capturing scene motion in the form of asynchronous pixel-wise intensity changes.
+12	This working principle endows them with advantages, such as high speed, high dynamic range (HDR) and low power consumption.
+13	Event-based motion estimation methods can be categorized according to the complexity of the motion considered (i.e., number of degrees-of-freedom (DOF)) and to the solution strategy: model-based or learning-based.
+14	Low-DOF motions arise in sparse feature tracking and ego-motion estimation, while high-DOF motions describe more complex scenes, e.g., via per-pixel displacement (i.e., densely, over the whole image plane).
+15	Focusing on the latter, the event-based optical flow problem has been extensively studied on mobile robotic datasets [CITE], where GT is calculated as the motion field (from known depth and poses).
+16	Most approaches use this GT for direct supervision of dense flow prediction [CITE].
+17	Alternatively, several works use a contrast loss [CITE], which allows training in a self-supervised manner.
+18	However, the contrast loss is prone to undesired local optima, called event collapse [CITE], where many events are warped into a few pixels or lines.
+19	Evaluation of event-based optical flow has been mostly done on the [MVSEC|MODEL] [CITE] and [DSEC|DATASET] [CITE] datasets, which comprise largely uniform motions and test intervals from 0.022s to 0.1s.
+20	Recently, [CITE] has proposed a supervised method to predict pixel displacement over a larger duration (0.5s), by leveraging synthetic data.
+21	It relies on the generation of training event data from images, where current tools [CITE] are not as mature as frame-based simulation, therefore it suffers from a sim-to-real performance gap.
+22	In short, progress has been made and the research field is moving towards predicting motion over longer time intervals on the whole image plane, i.e., taking on more complex (i.e., nonlinear) motion problems.
+23	This is precisely the problem tackled in this paper (Figure 1): long-time and dense event-based motion estimation, reducing the domain adaptation gap of previous approaches.
+24	It comes with several associated challenges, mainly overcoming the lack of large labeled datasets, and dealing with event noise and data association (events depend on motion, and for large motions, the appearance of "corresponding" events can be wildly different due to changes in motion direction, occlusions, etc.) while leveraging the space-time characteristics of event data.
+25	To this end, we propose tackling the problem in two stages, by leveraging both supervised and self-supervised strategies: first, using supervised learning on synthetic data to provide initial model weights for motion estimation, and secondly, [fine-tuning|STAGE] the network on real data via a self-supervised loss to reduce the domain adaptation gap.
+26	Our technical contributions involve extending the contrast loss framework to regress continuous-time trajectories over long time intervals via motion priors (parametric functions that provide a good balance between motion generality and regularization [CITE]).
+27	This includes a solution to accurately and efficiently associate events to the trajectories (Figure 2).
+28	More specifically, finding the association between events and motion trajectories (to warp corresponding events and achieve event alignment) is a high-dimensional problem (e.g., for a time window of 0.3 s one can consider about ten million events, and as many trajectories as pixels), which needs to be implemented in a differentiable and parallelizable manner.
+29	We propose two actions to cope with these technical challenges.
+30	First, we relax the problem by interpolating over a coarse spatio-temporal displacement field, which serves as a lookup table.
+31	Secondly, we use a symbolic matrix framework [CITE] to calculate the K=Ntraj nearest neighbor ([KNN|MODEL]) trajectories for each grid point, thereby solving [KNN|MODEL] in a memory-efficient and differentiable way on GPU.
+32	The warp displacement at the grid point is then set to the average of the neighboring trajectories.
+33	Our approach is versatile, allowing for different types of networks and trajectories.
+34	Hence, we evaluate its performance on two applications: dense continuous-time motion estimation and optical flow.
+35	The results on [EVIMO2|DATASET] [CITE] show that [fine-tuning|STAGE] with our self-supervised loss improves the [zero-shot performance|METRIC] of a model [pre-trained|STAGE] on synthetic data by [29%|VALUE].
+36	On [DSEC|DATASET], our model shows state-of-the-art performance among self-supervised methods, on average improving the [angular error|METRIC] by [19%|VALUE] and the [percentage of inliers|METRIC] by [14%|VALUE], while having a [5×|VALUE] faster [inference|STAGE] time.
+37	In summary, our contributions are (Figure 1):
+38	We introduce motion priors (parametric functions with a good balance between generality and regularization) in the event-based contrast maximization framework for continuous-time and dense motion estimation.
+39	We combine the self-supervised loss with [Bflow|MODEL] [CITE], the current top-performing supervised model for dense continuous-time event-based motion estimation [trained|STAGE] on synthetic data, and show that it can be used to improve over zero-shot performance on unseen real data ([EVIMO2|DATASET]).
+40	We show that the combination of our loss with a simple [U-Net|MODEL] architecture (à la [EV-FlowNet|MODEL] [CITE]) achieves state-of-the-art performance among the self-supervised methods on the [DSEC|DATASET] Optical Flow benchmark.
+41	Frame-based Motion Estimation.
+42	Progress in deep learning triggered a large series of learned methods for optical flow estimation in classical, frame-based computer vision [CITE].
+43	The solutions rely on large-scale synthetic datasets [CITE].
+44	Similarly related is the task of point tracking, which has shown impressive progress on frame-based data [CITE], equally relying on simulated data [CITE].
+45	This approach is unsatisfying, as it is prone to out-of-distribution (OOD) problems that cannot be easily overcome.
+46	As an alternative, self-supervised methods have been explored [CITE] and shown to improve models [pre-trained|STAGE] on simulated data for motion estimation tasks [CITE].
+47	Event-based Optical Flow.
+48	Event cameras [CITE] are a relatively new technology, and have found applications in various computer vision domains, like mobile robotics [CITE], scene understanding [CITE], and computational imaging [CITE].
+49	Their exploration for low-level vision tasks has taken a similar trajectory in a compressed timeline as previously frame-based methods [CITE].
+50	The first event-based optical flow methods were model-based [CITE], followed by learning-based approaches [CITE].
+51	The scarce availability of event data and less mature simulation technology compared to frame-based cameras are major obstacles [CITE].
+52	Therefore, event-based optical flow has been mostly evaluated on data acquired through ego-motion, such as the robotics dataset [MVSEC|MODEL] [CITE], the driving dataset [DSEC|DATASET] [CITE] or the M3ED dataset [CITE].
+53	However, GT is calculated using the motion field equation (with data from a synchronized depth sensor) and therefore does not provide an accurate flow at the event rate, nor spatially at occlusions and independently moving objects (IMOs).
+54	This GT is used to train supervised learning approaches [CITE], which inherit limitations from the ground truth.
+55	Self-supervised methods for event-based optical flow lessen the dependency on GT labels by leveraging an event alignment error [CITE].
+56	Notably, variations of the contrast loss have been proposed [CITE], however, so far the application has been limited to either low-DOF problems (e.g., feature tracking [CITE], ego-motion [CITE]) or high-DOF but short-time optical flow problem [CITE] (max. 0.1 s).
+57	We expand the frontier to the challenging problem of long-time and high-DOF (complex) motion estimation, by exploiting trajectory priors.
+58	Trajectory Prior.
+59	Using trajectories as motion priors has been a widely explored scheme in computer vision.
+60	Specifically, [CITE] propose a linear combination of basis functions for structure from motion.
+61	More recently it has been explored for dynamic novel view synthesis [CITE].
+62	In the context of events, [CITE] uses cubic motion splines for video frame interpolation, [CITE] uses B-splines for supervised learning of non-linear optical flow, [CITE] use learned basis functions for event-based video decompression, and [CITE] show event-based feature tracking (low-DOF) using Bezier or B-spline curves in combination with a contrast loss.
+63	Contrast Maximization (CM) [CITE] is used for self-supervised training.
+64	The idea is to find the point trajectories on the image plane best aligning with the events by maximizing the sharpness of warped events.
+65	It is an iterative approach, with three steps per iteration: (i) Each event ek = (xk, tk, pk) contains the pixel coordinates xk = (xk,yk), timestamp tk and polarity pk of a brightness change of predefined size C (contrast sensitivity).
+66	Events E = { ek }k=1Ne are displaced according to a candidate motion hypothesis x'k = W(xk,tk;θ), with parameters θ, to a reference time tref, producing a set of warped events E'tref = { e'k }k=1Ne:
+67	Afterwards, (ii) the events are summed into an image of warped events (IWE),
+68	which essentially counts the number of warped events e'k per pixel.
+69	Lastly (iii) the contrast or sharpness of the IWE is computed (e.g., the gradient magnitude of the IWE, G I(x) dx), which serves as a proxy for how well the model (motion hypothesis and θ) fit with the events produced by the true motion.
+70	x'k = xk + Δ xkx'k = xk + Δ xk Δ xk = 1Ntraj n Δ xknΔ xk = 1Ntraj n Δ xkn
+71	x'k = xk + Δ xkx'k = xk + Δ xk Δ xk = (tref - tk) v(ek)Δ xk = (tref - tk) v(ek)
+72	x'k = xk + Δ xkx'k = xk + Δ xk Δ xk = i (Δ ti vi)(ek)Δ xk = i (Δ ti vi)(ek)
+73	I(x) = k N(x; x'k, σ2)I(x) = k N(x; x'k, σ2) I(x) = k N(x; x'k, σ2)I(x) = k N(x; x'k, σ2) T±(x)= k tk N(x; x'k, σ2)k N(x; x'k, σ2)T±(x)= k tk N(x; x'k, σ2)k N(x; x'k, σ2)
+74	~ U(0, 1)~ U(0, 1) {t0, t0.5, t1}{t0, t0.5, t1} multi-partition p, multi-time-scale smulti-partition p, multi-time-scale s
+75	G(tref)G(tref) G(t0) + 2G(t0.5) + G(t1)4 G(v=0) G(t0) + 2G(t0.5) + G(t1)4 G(v=0) 1Ss=0S-112sp=02s-1LCM, pR/2s 1Ss=0S-112sp=02s-1LCM, pR/2s
+76	The CM framework has been extended in several works.
+77	Table 1 compares recent extensions for optical flow estimation, where events are warped as
+78	The main differences between these approaches lie in the event displacement (i.e., warp) model, the reference times used, and the loss function (i.e., event-alignment metric), with the design choices having two goals: fitting the event data and regularizing the solution (e.g., avoiding event collapse [CITE]).
+79	Previous methods used mostly a linear model [CITE] or partitioned the [inference|STAGE] interval into smaller flow intervals so that its concatenation need not be linear [CITE].
+80	By contrast, we introduce an explicit continuous-time non-linear trajectory model, a random reference time per iteration, and an easier contrast loss.
+81	Trajectory Representation.
+82	Figure 2 shows an overview of the training pipeline.
+83	Events in the time interval [ts, te] are fed into a neural network that makes per-pixel predictions of the parameters (coefficients) θ αn=(αn,1,…,αn,[Nc|METRIC]) RNc of a continuous-time trajectory qn(t; αn) qn(t) = (xn(t), yn(t)).
+84	There is one trajectory per pixel (i.e., "dense" character), n = 1, …, Np, where Np = hw is the number of pixels (image height h and width w).
+85	Thus, n is the spatial index of the trajectory, identifying it among all trajectories on the image plane.
+86	We model trajectories as weighted combinations of basis functions, qn(t) = Ncj=1 gj(t) pn,j, where gj(t) are temporal basis shared by all trajectories, and pn,j = (αxn,j, αyn,j) are "control points" (we write x and y components explicitly with separate coefficients in αn).
+87	We investigate polynomial basis gj(t) = tj, Bezier curves with basis gj(t) = Ncj(1-t)Nc-jtj, as well as a learned basis.
+88	Spatio-Temporal Event Warping.
+89	The trajectories can be used to warp events.
+90	This would require finding the trajectory that passes through the space-time coordinates of the event and then finding the value of the trajectory at the reference time (i.e., the warped event location).
+91	However, the association between events and trajectories is unknown and needs to be estimated simultaneously with the parameters (i.e., shape) of the trajectories.
+92	We circumvent the problem by using a soft association between events and trajectories.
+93	Each event ek is associated with its Ntraj nearest neighboring trajectories {qn}n=1Ntraj, and the event displacement Δxk in (3) is computed as the average of the respective trajectory displacements {Δ xkn}n=1Ntraj.
+94	The trajectory displacement Δ xkn is defined as the difference of trajectory locations at the time of the event and the reference time.
+95	The event displacement is defined as the mean:
+96	Loss Calculation.
+97	Once the events are warped using (3), it is straightforward to compute the IWE.
+98	We adopt the magnitude of the IWE gradient as loss function [CITE].
+99	Moreover, we use the contrast loss in a self-supervised learning setting, choosing a different reference time tref, uniformly sampled in the observation interval, for every batch during [training|STAGE].
+100	This simplifies the objective to a single warping operation and loss calculation (e.g., compared to the three warping operations and loss calculations in the optimization-based approach by [CITE]), while it has added regularization benefits, as mentioned below.
+101	Memory Effective Computation of the Displacement Field.
+102	The number of events and trajectories can be very large, and even more their combination.
+103	Calculating [KNN|MODEL] for every event can quickly become computationally unfeasible, and traditional algorithms cannot be efficiently implemented in deep-learning frameworks.
+104	We propose calculating the per-event displacement Δ xk in (3) by first interpolating a dense but coarser spatio-temporal displacement field, and then looking up the per-event displacement in such space-time volume.
+105	Moreover, we relax the problem by solving the [KNN|MODEL] search in 2D instead of in the volume.
+106	Figure 2 shows an overview of the interpolation process.
+107	The displacement map is a tensor of shape [Nbins, h/4, w/4], where Nbins is the number of temporal bins, and h and w are the sensor's height and width, respectively.
+108	For each temporal bin-center tbins the trajectories qn(t=tbins) are calculated and the [KNN|MODEL] interpolation is performed between each pixel of a channel x[tbins] and qn(t=tbins).
+109	We implement the [KNN|MODEL] approach using [KeOps|MODEL] [CITE], a framework for symbolic matrix computation, which provides a memory-efficient and differentiable solution.
+110	We perform a [KNN|MODEL] search for every voxel in the table, and events are warped after a lookup operation.
+111	Please note that this step is entirely independent of the voxel grid passed as input to the backbone, and all raw events are used to calculate the contrast loss.
+112	From the calculated displacement map, we can directly look up per-event displacements Δ xk.
+113	Regularization.
+114	Objectives based on event alignment are prone to undesired local minima called "event collapse" [CITE].
+115	Our formulation inherently provides regularization, temporally by the smoothness of the motion prior, and spatially by interpolating the event flow from several trajectories via a soft assignment.
+116	Our framework uses two additional regularization sources.
+117	Firstly, we penalize the magnitude of the spatial gradient of the interpolated displacement field between consecutive timesteps, R (Δ q*(t))) L1(Ω).
+118	To interpolate q* from the sparse trajectories qn, we use the same [KNN|MODEL] indices as for the main volume.
+119	This loss encourages spatial smoothness of the trajectories.
+120	Secondly, we use a multi-reference formulation by randomly sampling a reference time at every training step, while previous work used multiple and fixed timestamps (Table 1).
+121	This has the advantage that (i) IWEs are required to be sharp at truly any time and (ii) the memory requirement is lowered as it scales linearly with the number of reference times used during a training step.
+122	In summary, the training loss is
+123	with λ>0 as regularization weight.
+124	Further details are in the supplementary.
+125	Pre-processing and Prediction-Module Architecture.
+126	Events record brightness changes asynchronously, in the form of a sparse spatio-temporal signal.
+127	As input to the Prediction Module, events are customarily converted to voxel grids [CITE] for compatibility with conventional artificial neural networks.
+128	An event volume is discretized in the time dimension, and each voxel counts the number of events within it (bi-linearly voted for undistorted, rectified events).
+129	In principle, our self-supervised loss module can be paired with any segmentation or optical flow network architecture.
+130	We use a [U-Net|MODEL] architecture for the experiments on [DSEC|DATASET] ([4.2|VALUE]), and the architecture in the recent Bflow method [CITE], inspired by [RAFT|MODEL] [CITE], for the experiments on [EVIMO2|DATASET] ([4.1|VALUE]).
+131	We test our method on two applications.
+132	First, we test the capabilities for non-linear trajectory estimation on the real-world dataset [EVIMO2|DATASET] [CITE], with additional results on the synthetic [MultiFlow|DATASET] dataset [CITE], which we use for [pre-training|STAGE] ([4.1|VALUE]).
+133	Secondly, we evaluate our method on the [DSEC|DATASET] dataset [CITE] because this has been the previous frontier for event-based optical flow estimation and it allows for direct comparison with prior work ([4.2|VALUE]).
+134	Additional results, including on the MVSEC dataset [CITE], are given in the supplement.
+136	[EVIMO2|DATASET] Continuous Flow Dataset (CF-EVIMO2) .
+137	[MultiFlow|DATASET] [CITE] was first proposed to evaluate long-term "optical flow" methods.
+138	The dataset consists of synthetic videos generated with Internet images as foreground and [Flickr30K|DATASET] [CITE] images as background.
+139	Events are generated with a simulator [CITE] by rendering the synthetic scenes at 1000 frames/s.
+140	However, due to the sim-to-real gap between real and synthetic events, it is challenging to infer the actual performance of the proposed and baseline methods on real datasets.
+141	Furthermore, Multiflow generates trajectories by pasting 2D foreground objects onto background images, which lacks the challenging cases of self-occlusion due to 3D rotation.
+142	To address these data limitations, we present the [EVIMO2|DATASET] Continuous Flow Dataset based on the full 3D data and event data provided by the meticulously designed [EVIMO2|DATASET] [CITE] dataset.
+143	The [EVIMO2|DATASET] GT data provides high-quality 3D scans of the objects, camera poses, object poses, and camera intrinsics, which we use to compute optical flow GT as follows.
+144	Given a point Pit on the object represented in the camera coordinate system at time t, we project it onto a 2D point pit = π(Pit), where the π(·) function represents the perspective projection, including the camera intrinsics.
+145	The object poses at time t and t+1 are provided as Tcto, Tct+1o in the GT data.
+146	The rigid-body transformation Tct+1ct=(Tct+1o)-1 Tcto maps 3D points in the camera frame at time t to the camera frame at time t+1 by aligning the shared object coordinate frame.
+147	The "flow" (or dense motion, since it may not be linear) is defined as Δ pit → t+1 π(Tct+1ct Pit) - π(Pit).
+148	For each sequence, we generate GT dense motion every 10ms for 300ms.
+149	We mask out areas where GT object masks are unavailable.
+150	Experiments are carried out on the IMO subset of [EVIMO2|DATASET] using the official train and test splits.
+152	[Ground|MODEL] truth is provided as dense motion from t = 0 to several timesteps in increasing order.
+153	We consider [Ns|HPARAM_NAME] = [6|HPARAM_VALUE] timestamps (i.e., subintervals) in a 300ms window and evaluate the quality of predictions with direct extension of the common optical flow metrics end-point-error ([EPE|METRIC]), angular error ([AE|METRIC]), and percentage of predicted vectors above a specific [EPE|METRIC] threshold (%Out).
+154	We term the corresponding trajectory metrics [TEPE|METRIC] and [TAE|METRIC], where
+155	The number of outliers is calculated on [TEPE|METRIC] with a threshold of 3px.
+156	Implementation Details.
+157	We use the BFlow network architecture and test different motion priors.
+158	Specifically, we report results with polynomial, Bezier (with [Nc|HPARAM_NAME] = [10|HPARAM_VALUE]) and learned basis gj(t) (a small dense neural network with three layers and [hidden dimension|HPARAM_NAME] [64|HPARAM_VALUE] is trained alongside the main network).
+159	The contrast loss module uses one trajectory per 4 × 4 px, and similarly 4 × 4 px in the displacement volume.
+160	The weight for the spatial smoothness term is [λ|HPARAM_NAME] = [0.003|HPARAM_VALUE], and the number of neighbors in the [KNN|MODEL] approach is Ntraj = 32. The loss function G is the L1 norm of the IWE's gradient magnitude [CITE].
+161	Training Schedule.
+162	The model is first [pre-trained|STAGE] on [MultiFlow|DATASET] (≈ 12000 samples) for [50|HPARAM_VALUE] [epochs|HPARAM_NAME], with a [batch size|HPARAM_NAME] of [10|HPARAM_VALUE] with an L1 loss on the GT trajectory flow.
+163	We include data augmentation by flipping (horizontal and vertical) and cropping and use the training/test split provided in [CITE].
+164	These weights are what we refer to as zero-shot or out-of-distribution (OOD) for the main comparison on [EVIMO2|DATASET]. Afterwards, the [pre-trained|STAGE] model is [fine-tuned|STAGE] with two different losses on [EVIMO2|DATASET]. [Training|STAGE] using our self-supervised loss is carried out for [15|HPARAM_VALUE] [epochs|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [6|HPARAM_VALUE]. We refer to this method as Ours.
+165	Lastly, a second version is trained directly on the GT flow of EVIMO for [50|HPARAM_VALUE] [epochs|HPARAM_NAME], which we refer to as in-distribution (ID).
+166	All experiments are performed on Nvidia RTX A6000 GPUs with an [AdamW|OPTIMIZER] optimizer and a [learning rate|HPARAM_NAME] of [10|HPARAM_VALUE]-4.
+168	This is the first usage of [EVIMO2|DATASET] for dense non-linear flow/motion.
+169	For comparison, we provide additional baselines.
+170	We use [ERAFT|MODEL] [CITE] with the provided [DSEC|DATASET] weights to infer linear flow over the whole prediction time.
+171	The timestamps of the intermediate flow are interpolated from the linear prediction.
+172	Additionally, we provide results for the prediction of Paredes et. al. [CITE].
+173	The network is trained self-supervised on [DSEC|DATASET] and performs recurrent prediction steps in time in intervals of 10ms, inferring the total flow at every step by accumulation of the shorter flows.
+174	We unroll this prediction over the whole interval and take the accumulated flow after each 50ms step as the predicted flow.
+176	Table 2 presents the comparison of the three different training modes.
+177	The results of our self-supervised loss can improve the [zero-shot performance|METRIC] by nearly [30%|VALUE].
+178	While direct supervision on [EVIMO2|DATASET] GT data delivers the best results, note that this is only possible because we are comparing on a dataset that was recorded with a motion capture setup and exact object models.
+179	Under real conditions, pixel-level annotations of motion tracks are very difficult to obtain.
+180	Therefore, our loss delivers a promising tool in combination with synthetic [pre-training|STAGE], substantially helping in overcoming the sim-to-real gap.
+181	Figure 3 shows the qualitative comparison of GT tracks and the three training schedules.
+182	It delivers insights into the failure cases that our method can overcome.
+183	Specifically, the zero-shot model shows errors like overseen object motion (Examples 2 and 3), wrong scale (Ex. 5), and prediction of non-existing motion (Ex. 6), which are improved with self-supervised domain training.
+184	Additionally, Figure 4 shows the error for different prediction time spans.
+185	Intuitively, the error increases for longer intervals.
+186	The visualization shows that our loss improves zero-shot performance, especially for the long prediction times.
+187	Sensitivity to motion prior.
+188	Table 3 compares our method for different motion priors.
+189	While Bezier curves show slightly improved performance over the two basis function methods, self-supervised domain training can improve performance in all cases, which proves the robustness and generality of our method.
+190	Dataset, Metrics and Details.
+191	We compare our method on the [DSEC|DATASET] optical flow benchmark [CITE].
+192	The dataset consists of sequences from a Prophesee Gen3 event camera, with a resolution of 640 × 480 px, mounted on a driving car.
+193	[Ground|MODEL] truth is calculated as the motion field from a co-deployed depth sensor.
+194	We compare the common flow metrics [EPE|METRIC], [AE|METRIC], and percentage of outliers (%Out), where an outlier is a flow vector with [EPE|METRIC] > 3px.
+195	Additionally, we evaluate the Flow Warp Loss ([FWL|METRIC]) [CITE].
+196	[FWL|METRIC]>1 means that the IWE is sharper than pixel-wise event accumulation (i.e., IWE with zero optical flow).
+197	We use a simple [U-Net|MODEL] [CITE] as the backbone in the linear flow experiments (similar architecture like [EV-FlowNet|MODEL] [CITE]) and choose polynomial basis gj(t) = tj of degree 1, which effectively leads to a linear motion prior.
+198	We use Ntraj = 32 nearest neighbors and Nbins = 15 time bins in the displacement map.
+199	The weight for the regularizer is [λ|HPARAM_NAME] = [0.003|HPARAM_VALUE]. The network [trains|STAGE] for [50|HPARAM_VALUE] [epochs|HPARAM_NAME] with and [Adam|OPTIMIZER] optimizer, a [learning rate|HPARAM_NAME] of [10|HPARAM_VALUE]-4, and a total [batch size|HPARAM_NAME] of [28|HPARAM_VALUE] on two RTX A6000.
+201	Table 4 shows the [DSEC|DATASET] benchmark results, confirming that our model can generate high-quality optical flow results without having access to any GT.
+202	It furthermore achieves the best results among all contrast-maximization–based methods on six out of seven sequences, and only methods directly supervised on GT perform better.
+203	Within the self-supervised methods, it improves the [AE|METRIC] by [19%|VALUE] and the [number of inliers|METRIC] by [14%|VALUE].
+204	The only exception is the night sequence zurich_city_14. Contrast maximization is based on the brightness constancy assumption, which is violated here by flickering street lights.
+205	Hence, in these areas, the contrast loss does not provide reasonable flow predictions.
+206	While our methods still provide a better [AE|METRIC] and %Out at night, higher outliers in the flickering regions prevent the difference in the average [EPE|METRIC] from reflecting the improved performance of our method on the other six sequences.
+207	Figure 5 shows qualitative results of our method.
+208	In comparison to another self-supervised optical flow method (d), the visualizations are noticeably sharper, allowing for a more precise representation of the motion in the scene.
+209	Moreover, the model performs well in delineating the contours of foreground objects, without the over-smoothing effect often observable in flow methods.
+210	The IWE (Figure 5b) shows sharp results, aligning with the overall high [FWL|METRIC] values reported in Table 4. While the [FWL|METRIC] metric also increases in event collapse (e.g., for [RTEF|MODEL] [CITE]), the IWE visualization reveals that here the model is well-regularized, confirming that the predicted motion aligns the events correctly.
+211	The third example in Figure 5 highlights how our model has improved predictions with a single forward pass, where models relying on temporal recurrence (see (d)) fail at the beginning and need a [warm-up|HPARAM_NAME] stage resulting in higher latency.
+212	[Inference|STAGE] time.
+213	Additionally, Table 4 provides [inference|STAGE] times tinf for several methods.
+214	Note that our method is about 5× faster than the competitive baselines.
+215	The reason is that we do not rely on any recurrence in this optical flow application, such as recurrence in time or [RAFT-inspired|MODEL] refinement steps.
+217	Ablation and Sensitivity.
+218	Table 5 lists the performance under different loss settings.
+219	It confirms that the number of neighboring trajectories Ntraj in the [KNN|MODEL] approach has a regularizing effect and is important for good performance.
+220	The decreased performance on the benchmark for a lower Ntraj aligns with the visual impression in Figure 6: models with lower Ntraj show artifacts and a stronger susceptibility to the aperture problem, as is observable on the rock pattern.
+221	Table 5 confirms that the multi-reference approach is crucial for regularizing the contrast loss.
+222	While using three instead of one tref improves performance, our approach using a randomized tref leads to an additional performance boost.
+223	Lastly, the non-linear prior showed no performance improvement on [DSEC|DATASET].
+225	Like all CM-based methods, ours is based on the brightness constancy assumption.
+226	Therefore, it shows limitations in estimating flow from events that are not caused by motion, e.g., from flickering lights.
+227	Our [KNN|MODEL] interpolation shows a good trade-off between granularity and regularization; nevertheless, our method is limited by the aperture problem inherent to optical flow.
+228	Lastly, during [training|STAGE], all raw events are passed to the loss module, increasing training time.
+229	Furthermore, gradient calculation is performed through the additional step of event warping.
+230	These steps increase memory requirements and training time of our loss compared to supervised methods.
+231	We introduced a new loss formulation based on the contrast maximization framework, by combining it with a non-linear trajectory prior.
+232	It is a versatile tool that works with a variety of model architectures and trajectory representations.
+233	We presented an efficient method to make the high-dimensional assignment between millions of events and thousands of trajectories feasible.
+234	Our experiments show clear advantages against supervised methods on unseen data, where under real-world circumstances no GT is available.
+235	Additionally, a [U-Net|MODEL] [trained|STAGE] with our loss shows state-of-the-art performance on the [DSEC|DATASET] optical flow benchmark, while being substantially faster than the previously best methods.
+236	We thank Dr. Cornelia Fermuller and the NeuroPAC network for fostering collaborations within the event-based community (NSF OISE 2020624).
+237	Funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) under Germany’s Excellence Strategy – EXC 2002/1 "Science of Intelligence" – project number 390523135. We furthermore gratefully acknowledge the support by the following grants: NSF FRR 2220868, NSF IIS-RI 2212433, NSF TRIPODS 1934960, ONR N00014-22-1-2677.

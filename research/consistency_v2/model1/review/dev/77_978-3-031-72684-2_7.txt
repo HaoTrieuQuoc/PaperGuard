@@ -1,0 +1,219 @@
+# dev paper 77: 978-3-031-72684-2_7 | ReMamber: Referring Image Segmentation with Mamba Twister
+0	Referring Image Segmentation (RIS) leveraging transformers has achieved great success on the interpretation of complex visual-language tasks.
+1	However, the quadratic computation cost makes it resource-consuming in capturing long-range visual-language dependencies.
+2	Fortunately, [Mamba|MODEL] addresses this with efficient linear complexity in processing.
+3	However, directly applying [Mamba|MODEL] to multi-modal interactions presents challenges, primarily due to inadequate channel interactions for the effective fusion of multi-modal data.
+4	In this paper, we propose [ReMamber|MODEL], a novel RIS architecture that integrates the power of [Mamba|MODEL] with a multi-modal [Mamba|MODEL] Twister block.
+5	The [Mamba|MODEL] Twister explicitly models image-text interaction, and fuses textual and visual features through its unique channel and spatial twisting mechanism.
+6	We achieve competitive results on three challenging benchmarks with a simple and efficient architecture.
+7	Moreover, we conduct thorough analyses of [ReMamber|MODEL] and discuss other fusion designs using [Mamba|MODEL].
+8	These provide valuable perspectives for future research.
+9	The code has been released at: [URL] .
+10	Referring Image Segmentation (RIS) Multi-Modal Understanding [Mamba|MODEL] Architecture
+11	Referring Image Segmentation (RIS) is a crucial yet challenging task in the area of multi-modal understanding [CITE].
+12	Unlike ordinary image segmentation, RIS involves the identification and segmentation of specific objects in image based on the textual descriptions.
+13	This thereby requires the model to be capable of understanding vision-language interactions, which is the core challenge of RIS.
+14	Thanks to the powerful attention mechanisms, it has achieved great success for RIS by leveraging transformers to promote the exact recognition of multi-modal information.
+15	For example, existing works have designed transformer decoder [CITE] or transformer encoder-decoder [CITE] to comprehensively fuse visual and linguistic features, which have achieved great progress.
+16	Nonetheless, it is a quadratic increase in both computation and memory when applying full attention in transformers [CITE].
+17	This leads to the limitation for resource-intensive scenarios, for example, in capturing long-range visual-language dependencies.
+18	And this is particularly important in the context of large-size images with long textual descriptions.
+19	Fortunately, recent advances of State Space Models (SSMs) [CITE] has emerged as promising architectures for solving the above issue.
+20	Specifically, [Mamba|MODEL] [CITE] marks a significant advancement for efficient training and [inference|STAGE] with linear complexity, which has been incorporated into various visual tasks.
+21	However, current efforts primarily pay attention to single-modality settings, such as image classification [CITE], biomedical image segmentation [CITE], low-level vision [CITE], and point cloud analysis [CITE].
+22	In this paper, we pioneer the exploration of [Mamba|MODEL] in multi-modal RIS setting, and identify that the prevalent multi-modality token splicing method in transformers [CITE] is no longer effective.
+23	Since in [Mamba|MODEL], a fundamental deficiency exists: the interactions are insufficient between channels of different tokens [CITE], which adversely affects the fusion of multi-modal information in RIS.
+24	To address this dilemma, we propose [ReMamber|MODEL], a novel referring segmentation architecture with [Mamba|MODEL] twister.
+25	As shown in Figure 1, [ReMamber|MODEL] comprises several [Mamba|MODEL] Twister blocks, which allow the model to be "aware" of the textual context at every spatial location.
+26	Each block consists of several visual state space (VSS) layers and a Twisting layer.
+27	Specifically, the VSS layers initially extract visual features, and the Twisting layer injects the textual information into the visual modality.
+28	The Twisting layer is structured into three critical components.
+29	(1) A vision-language interaction operation is designed to explicitly capture the fine-grained interactions between modalities.
+30	This is achieved by evaluating the similarity between visual and textual tokens then mapping them into a shared feature space, thus generating a multi-modal feature.
+31	(2) A hybrid feature cube is then created by concatenating the visual feature, multi-modal feature, and global textual feature.
+32	This ensures that each visual token receives uniform influence from both local and global contexts, preventing the overshadowing of subtle textual cues by predominant visual features.
+33	(3) Lastly, to address the inadequate interaction within channels in [Mamba|MODEL], a twisting mechanism is deployed.
+34	This process "twists" the feature cube channel- and spatial-wise, thereby enhancing interaction within and across modalities.
+35	It is accomplished through two consecutive SSMs scanning along channel and spatial dimensions, respectively.
+36	To sum up, the key contributions of our research are highlighted as follows:
+37	• We pioneer the exploration of [Mamba|MODEL] in referring image segmentation (RIS), demonstrating [Mamba|MODEL]'s significant potential for multi-modal understanding.
+38	• We design a novel framework, [ReMamber|MODEL], that mainly contains several [Mamba|MODEL] Twister blocks.
+39	This design effectively captures vision-language interactions using the "twisting mechanism".
+40	• We achieve competitive results on three challenging benchmarks.
+41	Moreover, we conduct thorough analyses of [ReMamber|MODEL] and discuss other vision-language fusion designs using [Mamba|MODEL].
+42	These provide valuable perspectives for future research.
+43	Referring image segmentation (RIS) aims to segment the entities in the image following natural language instruction.
+44	Early approaches [CITE] leveraged RNNs or LSTMs to encode linguistic representations, and CNNs to extract spatial features from the image at varying levels.
+45	These disparate modalities were then integrated using the multi-modal LSTM [CITE], attention mechanism [CITE], cycle-consistency [CITE], and graph convolution [CITE].
+46	Recent trends have shifted towards leveraging transformers for enhanced capturing and fusion of vision-language modalities.
+47	[MDETR|MODEL] [CITE] and [VLT|MODEL] [CITE] design a transformer decoder for fusing linguistic and visual features.
+48	[LAVT|MODEL] [CITE] adopts [Swin|MODEL] Transformer as the visual backbone and incorporate vision-language fusion modules within the visual encoder's final layers.
+49	Similar strategies are employed by [ReSTR|MODEL] [CITE] and [CRIS|MODEL] [CITE], which utilize dual transformer encoders for initial modality encoding, followed by feature fusion through a multi-modal transformer encoder or decoder.
+50	Other models like [PolyFormer|MODEL] [CITE], [SeqTr|MODEL] [CITE] and [CITE] also adopt a multi-modal transformer for vision-language fusion, but they output masks as sequences of contour points.
+51	Meanwhile, [GRES|MODEL] [CITE] and [CGFormer|MODEL] [CITE] consider transformer queries as region proposals, and regarding segmentations as proposal-level classification problems.
+52	Distinct from all existing works, we introduce a pioneering multi-modal architecture named [ReMamber|MODEL], based on [Mamba|MODEL] [CITE].
+53	This novel approach underscores the untapped potential of [Mamba|MODEL] in advancing the field of referring image segmentation.
+54	State space models (SSMs), originally derived from control theory, have been effectively combined with deep learning to model the long-range dependencies.
+55	Early works like [LSSL|MODEL] [CITE] show potential when combined with [HiPPO|MODEL] [CITE] initialization.
+56	[S4|MODEL] [CITE] was designed to diminish both computational and memory demands associated with state representations.
+57	It scales linearly with sequence length, offering a notable advantage over CNNs and transformers.
+58	Building on S4, [S5|MODEL] [CITE] introduces the efficient parallel scan and MIMO SSM, further refining the approach.
+59	Later, [H3|MODEL] [CITE] expanded on these foundations, achieving competitive performance with transformers in language modeling.
+60	Recently, [Mamba|MODEL] [CITE] marked a significant advancement with its linear-time [inference|STAGE] and efficient training, incorporating a selection mechanism and hardware-aware algorithms building upon prior works [CITE].
+61	With the demonstrated success of SSMs like [Mamba|MODEL] in language modeling, researchers have begun to investigate their applicability to visual tasks.
+62	Works such as [ViS4mer|MODEL] [CITE], [Selective S4|MODEL] [CITE] and [TranS4mer|MODEL] [CITE] directly use the S4's ability to capture long-range sequences for understanding inter-frame relations in video classification and detection.
+63	However, they still employ [Vision Transformers|MODEL] for intra-frame feature extraction.
+64	More recently, [Vim|MODEL] [CITE] and [VMamba|MODEL] [CITE] have shown promising results as fully Mamba-based vision backbones for image classification, detection, and segmentation.
+65	At the same time, several studies have explored Mamba-based architecture on various vision tasks, such as biomedical image segmentation [CITE], low-level vision [CITE], and point cloud analysis [CITE].
+66	Nevertheless, all above efforts primarily focus on single-modality vision tasks.
+67	In this paper, we pioneer the exploration of Mamba-base architecture in multi-modality RIS task.
+68	This paper aims to develop a multi-modal Mamba-based architecture for RIS task.
+69	In 3.1, we give the preliminary.
+70	From 3.2 to 3.5, we describe our architecture from coarse to fine.
+71	In 3.6, we introduce other three variants besides our design.
+72	And in 3.7 we detail the training process.
+73	State Space Model (SSM) is a sequence model inspired by continuous systems.
+74	It is designed to capture a mapping relationship between two functions or sequences, expressed as x(t) R y(t) R, through a hidden state h(t) RN.
+75	The evolution of the hidden state over time is governed by specific parameters A RN × N, which directs the state evolution, and B RN, C RN, which performs the projection.
+76	Formally, SSM can be described by the following equations:
+77	Discretizing this system introduces a timescale parameter [Δ t|HPARAM_NAME], which transforms the continuous parameters A, B into their discrete counterparts A, B. A common way for this transformation is the zero-order hold (ZOH) approach, defined as:
+78	Then, the discretized version of this system can be represented as:
+79	[Mamba|MODEL] [CITE], as a variant of SSM, releases the linearity constraint of the original SSM described in (1), by making B and C to be input-dependent, whereas still maintaining the linear complexity during forward process.
+80	The pivotal aspect of Referring Image Segmentation (RIS) is the correspondence between image and textual input.
+81	To achieve this, we propose [ReMamber|MODEL].
+82	Figure 2 shows the overview of our architecture.
+83	The basic block for [ReMamber|MODEL] is the [Mamba|MODEL] Twister block.
+84	It is a multi-modal fusion block that takes both visual and textual feature as input, and outputs the fused multi-modal feature representation.
+85	We extract the intermediate feature after each [Mamba|MODEL] Twister block, and then feed it into a flexible decoder to generate the final segmentation mask.
+86	The decoder is task-invariant, so any downstream architecture can be applied.
+87	Below in 3.3, we will first introduce the key component: [Mamba|MODEL] Twister block.
+88	As shown in Figure 2, the [Mamba|MODEL] Twister Block consists of several visual state space (VSS) layers and a Twisting layer.
+89	The VSS layer is designed to process features in the spatial domain.
+90	It treats the input feature as a series of image tokens and aims to discern the spatial relationships among these tokens.
+91	The Twisting layer aims to inject text condition into the image feature, thus guiding the transformation of image feature.
+92	It begins by condensing the textual sequence to compute the cross-correlation between the image and textual modalities.
+93	Subsequently, it disseminates this information across each image feature patch via a twisting operation.
+94	We'll detail the introduction of VSS layer in 3.4 and the Twisting layer in 3.5.
+95	Since the SSM is initially designed for processing temporal or causal data, which can not effectively process non-causal data types, , 2-dimensional image in our case.
+96	To solve this issue, we adopt the Cross-Scan-Module proposed in [CITE], which unfolds image patches into sequences and then scans them in four distinct directions, ensuring that the information from all pixels is integrated during feature transformation.
+97	We replace the scanning operation in vanilla [Mamba|MODEL] block with CSM, forming a visual state space (VSS) layer for our spatial feature transformation.
+98	Here we introduce the detailed design of our Twisting layer.
+99	Intuitively, the Twisting layer first constructs a feature cube by arranging information from different modalities orderly.
+100	Then, pieces of information intertwine with each other when the cube is twisted through two SSM layers along different axis, thereby achieving modality fusion.
+101	Formally, given image feature FiRh× w× Ci and text feature FtRL× Ct, the [Mamba|MODEL] twister aims to learn a function (Fi, Ft) F Rh× w× Co by first forming a hybrid multi-modal feature cube and then conduct two SSM scans on it.
+102	Ci, Ct and Co are the dimensions of visual, textual, and output feature; h, w and L are height, weight, and length.
+103	To explicitly build the image-text correspondence, we design a novel vision-language interaction operation and then form a hybrid feature cube.
+104	This allows more effective modality fusion.
+105	To be specific, we formulated the vision-language interaction operation into two manners: global interaction and local interaction.
+106	The global interaction treats the text sequence as a whole, which means that all image patches should be aware of the semantic meaning of the text expression.
+107	We pool a global representation FtCLSRCt from the text sequence Ft to convey this information.
+108	The FtCLS is further expanded to the same size as the image feature.
+110	where Expand(·) denotes the operation that expands the input tensor to the same size as the image feature.
+111	However, a global representation may not be enough to capture the intricate relationships between different modalities.
+112	For example, some words such as color, shape or location may be more relevant to certain image patches than others.
+113	The local interaction aims to capture such correlation in a fine-grained level.
+114	Formally, we calculate the local interaction map Fc using matrix multiplication:
+115	where WiRCi× Cc and WtRCt× Cc are learnable parameters.
+116	To enhance feature processing in high dimension, we use a single convolutional layer to transform Fc into Fc Rh× w× Cc.
+117	We then concatenate Fi, Ft, and Fc along the channel dimension to form the hybrid feature cube.
+119	Generally, the scanning operation for vanilla SSM is almost independent across channels [CITE].
+120	This is not enough for feature communication, especially when information from different modalities is arranged along the channel dimension, , our hybrid feature cube.
+121	To foster the interactions within and across modalities, here we design a twisting mechanism to "twist" the hybrid feature cube along different axis.
+122	Specifically, it is composed of the Channel Scan and Spacial Scan successively.
+123	The Channel Scan first treats the channel as an ordered sequence, and learns to communicate cross channels, thus foster the modality fusion.
+124	Then, the Spatial Scan operates on the spatial dimension, and learns to communicate information cross patches within each modality separately.
+125	Formally, this process can be written as:
+126	where SSMchannel refers to the Channel Scan.
+127	It is an SSM layer that treats the concatenated feature as an ordered sequence through channel dimension, and presents 1-D selective scan along the channel.
+128	While SSMspatial denotes the Spatial Scan.
+129	It is an VSS layer and presents 2D selective scan along the two spatial dimension.
+130	Fout is then feed into the next layer for further process.
+131	Besides the proposed Twisting layer, we also explore other variants of multi-modal fusion designs.
+132	Figure 3 shows the structure of three other different variants.
+133	We here discuss these variants, and later in 4.3, we analyze the results for these variants.
+134	In-context Conditioning.
+135	As shown in Figure 3 (a), in this variant, we simply append the text sequence before the image feature, forming a longer sequence than originally being processed.
+136	In this way, the model is able to fuse image features with the previous text as a context.
+137	This is the most straightforward way to allow the model aware of the text condition.
+138	Attention-based Conditioning.
+139	Attention mechanism is usually a strong baseline for sequence modeling.
+140	Here we utilize the cross-attention mechanism for two modality fusion, as shown in Figure 3 (b), To be specific, we use the image feature as query, and the text feature as key and value, hoping to capture the correlation between image and text.
+141	Norm Adaptation.
+142	In this variant, we integrate the text input by adapting the scale and bias after norm layer using [FiLM|MODEL] [CITE].
+143	We first pool a global representation from text sequence, and then use a linear projection to transform it into the scale and shift in layer normalization.
+144	The proposed [ReMamber|MODEL] is a general framework for multi-modal fusion.
+145	Therefore, there is no restriction on the downstream decoder design nor the loss function.
+146	Here we use a simple convolution-based decoder for simplicity.
+147	The entire network is trained in an end-to-end manner.
+149	To assess the efficacy of our proposed approach, we executed experiments across three widely recognized datasets tailored for the referring image segmentation (RIS) task: [RefCOCO|DATASET], [RefCOCO|DATASET]+ [CITE], and [G-Ref|MODEL] [CITE].
+150	[RefCOCO|DATASET] [CITE] is a prominent dataset in the RIS domain, comprising 19,994 images and 142,210 referring expressions associated with 50,000 objects derived from the [MSCOCO|DATASET] [CITE] dataset through a two-player game.
+151	[RefCOCO|DATASET]+ enhances the challenge by excluding expressions with absolute location references, featuring 141,564 expressions for 49,856 objects across 19,992 images.
+152	[G-Ref|MODEL] [CITE] enriches the dataset diversity with 104,560 referring expressions for 54,882 objects in 26,711 images, showcasing an average sentence length of [8.4|VALUE] words with a heightened focus on location and appearance descriptions.
+153	Evaluation Metrics.
+154	In line with preceding studies [CITE], we adopt [mIoU|METRIC] and [oIoU|METRIC] as the main metrics.
+155	Furthermore, we incorporate the metric [Precision|METRIC]@X (X{50,60,70,90}) for a more comprehensive evaluation, whereas Percision@X means the percentage of test images with an [IoU|MODEL] score high than X%.
+156	Our model architecture is developed upon the foundations of [Mamba|MODEL] [CITE] and [VMamba|MODEL] [CITE].
+157	We adopt [ImageNet|MODEL] [pre-trained|STAGE] weights as initialization, and [train|STAGE] the model in an end-to-end manner.
+158	We set the input image resolution to 480 when compared with the state-of-the-art methods in Table 2, following [CITE] for fair comparison.
+159	For other experiments (Table 1, Table 3, Table 4, Table 4), we set the image resolution to 256 for faster training and ablation study without changing its property.
+160	For details about the training settings, please refer to our code.
+161	As discussed in 3.6, besides our [Mamba|MODEL] Twister, we also provide three other variant architectures for modality fusion, including In-context Conditioning, Attention-based Conditioning and Norm Adaptation.
+162	To make a fair comparison, for all architectures, we initialize their common part (VMamba-based parameters) with the same checkpoint.
+163	The difference is that the Twisting layer is replaced by the corresponding fusion methods.
+164	The parameters of fusion modules are nearly equal, i.e., {103, 113, 118, 116} KB for {In-Context, Attention, Norm Adaptation, Twister}.
+165	Here we provide a comprehensive analysis between these architectures, showing the advantages and disadvantages of each variant.
+166	Table 1 shows the comparison result.
+167	The [Mamba|MODEL] Twister consistently outperforms the other variants across all metrics and datasets, indicating its superior capability in capturing and integrating contextual information for more accurate segmentation.
+168	Surprisingly, despite widely used in transformers, the Attention-based Conditioning performs poorly in our task.
+169	This suggests that the cross-attention mechanism is not inherently suitable for [Mamba|MODEL] architecture.
+170	This may be due to a fundamental discrepancy between the two systems.
+171	To be specific, (1) the [Mamba|MODEL] model is predicted on ordered sequences that exhibit strict sequential dependencies, where the state at a given time point t+1 is determined by the preceding time point t and a hidden state; (2) In contrast, cross-attention mechanisms treats all tokens within a sequence equally.
+172	This discrepancy may undermine the [Mamba|MODEL] model's ability to structurally model sequences, as the cross-attention mechanism does not preserve the sequential integrity and the hierarchical dependencies essential for the model's operation.
+173	Serving as a straightforward baseline, In-context Conditioning performs sub-optimal.
+174	This may because it models image-text interaction in an implicit way.
+175	In our situation, the length of the image feature is much larger than the textual side, textual information may be diluted during the forward process.
+176	Besides, this operation does not differentiate the textual information between image patches, and would be insufficient for multi-modal fusion.
+177	Finally, Norm Adaptation with explicit image-text interaction modeling appears to be a strong baseline.
+178	It achieves better performance than other two variants.
+179	However, when calculating scale and bias, it uses only a pooled vector as textual representation instead of the entire sequence.
+180	This potentially results in the loss of information, making it less effective compared to our [Mamba|MODEL] Twister.
+181	In Figure 4, we further visualized the attention maps in Attention-based Conditioning as well as the local interaction map in [Mamba|MODEL] Twister defined in (5).
+182	The four images in Figure 4(b) are arranged from left to right with the network going from shallow to deep.
+183	It can be observed that in the shallower layers, [Mamba|MODEL] Twister focuses more on the lower-level features of the images such as edges.
+184	As the layer goes deeper, the cost map mostly concentrating on the target object, indicating that [Mamba|MODEL] Twister can progressively guide the image feature towards the target described by the language.
+185	In contrast, though the Attention-based Conditioning variant is able to locate the target, its attention map performs poorly.
+186	This may suggest that the cross-attention mechanism struggles to accurately capture the correct context information, and the two modalities are not truly fused together.
+187	Table 2 shows the comparison of our [ReMamber|MODEL] with state-of-the-art methods on [RefCOCO|DATASET], [RefCOCO|DATASET]+, and G-Ref datasets.
+188	[ReMamber|MODEL] outperforms all other methods across all datasets, demonstrating its superior capability in capturing and integrating contextual information for more accurate segmentation.
+189	In particular, [Mamba|MODEL] outperforms previous Swin-based methods such as [LAVT|MODEL] [CITE] by a considerable margin, indicating the remarkable capability of the Mamba-based architecture in segmentation tasks. and the efficiency of the newly introduced [Mamba|MODEL] Twister.
+190	Table 3 presents a comparative analysis of different scan variants.
+191	We provide outcomes of conducting Channel Scan and Spatial Scan independently.
+192	Additionally, results from various combinations of these two scans are discussed.
+193	The term "Parallel" denotes the concurrent execution of both scans, followed by adding the independent output for fusion. "Channel-Spatial" refers to the original scanning order in [Mamba|MODEL] Twister shown in Figure 2, where the Channel Scan is executed first, followed by the Spatial Scan. "Spatial-Channel" refers to reversing the sequence of the two scans, starting with Spatial Scan and then proceeding to Channel Scan.
+194	Table 3 indicates that utilizing any single scan on its own yields suboptimal results, with the use of Channel Scan alone experiencing the most significant drop in effectiveness.
+195	This decline may indicate that a pure Channel Scan alters the data distribution, adversely affecting network stability.
+196	Among the three hybrid scanning policies, each has its strengths and weaknesses.
+197	Overall, the combination of Channel-Spatial Scan appears to offer a considerable advantage.
+198	The visualization of the distribution of the multi-modal input data is depicted in Figure 8, where we use PCA to map the feature to a 3D space.
+199	The image and text data are indicated in red and blue respectively.
+200	Figure 8 illustrates the distribution of the input data.
+201	We can observe that the text data forms a linear arrangement within the 3D space, as it is duplicated H× W times to align with the image size.
+202	This suggests that the text instruction should be applied for each pixel within the image.
+203	Figure 8 reveals the data distribution following the application of a Channel Scan.
+204	Notably, this process appears to lean towards aggregating different modalities towards a distribution pattern similar with text.
+205	Figure 8 demonstrates the data distribution after a Spatial Scan.
+206	Here, the features of the textual and image data disperse, with the modalities intermixed.
+207	The Spatial Scan thus reintegrates the previously aligned modalities, distributing them in a manner that reflects their combined influence.
+208	We also ablate the effect of global and local interactions when forming the hybrid feature cube, formally, the Ft and Fc in (6).
+209	The results in Table 4 illustrate that the integration of both global and local features significantly enhances the performance.
+210	Figure 9 presents the visualization results of our method compared with the baseline method [LAVT|MODEL] [CITE].
+211	Figure 10 presents the visualization outcomes of our method alongside three other variants.
+212	Our [ReMamber|MODEL] is capable of producing segmentation results with higher [accuracy|METRIC].
+213	In contrast, the other three variants occasionally encounter issues with inaccurate segmentation masks or are misled towards incorrect objects.
+214	In this study, we introduce [ReMamber|MODEL], a novel architecture utilizing the [Mamba|MODEL] framework in Referring Image Segmentation (RIS).
+215	It marks a significant advancement in multi-modal understanding.
+216	By integrating visual and textual information through innovative [Mamba|MODEL] Twister blocks, our approach sets new benchmarks in image-text modality fusion.
+217	Achieving competitive results across multiple RIS datasets, our research highlights the potential of [Mamba|MODEL] architecture in enhancing the scalability and performance of multi-modal tasks, offering promising directions for future exploration in the field.
+218	In our current architecture, the segmentation decoder is constructed by only a few convolutional layers.
+219	As shown in 4.3, the integration of the Cross-Attention mechanism within the Mamba-based architecture demonstrates sub-optimal compatibility, undermining the overall efficacy of our method.
+220	In light of these findings, future endeavors will be directed towards the investigation of more sophisticated multi-modal segmentation decoders which best fit [Mamba|MODEL] architecture.

@@ -1,0 +1,185 @@
+# dev paper 133: 978-3-031-73411-3_12 | HumanRefiner: Benchmarking Abnormal Human Generation and Refining with Coarse-to-fine Pose-Reversible Guidance
+0	Text-to-image diffusion models have significantly advanced in conditional image generation.
+1	However, these models usually struggle with accurately rendering images featuring humans, resulting in distorted limbs and other anomalies.
+2	This issue primarily stems from the insufficient recognition and evaluation of limb qualities in diffusion models.
+3	To address this issue, we introduce [AbHuman|DATASET], the first large-scale synthesized human benchmark focusing on anatomical anomalies.
+4	This benchmark consists of 56K synthesized human images, each annotated with detailed, bounding-box level labels identifying 147K human anomalies in 18 different categories.
+5	Based on this, the recognition of human anomalies can be established, which in turn enhances image generation through traditional techniques such as negative prompting and guidance.
+6	To further boost the improvement, we propose [HumanRefiner|MODEL], a novel plug-and-play approach for the coarse-to-fine refinement of human anomalies in text-to-image generation.
+7	Specifically, [HumanRefiner|MODEL] utilizes a self-diagnostic procedure to detect and correct issues related to both coarse-grained abnormal human poses and fine-grained anomaly levels, facilitating pose-reversible diffusion generation.
+8	Experimental results on the [AbHuman|DATASET] benchmark demonstrate that [HumanRefiner|MODEL] significantly reduces generative discrepancies, achieving a [2.9x|VALUE] improvement in [limb quality|METRIC] compared to the state-of-the-art open-source generator [SDXL|MODEL] and a [1.4x|VALUE] improvement over [DALL-E 3|MODEL] in human evaluations.
+9	Our data and code are available at [URL] .
+10	Text-to-Image Diffusion Model Abnormal Human Dataset Human Anomalies Refinement
+11	Recent developments in text-to-image diffusion models, as exemplified by [SDXL|MODEL] [CITE], [DALL-E 2|MODEL] [CITE], and [DeepFloyd|MODEL] [CITE], have marked significant breakthroughs in the generation of high-quality images.These models, benefiting from large-scale [pre-training|STAGE], are capable of generating images for various objects.
+12	However, generating complex and flexible structures, such as the human body, poses significant challenges for current text-to-image models.
+13	As illustrated in Figure 1, common issues with these models include the generation of multiple limbs or abnormal limb details (e.g., irregular fingers).
+14	We attribute these challenges to the fact that upstream training typically focuses on aligning overall characteristics, like the human having hands and legs, while less attention is paid to detailed characteristics such as the number of fingers or hands.
+15	Consequently, models have limited control over the fine-grained generation of detailed body parts and lack the knowledge to distinguish between normal and abnormal human body characteristics.
+16	Though such knowledge could be introduced by extra pose condition as indicated in [HumanSD|MODEL] [CITE], [Pose-ControlNet|MODEL] [CITE], [T2I-Adapter|MODEL] [CITE], these models are hard to use because of the requirement of providing extra input.
+17	Therefore, these models are not able to generalize to a wide variety of text-to-image generation applications.
+18	Therefore, this paper focuses on enhancing the text-to-image diffusion model's understanding of human anomalies and leveraging this knowledge to drive models for generating accurate and realistic human bodies.
+19	To address the above challenges, we introduce the first large-scale synthesized human benchmark for anatomical anomalies, named [AbHuman|DATASET].
+20	This benchmark comprises 56K synthesized human images, each meticulously annotated with detailed, bounding-box level labels that mark 147K instances of human limbs.
+21	Instead of a single "abnormal body" category, these anomalies are categorized into 18 distinct finer groups, such as "abnormal/normal head", "abnormal/normal hand", "abnormal/normal foot", etc.
+22	With the proposed benchmark, it could be directly employed to provide knowledge about human anomalies by abnormal captions derived from the annotation, which can then be integrated into the diffusion model through the conventional negative prompting technique.
+23	Another possible way is to develop an Abnormal Scorer, which provides feedback on generated images to distinguish normal/abnormal images.
+24	Such a scorer enables quantitative assessment of anomalies in generated images and could provide guidance on anomalies for the text-to-image diffusion process.
+25	However, these conventional approaches from our [AbHuman|DATASET] benchmark do not fully leverage the detailed information available from bounding box-level annotations of human limb anomalies.
+26	Therefore, we propose [HumanRefiner|MODEL], a novel and adaptable method for addressing human anomalies that can be integrated with any text-to-image generation model.
+27	[HumanRefiner|MODEL] goes beyond the typical abnormal guidance and negative prompting by implementing a coarse-to-fine, pose-reversible diffusion generation process.
+28	This includes a pose-guided generation for global refinement and anomaly detector-guided inpainting for fine-grained refinement.
+29	The detailed anomalies are identified using an abnormal detector [train|STAGE] on [AbHuman|DATASET].
+30	Experimental results on the benchmark illustrate that [HumanRefiner|MODEL] markedly reduces generative discrepancies, achieving a 2.9× improvement in limb quality compared to leading open-source generator [SDXL|MODEL] and a 1.4× improvement over [DALL-E 3|MODEL] in human evaluations.
+31	In summary, our contributions are threefold: Introduction of [AbHuman|DATASET], the first large-scale benchmark of synthesized humans with anatomical anomalies, which encompasses 56K images, each annotated with detailed, bounding-box level human anomaly labels.
+32	We propose [HumanRefiner|MODEL], a novel plug-and-play approach for coarse-to-fine refinement of human anomalies via pose-reversible guidance.
+33	Comprehensive experimental results show that [HumanRefiner|MODEL] significantly reduces generative discrepancies compared to SOTA text-to-image models.
+34	[Human|MODEL] evaluation results indicate a 2.9× preference for our [HumanRefiner|MODEL] in generating high-quality human images compared to [SDXL|MODEL] and a 1.4× preference over [DALL-E 3|MODEL].
+35	Text-To-Image Generation.
+36	The goal of text-to-image synthesis is to generate realistic images based on given descriptions.
+37	Fueled by large-scale image-text datasets [CITE], various training and [inference|STAGE] techniques [CITE], and advancements in scalability [CITE], text-to-image models have made significant progress.
+38	Existing text-to-image models can be broadly categorized into three main approaches: those utilizing diffusion models [CITE], autoregressive models [CITE], and generative adversarial models [CITE].
+39	The latest models, such as [DALL-E 3|MODEL][CITE], and [SDXL|MODEL][CITE], have shown substantial improvements in image generation quality.
+40	However, the challenge of generating human-like images from text remains difficult due to the diversity of human body poses and insufficient alignment between image and text.
+41	Our work focuses on improving the quality of generated human images.
+42	Text-To-Human Generation.
+43	Numerous models have made considerable efforts to enhance the generation quality of realistic human images.
+44	They have discovered that injecting additional conditions into diffusion models provides better guidance for human image generation.
+45	Models such as [CITE] have incorporated additional training modules, introducing human pose conditions to finely control the generation of human images.
+46	Additionally, [CITE] has the capability not only to introduce key points but also to incorporate bounding box detection data.
+47	Building upon the introduction of additional poses, [CITE] has implemented a strategy involving heatmap alignment to achieve higher-quality human images.
+48	However, existing works dedicated to human generation face two main challenges: (1) the introduction of poses significantly restricts the diversity of generated human poses, and (2) pose conditions still exhibit limitations in addressing fine-grained details of human body parts, such as hands, feet, and facial features.
+49	Differing from this line of research, [HumanRefiner|MODEL] is designed to address the issue of human generation without the requirement of human-provided pose conditions.
+50	Currently, human datasets primarily consist of two types.
+51	The first focuses on authentic depictions of individuals in natural settings, such as human photos and images from human video data [CITE].
+52	These widely available datasets offer abundant human-pose pairs, with annotations limited to key points or bounding boxes.
+53	Given that these data are derived from real photos, the humans depicted are inherently natural, without limb anomalies.
+54	The second category involves artificial scenes featuring human-like figures in settings such as paintings, cartoons, and similar environments.
+55	The [Human-Art|DATASET] dataset [CITE] provides 50,000 images centered around humans, encompassing five natural scenes and fifteen artificial scenes, accompanied by precise pose and text annotations.
+56	None of these datasets provide large-scale synthesized images or potential limb abnormal annotations.
+57	To address the challenge of limb anomalies in the text-driven human image generation task, we have developed a novel [AbHuman|DATASET] dataset as a component of this research effort.
+58	This dataset serves as a valuable resource for effectively handling limb abnormalities within the context of generating human images from textual descriptions.
+59	We provide a large-scale dataset of abnormal human images called [AbHuman|DATASET].
+60	Firstly, this is the first dataset to focus on limb abnormalities, as existing text-to-human algorithms are primarily based on the [MS-COCO|MODEL][CITE] and LAION-5B[CITE] datasets.
+61	Notably, models [trained|STAGE] on real images often face challenges in accurately generating limb abnormalities in humans.
+62	To address this issue in general human image generation scenarios, we constructed a new benchmark.
+63	Secondly, this dataset collects a significant number of failure cases based on existing generative models.
+64	We observed that existing AI-generated human images often feature limb abnormalities, which we filtered, annotated, and analyzed.
+65	With the guidance of this dataset, the quality of generative models has been greatly improved.
+66	We designed a standardized pipeline for abnormal human limb image collection, including prompt collection, image generation, and abnormal annotation, as shown in Fig. 2.
+67	Prompt Collection:Our prompts are derived from three sources: textual descriptions related to humans in the [Laion-5B|MODEL][CITE], textual descriptions from the [Human-Art|DATASET] dataset[CITE], and prompts generated using [ChatGPT|MODEL] 3.5[CITE].
+68	To extract text-generating human-related content from the [Laion|DATASET] dataset, we employed keyword-based filtering to ensure the high quality of the textual prompts.
+69	This collection process resulted in 100,000 meticulously curated textual prompt entries.
+70	Subsequently, we utilized the collected textual content as the foundation of our dataset.
+71	Image Generation:With the rapid advancements in text-to-image models, the quality of human image generation has significantly improved.
+72	However, the occurrence of anomalies in generating human figures remains unresolved.
+73	Even state-of-the-art generation models like [SDXL|MODEL][CITE], Midjourney, and [DALL-E 3|MODEL][CITE] encounter issues with limb abnormalities when generating human images.
+74	To enhance the quality of human generation using the best existing generation models as a baseline, we employed the [SDXL|MODEL] model for generating our images.
+75	Abnormal Annotation:After collecting a large number of images, a comparative analysis revealed the presence of non-human images within the dataset.
+76	Initially, we applied a ResNet50-based classifier to filter all images labeled as "person".
+77	Following the removal of a subset of low-quality images, human annotators, who have been specifically trained, were assigned annotation tasks for the remaining 56,000 images.
+78	The annotated target detection dataset was subsequently subjected to review by two human evaluators, resulting in a curated [AbHuman|DATASET] dataset comprising 56,000 images and 147,000 annotations for human limb detection.
+79	Details of the annotated categories are provided in the appendix.
+80	Data Split: The dataset is partitioned into training and testing splits in 4:1, with 52k and 13k image-text pairs, respectively.
+81	We further develop a testing split for human evaluation, where prompts are from [HumanArt|MODEL] [CITE], each describing humans performing difficult actions such as acrobatics, dancing, and drama.
+82	As illustrated in Figure 5, the [AbHuman|DATASET] dataset provides bounding boxes and classification information for abnormal humans.
+83	Unlike existing keypoint-based annotation methods, the bounding box annotation enables the identification of both the location and type of anomalies in limbs.
+84	By detecting and inpainting anomalies in human limbs, our dataset is more conducive to improving generation algorithms.
+85	These annotations were carried out by a professional team consisting of 10 data annotators and 2 data auditors, all extensively trained before annotation commencement to ensure high annotation quality and timely feedback.
+86	After reviewing a large number of generated samples, we conducted an analysis of human abnormalities and identified 18 distinct detection classes (e.g., Normal human, Abnormal Head, Abnormal Neck, Abnormal Body, Abnormal Arm, Abnormal Hand...).
+87	To illustrate the class distribution of anomalous human samples generated by the [SDXL|MODEL] model, we performed a statistical analysis of both anomalous humans and their corresponding annotations.
+88	As depicted in Figure 4, the model predominantly generates images with anomalous hands, aligning with the highest count of annotations for hand anomalies.
+89	Thus, it is evident that hand anomalies remain a challenge for text-to-image models.
+90	Additionally, the number of samples with anomalies in the head and foot regions is relatively higher compared to other parts of the human body.
+91	Table 1 illustrates a comparison of datasets concerning human images.
+92	Compared to other human datasets[CITE] that solely annotate images of authentic and normal individuals, existing datasets have limited annotations for genuinely abnormal human limbs.
+93	On the contrary, the [AbHuman|DATASET] dataset introduces anomalies in human-generated images and provides ample annotations for anomalous body postures.
+94	In the context of human-focused tasks such as generation and detection, [AbHuman|DATASET] proves to be more suitable.
+95	Additionally, compared to datasets with relatively monotonous scenes, [AbHuman|DATASET] encompasses a more diverse range of scenarios, enhancing its applicability in various contexts.
+96	As indicated, the lack of a metric measuring the generated limb quality makes it difficult to (1) quantitatively compare different models; and (2) develop generators for the improvement of limb quality.
+97	Based on the proposed [AbHuman|DATASET] Dataset, we present a quantitative metric of limb anomalies in a generated or real human image.
+98	To this end, inspired by the aesthetic scorer based on the [Laion|DATASET] dataset [CITE], we [train|STAGE] an Abnormal Scorer Sθ(·).
+99	For the model structure of Abnormal Scorer Sθ(·), we adhere to the architecture utilized by [Aesthetic Scorer|MODEL] [CITE].
+100	Building upon a [pretrained|STAGE] [CLIP|METRIC] [ViT-Large|MODEL] with [patch size|HPARAM_NAME] of [14|VALUE] [CITE] with a [hidden dimension|HPARAM_NAME] of [768|HPARAM_VALUE], a Multi-Layer Perceptron (MLP) is constructed, as depicted in Table 2.
+101	Given an image x R3 × H × W, the Abnormal Scorer assigns a score Sθ(x) [0,1] reflecting the severity of limb aberrations or distortions.
+102	Specifically, this model is architecturally based on a Multi-Layer Perceptron (MLP) and is built upon the foundation of the [pre-trained|STAGE] [CLIP|METRIC] [Vision Transformer|MODEL] Large ([ViT-L|MODEL]) model [CITE].
+103	This design choice allows for robust and nuanced assessments of abnormalities in image data.
+104	As illustrated in Figure 4, high-scoring images are characterized by pronounced limb distortions or the absence of limbs, whereas images with lower scores correspond to either normal human depictions or non-human subjects.
+105	This scoring mechanism not only provides an empirical measure but also offers the potential for enhancing generative models.
+106	We provide a base solution in our [HumanRefiner|MODEL] by offering Abnormal Guidance.
+107	To locate and detect abnormal limbs in human images for subsequent fine-grained refinement, we developed an abnormal limb detector.
+108	Specifically, we [fine-tuned|STAGE] [YOLOv8|MODEL] [CITE] and [RT-DETR|MODEL] [CITE] on the training set of [AbHuman|DATASET] for [100|HPARAM_VALUE] [epochs|HPARAM_NAME].
+109	Subsequently, we conduct corresponding detections on the test set, obtaining consistently stable results in the detection of abnormal limbs.
+110	Visualization results are provided in Figure 5, showing the capability of identifying abnormal/normal regions and corresponding categories.
+111	Based on the trained detector as illustrated in sec 3.4, we can develop a flexible human image synthesis and refinement mechanism, [HumanRefiner|MODEL], which can be integrated into any pipeline for human image generation.
+112	As shown in Figure 6, in addition to the basic improvement on generation gained from negative prompting learned from Abnormal Guidance, [HumanRefiner|MODEL] performs a coarse-to-fine pose-reversible refinement based on the initially generated images.
+113	An off-the-shelf pose detector [CITE] is employed to inject pose guidance into the text-to-image diffusion model, which serves as conditions for coarse refinement of the initial generated image.
+114	Then, the Abnormal Detector identifies abnormals that are further rectified through an inpainting diffusion model, refining the remained abnormals at a fine-grained level.
+115	The following sections demonstrate the basic control of human generation from negative prompting and abnormal guidance, followed by the coarse refinement module of pose-guided generation and the fine-grained refinement module of detector-guided inpainting.
+116	The diffusion model is designed to generate data through a sequence of denoising autoencoders.
+117	The Latent Diffusion Model ([LDM|MODEL]) [CITE] conducts the diffusion process with a [VAE|MODEL] encoder E and decoder D. Given an image x, the forward diffusion process incrementally adds Gaussian noise ε to the latent z0=E(x) following a T-step noise schedule {αt}t=1T to produce a noisy latent zt where the noise level increases over timesteps t:
+118	where ε ~ N(0, I) and αt=i=1t αi.
+119	A text-to-image diffusion model learns a noise predictor εθ(zt, t, y) conditioned on text y with the objective:
+120	The text condition y ensures that the model's denoising is conditioned and controlled.
+121	Consequently, based on our [AbHuman|DATASET] Benchmark, we can [train|STAGE] the Latent Diffusion Model with the abnormal text conditions ya(e.g., Ab.
+123	Feet...), making the model aware of the abnormal limb information.
+124	During the generation process, [Classifier-Free Guidance|MODEL] [CITE] could be applied by using the abnormal text as a negative prompt to eliminate the generation of abnormal limbs:
+125	where s is a scaling factor that modulates the influence of the condition.
+126	In addition to adding information on human abnormals through negative prompting, we can introduce a general form of guidance to improve control over the denoising process.
+127	As shown in section 3.3, the Abnormal Scorer Sφ(x) gives a score to an image that measures the severity of limb abnormals.
+128	This scorer can provide further guidance using a general [Classifier Guidance|MODEL] [CITE].
+129	Specifically, since εθ(zt, t, y) predicts the added noise, we can estimate the clean latent variable z0 by:
+130	After this, we can calculate an estimated abnormal score with Sφ(D(z0)).
+131	Consequently, the noise prediction guided by this method is:
+132	We can combine classifier-free guidance through negative prompting with abnormal guidance easily by:
+133	The integration of negative prompting and abnormal guidance, empowered by our [AbHuman|DATASET] Benchmark, offers robust steering for the human generation.
+134	In contrast to unguided approaches, our [HumanRefiner|MODEL] now yields human images with more accurate poses initially.
+135	To further enhance the generation quality, we refine the generated image with pose-reversible guidance at both coarse and fine-grained levels.
+136	Pose-Guided Coarse Refine The abnormal guided text-to-image diffusion model could be combined with off-the-shelf pose detector [CITE] and [T2I-Adapter|MODEL] [CITE] to further inject global human pose information for pose-guided refinement.
+137	Specifically, for an initially generated image x from a guided text-to-image diffusion model, a pose keypoint map M could be detected by a pose detector M = P(x).
+138	The pose-guided generation could be expanded from the text-to-image diffusion model with [T2I-Adapter|MODEL] [CITE] by injecting the pose condition information into intermediate encoder features:
+139	where FAD is [T2I-Adapter|MODEL] and Fenc is the intermidate feature of the encoder part of εθ(·).
+140	Forming the pose conditioned denoising as εθ(zt, t, y, FAD(M)), the advantage of abnormal guidance and negative prompts could also be integrated as:
+141	Detector-Guided Inpainting Refine The pose-guided generation refines the initial image in a global view, performing a coarse refinement.
+142	Besides, a fine-grained refinement could be established with our abnormal detector providing region-level abnormal information.
+143	Specifically, for a refined image by applying diffusion denoise process in Eq. ((9)), xr = D(z0), abnormal detector DAb(·) outputs a set of K bounding boxes and corresponding categories {Bi, Ci}i=1K = DAb(xr), where Bi={xi, yi, wi, hi} denotes the detected regions, Ci {0,..17} denoting the detected categories defined in sec 3.2. For detected abnormal classes, the local region Bi is inpainted with an input text conditioned on abnormal category y(Ci).
+144	The local region in the original image is then pasted by the inpainted output.
+145	Negative Prompt [Fine-tuning|STAGE]: we [finetune|STAGE] [SDXL|MODEL] [CITE] released checkpoint at a resolution of 1024 x 1024 for [10|HPARAM_VALUE] [epochs|HPARAM_NAME] with the [learning rate|HPARAM_NAME] of [1.0e-5|HPARAM_VALUE] on the training split, with a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE] in total.
+146	The images are paired with the original text description followed by abnormal captions (e.g. Ab.hand, Ab.leg).
+147	More details can be found in the appendix.
+148	Evaluation Setup We present quantitative comparison with baseline methods including SOTA text-to-image diffusion models [SDXL|MODEL] [CITE], [DeepFlyod-IF|MODEL] [CITE], [LCM|MODEL] [CITE].
+149	For methods require extra pose condition inputs such as [HumanSD|MODEL] [CITE], [Pose-ControlNet|MODEL] [CITE] and [Pose-T2I-Adapter|MODEL] [CITE], we first generate an initial image from [SDXL|MODEL] [CITE], then generate pose condition from it with pose detector [CITE], which operates similarly to our pose-guided generation.
+150	Test prompts are provided from the [AbHuman|DATASET] full test split (prompts from [LAION|DATASET]) and hard test split (prompts from [HumanArt|DATASET]).
+151	We quantitatively evaluate the generated images with [Abnormal Score|METRIC], [CLIP|METRIC] score and [FID|METRIC], respectively.
+152	[Abnormal Score|METRIC] measures the severity of anomalies.
+153	[CLIP|METRIC] score evaluates the image-text alignment by calculating the feature distance between input text and generated images.
+154	[FID|METRIC] is calculated among the generated images and GT images from [LAION|DATASET] or [HumanArt|DATASET].
+155	Results As indicated in Table 3, [HumanRefiner|MODEL] consistently achieves the best performance in terms of [Abnormal score|METRIC], [FID|METRIC], and [CLIP score|METRIC].
+156	Furthermore, when compared to [Pose-ControlNet|MODEL] [CITE] and [Pose-T2I-Adapter|MODEL] [CITE] applied on [SDXL|MODEL], [HumanRefiner|MODEL] demonstrates a significant improvement, indicating the effectiveness of [HumanRefiner|MODEL] on integrating off-the-shelf methods such as pose detectors and [T2I-adapter|MODEL] [CITE].
+157	[Human|MODEL] Evaluation We conduct a human preference study on generated images with prompts from [HumanArt|MODEL] [CITE], asking 38 users for a preference comparison between [DALL-E 3|MODEL] [CITE], [SDXL|MODEL] [CITE], and the proposed [HumanRefiner|MODEL].
+158	Each user is asked to compare the images from two aspects respectively, including fidelity and limb quality.
+159	Users could also choose "tie", meaning the two images are on the same level.
+160	Throughout the evaluation, users are unaware of which model the image is generated from.
+161	Figure 7 shows that [HumanRefiner|MODEL] surpasses [DALL-E 3|MODEL] and [SDXL|MODEL] in both fidelity and limb quality for the human generation.
+162	For [limb quality|METRIC], [HumanRefiner|MODEL] gets [2.9×|VALUE] preference over [SDXL|MODEL] ([32.3%|VALUE] vs. [11.20%|VALUE]), and 1.4× over [DALL-E 3|MODEL] ([51.42%|VALUE] vs. [36.03%|VALUE]), indicating that [HumanRefiner|MODEL] can generate high-quality human pose.
+163	Ablation Study We perform a component analysis to assess the contribution of each element utilizing the [Abnormal Score|METRIC] as a metric for generation quality.
+164	As shown in Table 4, each component distinctly contributes to the [Abnormal Score|METRIC].
+165	For instance, the incorporation of the negative prompt learned from the [AbHuman|DATASET] dataset significantly reduces the [Abnormal Score|METRIC] from [0.659|VALUE] to [0.614|VALUE].
+166	To offer a clearer presentation of [HumanRefiner|MODEL]'s corrective outcomes, we present several ablation experiment findings in Figure 9. The Baseline represents the unaltered output of the [SDXL|MODEL] model, while AbnormalGuided and PoseGuided illustrate results achieved through the application of distinct guiding modules.
+167	As depicted in the first row of figures, discernible enhancements are observed in the characters' outline.
+168	Moreover, the second and fourth rows showcase varying degrees of improvement in hand details.
+169	Notably, our AbnormalGuided module demonstrates corrective efficacy even in scenes where hand details typically appear blurry.
+170	Importantly, the ablation of our AbnormalGuided module mirrors an ablation of the dataset, underscoring the dataset's pivotal role in our approach.
+171	We also present showcases in the challenging test split, featuring humans engaged in activities such as dancing or performing acrobatics.
+172	As illustrated in Figure 8, [HumanRefiner|MODEL] exhibits superior limb quality compared to the baseline methods.
+173	It accurately captures the human pose, represents natural limb attributes, and presents visually pleasing arrangements.
+174	In this paper, we introduce [AbHuman|DATASET], a benchmark including fine-grained annotations of abnormal limbs.
+175	[AbHuman|DATASET] comprises 56K generated human images along with 147K annotations for abnormal limbs at the bounding box level.
+176	Leveraging this benchmark, we construct [HumanRefiner|MODEL], a plug-and-play human refinement module that could be integrated into any text-to-image diffusion model.
+177	Integraed with abnormal guidance, pose-reversible guidance, and detector-guided inpainting, [HumanRefiner|MODEL] identifies abnormal limbs and removes them during the generation process, resulting in high-quality human image synthesis.
+178	Quantitative experimental results on the [AbHuman|DATASET] test split, along with human evaluation results, demonstrate the superiority of [HumanRefiner|MODEL].
+179	We envision that the [AbHuman|DATASET] Benchmark will facilitate further exploration of methods in the field of human image generation.
+180	Limitation and Future Work While [HumanRefiner|MODEL] is capable of generating high-quality human images, the process involves dual generation steps and inpainting, resulting in a limited [inference|STAGE] speed.
+181	Furthermore, the [AbHuman|DATASET] Dataset lacks broader scene annotations for normal human images.
+182	We would continue to improve the diversity of the [AbHuman|DATASET] benchmark.
+183	We believe that richer annotations will further enhance the performance of [HumanRefiner|MODEL] and foster the development of more effective models.
+184	This work was supported in part by National Science and Technology Major Project (2020AAA0109704), National Science and Technology Ministry Youth Talent Funding No. 2022WRQB002, Guangdong Outstanding Youth Fund (Grant No. 2021B1515020061), Mobility Grant Award under Grant No. M-0461, Shenzhen Science and Technology Program (Grant No. GJHZ20220913142600001), Nansha Key RD Program under Grant No.2022ZD014.

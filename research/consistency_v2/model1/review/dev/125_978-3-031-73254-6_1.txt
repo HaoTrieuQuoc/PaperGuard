@@ -1,0 +1,104 @@
+# dev paper 125: 978-3-031-73254-6_1 | MutDet: Mutually Optimizing Pre-training for Remote Sensing Object Detection
+0	Detection [pre-training|STAGE] methods for the [DETR|MODEL] series detector have been extensively studied in natural scenes, e.g., [DETReg|MODEL].
+1	However, the detection [pre-training|STAGE] remains unexplored in remote sensing scenes.
+2	In existing [pre-training|STAGE] methods, alignment between object embeddings extracted from a [pre-trained|STAGE] backbone and detector features is significant.
+3	However, due to differences in feature extraction methods, a pronounced feature discrepancy still exists and hinders the [pre-training|STAGE] performance.
+4	The remote sensing images with complex environments and more densely distributed objects exacerbate the discrepancy.
+5	In this work, we propose a novel Mutually optimizing [pre-training|STAGE] framework for remote sensing object Detection, dubbed as [MutDet|MODEL].
+6	In [MutDet|MODEL], we propose a systemic solution against this challenge.
+7	Firstly, we propose a mutual enhancement module, which fuses the object embeddings and detector features bidirectionally in the last encoder layer, enhancing their information interaction.
+8	Secondly, contrastive alignment loss is employed to guide this alignment process softly and simultaneously enhances detector features' discriminativity.
+9	Finally, we design an auxiliary siamese head to mitigate the task gap arising from the introduction of enhancement module.
+10	Comprehensive experiments on various settings show new state-of-the-art transfer performance.
+11	The improvement is particularly pronounced when data quantity is limited.
+12	When using 10 % of the [DIOR-R|DATASET] data, [MutDet|MODEL] improves [DetReg|MODEL] by [6.1%|VALUE] in [AP50|METRIC]. Codes and models are available at: https://github.com/floatingstarZ/[MutDet|MODEL] .
+13	Detection [Pre-training|STAGE], Oriented Object Detection, Remote Sensing
+14	DETR-based methods [CITE] have recently been successfully applied to oriented object detection [CITE] in remote sensing images.
+15	However, [DETR|MODEL] comes with training and optimization challenges, which need a large-scale training dataset due to the increased parameters in detection modules.
+16	In remote sensing images, the objects are densely distributed in the overhead view with arbitrary orientation, which requires more time and expert knowledge for annotation.
+17	The high annotation cost makes it difficult to obtain large-scale annotated datasets.
+18	We aim to address these challenges through detection [pre-training|STAGE] [CITE], wherein detection modules are unsupervised [pre-trained|STAGE] using generated pseudo-labels.
+19	Detection [pre-training|STAGE] can broadly be categorized into predictive and self-supervised learning approaches [CITE].
+20	Predictive approaches (Figure 5) such as [UP-DETR|MODEL] [CITE] and [DETReg|MODEL] [CITE] achieve [pre-training|STAGE] by making the detector to align the object embeddings of cropped images.
+21	The alignment is achieved by distillation-like alignment loss, enabling the model to learn fine-grained local features required for detection.
+22	However, there still exists a significant feature discrepancy [CITE] (Figure 5) between the detector features and the object embeddings, hindering the [pre-training|STAGE] performance.
+23	The feature discrepancy mainly arises from different feature extraction ways.
+24	The detector utilizes the image feature and a [DETR|MODEL] decoder to predict embeddings, while object embeddings are extracted from cropped images through an entire backbone.
+25	The object embeddings contain deeper visual features unaffected by contextual interference.
+26	The complex and dense distribution of objects in remote sensing images also exacerbates the discrepancy.
+27	Self-supervised learning methods (Figure 5), such as [AlignDet|MODEL] [CITE] and [PreSoco|MODEL] [CITE], constrain the consistency of instance features across different views to achieve self-training, which misses valuable visual knowledge inherent in [pre-trained|STAGE] backbone.
+28	To address these limitations, we propose a Mutually optimizing [pre-training|STAGE] framework for remote sensing object Detection, dubbed as [MutDet|MODEL] (Figure 5).
+29	We introduce a mutual enhancement module to alleviate feature discrepancy.
+30	Concretely, we utilize bidirectional cross attention layers to deeply fuse the object embeddings and the encoder feature of the detector.
+31	The enhanced encoder feature is employed for subsequent training, prompting the [DETR|MODEL] head to acquire visual knowledge from the [pre-trained|STAGE] backbone more effectively.
+32	A contrastive alignment loss is employed to achieve collaborative optimization between object embeddings and predictions, enhancing detector features' discriminability.
+33	During the [fine-tuning|STAGE] stage, since object embeddings are not accessible, the addition of mutual enhancement module will lead to a task gap [CITE] between the [pre-training|STAGE] and [fine-tuning|STAGE].
+34	To address this issue, we design a calibration mechanism by adding an auxiliary siamese head.
+35	In summary, our contributions are listed as follows: (1) We investigate [pre-training|STAGE] methods for oriented object detection in remote sensing and propose a novel [pre-training|STAGE] framework, i.e., [MutDet|MODEL].
+36	To the best of our knowledge, this is the first detection [pre-training|STAGE] method in the field of remote sensing.
+37	(2) To mitigate the feature discrepancy issue, we present a mutually optimizing [pre-training|STAGE] strategy, which includes the mutual enhancement module and contrastive learning.
+38	We introduce an auxiliary siamese head to address the task gap between [pre-training|STAGE] and [fine-tuning|STAGE].
+39	(3) We compare [MutDet|MODEL] with three detection [pre-training|STAGE] methods on three datasets.
+40	Compared to [DETReg|MODEL] [CITE] baseline, [MutDet|MODEL] improved by [2.8%|VALUE] on [DIOR-R|DATASET], [1.9%|VALUE] on [DOTA-v1.0|DATASET], and [2.99%|VALUE] on [OHD-SJTU-L|DATASET], respectively.
+41	The improvement is more significant in conditions with limited data quantity or training time in [fine-tuning|STAGE].
+42	On [DIOR-R|DATASET], when using 10% of the data, [MutDet|MODEL] outperforms [DETReg|MODEL] by [6.1%|VALUE] in [AP50|METRIC] and [4.5%|VALUE] in [AP75|METRIC]; when using 1/3 of the training time ([12|HPARAM_VALUE] [epochs|HPARAM_NAME]), [MutDet|MODEL] outperforms [DETReg|MODEL] by [4.8%|VALUE] in [AP50|METRIC] and [3.9%|VALUE] in [AP75|METRIC].
+43	In the past decade, remarkable progresses [CITE] have been made in the field of oriented object detection in remote sensing images.
+44	[RoI Transformer|MODEL] [CITE] first adapts the two-stage detection framework to oriented detection task.
+45	[GWD|MODEL] [CITE] and several related works [CITE] optimize the localization loss with respect to rotation annotations.
+46	[ReDet|MODEL] [CITE] proposes a rotation-equivariant network and a rotation-invariant feature extractor.
+47	[Oriented R-CNN|MODEL] [CITE] designs oriented region proposal network for efficient detection.
+48	Recently, DEtection TRansformer ([DETR|MODEL]) [CITE] methods have been applied to this field.
+49	These methods [CITE] introduce detection modules tailored for rotation object perception.
+50	[ARS-DETR|MODEL] [CITE], built upon [Deformable-DETR|MODEL] [CITE], proposes an angle classification method and a rotated deformable attention module, effectively enhancing [DETR|MODEL]’s high-[precision|METRIC] detection performance.
+51	Previous research focuses on improvement in model structure, with a limited exploration of training paradigms.
+52	Our work indicates that introducing detection [pre-training|STAGE] before [finetuning|STAGE] on downstream datasets can accelerate convergence and effectively improve detection performance.
+53	Using detection [pre-training|STAGE] with fine-grained pretext tasks has been proven to effectively enhance the [fine-tuning|STAGE] performance in natural scenes, especially for DETR-based detectors [CITE].
+54	Detection [pre-training|STAGE] commonly utilizes unsupervised region proposal algorithms (e.g. [Selective Search|MODEL] [CITE]) to generate object regions for learning object localization, with various approaches to learning object representations.
+55	[SoCo|MODEL] [CITE] introduces instance-level multi-scale contrastive learning to [train|STAGE] all modules of convolutional detectors from scratch.
+56	However, [training|STAGE] all modules, as with self-supervised image representation learning [CITE], requires expensive training resources.
+57	Subsequent research [CITE] usually freezes the well-[pre-trained|STAGE] backbone and trains only the detection-related modules, which reduces costs and preserves the generalization of the backbone.
+58	[UP-DETR|MODEL] [CITE] and [DETReg|MODEL] [CITE] use [pre-trained|STAGE] backbone to generate object embeddings and learn object representations through alignment with embeddings.
+59	[ProSeCo|MODEL] [CITE] points out that discrepancies between object embeddings and detector features may hinder [pre-training|STAGE] performance and proposes a self-supervised [pre-training|STAGE] method based on a student-teacher architecture.
+60	Recent research has employed a multi-view contrastive learning framework for detection [pre-training|STAGE] [CITE].
+61	Unfortunately, few works explored the detection [pre-training|STAGE] in remote sensing images.
+62	In this paper, we design a novel detection [pre-training|STAGE] framework for remote sensing scenes, in which we propose a systemic solution to address the feature discrepancy issue.
+64	We build our methods upon [ARS-DETR|MODEL] [CITE], a strong DETR-detector for remote sensing images.
+65	ARS-DETR adopts a two-stage detection paradigm [CITE], comprising a backbone, a transformer encoder, a transformer decoder containing 6 decoder layers, and multiple prediction heads.
+66	The encoder integrates multi-scale features from the backbone and predicts 300 rough proposals, which are further refined by the decoder to obtain detection results through prediction heads.
+68	We employ a pipeline similar to [DETReg|MODEL] [CITE] to generate the pseudo-labels containing boxes, classes, and object embeddings.
+69	The well-trained [Segment Anything Model|MODEL] ([SAM|DATASET]) [CITE] is utilized to generate the oriented bounding boxes.
+70	Then, we crop the image patches according to the boxes and utilize a [pre-trained|STAGE] backbone to extract patch features.
+71	Inspired by [AlignDet|MODEL] [CITE], we collect the features and apply principal component analysis to reduce the dimension, resulting in 256-dimensional object embeddings.
+72	Simultaneously, we employ k-means to cluster the normalized object embeddings into 256 classes.
+73	To reduce [pre-training|STAGE] costs, we perform bounding box generation, object embedding extraction, and clustering in an offline manner, i.e., the generated pseudo-labels remain unchanged throughout the [pre-training|STAGE] process.
+74	The overview of our method is shown in Figure 6. Given an input image I, we first obtain its pseudo-labels, including object embeddings O, boxes, and pseudo-classes as described in the Preparation.
+75	For the detector, the encoder features F are produced by passing I through a frozen backbone and the [DETR|MODEL] encoder sequentially.
+76	Subsequently, F along with O is fed into mutual enhancement module (Sec. 3.3), yielding enhanced encoder feature Fenh and enhanced object embeddings Oenh.
+77	Fenh is further utilized to obtain encoder predicted embeddings Zenc.
+78	In conjunction with object queries, Fenh is fed into the [DETR|MODEL] decoder to predict the embeddings Zdec, boxes, and classes.
+79	To solve the task gap arising from the mutual enhancement module, we design an auxiliary siamese head (Sec. 3.5), which shares parameters with the [DETR|MODEL] decoder.
+80	This auxiliary head takes F as input and predicts embeddings Zaux, boxes, and classes, similar to the [DETR|MODEL] decoder.
+81	Finally, Zdec, Zenc, Zaux and Oenh are each paired as inputs of the contrastive alignment loss (Sec. 3.4) to calculate the alignment loss.
+82	Next, we describe each module in detail.
+83	We utilize a mutual enhancement module to alleviate the feature discrepancy.
+84	Let F RK × C be the flattened multi-scale feature output by the [DETR|MODEL] encoder, and O RM × C be the object embeddings, where K denotes the number of sampling points, M denotes the number of object embeddings, and [C|HPARAM_NAME]=[256|HPARAM_VALUE] denotes the feature dimension.
+85	The mutual enhancement module employs three enhancement layers to achieve bidirectional feature interaction.
+86	The i-th enhancement layer could be formulated as follows:
+87	where multi-head self-attention (MHSA) layer, multi-head cross-attention (MHCA) layer, layer normalization (LN), and multi-layer perception (MLP) are the typical modules in Transformer [CITE].
+88	Oi+1 and Fi+1 are the obtained fused object embeddings and encoder features of the i+1 layer, respectively.
+89	The final enhanced encoder feature Fenh and enhanced object embeddings Oenh will be employed for [pre-training|STAGE].
+90	Fenh are fed into the decoder to predict embeddings, which are then aligned with Oenh, as shown in Figure 6. In this process, we also introduce the [DeNoising|MODEL] [CITE] strategy to obtain more accurate supervision signals.
+91	From the perspective of backpropagation, [DETReg|MODEL] [CITE] can only receive supervised signals from object embeddings through predictions, which cannot be directly propagated to each module in the detector, as shown in Figure 9. In [MutDet|MODEL], the mutual enhancement module integrates object embeddings with encoder features sufficiently during the forward propagation, allowing the supervised signals from object embeddings to influence modules in the detector through multiple pathways, as illustrated in Figure 9. Therefore, [MutDet|MODEL] can receive diversified supervision from object embeddings and effectively learn visual knowledge from the [pre-trained|STAGE] backbone.
+92	We adopt contrastive alignment loss on enhanced embeddings Oenh to accomplish alignment, driven by two main reasons.
+93	Firstly, instance-level contrastive alignment is equivalent to maximizing the mutual information between the distribution of object embeddings and predicted embeddings [CITE], thereby facilitating the learning of shared knowledge.
+94	Contrastive learning also prevents overfitting to semantics that might hinder generalization [CITE].
+95	Secondly, since enhanced object embeddings become learnable, directly applying distillation loss will lead to feature collapse.
+96	In contrast, negative samples in contrastive learning solve this issue.
+97	The contrastive alignment loss between M normalized object embeddings O={o1, ..., oM} and normalized predicted embeddings Z={z1, ..., zM} could be formulated as:
+98	where the [temperature|HPARAM_NAME] coefficient τ default set to 0.2 [CITE], and we assume O and Z are one-to-one matched according to the index.
+99	Here, we describe contrastive alignment loss in detection [pre-training|STAGE] in detail.
+100	For an input image I with M annotations {bi, ci, ai, oi}i=1M, where b=(x, y, w, h) denotes the 4D bounding box, c {1, 2, ..., 256} denotes the category, a[-π/2, π/2) denotes the rotation angle, and oR256 denotes the object embedding.
+101	In [MutDet|MODEL], the [DETR|MODEL] decoder outputs four predictions at each layer: 4D bounding boxes {bi=(xi, yi, wi, hi)}i=1N, classification scores {pi R256}i=1N, angle classification scores {ai R180}i=1N [CITE], and predicted embeddings {zi R256}i=1N, where N denotes the number of object queries.
+102	Following [DETReg|MODEL] [CITE], we apply contrastive alignment loss only to the final layer predictions.
+103	We perform Hungarian bipartite matching [CITE] to one-to-one match predictions {bi, pi, ai}i=1N and annotations {bi, ci, ai}i=1M as the same in [ARS-DETR|MODEL] [CITE], resulting in the optimal permutation σ.
+104	Note that only the positive predicted embeddings Zdec+={zσ(i)}i=1M in matching are participate in the contrastive alignment loss.

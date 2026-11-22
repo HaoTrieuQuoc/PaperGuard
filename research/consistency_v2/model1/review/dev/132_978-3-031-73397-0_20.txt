@@ -1,0 +1,164 @@
+# dev paper 132: 978-3-031-73397-0_20 | 2S-ODIS: Two-Stage Omni-Directional Image Synthesis by Geometric Distortion Correction
+0	Omni-directional images have been increasingly used in various applications, including virtual reality and SNS (Social Networking Services).
+1	However, their availability is comparatively limited in contrast to normal field of view (NFoV) images, since specialized cameras are required to take omni-directional images.
+2	Consequently, several methods have been proposed based on generative adversarial networks (GAN) to synthesize omni-directional images, but these approaches have shown difficulties in [training|STAGE] of the models, due to instability and/or significant time consumption in the training.
+3	To address these problems, this paper proposes a novel omni-directional image synthesis method, [2S-ODIS|MODEL] (Two-Stage Omni-Directional Image Synthesis), which generated high-quality omni-directional images but drastically reduced the training time.
+4	This was realized by utilizing the [VQGAN|MODEL] (Vector Quantized GAN) model [pre-trained|STAGE] on a large-scale NFoV image database such as [ImageNet|MODEL] without [fine-tuning|STAGE].
+5	Since this [pre-trained|STAGE] model does not represent distortions of omni-directional images in the equi-rectangular projection (ERP), it cannot be applied directly to the omni-directional image synthesis in ERP.
+6	Therefore, two-stage structure was adopted to first create a global coarse image in ERP and then refine the image by integrating multiple local NFoV images in the higher resolution to compensate the distortions in ERP, both of which are based on the [pre-trained|STAGE] [VQGAN|MODEL] model.
+7	As a result, the proposed method, [2S-ODIS|MODEL], achieved the reduction of the training time from 14 days in [OmniDreamer|MODEL] to four days in higher image quality.
+8	An omni-directional image is taken by an omni-directional camera, also known as a 360-degree camera, which captures lights from all directions falling onto the focal point to cover a full sphere, and is usually represented in the equi-rectangular projection (ERP) to represent it in a 2-dimensional plane.
+9	These images have been applied to various applications such as virtual reality, social networking services, and map tools such as Google Street View.
+10	However, the availability of the omni-directional images are still limited compared with Normal Field of View (NFoV) images captured by a standard camera, since the specialized camera is required to capture the omni-directional images.
+11	Recently, several methods have been proposed to synthesize omni-directional images from a NFoV image [CITE], a text condition [CITE], or both [CITE].
+12	These methods have been based on Generative Adversarial Networks (GAN) [CITE], Vector Quantized GAN ([VQGAN|MODEL]) [CITE], or auto-regressive outpainting using stable diffusion [CITE].
+13	However, the GAN-based methods have faced challenges of instability in [training|STAGE], while the VQGAN-based methods and the auto-regression with stable diffusion require long training and [inference|STAGE] time, respectively.
+14	In this paper, we propose a novel method to synthesize omni-directional images from a NFoV image based on [pre-trained|STAGE] [VQGAN|MODEL], [trained|STAGE] on a large-scale NFoV-image dataset.
+15	The previous method with [VQGAN|MODEL] [CITE] has required to [train|STAGE] the [VQGAN|MODEL] encoder and decoder to represent geometric distortions in omni-directional images in ERP, especially at poles (top and bottom regions in ERP).
+16	This training has taken long time, such as 1 week in the method [CITE].
+17	In the proposed method, the [pre-trained|STAGE] [VQGAN|MODEL] encoder and decoder were applied without [fine-tuning|STAGE] by synthesizing multiple NFoV images to integrate them into an omni-directional image based on geometric distortion correction.
+18	Since no training of [VQGAN|MODEL] was required, the training of the model was shortened by removing the step of the [fine-tuning|STAGE] of [VQGAN|MODEL], as shown in Fig. 1. Furthermore, a two-stage structure was adopted in the proposed method.
+19	At the [first stage|STAGE], a global coarse image in ERP is created using the [pre-trained|STAGE] [VQGAN|MODEL] encoder and decoder without the geometric distortion correction.
+20	Therefore, the generated omni-directional image at the [first stage|STAGE] includes distortions.
+21	For example, a straight line in NFoV images at poles can not be reproduced at the [first stage|STAGE].
+22	At the [second stage|STAGE], this global coarse image is refined by synthesizing an omni-directional image from multiple NFoV images generated using the [pre-trained|STAGE] [VQGAN|MODEL] encoder and decoder.
+23	This [second stage|STAGE] compensates the geometric distortions at the [first stage|STAGE], in addition to representing local detailed textures in a higher resolution.
+24	By using the two-stage structure, the model can produce globally plausible yet locally detailed omni-directional images without the geometric distortions.
+25	The contributions of this paper include: A novel method to synthesize omni-directional images from a NFoV image was proposed using [pre-trained|STAGE] [VQGAN|MODEL].
+26	Since no training of [VQGAN|MODEL] was required, the training time was drastically reduced.
+27	A two-stage structure was adopted to generate a global coarse omni-directional image at the [first stage|STAGE], and then generate a locally detailed image with geometric distortion correction at the [second stage|STAGE].
+28	Experimental results demonstrated that the proposed method synthesized higher quality omni-directional images in shortened training and [inference|STAGE] time than the previous methods such as [OmniDreamer|MODEL] [CITE].
+29	[VQVAE|MODEL] (Vector Quantized Variational AutoEncoder) [CITE] has been proposed to improve the generated image blurriness in [VAE|MODEL] [CITE] by representing image patches with quantized latent vectors based on vector quantization.
+30	Furthermore, the adversarial loss has been introduced in [VQVAE|MODEL] to make the generated images clearer, called [VQGAN|MODEL] [CITE].
+31	In this method, Transformer [CITE] has been used to sequentially predict image patches from neighbor patches based on auto-regressive prediction.
+32	The patches are represented with the quantized latent vectors called [VQGAN|MODEL] codes to generate clear images with low computational cost.
+33	To improve the slow [inference|STAGE] in [VQGAN|MODEL] due to the sequential predictions of patches, [MaskGIT|MODEL] [CITE] has been proposed by predicting multiple patches simultaneously.
+34	Although MaskGIT has succeeded in improving the [inference|STAGE] speed, it has been difficult to generate high quality images in the high resolution.
+35	To solve this problem, [Muse|MODEL] [CITE] has been proposed using a two-stage structure, where a low-resolution image is generated at the [first stage|STAGE], and then is refined to generate a higher-resolution image at the [second stage|STAGE].
+36	In our proposed method, this two-stage structure was adopted for the omni-directional image synthesis in the high resolution.
+37	Several methods have been proposed for synthesizing omni-directional images from NFoV images.
+38	Okubo and [Yamanaka|MODEL] [CITE] have proposed a method of generating omni-directional images based on conditional GAN from a single NFoV image with the class label.
+39	Hara et al. [CITE] have also proposed a method based on the symmetric property in the omni-directional images using GAN and VAE.
+40	Another work to synthesize omni-directional images is [Guided ImmerseGAN|MODEL][CITE], which generates omni-directional images from a NFoV image with the modulation guided by a given class label, which does not have to be the true class of the input NFoV image.
+41	In the work of [OmniDreamer|MODEL] [CITE], [VQGAN|MODEL] has been applied to the omni-directional image synthesis by using Transformer for auto-regressive prediction.
+42	In this method, [VQGAN|MODEL] encoder and decoder have to be [fine-tuned|STAGE] on an omni-directional image dataset since the geometric distortion in ERP has to be represented in the latent codes of [VQGAN|MODEL].
+43	[Text2Light|MODEL] [CITE] also uses [VQGAN|MODEL] with auto-regressive prediction for the generation, though only text information is taken as the input instead of the NFoV image.
+44	Nakata et al. [CITE] have proposed a method to increase the diversity of generated omni-directional images based on [MLP-Mixer|MODEL] by efficiently propagating the information of the NFoV image embedded at the center in ERP.
+45	[AOGNet|MODEL] [CITE] has generated omni-directional images by out-painting an incomplete 360-degree image progressively with NFoV and text guidances jointly or individually.
+46	This has been realized using auto-regressive prediction based on the stable-diffusion backbone model.
+47	Due to the nature of sequential auto-regressive prediction, it takes long [inference|STAGE] time.
+48	In our proposed method, the [pre-trained|STAGE] [VQGAN|MODEL] model was used without [fine-tuning|STAGE] on the omni-directional image dataset, since multiple NFoV images are synthesized based on the [pre-trained|STAGE] [VQGAN|MODEL] and then integrated into omni-directional images.
+49	By removing the step of [VQGAN|MODEL] training, the overall training of the model was drastically shortened than the previous method with [VQGAN|MODEL] such as [OmniDreamer|MODEL] [CITE].
+50	In addition, the proposed method is based on simultaneous synthesis of multiple NFoV images in different directions, whose [inference|STAGE] was faster than auto-regressive prediction such as [OmniDreamer|MODEL] [CITE] and [AOGNet|MODEL] [CITE].
+51	The proposed method consists of the two-stage structure, where a global coarse omni-directional image in ERP is synthesized in a low resolution (256×512 pixels) at the [first stage|STAGE] without geometric distortion correction, and then is refined at the [second stage|STAGE] by integrating the multiple synthesized NFoV images in different directions based on the geometric distortion correction, producing a high-quality omni-directional image in ERP in a high resolution (1024×2048 pixels).
+52	At both stages, the [pre-trained|STAGE] [VQGAN|MODEL] was utilized without [fine-tuning|STAGE] on the omni-directional image dataset.
+53	As a preliminary experiment, an omni-directional image was reconstructed in ERP or in multiple NFoV images using [pre-trained|STAGE] [VQGAN|MODEL] encoder and decoder without the [fine-tuning|STAGE], as shown in Fig. 2. It can be seen from the figure that the reconstruction in ERP cannot correctly reproduce the texture in the region toward the ground (blue frame) and the continuity in the region at both edges (yellow frame), although it can reproduce the region at center in ERP (red frame).
+54	On the contrary, all the regions can be correctly reproduced in the extracted NFoV images.
+55	This indicates that the [pre-trained|STAGE] [VQGAN|MODEL] model can be applied without [fine-tuning|STAGE] if it is applied to NFoV images.
+56	Thus, the generated omni-directional image in ERP at the [first stage|STAGE] in the proposed method includes distortions since the [pre-trained|STAGE] [VQGAN|MODEL] cannot represent the texture and continuities in the omni-directional images in ERP.
+57	However, these distortions are correctly compensated at the [second stage|STAGE] by synthesizing the multiple NFoV images which can be correctly reproduced by the [pre-trained|STAGE] [VQGAN|MODEL] model.
+58	If only the [second stage|STAGE] is used in the proposed method, it is difficult to synthesize multiple NFoV images simultaneously with global compatibility.
+59	Therefore, the two-stage structure was adopted in the proposed method to produce globally plausible coarse omni-directional image at the [first stage|STAGE].
+60	The structure of the proposed method is shown in Fig. 3. At the [first stage|STAGE], the low resolution model produces the low resolution codes, which are converted into patches of omni-directional images in ERP using the [pre-trained|STAGE] [VQGAN|MODEL] decoder.
+61	At the [second stage|STAGE], the high resolution model produces the high resolution codes, which are corresponding to the patches in the NFoV images in multiple directions (26 directions in our implementation) in an omni-directional image with overlapping.
+62	These 26 directions for the NFoV images were the same directions as the normal vectors in the faces of a rhombicuboctahedron.
+63	The field of view was set to 60 degrees for all directions.
+64	The generated NFoV images with the size of 256×256 pixels were integrated into an omni-directional image with the size of 1024×2048 pixels in ERP.
+65	For synthesizing an omni-directional image in the [inference|STAGE], the low-resolution codes are first generated using the sampling strategy proposed in [MaskGIT|MODEL] [CITE] at the [first stage|STAGE] from the conditional image where an input NFoV image is embedded at the center in ERP, as shown in Fig. 3(a).
+66	In MaskGIT, the generation is started with `Masked low resolution codes' which is filled with the [[MASK|MODEL]] code, the [VQGAN|MODEL] code which indicates that it is masked, for all locations.
+67	Then, the low resolution model predicts the probabilities for all the [[MASK|MODEL]] locations in parallel, and samples a [VQGAN|MODEL] code based on its predicted probabilities over all possible [VQGAN|MODEL] codes for each location.
+68	The location with the low probability is replaced with the [[MASK|MODEL]] code again, and the [VQGAN|MODEL] codes are resampled by predicting the probabilities using the low resolution model.
+69	This process is repeated in T steps.
+70	At each iteration, the model predicts all [VQGAN|MODEL] code simultaneously but only keeps the most confident ones.
+71	The remaining [VQGAN|MODEL] codes are replaced with the [[MASK|MODEL]] code and re-predicted in the next iteration.
+72	The [mask ratio|HPARAM_NAME] during the iterations is determined by (π2 tT), where t indicates the current iterations in the total steps T. This [mask ratio|HPARAM_NAME] is monotonically decreasing from 1 to 0 with respect to t, which ensures that most of the locations are masked during the early stage in the iterations to prevent producing the inconsistent codes.
+73	At the [second stage|STAGE], the high-resolution codes are generated using the high resolution model, where the generation process is almost same as the low resolution model.
+74	The difference from the low-resolution model is that the model accepts the low-resolution image generated at the [first stage|STAGE] as an additional conditional image, and generates NFoV images, as shown in Fig. 3(a).
+75	To integrate the generated NFoV images into an omni-directional image, the overlapped regions are merged with weights depending on the distance from the centers of the NFoV images.
+76	Specifically, let xi and xj be the two overlapping pixel values, and let di and dj be the distances from the centers of the NFoV images at each position.
+77	The integrated pixel value y is given by
+78	where [wi|HPARAM_NAME] = [1|HPARAM_VALUE] - dik(dk) , [wj|HPARAM_NAME] = [1|HPARAM_VALUE] - djk(dk) .
+79	The network architecture used in the low-resolution model and the high resolution model is shown in Fig. 4. The layer structure was adapted from [MaxViT|MODEL] [CITE], although Transformer has been used in [MaskGIT|MODEL] [CITE] and [Muse|MODEL] [CITE].
+80	The 8-layer [MaxViT|MODEL] models were used in both the low-resolution model and the high-resolution model.
+81	In the low-resolution model, the padding in MBConv was replaced to the circular padding to encourage the continuity at the edges in ERP, whereas it was remained to the zero padding in the high-resolution model.
+82	The block attention was applied within each divided region at the low-resolution model and within each NFoV image in the high-resolution model, as shown in Fig. 4. The grid attention was also applied globally in sparse at the low-resolution model as in the original [MaxViT|MODEL] model, whereas it was applied among same locations over the NFoV images at the high-resolution model.
+83	The low-resolution and high-resolution models are independently trained, as shown in Fig. 3(b).
+84	The objective of the training is to make the low-resolution and high-resolution models predict plausible [VQGAN|MODEL] codes at [[MASK|MODEL]]-code locations for each [inference|STAGE] step.
+85	For the low-resolution model, the inputs are `randomly masked low-resolution codes' and a conditional image which emulates the NFoV image embedded at the center in ERP (Fig. 3 a).
+86	The [mask ratio|HPARAM_NAME] in the randomly masked low-resolution codes is set to (π2 r), where r is sampled from a uniform distribution [0,1), since this emulates the single iteration in the [inference|STAGE].
+87	Examples of the conditional image in the training are shown in Fig. 5. They are prepared by randomly masking an original omni-directional image in ERP to emulate the conditional image in the [inference|STAGE].
+88	Since they are not limited to the single NFoV image embedded in ERP, the trained model can be applied to various in-painting and out-painting tasks, as described in 5.2. The low-resolution model is trained to predict the original [VQGAN|MODEL] codes in the real omni-directional image at [[MASK|MODEL]]-code locations, so that the cross entropy is used as the loss function to [train|STAGE] the model.
+89	For the high-resolution model, the inputs are `randomly masked high-resolution codes' for multiple NFoV images (26 NFoV images in our implementation), conditional NFoV images converted from the conditional image in ERP, and the reconstructed low-resolution NFoV images converted from the low-resolution omni-directional image reconstructed using the [pre-trained|STAGE] [VQGAN|MODEL] encoder and decoder.
+90	The `randomly masked high-resolution code' and the conditional image in ERP are prepared in the same manner for the low-resolution model.
+91	The low-resolution omni-directional image is required in the inputs of the high-resolution model to emulate the low-resolution image generated at the [first stage|STAGE].
+92	The high-resolution model is trained to predict the original [VQGAN|MODEL] codes in the NFoV images converted from the real omni-directional image at [[MASK|MODEL]]-code locations based on the cross-entropy loss function.
+93	Although the first and second stages are sequentially processed in the [inference|STAGE], they are independently trained in parallel, as shown in Fig. 3(b).
+94	This property is advantageous to shorten the required training time if multiple GPUs (Graphics Processing Units) can be used, although a single GPU was used in our implementation.
+95	The omni-directional image dataset, [SUN360|MODEL] [CITE], was used in the experiments.
+96	The 5,000 outdoor images were used for test, while the remaining 47,938 outdoor images were used for [training|STAGE].
+97	The size of the images in the dataset is 512×1024 pixels.
+98	Although the proposed method generates images in 1024×2048 pixels, it was resized to 512×1024 pixels for the evaluation.
+99	For comparison, several conventional methods were also evaluated, including GAN-based methods with CNN (Convolutional Neural Networks) [CITE] or [MLP-Mixer|MODEL] [CITE] , a VQGAN-based method ([OmniDreamer|MODEL]) [CITE], and a GAN-based in-painting method ([LAMA|MODEL]) [CITE].
+100	The models were implemented in PyTorch, and were trained in a single GPU (NVIDIA RTX3090).
+101	The code for the network architecture in the proposed method is provided in the supplementary material.
+102	The [pre-trained|STAGE] [VQGAN|MODEL] was obtained from [CITE], which is the model with 1024 codebooks [trained|STAGE] on [ImageNet|MODEL].
+103	Eight [MaxViT|MODEL] layers in Fig. 4 were used in both the low-resolution and high-resolution models, with 256 internal dimensions.
+104	The sizes of the [VQGAN|MODEL] codes at the first and second stages were 16×32 patches and 16×16 patches ×26 NFoV images, respectively.
+105	These [VQGAN|MODEL] codes were converted into trainable feature vectors in the 256 dimensions.
+106	The conditional image was also down-sampled into the same size as the [VQGAN|MODEL] codes with 256 dimensions using CNN.
+107	At each iteration of MaskGIT in the [first stage|STAGE], these two feature vectors were added with trainable positional encoding vectors, and then were inputted into the low-resolution model composed of the 8 [MaxViT|MODEL] layers.
+108	At each iteration in the [second stage|STAGE], the low-resolution image generated at the [first stage|STAGE] ([inference|STAGE]) or reconstructed using the [pre-trained|STAGE] [VQGAN|MODEL] (training) was converted into NFoV images.
+109	These NFoV images were down-sampled with CNN to be added with the feature vectors of the input [VQGAN|MODEL] codes, the conditional NFoV images, and the positional encoding, and then were inputted into the high-resolution model.
+110	The total steps T in MaskGIT was set to 16 at both stages.
+111	The optimizer for [training|STAGE] the models was [AdamW|OPTIMIZER] with the [learning rate|HPARAM_NAME] of [0.001|HPARAM_VALUE], the [weight decay|HPARAM_NAME] of [1e-5|HPARAM_VALUE], Amsgrad, and the learning-rate scheduling of ExponentialLR reducing it by 0.95 every [5,000|HPARAM_VALUE] [iterations|HPARAM_NAME].
+112	[OmniDreamer|MODEL] [CITE] was [trained|STAGE] for 14 days ([30|HPARAM_VALUE] [epochs|HPARAM_NAME] in all [training stages|STAGE]), while the proposed method was trained over 4 days (2 days with the [batch size|HPARAM_NAME] [16|HPARAM_VALUE] at the [first stage|STAGE], and 2 days with the [batch size|HPARAM_NAME] [8|HPARAM_VALUE] in the [second stage|STAGE], for [180,000|HPARAM_VALUE] [iterations|HPARAM_NAME] at each stage).
+113	The other conventional methods were [trained|STAGE] for 4 days, using their default batch sizes and hyper-parameters.
+114	[FID|METRIC] (Frechet Inception Distance) [CITE], IS (Inception Score) [CITE], and [LPIPS|METRIC] (Learned Perceptual Image Patch Similarity) [CITE] were used for evaluating the synthesized omni-directional images in ERP.
+115	The proposed method, [2S-ODIS|MODEL], was quantitatively evaluated, compared with the conventional methods, [OmniDreamer|MODEL] [CITE], [CNN-based cGAN|MODEL] [CITE], [MLPMixer-based cGAN|MODEL] [CITE], and [LAMA|MODEL] [CITE], as shown in Table 1. The models in the proposed method was [trained|STAGE] for 4 days (2 days for low-resolution model and 2 days for high-resolution model).
+116	For comparison, the result with the models [trained|STAGE] for 2 days (1 day + 1 day for low-resolution and high-resolution models) was also shown in the table.
+117	The field of view for a NFoV image embedded in an input conditional image was set to 126.87 and 112.62 degrees for width and height in the experiments, respectively.
+118	It can be seen from the table that the proposed method achieved higher performance than the other conventional methods.
+119	Although the highest performance was achieved in the proposed method [trained|STAGE] for 4 days, the performance already outperformed the other methods even with the 2-day training.
+120	To see this more clearly, the evaluation metrics during the training of the proposed method is shown in Fig. 6, where the performance exceeded [OmniDreamer|MODEL] by 2 days and converged in around 4 days.
+121	Thus, the proposed method drastically shortened the training to 2-4 days from 14 days in [OmniDreamer|MODEL] including the [fine-tuning|STAGE] of the [VQGAN|MODEL] model.
+122	In addition, the [inference|METRIC] in the proposed method was much faster than in [OmniDreamer|MODEL]: [1.54 seconds|VALUE] and [39.33 seconds|VALUE] for synthesizing each omni-directional image in the proposed method and [OmniDreamer|MODEL], respectively.
+123	This is because the proposed method is based on the simultaneous VQGAN-code prediction instead of the sequential auto-regressive prediction.
+124	For the qualitative comparison, the examples of the synthesized omni-directional images are shown in Fig. 7. It is clear that the proposed method generated globally plausible and locally detained omni-directional images, while [OmniDreamer|MODEL] [CITE] sometimes failed in generating continuous images, especially along the edges in the input conditional images.
+125	To see if the proposed method can generate NFoV images without the distortion, the NFoV images toward the ground were extracted from the synthesized omni-directional images, since the geometric distortion is large at the poles in ERP.
+126	The examples of the NFoV images toward the ground are shown in Fig. 8. The left column shows the NFoV images at the [first stage|STAGE], while the middle column shows the NFoV images at the [second stage|STAGE].
+127	Since the [pre-trained|STAGE] [VQGAN|MODEL] code cannot represent the geometric distortion in ERP, the straight lines were not appropriately reproduced at the [first stage|STAGE].
+128	However, they were compensated at the [second stage|STAGE], which can be clearly seen in the sample images.
+129	On the other hand, [OmniDreamer|MODEL] cannot appropriately reproduce the NFoV images toward the ground.
+130	Thus, it was confirmed that the proposed method synthesized omni-directional images without geometric distortion.
+131	As explained in 3.3, the models in the proposed method were [trained|STAGE] with various conditional images in Fig. 5. They were not limited to the single NFoV image embedded in ERP, so that the proposed model can be applied various in-painting and out-painting tasks.
+132	For example, the model can be applied to the in-painting task to remove objects or people in the omni-directional image taken by a 360-degree camera, as shown in the top row in Fig. 9. Another example is the task to fill in the ground region of an omni-directional image as shown in the middle row in Fig. 9, since the omni-directional image often includes a hand or a camera stand at the bottom region in ERP.
+133	The last example in Fig. 9 is to synthesize an omni-directional image which includes two NFoV images such as front and rear cameras of a smartphone.
+134	Although [OmniDreamer|MODEL] failed in synthesizing the omni-directional images in these situations, the proposed method generated high-quality omni-directional images.
+135	The quantitative results shown in Table 2 also indicate that the proposed method achieved higher performance than [OmniDreamer|MODEL].
+136	Although the diversity of the synthesized images was higher in [OmniDreamer|MODEL] than the proposed method, it may be due to generating random images as shown in Fig. 9.
+137	Ablation studies were conducted to investigate the effectiveness of each component in the proposed method: the low-resolution and high-resolution models in the 2-stage structure.
+138	The results are shown in Table 3. (1) is the proposed method with the 2-stage structure, while (2) and (3) are the results with 1-stage structure only using the low-resolution model and the high-resolution model, respectively.
+139	As can be seen from the table, the 2-stage structure was indispensable for the high-quality image synthesis.
+140	Moreover, it was examined that the low-resolution [VQGAN|MODEL] codes generated at the [first stage|STAGE] were directly used at the [second stage|STAGE] instead of the low-resolution image generated at the [first stage|STAGE], since the 2-stage structure in [Muse|MODEL] [CITE] uses the low-resolution [VQGAN|MODEL] codes directly.
+141	The result is shown in Table 3 (4).
+142	It was confirmed from the result that the low-resolution image was better to use at the [second stage|STAGE] than the low-resolution [VQGAN|MODEL] codes directly.
+143	This may be because the low-resolution image is compressed by CNN to properly extract the global information generated at the [first stage|STAGE].
+144	The proposed method synthesizes an omni-directional image by merging multiple NFoV images with weights depending on the distance from the edges of the NFoV images.
+145	Although the generation of the NFoV images are conditioned by the global low-resolution image generated at the [first stage|STAGE], it may be possible to generate discontinuous NFoV images.
+146	One possible solution would be to add an additional network to refine the generated omni-directional images to improve the continuity between NFoV images.
+147	Another issue is that it takes 1-2 days to convert omni-directional images in the dataset to [VQGAN|MODEL] codes using the [pre-trained|STAGE] [VQGAN|MODEL] encoder.
+148	This may be alleviated by constructing a light-weight encoder using model distillation of the [VQGAN|MODEL] encoder.
+149	Currently, inputs in the proposed method were limited to the conditional images such as a single or several NFoV images embedded in ERP, or masked omni-directional images for in-painting.
+150	However, the proposed architecture can be applied to any conditional information such as text information, a class label, and guidance information for style modulation using an additional module such as cross attention similar to stable diffusion.
+151	In addition, the hyper-parameters have not been thoroughly explored in the evaluation of the proposed method.
+152	For example, the directions of NFoV images at the [second stage|STAGE] were fixed to 26 directions corresponding to the faces in rhombicuboctahedron, in addition to the field of view fixed to 60 degrees, which may be optimized in the future work.
+153	Furthermore, the network structure such as [MaxViT|MODEL] might be improved to more optimized architecture to the omni-directional image synthesis.
+154	Although this paper focused on the tasks of omni-directional image synthesis, the proposed architecture would be useful for other omni-directional image tasks, such as semantic segmentation and object detection.
+155	A novel method for the omni-directional image synthesis is proposed in this paper.
+156	By using the [pre-trained|STAGE] [VQGAN|MODEL] encoder and decoder without [fine-tuning|STAGE], the training of the model was drastically shortened.
+157	To manage the distortion in an omni-directional image in ERP, a two-stage structure was adopted.
+158	At the [first stage|STAGE], an omni-directional image was generated in ERP without geometric distortion correction, so that it cannot reproduce straight lines at poles in a sphere.
+159	Therefore, it was corrected at the [second stage|STAGE] by synthesizing an omni-directional image from multiple NFoV images based on geometric distortion correction.
+160	To realize fast [inference|STAGE], the sampling strategy in MaskGIT was adopted to predict [VQGAN|MODEL] codes simultaneously.
+161	As a result, the proposed method achieved the high-quality omni-directional image synthesis with low computational costs both in [training|STAGE] and [inference|STAGE].
+162	This work was supported by JSPS KAKENHI Grant Number JP21K11943

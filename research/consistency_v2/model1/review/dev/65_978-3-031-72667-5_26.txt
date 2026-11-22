@@ -1,0 +1,216 @@
+# dev paper 65: 978-3-031-72667-5_26 | ColorPeel: Color Prompt Learning with Diffusion Models via Color and Shape Disentanglement
+0	Text-to-Image ([T2I|MODEL]) generation has made significant advancements with the advent of diffusion models.
+1	These models exhibit remarkable abilities to produce images based on textual prompts.
+2	Current [T2I|MODEL] models allow users to specify object colors using linguistic color names.
+3	However, these labels encompass broad color ranges, making it difficult to achieve precise color matching.
+4	To tackle this challenging task, named color prompt learning, we propose to learn specific color prompts tailored to user-selected colors.
+5	Existing [T2I|MODEL] personalization methods tend to result in color-shape entanglement.
+6	To overcome this, we generate several basic geometric objects in the target color, allowing for color and shape disentanglement during the color prompt learning.
+7	Our method, denoted as [ColorPeel|MODEL], successfully assists the [T2I|MODEL] models to peel off the novel color prompts from these colored shapes.
+8	In the experiments, we demonstrate the efficacy of [ColorPeel|MODEL] in achieving precise color generation with [T2I|MODEL] models.
+9	Furthermore, we generalize [ColorPeel|MODEL] to effectively learn abstract attribute concepts, including textures, materials, etc. Our findings represent a significant step towards improving [precision|METRIC] and versatility of [T2I|MODEL] models, offering new opportunities for creative applications and design tasks.
+10	Our project is available at https://moatifbutt.github.io/colorpeel/ .
+11	Diffusion Models Color Prompt Learning Generative AI
+12	Text-to-Image ([T2I|MODEL]) generation has seen enormous improvements since the arrival of diffusion models [CITE].
+13	These models, which are [trained|STAGE] on an enormous amount of pairs of images and captions, have remarkable ability to generate images guided by user text prompts.
+14	In combination with inversion methods [CITE], these models can be used to edit real-world images [CITE], e.g., by replacing objects, modifying attribute intensity, changing background, etc. In this paper, we focus on the capabilities of diffusion models to generate objects of a precise color.
+15	This capability plays a pivotal role in design, fashion and art, where it is important to generate objects in the exact color envisaged by the user [CITE].
+16	Current [T2I|MODEL] diffusion models [CITE] allow users to specify color of generated object using color names [CITE], which are linguistic labels like ‘red’, ‘green’, and ‘blue’.
+17	However, these color names encompass a wide range of object reflectance, and even when using more precise color names like ‘beige’ or ‘light green’, the generated results may not precisely match the intended color.
+18	This discrepancy arises as language represents color in a discrete manner, whereas color is a continuous concept.
+19	Therefore, opting for an approach that enables users to select an exact color from a color palette is more desirable.
+20	This approach will provide users with precise control over colors of the generated objects.
+21	To address the challenge of precise color generation, we set out to learn specific color prompts for the color selected by a user.
+22	These colors can then be used to generate objects of the same color.
+23	As a solution to the color prompt learning task, current [T2I|MODEL] personalization methods [CITE] offer a naive transfer learning approach, by which we can learn color prompt from a patch entirely in the target color.
+24	However, we demonstrate that these baselines fail to produce satisfactory results because they do not correctly disentangle color from shape (as evident in Fig. 2).
+25	Moreover, attempting to input the exact RGB values into [T2I|MODEL] models result in unsatisfactory results, as demonstrated in [Rich-Text|MODEL] [CITE] (see Fig. 12 in the supplementary).
+26	To tackle this issue, we propose to generate a set of basic geometric objects with the target color (in 2D or 3D shapes as shown in Fig. 1) and then use these instance images to learn the color prompts.
+27	Furthermore, we apply a new cross-attention alignment loss that further improves disentanglement.
+28	Subsequently, we obtain a series of tokens representing the target colors and shapes.
+29	This disentanglement-based learning approach, termed [ColorPeel|MODEL], effectively assists the [T2I|MODEL] diffusion model in acquiring the ability of color prompt learning by peeling off the color attributes from geometric shape objects.
+30	In the experiments, we first demonstrate that the learned color prompts can effectively generate objects in the desired target colors, whether these colors are coarse-grained or fine-grained.
+31	We then evaluate the [precision|METRIC] of the generated colors by computing color difference metrics and conducting user studies, which confirm that [ColorPeel|MODEL] outperforms various baseline methods.
+32	Additionally, we illustrate how these prompts can be utilized for image editing by recoloring objects from input images.
+33	We also explore interpolation between various learned color prompts.
+34	Finally, we investigate the generalizability of [ColorPeel|MODEL] by extending the training scheme to learn textures and materials from user input.
+35	To summarize, we have the following contributions: This paper is the first to tackle the color prompt learning problem, a crucial aspect in content creation.
+36	This addresses the need of [T2I|MODEL] model users to generate precise colors, which is vital in various creative endeavors.
+37	We introduce [ColorPeel|MODEL], an effective solution accompanied by a novel cross-attention alignment loss.
+38	This method is designed to tackle the challenges of color learning by disentangling colors and shapes from the automatically generated geometric objects with target colors.
+39	Our method outperforms other [T2I|MODEL] approaches by a large margin on quantitative results and a user study.
+40	We further show that our method can be extended to textures and material properties.
+41	Transfer learning for [T2I|MODEL] models.
+42	Transfer learning for [T2I|MODEL] models is also referred to [T2I|MODEL] model adaptation or personalized generation.
+43	It aims at adapting a given model to a new concept by given images from the users and bind the new concept with a unique token.
+44	As a result, the adaptation model can generate various renditions for the new concept guided by text prompts.
+45	Depending on whether the adaptation method is [fine-tuning|STAGE] the [T2I|MODEL] model, they are categorized into two main streams: (1) [Fine-tuning|STAGE] the [T2I|MODEL] model.
+46	One of the most representative methods is [DreamBooth|MODEL] [CITE], where the [pretrained|STAGE] [T2I|MODEL] model such that it learns to bind a unique identifier with that specific subject given 3~5 images.
+47	[Custom Diffusion|MODEL] (CD) [CITE] and other approaches [CITE] are also following this pipeline and improving the generation quality.
+48	(2) Freeze the [T2I|MODEL] model.
+49	Another stream focuses on learning new concept tokens instead of [fine-tuning|STAGE] the generative models.
+50	[Textual Inversion|MODEL] (TI) [CITE] is a pioneering work focusing on finding new pseudo-words by conducting personalization in the text embedding space.
+51	Following works [CITE] continue to improve this technique stream.
+52	Despite existing [T2I|MODEL] model adaptation methods have been successful in learning new concepts from a set of relevant images, they have overlooked the user's requirement to generate objects with custom-defined colors, and have thus struggled to meet this challenge.
+53	In this paper, our objective is to develop a learning scheme for these methods, equipping them with the ability for color prompt learning.
+54	This enhancement expands the potential of existing [T2I|MODEL] adaptation methods in artistic creation.
+55	While there have been several papers addressing the extraction of multiple concepts from a single image [CITE], these efforts predominantly concentrate on extracting concrete concepts implicitly.
+56	For example, [Break-a-Scene|MODEL] [CITE] aligns the cross-attention maps with segmentation masks to learn new concepts separately for each object.
+57	[Concept Decomposition|MODEL] [CITE] disentangles one object implicitly into several concepts.
+58	However, as they cannot ensure clean disentanglement between the concrete and abstract concepts, they are not directly applicable to the color prompt learning.
+59	Text-Guided Image Editing.
+60	With the recent progress of [T2I|MODEL] models [CITE], various text-guided image methods [CITE] are explored to adopt such [T2I|MODEL] models for controllable image editing.
+61	[Imagic|MODEL] [CITE] and [P2P|MODEL] [CITE] attempt structure-preserving editing via [Stable Diffusion|MODEL] (SD) models.
+62	[InstructPix2Pix|MODEL] [CITE] is an extension of P2P by allowing human-like instructions for image editing.
+63	To make P2P capable of handling real images, Null-Text inversion (NTI) [CITE] proposed to update null-text embeddings for accurate reconstruction to accommodate with classifier-free guidance [CITE].
+64	Following approaches [CITE] deal with text-guided image editing through various techniques, they can be further explored in survey papers [CITE].
+65	Nonetheless, existing methods heavily depend on the expressive power of the underlying [T2I|MODEL] diffusion models and struggle to efficiently control the color attributes of generated objects for tasks like image editing or generation.
+66	In this paper, in addition to learning specific tokens for user-requested novel colors, we also conduct experiments to generate images using newly learned color tokens.
+67	In this section, we describe our method [ColorPeel|MODEL] to achieve color prompt learning.
+68	An illustration of [ColorPeel|MODEL] is shown in Fig. 3.
+69	Latent Diffusion Models.
+70	In this paper, we use [Stable Diffusion|MODEL] v1.4 as the backbone model, which is built on the Latent Diffusion Model (LDM) [CITE].
+71	The model is composed of two main components: an autoencoder and a diffusion model.
+72	The encoder E from the autoencoder component of the LDMs maps an image I into a latent code z0=E(I) and the decoder reverses the latent code back to the original image as D(E(I)) ≈ I. The diffusion model can be conditioned on class labels, segmentation masks or textual input.
+73	Let τθ(y) be the conditioning mechanism which maps a condition y into a conditional vector for LDMs.
+74	The LDM model is updated by the noise reconstruction loss:
+75	The neural backbone εθ is a conditional [UNet|MODEL] [CITE] which predicts the added noise.
+76	In particular, text-guided diffusion models aim to generate an image from a random noise zT and a conditional input prompt P. To distinguish from general conditional notation in LDMs, we itemize textual condition as C=τθ(P).
+77	The cross-attention maps in the [Stable Diffusion|MODEL] [UNet|MODEL] module (SD-UNet) between textual input and images, can be obtained from εθ(zt,t,C).
+78	They are computed from deep features of the noisy image fzt which are projected to a query matrix Qt=lQ (fzt), and textual embedding which is projected to a key matrix K = lK (C).
+79	Then the attention map is computed according to:
+80	where d is the latent dimension, and the cell [At]ij defines the weight of the j-th token on the i-th token.
+81	[T2I|MODEL] model transfer learning.
+82	Given a [pretrained|STAGE] [T2I|MODEL] diffusion model, [T2I|MODEL] adaptation methods [CITE] aim to embed a new concept in the model given few images along with text description.
+83	The [fine-tuned|STAGE] model should retain its prior knowledge, allowing novel generations with new concept based on the text prompt.
+84	As a common practice, novel token learning via text encoding is applied.
+85	To personalize the target concept images, a corresponding text caption is necessary.
+86	In scenarios where the target concept represents a unique instance within a broader category, a new modifier token V* is introduced.
+87	During [training|STAGE], V* is initialized with a rare occurring token embedding and optimized with customized losses.
+88	Furthermore, for [fine-tuning|STAGE] based transfer learning methods, they also update conditional SD-UNet partially (like [CD|MODEL] [CITE]) or fully (like [DB|MODEL] [CITE]) to obtain better learning performance.
+89	Despite the wide application of existing adaptation methods in learning new concepts, they mainly focus on prompt learning for concrete concepts and generally ignore changing attributes, like color attributes.
+90	In this paper, we refer to this task as color prompt learning.
+91	We observe that the naive approaches cannot solve this task (as shown in Fig. 2).
+92	These methods fail to disentangle the color information from the training images.
+93	Therefore, we propose to generate a series of geometric shapes with target colors to disentangle (or peel off) the target colors from the shapes.
+94	By jointly learning on multiple color-shape images, we found that the method can successfully disentangle the color and shape concepts.
+95	For simplicity, we further denote the target color concepts as c* and shape concepts as s*.
+96	There should be at least two shapes s*i,s*j with the same target color c* for the model to analogize the color attribute.
+97	In this paper, we consider two sets of shapes (see Fig. 14 in supplementary) one set of 2D shapes and another of 3D shapes.
+98	Since the 3D shapes undergo physical transformation such as shading and shadow effects, which are also present in the generated images, we expect these to yield improved color prompts compared to those learned from 2D shapes.
+99	The images are corresponding to prompts P like: “A photo of s*i filled with c*”, “A photo of s*j shape with c* color”, etc. More information on the prompt templates are provided is Section C.4.
+100	In order to learn the novel color token embeddings Vc*, we randomly sample an image from our small training set, which depict our target color in various shapes.
+101	We directly optimize new tokens (Vc*, Vs*) and the SD-UNet (optional for [Custom Diffusion|MODEL], [DreamBooth|MODEL], etc.) by minimizing the LDM loss as defined in Eq. (1).
+102	In this way, our optimization goal can be defined as
+103	This is optimized by re-using the same training strategy as the original LDM model.
+104	As such, we aim to encourage the learned embedding to capture fine visual details unique to the concept.
+105	Cross-Attention Alignment (CAA).
+106	Using only Eq. (3) results in some improvement over the baseline, but the generated colors do not accurately depict the target color and sometimes struggle to correctly disentangle color from shape.
+107	By visualizing the cross-attention maps from the SD-UNet modules (as shown in Fig. 4 and further illustrated in Fig. 13 in the supplementary), we hypothesize the misalignment between the color and shape attentions are the root of this unsatisfactory performance.
+108	Intuitively, we propose the cross-attention alignment (CAA) loss to achieve agreement between these cross-attentions, as defined by the cosine similarity between the cross-attention maps:
+109	This loss is motivated by [DPL|MODEL] [CITE], however, DPL is reversed to minimize overlap of attention between different objects.
+110	Our final optimization function is:
+111	where λ is the trade-off hyperparameter.
+112	In conclusion, in this paper, "disentanglement" refers to the process of decoupling shapes and colors from a set of auto-generated colored geometries.
+113	The CAA loss encourages both shapes and colors to concentrate on the correct regions instead of background areas without pertinent concepts.
+114	This mechanism improves the accurate capture of the intended attributes.
+115	Training scheme.
+116	[ColorPeel|MODEL] ensures that the color token c* effectively extracts color attributes from a given image while disentangling them from the shapes.
+117	As a secondary benefit, it also allows the shape token s* to learn novel shapes that are not present in the [T2I|MODEL] diffusion models.
+118	In our experiments, we demonstrate that disentangling both colors and shapes leads to significantly better performance than disentangling color attributes alone.
+119	For successful disentanglement, each color should have at least two shapes, and vice versa.
+121	Colors of objects in real-world images are influenced by various scene factors like illuminant color, viewing angle, and shadows.
+122	To assess learning performance of [ColorPeel|MODEL], we develop an automatic color synthesizer capable of generating basic 2D and 3D shapes with specified colors and shapes using RGB triplets.
+123	For the 2D dataset, we incorporate the shapes circle, square, hexagon, and triangle.
+124	For the 3D dataset, we curate a small collection comprising 200 images of 3D shapes with attributes such as colors, textures, reflectance, and lighting.
+125	Our blender-designed dataset encompasses five 3D shapes: sphere, cylinder, hexagon, cube, and cone.
+126	For color prompt learning, we create two subsets: coarse-grained (red, green, blue, yellow) and fine-grained (18 colors related to less common color names, including 'salmon','beige', etc).
+127	Users can synthesize shapes in any desired color using our dataset synthesizer, given the RGB triplet.
+128	Further details regarding our dataset are available in Section C.2.
+129	Evaluation metrics.
+130	Quantitatively analyzing colors in [T2I|MODEL] generation poses notable challenges including lighting variation, reflections, and illuminant [temperature|HPARAM_NAME] which can lead to inaccuracies in the analysis.
+131	To address these challenges effectively, we compute the following metrics: (i) Euclidean Distance in CIE Lab color space (Δ E, Δ ECh when luminance is removed) –- to analyze perceptual uniformity between the generated and given color, (iii) Mean Angular Error ([MAE|MODEL]) in sRGB –- to understand the color deviation in terms of chromaticity, and (iii) Mean Angular Error ([MAE|MODEL]) in Hue –- to analyze the difference between given and generated color irrespective of brightness and saturation.
+132	For each comparison method, we generated images using 10 prompts, each with 20 random seeds.
+133	After image generation, we use the Segment-Anything model [CITE] to derive object masks, delineating regions for the computation of evaluation metrics.
+134	Lastly, we extract our generated object from the image using the mask and compute the aforementioned metrics based on the user-provided color.
+135	Additional details are provided in Fig. 18 in the supplementary material.
+136	Implementation details.
+137	We demonstrate our method [ColorPeel|MODEL] in various experiments based on the open-source [T2I|MODEL] model [Stable Diffusion|MODEL] [CITE] following previous methods [CITE].
+138	We train [ColorPeel|MODEL] with [batch size|HPARAM_NAME] of [2|HPARAM_VALUE] and a [learning rate|HPARAM_NAME] of [10|HPARAM_VALUE]-5. For the coarse-color learning, we [train|STAGE] the model for [1500|HPARAM_VALUE] [steps|HPARAM_NAME].
+139	Whereas, we increase training steps to [6000|HPARAM_VALUE] [steps|HPARAM_NAME] for fine-grained color learning.
+140	All experiments are done on A40 GPUs.
+141	Comparison methods.
+142	Firstly, we evaluate [Stable Diffusion|MODEL] and [Rich-Text|MODEL] [CITE] methods to analyze the color generation from RGB values, and specific color names in the text prompts.
+143	Secondly, we analyze seminal personalization methods, including [Textual Inversion|MODEL], Dreambooth and [Custom Diffusion|MODEL].
+144	For [Textual Inversion|MODEL], c*i and s*i –- two new learnable tokens –- are optimized to learn the color and shape, respectively.
+145	Whereas, for Dreambooth, c*i and s*i are initialized with the existing rare tokens, which are optimized along with all the parameters in the diffusion model.
+146	We also compare with the [Custom Diffusion|MODEL] baseline, which optimizes the c*i and s*i for color and shape, along with key and value projection matrices in the diffusion models.
+147	Following [CITE], TI and DB are optimized for [4000|HPARAM_VALUE] [steps|HPARAM_NAME], while CD is optimized for [1500|HPARAM_VALUE] [steps|HPARAM_NAME] to perform the coarse-grained learning task.
+148	More details on the compared methods are included in the supplementary material.
+149	In Fig. 6 and Fig. 7, we show the performance of [ColorPeel|MODEL] applied in both situations of color prompt learning: coarse-grained and fine-grained color concepts.
+150	Coarse-Grained color concepts.
+151	First, we conduct experiments over coarse colors including red, green, blue, and yellow to analyze the learning of color prompts from given colored shapes and their transferability to real concept compositions.
+152	To evaluate if [ColorPeel|MODEL] is correctly disentangling the colors from shapes, we optimize c*i and s*i to learn the color and shape in the training set.
+153	The results are illustrated in Fig. 5 which show that [ColorPeel|MODEL] can efficiently generate the concepts in the user-provided colors.
+154	In particular, our method can generate precise colors for both the single and multiple concepts ranging from objects in complex scenes to intricate attributes such as eye color of the cat, wings of the parrot and more.
+155	In the next step, we analyze the color transferability of [ColorPeel|MODEL] to real-world scenarios and compare with [Custom Diffusion|MODEL], [Textual Inversion|MODEL], and Dreambooth.
+156	From Fig. 6, it can be observed that [ColorPeel|MODEL] generates more realistic concepts as compared to the existing new-concept learning methods.
+157	Unlike [Textual Inversion|MODEL] and Dreambooth, which tend to ignore the target prompt, [ColorPeel|MODEL] ensures the high quality color transferability in terms of consistency and fidelity.
+158	Moreover, we did not observe any evidence of overfitting in the generated results.
+159	We hypothesize that this is because colors are abstract in nature in contrast to the learning of real objects from images–-which may align with the prior knowledge of stable diffusion.
+160	Fine-Grained color concepts.
+161	Next, to illustrate the efficacy of [ColorPeel|MODEL], we design the harder task as composing with fine-grained concepts.
+162	Here we leverage our fine-grained color learning dataset which contains several variants of colors such as blue, cyan, navy, indigo (see Section C.2 for details) to learn fine-grained colors and illustrated the results in Fig. 7. As can be seen, it is evident that [ColorPeel|MODEL] efficiently distinguishes the fine-grained colors and generates highly detailed concepts aligning with the given text prompts.
+163	Other than high quality image generation, [ColorPeel|MODEL] also demonstrates efficient customization of various elements ranging from personalized dressing concepts (such as clothes, footwear, gloves, glasses) to toys/objects in different scenarios.
+164	[ColorPeel|MODEL] generalizability.
+165	Other than learning colors, [ColorPeel|MODEL] can be extended to learning texture and material from the user-provided input image as shown in Fig. 8. Similar to the color prompt learning, firstly, the given 2D texture image is mapped on to the 3D shapes such as sphere or cube, using our dataset synthesizer.
+166	As a result, we get the train examples for textures (Fig. 8a) and materials (Fig. 8b).
+167	Secondly, we denote the target texture and material as t* and m*, respectively.
+168	In the next step, to learn novel texture and material token embeddings (Vt*, Vm*), we randomly sample an instance image from our small training set, which depict our target material and texture in various shapes.
+169	We directly optimize new tokens (Vt*, Vm*) as discussed in section 3.2.
+170	[Color|MODEL] token interpolation.
+171	We also included an initial linear interpolation result between two color tokens, which shows that already [ColorPeel|MODEL] can represent the colors continuously between the learned color prompts (Fig. 8c).
+172	This can avoid the [training|STAGE] for new colors.
+173	In Section C.9, we also include results with interpolation between several colors.
+175	For text-guided image editing, we follow the [P2P|MODEL] [CITE] approach by swapping the cross-attention maps during the [inference|STAGE] stage.
+176	The corresponding image editing results are shown in Fig. 8d, where we successfully modify the color of the teddybear into our learned colors.
+177	More examples are shown in Fig. 21 the supplementary.
+178	We compare [ColorPeel|MODEL] with: (i) [T2I|MODEL] generation –- [Stable Diffusion|MODEL] v1.4, and [Rich-Text|MODEL] [CITE] based on [Stable Diffusion|MODEL](SD), and (ii) personalization methods –- [DreamBooth|MODEL](DB), [Textual Inversion|MODEL](TI) and [Custom Diffusion|MODEL](CD).
+179	For each method, we generated images, and extract the mask of the object–- discussed in section 4.1. The results are summarized in Table 1, where they are provided as the Median for all the images.
+180	Percentages in [MAE|MODEL] metrics denote the percentage of pixels inside the mask used for the computation (selecting those closest to the ground truth).
+181	This table clearly show the superiority of [ColorPeel|MODEL].
+182	Particularly, [ColorPeel|MODEL] achieved notably lower Δ E error in CIE Lab color space as compared to the existing methods which indicates that [ColorPeel|MODEL] generates perceptually better colors.
+183	In addition, [ColorPeel|MODEL] also achieved comparatively much lower mean angular error in both sRGB and Hue, which signifies a higher degree of color [accuracy|METRIC] in terms of chromaticity and hue in our generated images.
+184	To demonstrate the adaptability of our method, we integrated [ColorPeel|MODEL] with [DreamBooth|MODEL] to analyze its performance.
+185	The results show that [ColorPeel|MODEL] significantly enhances [DreamBooth|MODEL]'s performance, particularly in terms of color [accuracy|METRIC] in the generated images.
+186	Some of the examples are demonstrated in supplementary (see Fig. 24).
+188	We conducted a user study with 15 participants to perceptually evaluate our results, comparing [ColorPeel|MODEL] against TI, Rich-Text, DB, and CD.
+189	The experiment was conducted in a controlled lab environment to ensure the reliability of our study.
+190	All observers were tested for correct color vision using the Ishihara test.
+191	The experiment employed a two-alternative forced choice (2AFC) method.
+192	Observers were presented with three images on a monitor set to sRGB.
+193	The central image represents the desired color.
+194	To the left and right, we displayed the results of the given prompt by our method and one of the competing methods, with the order randomized.
+195	We tested 10 different prompts and 4 different colors (red, green, blue, and yellow), consistent with the quantitative analysis.
+196	We analyzed the results by comparing [ColorPeel|MODEL] to each of the others using the Thurstone Case V Law of Comparative Judgment model [CITE].
+197	This method provided us with z-scores and a 95% confidence interval, calculated using the method proposed in [CITE].
+198	The results are presented in Fig. 11. We observe that our approach [ColorPeel|MODEL] is statistically significantly better than any of the competing 4 algorithms.
+199	These findings underscore the effectiveness of [ColorPeel|MODEL] in generating more realistic and accurate colors given an RGB triplet.
+200	Ablation Study.
+201	In Fig. 11, we conduct ablation studies over various factors.
+202	Here we analyze the disentanglement and transferability of colors to the real objects.
+203	We note that by removing the cross attention alignment loss, the model struggles to disentangle the color from the shape and fails to preserve the identity.
+204	Moreover, we can see that the model generates inconsistent colors when λ in CAA is scaled up or down in the cross-attention alignment loss, which is also reflected in Table 2. Note that with [λ|HPARAM_NAME]=[0.0|HPARAM_VALUE], [ColorPeel|MODEL] degrades to CD, that shows attention leakage (see Fig. 13) and failures in color generations (see Fig. 2, Fig. 12).
+205	We also show [λ|HPARAM_NAME]=[0.0|HPARAM_VALUE] results in Fig. 11 and Table 2. To further analyze the role of CAA in disentanglement of shape from color, we reproduce the instance prompt without CAA, and note that the model tends to ignore the target text prompt, replicates the instance images, while also failing to transfer the colors to other shapes (see Fig. 25 in supplementary).
+206	Attention leakage has been studied in [T2I|MODEL] generation [CITE], but not explored in [T2I|MODEL] personalization.
+207	This problem is address by our CAA loss.
+208	Text-to-Image ([T2I|MODEL]) diffusion models have encountered challenges when generating specific object colors using linguistic color names, referred to as the color prompt learning task.
+209	Existing [T2I|MODEL] models and adaptation methods struggle to tackle this challenge effectively.
+210	In this paper, we propose a method called [ColorPeel|MODEL] to learn specific color prompts tailored to user-selected colors.
+211	We achieve this by generating basic geometric objects in the target color and employing disentanglement to peel off the color from the shapes.
+212	These tailored prompts are then used to generate objects with the desired colors precisely.
+213	[ColorPeel|MODEL] enhances the [precision|METRIC] of color generation within the [T2I|MODEL] framework, and our experimental results demonstrate its effectiveness.
+214	Moreover, we showcase its utility in real-world applications such as recoloring objects within images and its generalizability in learning new textures, material, etc. In summary, our research contributes to improving the [precision|METRIC] and versatility of [T2I|MODEL] models, opening up new possibilities for creative applications and design tasks.
+215	By addressing the challenge of precise color specification, [ColorPeel|MODEL] advances [T2I|MODEL] technology and holds promise for various practical applications.
+216	Acknowledgments.
+217	We acknowledge projects TED2021-132513B-I00, PID2021-128178OB-I00 and PID2022-143257NB-I00, financed by MCIN / AEI / 10.13039 / 501100011033 and FSE+ by the European Union NextGenerationEU/[PRTR|MODEL], and by ERDF A Way of Making Europa, the Departament de Recerca i Universitats from Generalitat de Catalunya with reference 2021SGR01499, and the Generalitat de Catalunya CERCA Program.

@@ -1,0 +1,201 @@
+# dev paper 69: 978-3-031-72673-6_14 | Differentiable Convex Polyhedra Optimization from Multi-view Images
+0	This paper presents a novel approach for the differentiable rendering of convex polyhedra, addressing the limitations of recent methods that rely on implicit field supervision.
+1	Our technique introduces a strategy that combines non-differentiable computation of hyperplane intersection through duality transform with differentiable optimization for vertex positioning with three-plane intersection, enabling gradient-based optimization without the need for 3D implicit fields.
+2	This allows for efficient shape representation across a range of applications, from shape parsing to compact mesh reconstruction.
+3	This work not only overcomes the challenges of previous approaches but also sets a new standard for representing shapes with convex polyhedra.
+4	The quest for shape representation in computer graphics and computer vision has led to significant advancements, exploring various paradigms such as point clouds, voxels, meshes, implicit fields, and geometric primitives.
+5	Among these, the technique of using a combination of simple geometric primitives to represent more complex shapes is a promising way of capturing the geometric essence of objects [CITE].
+6	Particularly, representing shapes via a set of convex polyhedra has shown potential in many downstream applications [CITE], including parsing shapes to semantically meaningful pieces, efficient physics-based simulations, collision detection, and compact mesh representations for efficient rendering and storage.
+7	Despite its potential, a fundamental challenge remains: how to enable the differentiable construction and optimization of convex polyhedra.
+8	This capability is crucial for leveraging gradient-based optimization techniques, thus enhancing the adaptability and [precision|METRIC] of shape representations within learning-based frameworks.
+9	Recent advances in shape representation with primitives have predominantly relied on supervision from implicit fields [CITE], such as Signed Distance Functions (SDF) or occupancy fields.
+10	While effective, these methods necessitate watertight meshes for [training|STAGE], which can be difficult to acquire.
+11	Apart from this, preprocessing the dataset into a set of discrete sample points with ground truth implicit values imposes a huge burden on both computation resources and storage.
+12	Additionally, during [training|STAGE], all of these methods define shape compositing operations such as intersecting planes and uniting convex polyhedra in approximated ways, like sigmoid for converting SDF into occupancy, and softmin and softmax for intersection and union, leading to inaccurate overall SDF or occupancy fields or biased gradient estimate.
+13	Also, since the gradient of each sample point w.r.t all the primitives needs to be cached during [training|STAGE], the consumption of GPU memory also imposes a barrier for scaling up the models.
+14	This paper presents an approach that provides a new direction for eliminating the dependency on implicit fields.
+15	It is grounded on purely explicit surface models and leverages images rendered in a differentiable manner for supervision.
+16	This strategy offers a more flexible solution for gradient-based optimization of shape representation through a collection of convex polyhedra.
+17	Specifically, our method combines highly efficient non-differentiable computations with the adaptability of differentiable operations.
+18	Utilizing the duality transform concept [CITE], we precisely identify the hyperplanes that form each vertex of a convex polyhedron—an inherently non-differentiable task.
+19	With the hyperplane intersections mapped to each vertex of the polyhedron, we then employ a differentiable linear system solver to calculate the vertex positions by solving for the intersection of three planes.
+20	This approach ensures the seamless backpropagation of gradients from image-based losses to the plane parameters defining the convex polyhedron, making the whole optimization process differentiable.
+21	Since our method only requires images as training data, it removes the requirements for ground truth meshes, unlocking training data with orders of magnitude larger size.
+22	In our approach, each vertex location is directly solved explicitly as three-plane intersection, which makes the reconstructed mesh much more accurate in representing the shape compared to previous methods that leverage implicit fields, and offers more accurate gradients around shape boundaries as well.
+23	Consequently, our method paves the way for more efficient and scalable shape representation learning, making it particularly advantageous for applications where high fidelity is required.
+24	We showcase the broad applicability and superior effectiveness of our method through its successful deployment in a diverse array of applications.
+25	Our technique excels in shape reconstruction, where it achieves high-fidelity representations of complex geometries, especially on parts with detailed geometry.
+26	In textured multiview reconstruction, it seamlessly integrates diverse visual perspectives into coherent, detailed models, underscoring its ability to handle varied data inputs.
+27	Additionally, our approach demonstrates its strength in shape parsing by accurately decomposing complex shapes into semantically meaningful components.
+28	All these applications illustrate not only the versatility of our method but also its capacity to deliver enhanced performance and efficiency.
+29	In summary, this paper has the following contributions: We introduce a novel method for making the construction of convex polyhedra differentiable, enabling gradient-based optimization without reliance on implicit fields.
+30	Our approach combines non-differentiable computation via duality transform with differentiable optimization, allowing for effective and accurate shape representation.
+31	We demonstrate the versatility and efficiency of our method across a range of applications, from shape reconstruction, textured multiview reconstruction, to shape parsing.
+32	This section briefly discusses related topics, focusing on shape representations, especially with geometric primitives, and differentiable rendering.
+33	Voxels directly expand pixels from 2D images into 3D space, representing shapes with a regular grid of cubic cells (voxels).
+34	Each cell can store information such as material properties, occupancy, or color.
+35	This representation is well-suited for volumetric data, offering straightforward manipulation and visualization.
+36	However, it is often limited by high memory consumption [CITE].
+37	Point clouds represent a shape as a collection of discrete points in space, capturing the surface geometry without explicit connectivity information.
+38	This representation is widely used in 3D scanning and reconstruction, where raw data typically form a point cloud.
+39	Despite its popularity, the lack of surface connectivity requires additional processing for applications that demand explicit surface models.
+40	Recently, many methods have been proposed for various tasks based on point clouds, ranging from shape understanding [CITE], shape reconstruction [CITE] to shape generation[CITE].
+41	Meshes use vertices, edges, and faces in a connected topology to represent shapes.
+42	Triangular and quadrilateral meshes are the most common, offering detailed and flexible representations of complex surfaces.
+43	Meshes are a cornerstone in modern computer graphics for modeling, rendering, animation, and geometric analysis [CITE].
+44	Implicit fields (or implicit surfaces) define shapes through scalar fields, with the surfaces represented as level sets of the implicit functions (e.g., the set of points whose signed distance function values are zero).
+45	This representation supports complex topologies and smooth surfaces, and is also favored for blending and modeling smooth transitions between shapes.
+46	In recent years, leveraging implicit fields has become a hot topic for its capability of representing smooth shapes with complicated topology and easy integration into deep learning frameworks.
+47	Implicit fields have been widely used for shape learning [CITE] and differentiable rendering in computer vision [CITE].
+48	Hybrid Approaches represent shapes using both an implicit field and a surface mesh via differentiable iso-surface extraction methods.
+49	For instance, [Deep Marching Cubes|MODEL] [CITE] adapts the classic marching cubes algorithm for differentiable use, enabling the extraction of surface geometry from volumetric representations through learnable parameters.
+50	[Deep Marching Tetrahedra|MODEL] [CITE] further extends this approach by introducing differentiability into the process of converting scalar fields to meshes via deformable tetrahedron grids.
+51	This facilitates the optimization of complex geometries using gradient descent.
+52	[FlexiCube|MODEL] [CITE] proposes a differentiable iso-surface extraction method based on Dual Marching Cubes, offering efficient and flexible shape optimization.
+53	Primitive-based representations model shapes by combining basic geometric entities such as planes, spheres, cubes, cylinders, quadrics, superqudrics [CITE].
+54	While they might not be as flexible or might not capture as much detail as other representations, they offer advantages on shape parsing, compactness, editability, etc. One prominent representation is Constructive Solid Geometry (CSG) [CITE], which models complex objects by combining simple solid primitives using Boolean operations (union, intersection, difference).
+55	Among the existing methods, [CVXNet|MODEL] [CITE] and [BSPNet|MODEL] [CITE] are most similar to ours.
+56	Both of them represent shapes implicitly as the union of a set of convex polyhedra, which result from intersecting hyperplanes.
+57	Differentiable rendering bridges the gap between 3D model representation and image-based loss functions, allowing for the optimization of shape parameters directly from image data.
+58	Differentiable rendering can be roughly categorized into three categories: rasterization-based, physical-based, and implicit field based.
+59	Rasterization based differentiable renderers [CITE] generally offer fast rendering, which use a "soft" version of rasterization and shading to allow gradients to propagate, however it generally only support explicit triangle mesh as shape representation.
+60	Unlike rasterization based differentiable renderers, physical-based differentiable renderers are built on top of ray tracing techniques and support a border spectrum of light transport phenomena such as reflection, refraction, and transparent objects [CITE], these methods can support shape representation other than triangle mesh, as long as explicit boundaries or a continuous and boundary consistent reparameterization is provided.
+61	With the research advancement in the field of implicit fields, the renders for implicit fields [CITE] also become popular.
+62	Typically, these methods use volume rendering to integrate radiance along the ray direction and employ alpha compositing to determine each pixel's color.
+63	Additionally, [3DGS|MODEL] [CITE] proposed a hybrid approach that represents scenes with gaussian balls, combining rasterization with volumetric rendering to generate images.
+64	These methods have recently gained significant attention due to the flexibility and continuous nature of implicit fields.
+65	However, none of these method can be applied directly to in our case, since: 1) there is no explicit surface mesh available, 2) a continuous and boundary-consistent reparameterization is hard to design, especially with potential self-intersecting convex polyhedra, and 3) volume rendering require untractable amount of VRAM when paired with the primitive-based representations discussed in Sec.?.
+66	For a 512x512 image with 64 convex polyhedra, each defined by 64 hyperplanes, and each ray sampling 512 points for ray integration, the total number of queries per image becomes impractically high (512x512x64x64x512 = 549,755,813,888).
+67	This exceeds the capacity of contemporary GPU memory.
+68	These challenges motivated the approach described in this work.
+70	The essence of our approach is to employ the intersections and unions of a set of halfspaces to depict shapes.
+71	To equip these shapes with differentiability, we initially construct convex polyhedra from the intersections of halfspaces using non-differentiable duality transforms and record the IDs of three planes that intersect to form each vertex.
+72	Subsequently, we recompute the vertex positions of polyhedra through a differentiable process for finding the intersection of three planes.
+73	This enables the vertex positions to be differentiable, allowing the straightforward application of a differentiable renderer to calculate image loss and facilitating the backpropagation of gradients to the plane parameters.
+74	Notably, the union of convex polyhedra is seamlessly managed by the renderer, utilizing mechanisms such as the z-buffer or ray-object intersections, thereby obviating the need for explicit handling.
+75	Fig. 1 illustrates these processes.
+76	Differentiable rendering of convex polyhedra involves the computation of gradients of plane parameters θ w.r.t image loss L: L θ = L I · I θ.
+77	However, directly evaluating I θ is difficult, see Sec.2.2. Thus, we choose an indirect approach by constructing the mesh of the convex polyhedron where the vertex position is differentiable w.r.t plane parameters.
+78	After this, we can use standard differentiable renderer to obtain the final gradients:
+79	In Euclidean space Rn, a halfspace is the set of points x Rn satisfying a linear inequality of the form aTx ≤ b, where a Rn is a nonzero vector, b R is a scalar, and aTx represents the dot product of a and x.
+80	A convex set (polyhedron) is a subset of Rn that, for every pair of its points, the line segment connecting the two points is contained in the set.
+81	Formally, a set C Rn is convex if for every x, y C and every λ [0, 1], the point λ x + (1 - λ)y is also in C.
+82	The convex set generated by intersecting a set of halfspaces is defined as follows.
+83	Let {Hi}i=1k be a collection of halfspaces in Rn, where each halfspace Hi is defined by a linear inequality aiTx ≤ bi with ai Rn and bi R. The intersection of these halfspaces, denoted by C, is defined as:
+84	Duality Transform.
+85	The duality transform is a powerful tool in computational geometry that allows us to view the problem from a different perspective.
+86	To give a concrete example, a line in 2D Euclidean space has two parameters, i.e., the slope m and the Y-intercept n.
+87	Therefore, we can draw a point in the dual domain with coordinate (m,n).
+88	This mapping between the line in the primal domain and the point in the dual domain (and vice versa) is known as the duality transform.
+89	Duality transform can be very useful in many computation geometry applications, such as the construction of convex hull, Delaunay triangulation, Voronoi diagram, and in our case, halfspace intersections.
+90	Halfspace Intersection with Duality Transform.
+91	Given a set of halfspaces defined by linear inequalities aiTx ≤ bi for i = 1, …, k, and a feasible point x0 that satisfies all these inequalities, the duality transform involves converting each halfspace into a point in the dual domain and vice-versa.
+92	This transformation facilitates the identification of all vertices generated by intersecting the halfspaces.
+93	Specifically, the dual of a hyperplane aiTx = bi is defined by a point with coordinates (aixbi, aiybi, aizbi) in the dual domain.
+94	By computing the convex hull of these points in the dual domain, we can effectively identify the boundaries of the intersection of halfspaces in the primal domain.
+95	Notably, each facet of the dual convex hull corresponds to a vertex in the primal domain formed by intersecting the hyperplanes corresponding to the vertices of the dual facet [CITE].
+96	This approach can significantly simplify the computation by converting a potentially complex halfspace intersection problem into a convex hull problem in the dual domain.
+97	Once the three planes that intersect into each convex polyhedron vertex is know, the position of the vertex can be computed differentially via the solution of a system of linear equations.
+98	Specifically, if a vertex in the primal space is formed by the intersection of n hyperplanes, then the position of this vertex, denoted by x, can be found by solving the system: A x = b where A is a matrix whose rows are the normal vectors of the hyperplanes aiT for i = 1, …, n, and b is a vector containing the offsets of these hyperplanes, with each entry bi corresponding to the distance from the origin to the hyperplane.
+99	Formally, this system can be written as:
+100	The solution to this system gives the coordinates of the vertex in the primal space.
+101	Since solving the linear system can be done in a differentiable fashion, V θ can be obtained.
+102	Having tackled vertex computation, we shift our attention to triangle face generation.
+103	As optimizing the connectivity of vertices often falls outside the scope of most differentiable renderers, we opt for directly utilizing the facets of the convex hull constructed in the primal space through non-differentiable methods and tessellate them into triangles.
+104	After computing the vertices and triangle faces of a convex polyhedron, the mesh is fed into a differentiable renderer for rendering.
+105	Having discussed the construction of an individual convex polyhedron, now we turn to optimizing a set of convex polyhedra to represent a scene with complex geometries.
+106	Inspired by [3DGS|MODEL] [CITE], we adapted several heuristics during optimization.
+107	Fig.2 illustrates an overview of operations on convex polyhedra.
+108	Convex Initialization.
+109	We commence our scene construction with a predetermined quantity of convex polyhedra and planes.
+110	The initialization process assigns a uniform size to all convex polyhedra, denoted by the same b value as outlined in Eq. (2).
+111	Convexes are randomly initialized throughout the space.
+112	Persistent Convex.
+113	To facilitate the intersection of hyperplanes through duality, our method begins by securing a feasible starting point.
+114	Although identifying a feasible solution such as determining the Chebyshev center of a linear programming problem is relatively straightforward, we circumvent this necessity by ensuring that the origin is always within the convex hull.
+115	This is accomplished by introducing additional constraints to Eq. (2), mandating that all plane offsets remain positive (bR+).
+116	This strategy ensures that the origin acts as a feasible solution.
+117	Moreover, to provide spatial flexibility, we incorporate an extra translation parameter for each convex.
+118	This adjustment allows for the seamless relocation of the entire convex polyhedron within the three-dimensional space, enhancing the adaptability of our approach.
+119	Convex Purging.
+120	The treatment to convex polyhedra introduced above guarantees their persistence by consistently enclosing a viable region, thus preventing from the elimination of small convex polyhedra throughout the optimization process.
+121	To improve both the visual quality and computational efficiency, we adopt a convex purging strategy.
+122	This strategy entails the removal of convex polyhedra along with their associated parameters once their volumes are below a certain predefined threshold.
+124	During optimization, if a plane does not contribute to the computation of any vertex, it will not receive any gradient and never get updated.
+125	Thus, we further prune inactive hyperplanes to expedite the optimization.
+126	This can be done by removing all the hyperplanes that have a dual vertex falling within the dual convex hull.
+127	Convex Densification.
+128	Given the initialization of the convex polyhedron with a relatively small number of planes, our approach initially struggles to accurately reconstruct regions exhibiting high curvature.
+129	To address this limitation, we employ a densification strategy that reintroduces the necessary hyperplanes, and provides a balance between model sparsity and the need for detailed shape reconstruction.
+130	Specifically, after a predetermined number of optimization iterations, we activate a convex densification process aimed at enhancing the reconstruction of areas with high curvature.
+131	This process is executed through a method akin to mesh subdivision: for each convex polyhedron, we calculate the triangle mesh of the convex polyhedron, apply one Loop subdivision iteration, and then recompute the convex hull of the subdivided mesh.
+132	The plane equations derived from the new convex hull are then utilized as the parameters for the planes in the subseqent optimization iterations, ensuring a more accurate and comprehensive representation of complex shapes.
+133	Convex Spwaning.
+134	Convex purging, the process of discarding small convex polyhedra, potentially risks entrapment in local minima and the loss of details.
+135	To counteract this and ensure that a sufficient number of convex polyhedra are employed for the final shape reconstruction, we introduce a convex spawning operation.
+136	This procedure involves randomly re-initializing removed convex polyhedra within the space.
+137	Through practical applications, we have found that this random spawning approach is effective in maintaining an adequate count of convexes for the final reconstruction.
+138	Nonetheless, we acknowledge the possibility of more sophisticated spawning strategies that could enhance this process, suggesting a direction for future research.
+139	Dataset We begin experiments with multiview reconstruction using the [ShapeNet|DATASET] dataset [CITE].
+140	Our study focuses on a standard subset of 13 categories.
+141	Given that our method does not include a learning component, we evaluate our approach on 100 randomly selected shapes from each category, constrained by computational resource limitations.
+142	For each shape, we render 16 images from different viewpoints to act as supervision data.
+143	Implementation Details We implement our method using C++ with QHull for duality related computation.
+144	To facility gradient base optimization, we implemented a Python wrapper for it.
+145	Once the plane IDs for each convex polyhedron vertex is outputted, we use PyTorch's linear algebra solver to determine the vertex position.
+146	We use a total of 32 convex polyhedra for our experiment.
+147	We randomly initialize the convex polyhedra in space and proceed the optimization steps as detailed in Sec.3.3. We optimize a total of [20000|HPARAM_VALUE] [steps|HPARAM_NAME], incorporating 10 densification and random spawning steps to refine our model further.
+148	We use [NVDiffRast|MODEL] [CITE] as our renderer and build our pipeline based on [CITE], due to the code readability and ease of integration.
+149	Note that our implementation does not receive any specialized treatments in [CITE] such as re-parameterization.
+150	Instead, we simply reuse their rendering setup such as lighting and shading.
+151	Our pipeline is supervised by purely image L1 loss.
+152	We use a [learning rate|HPARAM_NAME] of [1e-2|HPARAM_VALUE] for convex polyhedron translation and 1e-3 for hyperplanes.
+153	Comparisons In our evaluation, we benchmark our method against other methods focused on shape representation through basic geometric primitives, such as [VP|METRIC][CITE]with [32|VALUE] cuboids (increased compare to their original paper), [CVXNet|MODEL] [CITE] with 64 convexes (same as their paper), and [BSPNet|MODEL] [CITE] with 64 convexes (same as their paper).
+154	Given that our approach does not have a "learning" component and is designed to optimize convex parameters to "overfit" to individual shapes, the metric of the baseline method is also "overfit" to the dataset, i.e. using training set as test set.
+155	Acknowledging our method's lack of visual supervision for internal structures, we employ a postprocessing step from [OccNet|MODEL] [CITE] that sets random cameras, renders multiple depth image and fuses them into a final surface mesh.
+156	We use this method to effectively remove any internal structure from both ground truth and output shapes, facilitating fair comparisons.
+157	In Tab.1, we detail our evaluation through quantitative metrics, i.e., L1 [Chamfer Distance|METRIC], L2 [Chamfer Distance|METRIC] (multiplied by [1000|VALUE] for better viewing), and Normal Consistency.
+158	Our method outperforms the baselines on most benchmarks.
+159	Qualitative comparisons are shown in Fig.3. These assessments demonstrate that our method excels in the precise reconstruction of thin and intricate details, for example, the Lamp category in Fig.3. However, we observe performance discrepancies between L1 and L2 Chamfer Distances, caused by some floating convexes that have not been removed by the optimization.
+160	Additionally, for categories with large cavities (e.g., cabinets), our method does not perform as well, likely due to occlusion when relying solely on RGB image supervision.
+161	In this experiment, we extend our model to real world examples, showcasing its effectiveness across various settings and datasets.
+162	Given the nature of convex polyhedra, which lack consistent tessellation and triangle topology for a static texture mapping, we adapt the technique from [NVDiffRec|MODEL] [CITE], applying volumetric textures while solely altering the geometry representation.
+163	Our evaluations span both synthetic and real-world captured datasets.
+164	We benchmark our approach against models based on other geometric primitives, i.e. [DifferentiableBlockWorlds|MODEL] [CITE].
+165	We run our method with [DTU|DATASET] datasets [CITE] as well as other synthetic datasets with textures.
+166	The quantitative metric of [CITE] on [DTU|DATASET] dataset reported in Tab.2 is from the original paper, and the metric of our method is generated with the same evaluation script from [CITE].
+167	For synthetic datasets (e.g., [NeRF|MODEL] Datasets [CITE]), we only adopt the superquadric geometry from DBW and use the same pipeline as [NVDiffRec|MODEL] [CITE], and the metric is computed using L1 [Chamfer Distance|METRIC] (multiplied by [10|VALUE] for better viewing).
+168	We show qualitative comparison in Fig. 4, which demonstrates better geometry and overall reconstruction quality of our method.
+169	We have demonstrated the reconstruction ability of our method.
+170	Now we delve into a detailed analysis of our reconstruction results, focusing particularly on shape parsing and segmentation capabilities of our method.
+171	Our examples span both CAD model types, such as rifles and airplanes, and organic shapes like bunnies and bobs.
+172	Fig. 5 displays the wire frames of the reconstructed meshes.
+173	We can see from the figure that the output mesh is dense in the region with geometric details and sparse in flat regions.
+174	We also color-code individual convex polyhedra of the reconstructed shapes, as shown in Fig. 6. Additionally, we manually group the convexes to illustrate their correspondence with specific parts of the objects, further highlighting our method's adeptness in understanding and segmenting complex shapes.
+175	An ablation study is conducted to understand the impact of various settings on the performance of our method.
+176	Specifically, we explore the effects of convex densification, convex spawning and the number of convexes utilized.
+177	Each of these components can play a role in the overall effectiveness and efficiency of shape reconstruction, and understanding their individual and combined contributions is essential for refining the approach.
+178	We discuss the effect of each component in the following sections and show numerical results in Tab.3
+179	Number of Convexes The number of available convex polyhedra used in the model directly impacts its capacity to reconstruct detailed shapes.
+180	We conduct experiments by varying the number of convex polyhedra to visualize the balance between reconstruction [accuracy|METRIC] and abstraction levels.
+181	Visual results are given in Fig. 7, where a complex shape (dragon) is optimized with different numbers of convex polyhedra.
+182	From the visualization we can see that the higher number gives generally better reconstruction results but with the cost of less abstraction as well as more computation overhead.
+183	Densification As discussed in Sec. 3.3, we employed a process of adding additional hyperplanes to a convex polyhedron to better capture regions of high curvature or complex detail.
+184	We compare models optimized with and without the implementation of convex densification to evaluate its influence on the fidelity of the reconstructed shapes, as shown in Fig.8. We can see from the comparison that the densification process drastically enhances the model's ability to represent curved surfaces, i.e., the heap of the bunny.
+185	Convex Spawning In order to maintain the pre-specified number of convexes throughout the optimization process, we re-introduce convex polyhedra during optimization.
+186	This process is essential, as poor initial convex polyhedron location can lead to under-reconstruction even when the initial number of convex is large.
+187	We refer the readers to Fig. 8 for visual comparison.
+188	We have presented a new method for making the optimization of convex polyhedra differentiable w.r.t rendering loss.
+189	The key idea is to leverage a non-differentiable duality transform to identify planes intersecting at individual convex polyhedron vertices, which enables the process of solving vertex positions differentiable through the solution of three-plane intersections.
+190	The extensive experimentations and detailed ablation studies have demonstrated the effectiveness of our method.
+191	Our work will also benefit the research community by offering a new avenue for exploring shape representation with convex polyhedra via differentiable rendering techniques.
+192	Limitation Despite its effectiveness, our method has certain limitations.
+193	Representing shapes as sets of convex polyhedra results in a loss of detail compared to ordinary meshes and implicit representations.
+194	This limitation also restricts current experiments to individual objects rather than entire scenes.
+195	The non-static mesh topology prevents predefined parameterization (UV unwrapping) for surface textures, necessitating volumetric textures.
+196	Additionally, the densification and purging process is somewhat heuristic.
+197	Our method relies on differentiable mesh rendering, inheriting their limitations, such as the lack of gradients for implicit edges (from triangle self-intersections).
+198	This can slow down the optimization process and cause it to get stuck in a local minimum.
+199	While these limitations do not significantly impact overall reconstruction performance, they highlight areas for further exploration.
+200	Acknowledgements This work is supported by MOE AcRF Tier 1 Grant of Singapore (RG12/22), and also by the RIE2025 Industry Alignment Fund – Industry Collaboration Projects (IAF-ICP) (Award I2301E0026), administered by A*STAR, as well as supported by Alibaba Group and NTU Singapore.
+201	Daxuan Ren was also partially supported by Autodesk Singapore.

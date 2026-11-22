@@ -1,0 +1,191 @@
+# test paper 31: 978-3-031-73242-3_26 | GVGEN: Text-to-3D Generation with Volumetric Representation
+0	In recent years, 3D Gaussian splatting has emerged as a powerful technique for 3D reconstruction and generation, known for its fast and high-quality rendering capabilities.
+1	Nevertheless, these methods often come with limitations, either lacking the ability to produce diverse samples or requiring prolonged [inference|STAGE] times.
+2	To address these shortcomings, this paper introduces a novel diffusion-based framework, [GVGEN|MODEL], designed to efficiently generate 3D Gaussian representations from text input.
+3	We propose two innovative techniques: (1) Structured Volumetric Representation.
+4	We first arrange disorganized 3D Gaussian points as a structured form GaussianVolume.
+5	This transformation allows the capture of intricate texture details within a volume composed of a fixed number of Gaussians.
+6	To better optimize the representation of these details, we propose a unique pruning and densifying method named the Candidate Pool Strategy, enhancing detail fidelity through selective optimization.
+7	(2) Coarse-to-fine Generation Pipeline.
+8	To simplify the generation of GaussianVolume and empower the model to generate instances with detailed 3D geometry, we propose a coarse-to-fine pipeline.
+9	It initially constructs a basic geometric structure, followed by the prediction of complete Gaussian attributes.
+10	Our framework, [GVGEN|MODEL], demonstrates superior performance in qualitative and quantitative assessments compared to existing 3D generation methods.
+11	Simultaneously, it maintains a fast generation speed (~7 seconds), effectively striking a balance between quality and efficiency.
+12	Our project page is [URL] .
+13	Text-to-3D Generation Feed-forward Generation 3D Gaussians
+14	The development of 3D models is a pivotal task in computer graphics, garnering increased attention across various industries, including video game design, film production, and AR/VR technologies.
+15	Among the different aspects of 3D modeling, generating 3D models from text descriptions has emerged as a particularly intriguing area of research due to its accessibility and ease of use.
+16	Various methods [CITE] have been proposed to handle the task.
+17	Still, it continues to present difficulties owing to the ambiguity of texts and intrinsic domain gap between text description and corresponding 3D assets.
+18	Previous text-to-3D approaches can be broadly classified into two categories: optimization-based generation [CITE] and feed-forward generation [CITE].
+19	Optimization-based methods have become rather popular recently, due to the rapid development of text-to-image diffusion models [CITE].
+20	These methods usually optimize 3D objects conditioned on texts or images through Score Distillation Sampling (SDS) [CITE], distilling rich knowledge from 2D image generation models.
+21	Despite yielding impressive results, optimization-based methods face the Janus problem [CITE], manifesting as multiple faces or over-saturation problems.
+22	Additionally, the optimization of a single object can be prohibitively time-consuming, requiring extensive computational effort.
+23	Contrarily, feed-forward approaches strive to generate 3D assets directly from text descriptions, thus sidestepping the Janus problem and significantly hastening the generation process.
+24	Our work is closely related to feed-forward-based methods.
+25	However, feed-forward methods that utilize multi-view generation models often create lower-resolution 3D assets than their multi-view image counterparts.
+26	Moreover, models directly generating 3D objects from texts often encounter difficulties with semantics when complex prompts are used.
+27	Different from previous feed-forward-based methods like [CITE] that follow a text-2D-3D framework, our method proposes to generate 3D assets via directly learning 3D representation.
+28	In this study, we introduce an innovative and streamlined coarse-to-fine generation pipeline, [GVGEN|MODEL], for generating 3D Gaussians directly from text descriptions.
+29	Leveraging the highly expressive and fast-rendering capabilities of 3D Gaussians, our method achieves not only promising results but also maintains rapid text-to-3D generation and rendering.
+30	As shown in Figure 1, our method consists of two stages: GaussianVolume fitting and text-to-3D generation.
+31	In the [first stage|STAGE], we introduce GaussianVolume, a structured volumetric form composed of 3D Gaussians.
+32	Achieving this is challenging due to the sparse and unstructured nature of optimizing original Gaussians.
+33	To address this, we introduce a novel Candidate Pool Strategy for pruning and densification.
+34	The approach allows for fitting high-quality volumetric representation of Gaussians, rather than unordered points, making the generation process more conducive for a diffusion-based framework, as is utilized in the following step.
+35	Despite the GaussianVolume establishing a structured volumetric framework that integrates seamlessly with existing diffusion pipelines, the intrinsic complexity of rich features of 3D Gaussians presents significant challenges.
+36	Specifically, capturing the distribution of a vast amount of training data effectively becomes difficult, resulting in hard convergence for the diffusion model.
+37	Addressing these challenges, we partition the text-to-3D generation into two steps: coarse geometry generation and Gaussian attributes prediction.
+38	To be more specific, in the first step, we employ a diffusion model to generate the coarse geometry of objects, termed the Gaussian Distance Field (GDF) - an isotropic representation outlining the proximity of each grid point to the nearest Gaussian point's center.
+39	Following this, the generated GDF, in conjunction with text inputs, is processed through a 3D U-Net-based model to predict the attributes of GaussianVolumes, ensuring enhanced control and model convergence.
+40	To the best of our knowledge, this is the first study to directly feed-forward generate 3D Gaussians from texts, exploring new avenues for rapid 3D content creation and applications.
+41	Our main contributions are summarized as follows:
+42	We introduce GaussianVolume, a structured, volumetric form consisting of 3D Gaussians.
+43	Through the innovative Candidate Pool Strategy for pruning and cloning, we accommodate high-quality GaussianVolume fitting within a fixed volumetric resolution.
+44	This framework seamlessly integrates with existing generative networks, leveraging the inherent advantages of 3D Gaussians for explicit and efficient representation.
+45	We propose [GVGEN|MODEL], an efficient text-to-3D coarse-to-fine generation pipeline that first generates geometry volume and then predicts detailed Gaussian attributes, better controlling diverse geometry and appearances of generated assets.
+46	[GVGEN|MODEL] achieves a fast speed (~7 seconds) compared with baseline methods, effectively striking a balance between quality and efficiency.
+47	Compared with existing baselines, [GVGEN|MODEL] demonstrates competitive capabilities in both quantitative and qualitative aspects.
+48	Generating 3D objects conditioned on texts has become a challenging yet prominent research area in recent years.
+49	Previous approaches [CITE] utilize [CLIP|MODEL] [CITE] as a prior for 3D asset optimization but lacked realism and fidelity.
+50	With the rise of text-to-image generative models [CITE], [Dreamfusion|MODEL] [CITE] leverages Score Distillation Sampling (SDS) to generate diverse 3D objects, drawing on the rich prior knowledge embedded in these models.
+51	Subsequently, some works [CITE] focus on modeling and learning multi-modal attributes of objects (e.g. colors, albedo, normals, and depths), to enhance consistency.
+52	[ProlificDreamer|MODEL] [CITE] and [LucidDreamer|MODEL] [CITE] introduce novel losses to improve the quality.
+53	Some studies [CITE] explore predicting multi-views for objects, followed by using feed-forward methods or SDS-based optimization to generate 3D objects.
+54	Moreover, integrating the recently proposed [3D Gaussian Splatting|MODEL] [CITE], works [CITE] lead to improvements in convergence speed for text-to-3D object generation.
+55	However, these methods still require significant generation time (~hours) per object or face 3D inconsistency of generated objects.
+56	As the emergence of large-scale 3D datasets [CITE], Feed-forward models are trained to reduce the generation time.
+57	[Point-E|MODEL] [CITE] and [Shap-E|DATASET] [CITE], [trained|STAGE] on millions of 3D assets, generate point clouds and neural radiance fields respectively. 3D [VADER|MODEL] [CITE] trains auto-decoders to fit latent volumes and uses them to [train|STAGE] the diffusion model.
+58	Similarly, [VolumeDiffusion|MODEL] [CITE] [trains|STAGE] an efficient volumetric encoder to produce training data.
+59	Despite these advancements, text-to-3D Gaussian generation remains largely unexplored, primarily due to the complexity of organizing disorganized Gaussians.
+60	Our work introduces a coarse-to-fine pipeline to feed-forward generate 3D Gaussians from texts, by first generating the object's coarse geometry and then predicting its explicit attributes, pioneering in the direct generation of 3D Gaussians from text descriptions.
+61	Since the proposal of [Neural Radiance Field|MODEL] [CITE], various differentiable neural rendering methods [CITE] have emerged, demonstrating remarkable capabilities in scene reconstruction, novel view synthesis, and 3D generation tasks.
+62	[Instant-NGP|MODEL] [CITE] employs feature volumes for accelerations by querying features only at the corresponding spatial positions.
+63	[Works|MODEL] [CITE] decompose features into lower dimensions for faster training and less storage.
+64	However, they still have some shortcomings compared with point-based rendering methods [CITE] in the aspects of rendering speed and explicit manipulability.
+65	In recent research, [3D Gaussian Splatting|MODEL] [CITE] has received widespread attention.
+66	It adopts anisotropic Gaussians to represent scenes, achieving real-time rendering and facilitating downstream tasks like 3D generation [CITE], scene editing [CITE] and dynamic scene rendering [CITE].
+67	We introduce a strategy to fit 3D Gaussians as a structured volumetric form called GaussianVolume, which allows for good integration with the existing generation pipeline, leveraging the advantages of 3D Gaussians and achieving fast generation and rendering speeds.
+68	Our text-to-3D generation framework (Figure 1), [GVGEN|MODEL], is delineated into two pivotal stages: GaussianVolume fitting (3.1) and text-to-3D generation (3.2).
+69	Initially, in the GaussianVolume fitting stage, we propose a structured, volumetric form of 3D Gaussians, termed GaussianVolume.
+70	We fit the GaussianVolume as training data for the generation stage.
+71	This stage is crucial for arranging disorganized point-cloud-like Gaussian points as a format more amenable to neural network processing.
+72	To address this, We use a fixed number (i.e. fixed volume resolution for the volume) of 3D Gaussians to form our GaussianVolume (3.1), thereby facilitating ease of processing.
+73	Furthermore, we introduce the Candidate Pool Strategy (CPS) for dynamic pruning, cloning, and splitting of Gaussian points to enhance the fidelity of fitted assets.
+74	Our GaussianVolume maintains high rendering quality with only a small number (32,768 points) of Gaussians.
+75	In the phase of generation 3.2, we first use a diffusion model conditioned on input texts to generate the coarse geometry volume, termed Gaussian Distance Field (GDF), which represents the geometry of generated objects.
+76	Subsequently, a 3D U-Net-based reconstruction model utilizes the GDF and text inputs to predict the attributes of the final GaussianVolume, thus achieving the generation of detailed 3D objects from text descriptions.
+77	The original [3D Gaussian Splatting|MODEL] offers fast optimization and real-time rendering.
+78	However, its lack of structure makes it challenging for 3D neural networks to process effectively.
+79	Directly generating 3D Gaussians through networks involves integrating existing point cloud networks, treating Gaussians as carriers of semantically rich features.
+80	However, previous work [CITE] has pointed out the difficulty of directly generating point clouds with only 3-dimensional color features.
+81	Extending such methods, especially for high-dimensional Gaussians, may make the learning process very challenging.
+82	We also attempted to extend previous work [CITE] using point cloud diffusion to generate 3D Gaussians, while the results were disappointing.
+83	Recent works [CITE] propose hybrid representations combining 3D Gaussians with triplane-NeRF, utilizing point clouds for geometry and triplane features for texture querying, to finally decode 3D Gaussians.
+84	While these methods demonstrate effectiveness, the reconstructed results are heavily constrained by the [accuracy|METRIC] of predicted point clouds and lose the direct operability advantage of 3D Gaussians.
+85	In light of these challenges, we introduce GaussianVolume, which is a volume composed of a fixed number of 3D Gaussians.
+86	This innovation facilitates the processing of 3D Gaussians by existing generation and reconstruction models, retaining the efficiency benefits of Gaussians.
+87	The illustration of the fitting process can be found in Figure 2.
+88	GaussianVolume Fitting with Candidate Pool Strategy The number of Gaussian points N with assigned positions p, total iteration times T, multi-view images I with camera poses V, prune and densify conditions τp, τd GaussianVolume G, a volumetric form composed of a fixed number of 3D Gaussians t 0; Iteration Time G Initialize(N, p); Initialize Gaussian Points P ; Initialize Candidate Pool t < T I Rasterize(G, V); Rendering L Loss(I, I); Loss G Optimize( L); Update Gaussian Attributes IsRefinementIteration(t) Gp PrunePoints(G, τp); Determine Pruned Points G, P AddPointsToPool(Gp, G, P); Make Gp "Deactivated"
+89	Gd DensifyPoints(G, τd); Determine Densified Points in G Gnew FindPointsInPool(Gd, P); Find Added Points in P G, P RemovePointsFromPool(Gnew, G, P) ; Make Gnew "Activated" EndRefinementIteration(t) ReleasePool(G, P); Make All Points "Activated"
+90	In [3D Gaussian Splatting|MODEL] [CITE], features of 3D Gaussians G include: a center position μ R3, covariance matrix , color information c R3 (when SH order=0) and opacity α R. To better optimize the covariance matrix, is analogous to describing the configuration of an ellipsoid via a scaling matrix S R3 and a rotation matrix R R3× 3, satisfying:
+91	In the implementation, S, R could be stored as a 3D vector s R3 and a quaternion q R4, respectively.
+92	With these differentiable features, 3D Gaussians can be easily projected to 2D splats and employ neural point-based α-blending technique to render 2D-pixel colors.
+93	An efficient tile-based rasterizer is used for fast rendering and backpropagation.
+94	In this work, we represent each object with a volume V RC× N × N× N composed of 3D Gaussians, which is [trained|STAGE] from multi-view images of the object.
+95	Here, C, N represent the number of feature channels and volume resolution respectively, and the number of 3D Gaussians is N3. We follow the convention and rendering methods in original works, but use position offsets Δ μ to express slight movements between the position p of each grid point in the volume and the center μ of the Gaussian point it represents:
+96	During the fitting phase, we only apply the backward operation on the offsets Δ μ, which allows the expression of more fine-grained 3D assets and also imposes a restriction to form better structures.
+97	Due to the fixed number of Gaussians, we cannot directly apply the original strategy for densification control.
+98	Instead, we propose the Candidate Pool Strategy for effectively pruning and cloning.
+99	We can not directly apply the original interleaved optimization/density strategy to move 3D Gaussians , due to the dynamical changes in the number of Gaussians not suitable for a fixed number of Gaussians.
+100	Densifying or pruning Gaussians freely is not allowed since Gaussians are bijective with assigned grid points.
+101	A naive way to avoid the problem is to only adjust the offsets Δ μ relying on gradient back-propagation.
+102	Unfortunately, we experimentally found that the movement range of Gaussian centers becomes largely limited without an optimization/density strategy, which leads to lower quality and inaccurate geometry (see Figure 7(a)).
+103	For this reason, we propose a novel strategy (?) to densify and prune the fixed number of Gaussians.
+104	The key point to our strategy is storing pruned points in a candidate pool P for later densification.
+105	We initially align Gaussian centers, μ, with assigned positions, p and set offsets Δμ=0 (Line 2 in ?).
+106	The candidate pool P is initialized as an empty set (Line 3).
+107	This pool stores "deactivated" points, refering to pruned points during optimization – they are not involved in the forward and backward process.
+108	We optimize each asset for T iterations.
+109	Following original [3DGS|MODEL] [CITE], thresholds τp, τd on view-space position gradients are used for pruning and densifying every fixed iterations (IsRefinementIteration(t) in Line 8).
+110	During the refining process, once Gaussian points Gp are pruned with pre-defined threshold τp, they are added into candidate pool P, making them "deactivated" for rendering and optimization (Lines 9-10).
+111	For densification, we first determine points Gd that should be densified in the "activated" set of Gaussians G. Then newly added points Gnew are selected from candidate pool P via some criterion (e.g., we use the nearest point within a certain distance εoffsets to the densified points Gd).
+112	The corresponding coordinate offsets for the added points are calculated.
+113	They become "activated" for both forward and backward processes and are subsequently removed from the candidate pool P (Lines 11-13).
+114	At the end of optimization/density, all points in the candidate pool are reintroduced into the optimization for further refinement (Lines 15-17).
+115	This strategy ensures that Gaussian points can adaptively move during the optimization process, to represent more intricate object shapes.
+116	Simultaneously, the resulting structured volumetric form maintains its physical meaning, demonstrating a balance between adaptability and well-defined structure.
+117	The final loss for supervision is the original loss used in [3D Gaussian Splatting|MODEL] adding a regularization loss:
+118	where εoffsets is a hyper-parameter, to restrict the center of 3D Gaussians not too far from their corresponding grid points,
+119	After training, the points are sorted in spatial order according to volume coordinates as training data for the generation stage.
+120	Once the training is over, 2D images of target objects could be rendered at an ultra-fast speed since each GaussianVolume is rather lightweight.
+121	More implementation details can be found in the supplemental materials.
+122	As discussed in work [CITE], 3D volume space is high-dimensional, which potentially poses challenges in [training|STAGE] the diffusion model.
+123	Empirically, we found that even though we form 3D Gaussians as a volumetric structure, it still takes too long for model convergence when [training|STAGE] with a large amount of data.
+124	Moreover, learning the data distribution of GaussianVolumes from diverse categories via a single diffusion model causes it to collapse to the single-step reconstruction, leading to the degradation of generation diversity.
+125	To overcome these challenges, we introduce a coarse-to-fine pipeline that first generates coarse geometry volumes (Gaussian Distance Field, GDF) and then predicts the attributes of the GaussianVolume.
+126	In the first step, we adopt a diffusion model conditioned on input texts to generate GDF.
+127	In the second step, we employ a 3D U-Net-based model to predict the attributes of Gaussians by inputting the GDF along with the text condition, leading to the final GaussianVolume.
+128	The Gaussian Distance Field (GDF) FR+01× N × N× N stores an isotropic feature representing the fundamental geometry of a GaussianVolume.
+129	It measures the distance between each grid coordinate and its nearest Gaussian point, similar to the definition of Unsigned Distance Field.
+130	This attribute can be easily extracted from fitted GaussianVolumes via sorting algorithms.
+131	After obtaining the ground truth GDF, we [train|STAGE] a diffusion model conditioned on texts to generate GDF, creating the coarse geometry of objects.
+132	The model is supervised by minimizing Mean Square Error ([MSE|METRIC]) loss L3D between the ground truth GDF and the generated GDF, which is equivalent to predicting added noises in the diffusion process.
+133	Using diffusion models, the generation diversity with respect to object shape is introduced.
+134	After generating GDF, we send it into a U-Net-based model modified from [SDFusion|MODEL] [CITE], along with text descriptions, to predict all attributes of the GaussianVolume.
+135	The reason why a reconstruction model is adopted is that we empirically found that the single-step model produces comparable predictions of Gaussian attributes with a diffusion model.
+136	We use two kinds of losses in this phase: [MSE|METRIC] loss L3D between ground truth GaussianVolume and the predicted one, and rendering loss L2D:
+137	for rendered images, which are composed of L1 and [SSIM|METRIC] loss.
+138	The total loss is,
+139	Using a multi-modal loss balances global semantic and local details, and keeps the training process more stable.
+140	More implementation details about model architectures and data processing can be found in the supplemental materials.
+141	We compare with both feed-forward-based methods and optimization-based methods.
+142	Across the former methods, we evaluate [Shap-E|DATASET] [CITE] and [VolumeDiffusion|MODEL] [CITE], both of which directly generate 3D assets.
+143	For latter ones, we consider [DreamGaussian|MODEL] [CITE] as the baseline, where coarse 3D Gaussians undergo optimization with SDS loss [CITE] and are converted into meshes for further refinement.
+144	For [VolumeDiffusion|MODEL], we report results generated in the feed-forward process, without post-optimization using SDS via [pretrained|STAGE] text-to-image models, to ensure fair comparisons with other methods.
+145	Our training dataset comprises the [Objaverse-LVIS|DATASET] dataset [CITE], which contains ~ 46,000 3D models in 1,156 categories.
+146	For text prompts for [training|STAGE], we use captions from [Cap3D|MODEL] [CITE], which leverages [BLIP-2|MODEL] [CITE] to caption multi-view images of objects and consolidates them into single captions through [GPT-4|MODEL] [CITE].
+147	For evaluation, we generate 100 assets and render 8 views for each asset.
+148	The camera poses for these views are uniformly sampled around the object.
+149	We present the reconstruction results of GaussianVolume Fitting in Figure 3. These results demonstrate that the proposed GaussianVolume can express high-quality 3D assets with a small number of Gaussian points under the volume resolution N=32. Higher resolutions yield better rendering effects but require more computational resources for the generation stage.
+150	Additional ablation studies about fitting GaussianVolume could be found in 4.3 and the supplemental materials.
+151	We provide visual comparisons and quantitative analyses of our method and existing baselines in Figure 4 and Table 1, respectively.
+152	As depicted in the figure, our model generates reasonable geometry and plausible textures.
+153	[Shap-E|DATASET] [CITE] can produce rough shapes but sometimes result in misaligned appearances with respect to the input texts.
+154	[VolumeDiffusion|MODEL] [CITE] tends to generate unrealistic textures.
+155	And [DreamGaussian|MODEL] [CITE], which adopts an optimization-based approach, always produces over-saturated results.
+156	For quantitative results, we compare the [CLIP score|METRIC] between rendered images and the corresponding texts, and also the generation time of these methods.
+157	We randomly select 300 text prompts for evaluation from the 40 [LVIS|DATASET] categories containing the highest number of objects.
+158	For each object, we render 8 views in uniformly sampled camera poses.
+159	To measure generation time, we set the sampling steps to 100 for diffusion-based methods.
+160	The configuration of [DreamGaussian|MODEL] [CITE] follows the default settings.
+161	Refer to Figure 5 for more generation results.
+162	As depicted in Figure 6(a), [GVGEN|MODEL] can generate diverse assets conditioned on the same prompt.
+163	The generative diversity of our method not only differentiates it from reconstruction approaches but also heightens the imaginative capabilities of users.
+164	Furthermore, we develop an image-to-3D model conditioned on [CLIP|MODEL] image embeddings and compare the results with the recently popular single-image reconstruction models [TGS|MODEL] [CITE] and [LRM|MODEL] [CITE] (See Figure 6(b)).
+165	We use [OpenLRM|MODEL] [CITE] as an alternative to the close-sourced LRM.
+166	The single-view reconstruction models suffer from the problem of average patterns, leading to implausible shapes and textures in unseen regions, while [GVGEN|MODEL] produces reasonable appearances and geometries.
+167	Such comparisons accentuate the critical difference between [GVGEN|MODEL] and reconstruction methods.
+168	We first study the effects of strategies fitting GaussianVolume via visual comparisons.
+169	In these ablation experiments, 3D assets are [trained|STAGE] with 72 images, with camera poses uniformly distributed at a distance of 2.4 from the world center, and evaluated with 24 images posed uniformly at a distance of 1.6. We set volume resolution [N|HPARAM_NAME]=[32|HPARAM_VALUE], i.e. number of Gaussian points [N3|HPARAM_NAME]=[32|HPARAM_VALUE],768. The full method, as used in the data preparation stage, performs the best in terms of rendering results, even with only 32,768 Gaussians. "w/o CPS" refers to optimizing coordinate offsets Δ μ only via backpropagation, while "w/o offsets" means fixing Gaussian coordinates μ = p without optimizing point positions.
+170	Figure 7(a) shows that using the full method produces the best rendering results.
+171	Table 2 reports the average [PSNR|METRIC], [SSIM|METRIC], and [LPIPS|METRIC] scores, supporting the effectiveness of the proposed strategy quantitatively.
+172	Due to the computational resources required, it is impractical to evaluate each part of our design with models [trained|STAGE] on the full [Objaverse-LVIS|DATASET] dataset for our ablation study.
+173	Therefore, we [train|STAGE] the models on a small subset of [Objaverse-LVIS|DATASET] to validate the effectiveness of losses in the stage of predicting GaussianVolume attributes.
+174	Specifically, we pick 1,336 assets themed animals from 24 [LVIS|DATASET] categories for [training|STAGE].
+175	We randomly select ~20% of the data from the training data and evaluate quantitative metrics with rendered novel views.
+176	Figure 7(b) demonstrates that the proposed multi-modal losses produce plausible results with fine-grained details, and quantitative results are listed in ?.
+177	The combination of two types of losses leads to more detailed textures while keeping the geometry smooth.
+178	[GVGEN|MODEL] has shown encouraging results in generating 3D objects.
+179	However, its performance is constrained when dealing with input texts significantly divergent from the domain of training data.
+180	It is also time-consuming for fitting millions of training data to scale up for better diversity.
+181	Additionally, the volume resolution N is set as 32 to save computational resources, which limits the rendering effects of 3D assets with very complex textures.
+182	In the future, we will further explore how to generate higher-quality 3D assets in more challenging scenarios.
+183	In conclusion, this paper explores the feed-forward generation of explicit 3D Gaussians conditioned on texts.
+184	We innovatively organize disorganized 3D Gaussian points into a structured volumetric form GaussianVolume with a novel pruning and densifying strategy, i.e. Candidate Pool Strategy, enabling feed-forward generation of 3D Gaussians via a coarse-to-fine generation pipeline.
+185	Our proposed framework, [GVGEN|MODEL], demonstrates remarkable efficiency in generating 3D Gaussians from texts.
+186	Experimental results demonstrate its competitive capabilities.
+187	This progress suggests potential extensions of our approach in tackling a broader spectrum of challenges within the field.
+188	This work was done during Xianglong He's internship at Shanghai Artificial Intelligence Laboratory.
+189	The work is supported by the National Key R&D Program of China (No. 2022YFB4701400/4701402, No. 2022ZD 0160102), SSTIC Grant (KJZD20230923115106012, KJZD20230923114916032), and Beijing Key Lab of Networked Multimedia.

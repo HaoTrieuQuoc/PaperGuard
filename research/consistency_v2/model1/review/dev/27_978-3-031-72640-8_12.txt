@@ -1,0 +1,192 @@
+# dev paper 27: 978-3-031-72640-8_12 | LEIA: Latent View-invariant Embeddings for Implicit 3D Articulation
+0	Neural Radiance Fields ([NeRFs|MODEL]) have revolutionized the reconstruction of static scenes and objects in 3D, offering unprecedented quality.
+1	However, extending [NeRFs|MODEL] to model dynamic objects or object articulations remains a challenging problem.
+2	Previous works have tackled this issue by focusing on part-level reconstruction and motion estimation for objects, but they often rely on heuristics regarding the number of moving parts or object categories, which can limit their practical use.
+3	In this work, we introduce [LEIA|MODEL], a novel approach for representing dynamic 3D objects.
+4	Our method involves observing the object at distinct time steps or "states" and conditioning a hypernetwork on the current state, using this to parameterize our [NeRF|MODEL].
+5	This approach allows us to learn a view-invariant latent representation for each state.
+6	We further demonstrate that by interpolating between these states, we can generate novel articulation configurations in 3D space that were previously unseen.
+7	Our experimental results highlight the effectiveness of our method in articulating objects in a manner that is independent of the viewing angle and joint configuration.
+8	Notably, our approach outperforms previous methods that rely on motion information for articulation registration.
+9	Articulated Objects Neural Radiance Fields 3D Vision
+10	Our world is full of dynamic objects moving and interacting in space and time.
+11	Humans develop this (rather impressive) understanding of how these everyday objects move and interact in three-dimensional space at a very early stage of the brain development [CITE].
+12	The task involves understanding not only the static geometry but also the dynamic movements and spatial relationships between parts of an object, often referred to as articulations of the object.
+13	Understanding and representing object articulations from images and/or videos is also pivotal in enabling machines to perceive and navigate the physical world with finesse.
+14	In this work, we propose a novel method to model the object articulations by learning view-invariant latent embeddings of the 3D object from multiview images.
+15	Existing works in modeling object articulation in the three dimensional space typically use priors in the form of [pre-trained|STAGE] large scale models [CITE], videos [CITE], or assumptions regarding rigidity/shape of the object [CITE].
+16	These approaches often fail to generalize for the long-tail of objects, especially in the case when a video of the object with articulation is unavailable, or in presence of large and multiple articulations in the object.
+17	In our work, we postulate that multiview images of an object in different states can provide enough signal to model its 3D shape and articulation, even without priors from large-scale foundation models or information from videos.
+18	We achieve this by learning a generalizable, view-invariant latent embedding of the object for different states.
+19	We [train|STAGE] these embeddings jointly with a hypernetwork that predicts weights of a [NeRF|MODEL] [CITE] parameterizing the object state.
+20	The hypernetwork can be [trained|STAGE] using multi-view images of discretized states of the object, each state representing a different object articulation.
+21	In Figure 1, we show three objects from our dataset in two different articulation states.
+22	The latent embeddings representing each state or articulation can be interpolated during [test time|STAGE] to generate the weights of a [NeRF|MODEL] that is able to reconstruct a never seen before state of the object.
+23	Our key contributions can be summarized as following: We introduce an end-to-end method [LEIA|MODEL] for generating novel states for articulated objects solely with multiview images captured at multiple states.
+24	We demonstrate that interpolating between embeddings can generate states of articulations of object not seen during [training|STAGE].
+25	The embedding space becomes interpolable with a manifold loss that encourages the latents to follow a structure that establishes a linear relationship between them, by minimizing the distance between the nearest neighbours in the latent space.
+26	Remarkably, [LEIA|MODEL] achieves this without the need for any ground-truth 3D supervision, motion information, or articulation codes, establishing its versatility and effectiveness in capturing complex articulations.
+27	Our analyses demonstrate [LEIA|MODEL]'s robustness to single and multiple articulations, as well as combinations of motions.
+28	We can disentangle articulations in different object parts if multiple are movable, making it scalable without constraints on the number of parts or motion types, unlike prior work.
+29	Neural Radiance Fields.
+30	[Neural Radiance Fields|MODEL] [CITE] have proven to be a massive success in modeling 3D scenes, due to the high fidelity of 3D reconstruction and novel view synthesis for static scenes.
+31	For dynamic scenes, [Neural Volumes|MODEL] [CITE] utilizes an encoder-decoder voxel-based representation, complemented by an implicit voxel warp field.
+32	[Occupancy Flow|MODEL] [CITE] tackled non-rigid geometry by assigning a motion vector to each point in both space and time, but requires full 3D ground truth supervision.
+33	Some of the first dynamic [NeRF|MODEL] approaches [CITE] optimize an underlying volumetric deformable function and [CITE] conditions the [NeRF|MODEL] on time.
+34	[CITE] followed this work, by learning a 5D spatiotemporal neural field.
+35	However, the approaches above usually require a video as input and do not handle well the case of large articulations in everyday objects given multiple states of objects as input.
+36	3D Representations for Articulation.
+37	Due to the fine-grained nature of the task, deep neural network models for representing articulation require conditioning or refining parts of the architecture to suit the task.
+38	Category-specific reconstruction of deformable objects from images [CITE], sparked interest in identifying and recovering the deformation in the 3D space [CITE].
+39	Several works focus on shape reconstruction from videos [CITE] that estimate a shape template for humans and animals.
+40	Other works that learn articulation from videos include Qian et al. [CITE] that detects and segments articulation planes from in-the-wild videos and [CITE] which decouple the static and dynamic parts of videos.
+41	These works focus on modeling humans and animals where a large amount of data is available.
+42	Preliminary work in using images and shape started with [A-SDF|MODEL] [CITE], which generates unseen articulations using [Signed Distance Function|MODEL] [CITE], by providing an input shape and articulation code.
+43	[CaDeX|MODEL] [CITE] is a unified representation for shape and motion, obtained from a point cloud input.
+44	[Ditto|MODEL] [CITE] is a similar work that uses implicit representations for joint geometry and articulation modeling, with ground truth point clouds.
+45	[CLA-NeRF|MODEL] [CITE] learns unseen articulated states from observing multi-view image input along with articulation information.
+46	Wei et. al [CITE] obtains an SDF-based articulable representation of common objects by feeding in images of articulated states across multiple categories, and [CARTO|MODEL] [CITE] uses stereo images as input and uses a stereo encoder to infer the 3D shape, 6D pose etc. of multiple unknown objects.
+47	[CITE] focuses on manipulating object shapes to deform according to specified articulation commands.
+48	Moving away from 3D supervision and articulation annotations, Jiayi et al. [CITE] proposed [PARIS|MODEL], a method that is able to obtain unseen articulated states of an object, given multi-view images of just the start and end state of articulation.
+49	[PARIS|MODEL] employs a composite rendering based approach, by decoupling the object into a static and moving part and then separately estimating and compositing the static and mobile neural radiance fields.
+50	In our work, we start [LEIA|MODEL] with a similar input setting, by preparing multi-view renderings of objects in different articulation states.
+51	Unlike [PARIS|MODEL], we do not decouple the object into static and moveable parts, we rather learn to predict the weights of a single [NeRF|MODEL] for any unseen articulated state using a state-modulated HyperNetwork.
+52	We aren't limited by the decoupling and the learned motion prior in the case of [PARIS|MODEL], which enables us to scale and learn any amount and kind of motion an object can possibly have, including combinations.
+53	We show a summed comparison of [LEIA|MODEL] with prior work in Table 1.
+54	Hypernetworks with Implicit Neural Representations.
+55	Hypernetworks, a specialized class of networks designed to predict parameters for another network, aim to achieve generalization across novel tasks [CITE].
+56	In the realm of stylizing 3D scenes, [CITE] employed a hypernetwork for applying diverse styles, while scene reconstructions from limited data points were achieved by [CITE].
+57	Despite the promise shown in representation, these hypernetworks operate on input data points, necessitating test-time optimizations and rendering them unsuitable for compression tasks.
+58	Rather than using the provided data (image/video) as input for the hypernetwork, an alternative approach involves employing an auto-decoder framework.
+59	In this framework, a learnable latent, without the need for an encoder, represents a data point.
+60	This technique, applied by [CITE] to represent a dataset of videos, assigns each latent to a distinct video.
+61	While this method yields a representation for each set of frames, the lack of decoupling in spatial-temporal coordinates limits its scalability to real-world frames.
+62	On a related note, [CITE] extended a similar approach to 3D shapes and scenes, effectively acquiring a latent representation suitable for various downstream tasks.
+63	We use a similar framework for learning the latents corresponding to each articulated state in our method.
+65	Our architecture is based on neural radiance fields, or [NeRF|MODEL] [CITE], which parameterizes the radiance and volume density at a 3D location of a scene as observed from a camera placed in a particular position using a neural network.
+66	FNeRF: (x, d) (c, σ), where c = (r,g,b), and σ represent the radiance and volume density, and x and d represent the 3D location and viewing direction respectively.
+67	To render a pixel, the radiance C(r) of a camera ray r(s) = o + s·d is integrated from near to far bounds sn and sf such that, C(r) = snsf T(s)σ(r(s))c(r(s), d) ds,
+68	where the function T(s) denotes the accumulated transmittance from sn to s.
+69	To optimize the parameters of the MLP, a loss function is used that measures the discrepancy between the ground-truth and rendered images.
+70	Traditionally, the [L2|METRIC] loss is used for this purpose.
+71	However, to make the training more robust to outliers and to improve convergence, the Smooth L1 Loss can be employed as an alternative.
+72	The Smooth L1 Loss is a combination of L1 and [L2|METRIC] losses, behaving like L1 loss for large errors and like [L2|METRIC] loss for small errors.
+73	The loss function for the [NeRF|MODEL] model using the Smooth L1 Loss is defined as:
+74	where R is the set of rays used for sampling, and C(r) and C(r) represent the ground-truth and rendered colors, respectively.
+75	By minimizing this loss function, the [NeRF|MODEL] model learns to accurately reproduce the radiance of the scene, leading to high-quality image synthesis from novel viewpoints.
+76	While this formulation works well for generating novel scene viewpoints for a static scenes, it cannot handle dynamic scenes.
+77	[CITE] tried to address this shortcoming by making the MLP learn a spatiotemporal radiance field and used time, t, as an additional input.
+78	This works in principle but it becomes expensive to scale to lengthier videos due to constantly increasing sampling space for [NeRF|MODEL].
+79	We use the LSmoothL1-NeRF loss along with [AdamW|OPTIMIZER] optimization to train [LEIA|MODEL], along with a Lmask that is the BCE loss between the predicted opacity and ground truth foreground loss.
+80	Hypernetworks, or hypernets for short, are neural networks that generate weights for another neural network, known as the target network.
+81	Hypernets can be conditioned on various domains and can predict the weights for multiple neural networks simultaneously, if trained appropriately.
+82	In this work, we use a hypernet to modulate a Neural Radiance Field ([NeRF|MODEL]) based on the state of articulation, thereby learning a parametrization for each state.
+83	We employ a learnable latent embedding, Z, as input to this hypernet hl, l L where L is the [number of layers|HPARAM_NAME] of the hypernet.
+84	This approach allows us to not only modulate the [NeRF|MODEL] but also create useful representations for each state.
+85	Our system can thus be represented as follows:
+86	The latents Z, give us an additional ability to interpolate across seen states and generate novel states of the object, as we show in our work.
+87	The set of latents, Z, in (3) can be understood as a learnable dictionary where keys are the state ids.
+88	Formally, we represent this as
+89	where, T is the total number of discretized states sampled for the object.
+90	Each of these states, zt, is used as an input to the hypernet to get the parameterization for [NeRF|MODEL] as shown in Figure 2. Once parameterized, the [NeRF|MODEL] is [trained|STAGE] using multi-view images of the object taken from various camera angles, providing a comprehensive view of the object's articulation in the current state.
+91	We sample only one state per batch.
+92	Directly predicting the weights θ of the base network fθ, using the hypernet hl, is expensive, parameter-heavy, and unsuitable for compression.
+93	Hence, we follow [CITE] and instead predict low-rank matrices, which are then applied to the base network weights.
+94	This type of modulation acts as a form of subnetwork selection, analogous to systems proposed in [CITE].
+95	For a base network fθ with L layers, our formulation now looks like
+96	where θl represents the weights of the l-th layer and θlt denotes the modulated weights for frame t.
+97	Here, η signifies an activation function on the matrix-product of low rank matrices Pl RK × r , Ql Rr × K, where K is the width of the base network fθ and rank r K. These matrices are responsible for adjusting the weights θl as dictated by the corresponding hypernetwork hl.
+98	Note that all hypernetworks use the same latent zt RD as input.
+99	The rank r acts as a hyperparameter that controls the compression-performance trade-off.
+100	We further elaborate on details about model architecture and design choices for the hypernet, [NeRF|MODEL] and the learnable latent dictionary in the supplementary.
+101	Given an object with states t1 and t2, and a scale α, the task of state interpolation involves creating α - 1 coherent states between the given states.
+102	In order to achieve this, we do a linear interpolation on the state latents z1 and z2 and pass the resulting latent through the hypernetwork.
+103	This gives us the weight modulation required in the [NeRF|MODEL], and the updated base network is used to obtain different viewpoints of the intermediate state.
+104	essentially generating α - 1 states between any two given states.
+105	In our experiments, we quantitatively evaluate the result of the interpolation with unseen ground truth obtained from our dataset of all states, by linearly averaging the two extreme states present in the training, to obtain a latent for a state id.
+106	In our experiments, both the base network fθ and hypernetworks hl are simple MLPs that take in a coordinate input, and an id depicting the state of articulation.
+107	A network ln is used to learn the latent dictionary for the states, which is a linear layer learnt in conjuction with the hypernet, and uses the torch.nn.Embedding class as a lookup table for the learnable latent embeddings, depicted by zt for t T. This latent is fed to the hypernetwork hl, that modulates the weights of the base network fθ for reconstructing the output of the corresponding state id t.
+108	The base network fθ is based off the [NeRF|MODEL] architecture of [Instant-NGP|MODEL] [CITE].
+109	This architecture has separate fully-connected blocks for the geometry and texture of the scene, and we use separate hypernets to modulate each layer of these two FC blocks.
+110	Latent Manifold Loss.
+111	We use the latent manifold loss function that enforces a structured latent space by encouraging local consistency among learnt latents.
+112	For each latent vector, the loss computes the average Euclidean distance between the vector and its K nearest-neighbours on the manifold.
+113	This process enforces a smooth and continuous latent manifold, which is beneficial for models that rely on meaningful linear interpolations between the points on the manifold, and for tasks where the geometry of the latent space is crucial.
+114	Mathematically, we represent this loss for a particular state-id i as:
+115	where nk are the K nearest neighbors of li in the latent space, and · 2 denotes the Euclidean ([L2|METRIC]) norm.
+116	The loss is averaged over the selected latents and their nearest neighbors to ensure local uniformity in the manifold's geometry, where K is a hyperparameter that determines the number of neighbors considered.
+117	Depth and Occlusion Regularization.
+118	Our depth and occlusion regularizations are designed to refine the clarity of rendered images by addressing occlusion and depth smoothness [CITE].
+119	The occlusion regularization loss, Locc, aims to mitigate the obscuring of objects located beyond a specified depth threshold during rendering.
+120	This is accomplished by generating a binary mask, mk, where the mask elements are set to 1 up to a certain index M reflecting the regularization range, and 0 thereafter.
+121	The occlusion loss is then articulated as the normalized sum of the product of the mask and the sampled density values σk along a ray, as given by
+122	where K is the total number of sampled points on the ray.
+123	This formulation drives the model to prefer representations that reduce occlusions close to the camera, ensuring objects further away are not improperly concealed.
+124	For depth continuity, the depth smoothness regularization loss, LDS(θ, R) , enforces the gradual transition of depth values among neighboring pixels, reducing sharp depth disparities that cause visual inconsistencies.
+125	If a ray r intersects with a single depth value, this value is evaluated directly.
+126	In contrast, for multiple depth values, the loss is the aggregate of squared differences between adjacent depth estimates.
+127	Formally, for depth predictions d0(r) , the loss is quantified as
+128	This measure is averaged across the rays to yield a measure of the depth map's smoothness.
+129	By integrating these regularizers into our training regimen, we significantly dampen the disturbances introduced by overlapping and obscured pixels, resulting in a more consistent interpolation between states.
+130	These benefits are substantiated through extensive ablation studies and quantitative analyses presented in the experiments.
+131	Positional Encoding of the Latent.
+132	We incorporate positional encoding to capture the order of input elements, crucial for understanding articulation.
+133	Positional encoding injects the sequence with its inherent order, a key factor in articulation semantics.
+134	We employ the scheme from [CITE], which uses sine and cosine functions parameterized to encode varying frequencies.
+135	The computed positional encodings are added to the latent vector zt, enriching it with semantic information that more accurately encodes the state of articulation.
+136	We analyze the effects of positional encoding on our model in the experimental section.
+138	In this work, we use the [PartNet-Mobility|DATASET] dataset [CITE], a large-scale synthetic collection of articulated objects in over 40 categories.
+139	The dataset has a variety of articulations defined, with objects comprising of single and multi-joint parts.
+140	Two types of motion, revolute (rotational) joint and prismatic (translation) articulation are represented in the dataset.
+141	To make up our training dataset, we choose 100 camera views that are arranged in a dome-like setup, capturing the upper hemisphere of the object.
+142	This is similar to the setup used by [PARIS|MODEL].
+143	We use the [SAPIEN|MODEL] [CITE] library that the [PartNet-Mobility|DATASET] dataset was released with, to render our RGB images at linearly spaced intervals of articulation to make up frames of a video that depicts the range of motion and obtain the camera parameters accordingly, converting it into the [Blender|MODEL] [CITE] coordinate system to fit in our codebase.
+144	We use instances from 8 different common household item categories storage, microwave, laptop, oven, washer, dishwasher, sunglasses, box and choose 1-4 objects per category, bringing our total number of objects to 12. We also show the efficacy of our method on 68 images from a real-world scene of a chest of drawers, which are captured with a mobile phone and post-processed to remove background.
+145	Throughout [LEIA|MODEL], we [train|STAGE] with a total of four states and interpolate between the two extreme states.
+147	The closest prior work with a setup similar to ours is [PARIS|MODEL], which takes in multi-view images of objects in two states and disentangles the static and moving part of the object.
+148	While we run experiments with four input states, we don't focus on learning a defined articulation for the object, instead we are able to recognize any arbitrary motion and combinations of motions given relevant states.
+149	We emphasize on the following differences: [PARIS|MODEL] uses separate models to train objects that have rotation and translation motion, respectively.
+150	While they have a method to estimate the type of motion, once determined, it is necessary to [train|STAGE] on the appropriate model.
+151	As [PARIS|MODEL] also learns motion parameters for the articulation, given their pipeline of disentanglement of the static and moving parts of the object, this restricts the learning of motion parameters if there are multiple parts in the object, moving differently.
+152	[LEIA|MODEL] is motion-prior free, and we have a universal architecture that implicitly learns intermediate states, so we are able to [train|STAGE] with multiple types of motion occurring in the same object, with no change in the code.
+153	For comparing with [PARIS|MODEL], we run authors' original source code with our dataset, using the hyperparameters provided by the authors and training until convergence.
+154	We test our work and [PARIS|MODEL] with the appearance quality of the reconstructed image of the interpolated state.
+155	We also set up a simple baseline that does just vanilla interpolation between the learnt latent embeddings, without enforcing any structure or constraints on them.
+156	We call this baseline [VanillaInt|MODEL] and compare it with [LEIA|MODEL], which has been [finetuned|STAGE] to do interpolation with the addition of the manifold loss and the depth and occlusion regularization for denoising the resulting output.
+157	Quantitative Metrics.
+158	We use three appearance quality metrics, [PSNR|METRIC] (Peak Signal-to-Noise Ratio), [SSIM|METRIC] (Structural Similarity Index), and [LPIPS|METRIC] (Learned Perceptual Image Patch Similarity).
+159	These are computed between reconstructed images of the interpolated state, and the unseen ground truth of the state from our dataset.
+160	We also report the [Chamfer Distance|METRIC] to measure quality of 3D reconstruction by doing point sampling.
+161	Novel State Synthesis.
+162	We show the qualitative and quantitative results of interpolating our learned latent embeddings corresponding to the start and end states, in Table 2 and Figure 3. Our results show that the latent embeddings can be linearly interpolated, and have a structure in the latent space.
+163	We can generate any number of states between the start and the end state by doing a weighted combination of the latents representing the start and the end states.
+164	For [training|STAGE], we choose four states, using the two additional states compared to [PARIS|MODEL] to enforce structure in the latent space with the latent manifold loss, thereby making them amenable to interpolation.
+165	This helps us extend our formulation to multiple articulations without restriction.
+166	We also show results of our baseline [VanillaInt|MODEL] and show that the numbers are boosted with the addition of the latent manifold loss and regularizers.
+167	For single-part objects, we perform comparably to [PARIS|MODEL] despite having no part disentanglement and no dedicated model to represent the exact type of motion.
+168	For multiple-part articulations, we beat [PARIS|MODEL] across all objects, as shown in Figure 3. Our comparable performance in 3D reconstruction shows that [LEIA|MODEL]'s learnt view-invariant latent embeddings are powerful in preserving spatio-temporal consistency.
+169	We also show that our method can work in the real world setting, in Figure 4. Ablations are shown for number of states, latent manifold loss, and depth and occlusion regularizations in Table 4 and Figure 5.
+170	Analysis on Disentanglement of Joints.
+171	To check separability of the latent space, we train [LEIA|MODEL] with multi-view images across multiple states, captured from a video that showed three parts of an object Storage1, move one after the other.
+172	We do a t-SNE based dimensionality reduction on the embeddings and plot them, shown in Figure 3. The latents exhibit clear separability, with the motion of each joint represented in a smooth trajectory, moving outward as the respective drawer in the object moves away from the starting "closed" state.
+173	This shows that the separated latent space is an indicator of multiple joints, positioning us to be capable of learning representations of multiple articulations.
+174	We perform ablations to tune various design choices, with results shown in Table 4 and Figure 5. The first experiment we performed was testing out the impact of the latent manifold loss.
+175	We notice qualitatively that without the manifold loss, our latent space lacked structure and the linear relationship between the embeddings was not captured.
+176	As shown in Figure 5, the intermediate state overfits to the extreme state without the latent manifold while the addition of the loss enables it to accurately capture the intermediate state.
+177	This figure also shows the effect of positional encoding which adds detail when the latent embedding fails to capture it, as evidenced in the results of sunglasses.
+178	This can happen for thin parts of the object that may not be not well-captured across camera views.
+179	Notably, the inverse happens in the case of large objects, where the positional encoding adds extra noise to the reconstruction, resulting in over-smoothing.
+180	We also show how adding just two more intermediate states in [LEIA|MODEL] makes a huge difference in reconstruction results for both single and multi-part objects, enabling us to scale and be flexible.
+181	Quantitative numbers for depth and occlusion regularization ablation are shown in Table 4. However, they didn't universally help in the cases where the latent embedding already learned the state representation well enough but reduced noise when it appeared.
+182	While [LEIA|MODEL] works in achieving good quality reconstruction of intermediate states, our latent embeddings do not yet ensure accurate physical consistency in the motion of the intermediates, which is a tradeoff we chose while opting for not decoupling the object and learning the motion parameters for the moveable part.
+183	This allowed us to scale our approach to interpolate between multiple moving parts of the object, which would be more representative of the real world where common objects can be articulated in multiple ways.
+184	[LEIA|MODEL] also struggles when there is severe occlusion, as referenced by Figure 6, as the occlusion occurs at gaps in the learnt embeddings between two states.
+185	In this work, we present [LEIA|MODEL], a method capable of successfully interpolating between two discrete articulation states of a deformable object with moving parts.
+186	[LEIA|MODEL] handles multiple joints, including cases where moving parts are separated by static regions.
+187	It outperforms existing methods, especially when multiple parts move independently.
+188	The learned latent embeddings are view-invariant and separable, demonstrating [LEIA|MODEL]'s scalability and flexibility.
+189	We conducted comprehensive evaluations on synthetic and real data to investigate inherent challenges.
+190	Despite advancements, significant occlusion scenarios remain challenging.
+191	We hope future research builds upon our work.
+192	This work was partially supported by NSF CAREER Award (#2238769) to Abhinav Shrivastava, and IARPA via Department of Interior/Interior Business Center (DOI/IBC) contract number 140D0423C0076. The U.S. Government is authorized to reproduce and distribute reprints for Governmental purposes notwithstanding any copyright annotation thereon.
+193	The views and conclusions contained herein are those of the authors and should not be interpreted as necessarily representing the official policies or endorsements, either expressed or implied, of NSF, IARPA, DOI/IBC, or the U.S. Government.

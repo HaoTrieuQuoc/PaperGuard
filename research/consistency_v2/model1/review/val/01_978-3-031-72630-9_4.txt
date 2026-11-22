@@ -1,0 +1,200 @@
+# val paper 1: 978-3-031-72630-9_4 | GaussCtrl: Multi-View Consistent Text-Driven 3D Gaussian Splatting Editing
+0	We propose [GaussCtrl|MODEL], a text-driven method to edit a 3D scene reconstructed by the [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]).
+1	Our method first renders a collection of images by using the [3DGS|MODEL] and edits them by using a [pre-trained|STAGE] 2D diffusion model ([ControlNet|MODEL]) based on the input prompt, which is then used to optimise the 3D model.
+2	Our key contribution is multi-view consistent editing, which enables editing all images together instead of iteratively editing one image while updating the 3D model as in previous works.
+3	It leads to faster editing as well as higher visual quality.
+4	This is achieved by the two terms: (a) depth-conditioned editing that enforces geometric consistency across multi-view images by leveraging naturally consistent depth maps.
+5	(b) attention-based latent code alignment that unifies the appearance of edited images by conditioning their editing to several reference views through self and cross-view attention between images' latent representations.
+6	Experiments demonstrate that our method achieves faster editing and better visual results than previous state-of-the-art methods.
+7	Project website: [URL]
+8	3D Editing Diffusion Models [Gaussian Splatting|MODEL] [Neural Radiance Fields|MODEL]
+9	Neural representations such as Neural Radiance Field ([NeRF|MODEL]) [CITE] and [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) [CITE] have demonstrated an ability to create a 3D reconstruction that can guarantee remarkably high-quality novel view rendering.
+10	However, the ability to edit these resulting 3D representations for the creation of 3D assets remains a crucial yet underexplored aspect.
+11	The first pipeline was recently proposed by [Instruct NeRF2NeRF|MODEL] [CITE] (IN2N) to edit a [NeRF|MODEL] scene using text-based instructions.
+12	It leverages an image-conditioned diffusion model ([Instruct Pix2Pix|MODEL] [CITE]) to iteratively edit the images rendered from the [NeRF|MODEL] while updating the underlying [NeRF-based|MODEL] reconstruction.
+13	[Follow-ups|MODEL] [CITE] follow the same idea of editing 3D from 2D and show encouraging results.
+14	While IN2N transforms the 3D editing problem into a more manageable 2D editing task, consistency across multiple views is not encouraged.
+15	Such consistency is critical to the final 3D editing to prevent visual artefacts such as blurring and inconsistent appearance at different viewpoints.
+16	However, this is challenging for modern 2D diffusion models to achieve since their input is a single image and they do not enforce geometric consistency across different views.
+17	IN2N edits one image at a time while optimising the 3D [NeRF|MODEL], generating an averaged result.
+18	This process leads to some geometric consistency, however, the convergence is slow, and it requires many full [NeRF|MODEL] optimisations.
+19	Although its follow-ups yield better visual quality with their own innovations, inconsistencies across rendered views remain–-See Fig. fig:teaser (Bottom).
+20	We propose [GaussCtrl|MODEL] to address the challenge of inconsistency.
+21	Our method edits 3D scenes with text instructions, as illustrated in Fig. fig:teaser (Upper Left & Right).
+22	Distinguishing from IN2N, we propose a depth-controlled editing framework and a latent code alignment module to explicitly enforce the multi-view consistency, enabling editing all images together and updating the 3D model only once.
+23	Specifically, first, as depth maps of the scene are naturally geometry-consistent, we condition image editing on them by employing [ControlNet|MODEL] [CITE].
+24	Images are inverted to their respective latent codes together with their depth maps via [DDIM|MODEL] inversion [CITE] and then are edited by the denoising process with edited prompts.
+25	By doing so, the edited images inherit the consistency from depth maps, avoiding the abrupt and incoherent geometric changes that may present in other editing methods [CITE].
+26	Second, we propose an attention-based latent code alignment module to encourage appearance consistency during the editing process.
+27	Specifically, we choose several reference views and align all other views' latent codes to these reference views during the denoising process, through the use of both self and cross-view attention.
+28	This greatly improves high-level semantic consistency over the entire dataset.
+29	We evaluate our approach on a variety of scenes with different text prompts, ranging from forward-facing scenes to challenging 360-degree object-centred scenes.
+30	We also perform an ablation study on different components of our method to validate their effectiveness.
+31	Experiments demonstrate that our method significantly improves the visual quality of editing and greatly reduces processing time.
+32	We summarise our contribution as follows:
+33	We propose [GaussCtrl|MODEL], to enable efficient editing of [3DGS|MODEL] scenes with text instructions.
+34	We employ depth guidance and the attention-based latent code alignment module to encourage multi-view consistent editing.
+35	The proposed method demonstrates more realistic editing and achieves higher visual quality than previous work on a variety of 3D editing scenes.
+36	Diffusion models [CITE] have gained popularity in image generation due to their ability to produce highly realistic images.
+37	By [training|STAGE] on billions of image-text pairs, these models not only offer the flexibility to customise generation through textual prompts [CITE] but also enable various forms of editing.
+38	Most editing methods leverage [pre-trained|STAGE] [Stable Diffusion|MODEL] [CITE].
+39	Starting with inverting the latent representation of the to-be-edited image to its corresponding noise by [DDIM|MODEL] inversion, the editing is achieved through the denoising process.
+40	One form of editing [CITE] allows users to label several anchor points and drag them to target positions.
+41	[DragDiffusion|MODEL] [CITE] optimises the latent code of an image by minimising feature differences between initial and target positions.
+42	[SDE-Drag|MODEL] [CITE] replaces the optimisation with copy-and-paste of features by switching to [DDPM|MODEL] scheduler [CITE].
+43	Another form is to edit images through textual prompts, which is more relevant to our work.
+44	Delta denoising score (DDS) [CITE] directly optimises the image latent representation by forcing the similarity between noises predicted using the original and edited texts.
+45	[Prompt-to-Prompt|MODEL] ([P2P|MODEL]) [CITE] achieves editing by manipulating the cross attention between image and text.
+46	Null-text inversion [CITE] tackles artefacts at [DDIM|MODEL] inversion when using classifier-free guidance [CITE] and integrates their method to [P2P|MODEL].
+47	While significant progress has been made in 2D image editing, none of them considers multi-view consistency, which may lead to artefacts in editing.
+48	Our method, tailored for 3D editing, ensures such consistency through initial latent code control and newly proposed attention-based latent code alignment.
+49	[NeRF|MODEL] and [3DGS|MODEL] are two of the most popular 3D models for neural novel view synthesis.
+50	[NeRF|MODEL] implicitly encodes the geometry and colours of a scene in a Multi-Layer Perceptron (MLP), whereas [3DGS|MODEL] explicitly expresses the scene as Gaussian ellipse point clouds.
+51	Although they exhibit promising results in 3D reconstruction, their editing remains challenging.
+52	Current attempts can be largely categorised into two main categories: 3D Style Transfer, and Text-driven Editing.
+53	3D Style Transfer: Similar to 2D style transfer [CITE], 3D style transfer aligns the style of a 3D scene to the style of a provided reference image.
+54	Notable examples include [StyleRF|MODEL] [CITE], [StylizedNeRF|MODEL] [CITE], [ARF|MODEL] [CITE], and [PaletteNeRF|MODEL] [CITE].
+55	However, this line of work fails to edit the local details of the scene, and the reference image is not always available.
+56	Text-driven Editing: Instruct NeRF2NeRF (IN2N) [CITE] is the first [NeRF|MODEL] editing work that edits 3D models with text instructions.
+57	This method effectively transforms the 3D editing challenge into a 2D image editing task.
+58	By rendering images from the 3D scene and editing them using Instruct Pix2Pix (IPix2Pix) [CITE], IN2N iteratively updates the 3D scene until convergence.
+59	As there is no guarantee of consistent editing of multi-view images, this method suffers from instability, slow processing speeds, and notable artefacts, particularly evident in 360-degree scenes.
+60	[ViCA-NeRF|MODEL] [CITE], following a similar idea to IN2N, selects several reference images from the dataset of the scene, edits them by IPix2Pix, and edits the rest of the dataset as blended results of the projection of reference images to alleviate the inconsistency.
+61	However, the blending does not fully address the consistency issue and suffers from blurry editing.
+62	[DreamEditor|MODEL] [CITE] converts [NeRF|MODEL] to mesh and directly optimises the mesh with [SDS|DATASET] loss [CITE] and [DreamBooth|MODEL] [CITE].
+63	Our method shares similarities with IN2N and ViCA-NeRF but aims to address their limitations and offer superior consistency and visual quality in the editing results.
+64	We propose [GaussCtrl|MODEL], a novel approach to edit a [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) model using textual prompts.
+65	Given a collection of images and their reconstructed 3D model, our method first re-renders each dataset image to the required resolution and renders their respective depth maps.
+66	Then, we employ [ControlNet|MODEL] [CITE] to conduct depth-conditioned editing for all images supplemented by attention-based latent code alignment to encourage geometry and appearance consistency.
+67	Finally, we optimise the original 3D model using the edited images to obtain the new edited 3D model.
+68	Optionally, a mask generated by Language-based [Segment Anything|MODEL] (Lang [SAM|DATASET]) [CITE] is applied to filter the background for better quality when editing local objects.
+69	The comprehensive pipeline is illustrated in Figure 2. In the following, we commence by reviewing the background of [3DGS|MODEL] and [ControlNet|MODEL] in 3.1, followed by the introduction of our proposed methods, including depth-conditioned image editing in 3.2, and attention-based latent code alignment in 3.3.
+70	[3D Gaussian Splatting|MODEL]: [Gaussian Splatting|MODEL] [CITE] is an explicit 3D representation based on point clouds.
+71	A set of 3D Gaussians is modelled to represent the scene.
+72	Each Gaussian ellipse has a colour and an opacity and is defined by its centred position x (mean), and a full covariance matrix : G (x) = e-12 xT -1 x.
+73	When projecting 3D Gaussians to 2D for rendering, a method of splatting [CITE] is used to position the Gaussians on 2D planes, which involves a new covariance matrix ' in camera coordinates defined as ' = J W WT JT, where W denotes a given viewing transformation matrix and J is the Jacobian of the affine approximation of the projective transformation.
+74	To enable differentiable optimisation, is further decomposed into s scaling matrix S and a rotation matrix R: = RSSTRT.
+75	[ControlNet|MODEL]: [ControlNet|MODEL] [CITE] is an end-to-end spatial conditional generation model built on top of [Stable Diffusion|MODEL] (SD) [CITE].
+76	It implants additional [U-Net|MODEL] encoders to SD, which enables image generation controlled by various kinds of extra information, e.g., depth, normals, edges, or hand-drawn priors.
+77	We employ [ControlNet|MODEL] for its ability of depth-controlled generation.
+78	Previous work [CITE] employs [Instruct-Pix2Pix|MODEL] [CITE] for image editing, resulting in visually appealing individual images.
+79	However, ensuring multi-view consistency between these images remains a challenge, often resulting in visual artefacts and unstable editing outcomes.
+80	To this end, we conduct depth-conditioned image editing by employing [ControlNet|MODEL] F, comprising a [U-Net|MODEL] block FU and a [ControlNet|MODEL] block FC.
+81	As the depths D are extracted from the 3D model, they are naturally consistent across multiple views.
+82	By conditioning image editing on these consistent depth maps, our method effectively promotes consistency in 3D geometry across all edited images.
+83	Given a to-be-edited image I and its corresponding description prompt p, we begin by computing its latent code z0, using the [VAE|MODEL] encoder of the [ControlNet|MODEL].
+84	We then iteratively invert it to its corresponding Gaussian noise zT via [DDIM|MODEL] inversion.
+85	Mathematically, the inversion can be described as follows:
+86	where t is the time step of the diffusion process and αt is the scheduling coefficient in [DDIM|MODEL] scheduler.
+87	After reaching zT, we replace the original prompt p with the edited prompt pe containing changed content, and obtain the edited latent code z0e through the denoising process:
+88	where zet denotes the latent code of the edited images (zeT = zT), is an empty prompt and (3) is the classifier-free guidance [CITE] to improve the fidelity of the editing to the edited prompt pe.
+89	We obtain the final image Ie by decoding ze0 using the [VAE|MODEL] decoder of the [ControlNet|MODEL].
+90	Discussion on [DDIM|MODEL] inversion: The original [ControlNet|MODEL] operates as a generative model, typically accepting randomly initialised noise zT as input, thus yielding diverse results.
+91	However, for editing tasks, we adopt a different approach by reversing the to-be-edited images into noise and utilising them as input for [ControlNet|MODEL].
+92	By doing so, the output is conditioned on the original image, and more importantly, multi-view consistency is improved during editing.
+93	This is because the original images have naturally consistent colour and geometry, where we use [DDIM|MODEL] inversion to obtain consistent initial noises for all to-be-edited images towards consistent editing.
+94	While our depth-conditioned editing approach enhances geometric consistency, individual images are still edited independently, posing challenges for appearance consistency.
+95	Despite sharing the same editing prompt, edited images may exhibit discrepancies in colours or produce peculiar results, particularly at challenging viewpoints.
+96	Previous studies [CITE] have identified a relationship between the appearance of images generated by diffusion models and the key-value pairs in the image self-attention mechanism of the [U-Net|MODEL].
+97	Inspired by this fact, we propose an attention-based latent code alignment module that explicitly aligns the appearance of images to selected reference views during editing.
+98	Therefore, images are no longer edited independently; instead, their appearances are unified to a common standard.
+99	This ensures greater consistency across edited images and mitigates issues related to appearance discrepancies.
+100	Specifically, we first define the attention between two latent codes zi and zj as:
+101	where Wq(·), Wk(·), and Wv(·) are linear projections to obtain query, key, and value for the attention operation, and c is a scaling factor.
+102	Given latent codes of Nr reference images ztr, i, where i=1,2,...,Nr and the latent code of the to-be-edited image zte at the time step t, our alignment module is defined as:
+103	where λ [0, 1].
+104	This module blends the self-attention of zte with the cross-view attention between zte and each reference view ztr, i.
+105	The cross-view attention aligns the appearance of all edited images to the reference views while the self-attention helps each edited image retain its distinctiveness.
+106	We find that this design significantly improves the appearance consistency and minimises anomalies at challenging viewpoints.
+107	We replace all image self-attention modules with the proposed alignment module in the [U-Net|MODEL] block FU and the [ControlNet|MODEL] block FC.
+108	Therefore, (3) and (3) becomes:
+109	In this section, we first introduce the setup of experiments, including the testing data, method baselines, evaluation metrics, and implementation details.
+110	We then provide both qualitative and quantitative results of our method, followed by ablation studies on each proposed component and a limitation discussion.
+111	Dataset: To validate the effectiveness of [GaussCtrl|MODEL], we collect a variety of scenes from multiple existing datasets for evaluation.
+112	Specifically, we collected four 360-degree scenes from [IN2N|MODEL] [CITE], [Mip-NeRF360|MODEL] [CITE], and BlendedMVS [CITE] datasets, and two forward-facing scenes from [IN2N|MODEL] [CITE] and [NeRF-Art|MODEL] [CITE] dataset.
+113	For each scene, we evaluate our method on multiple text-based instructions.
+114	Baselines: We mainly compare [GaussCtrl|MODEL] with two state-of-the-art methods: [Instruct-GS2GS|MODEL] [CITE], a very recent update of Instruct NeRF2NeRF (IN2N) [CITE] that replaces the [NeRF|MODEL] in IN2N with a [3DGS|MODEL] model and [ViCA-NeRF|MODEL] [CITE] for the similarities shared between them.
+115	We denote Instruct-GS2GS as IN2N(GS) in the following paragraphs for it being a variant of IN2N.
+116	Both IN2N(GS) and VICA-NeRF employ Instruct-Pix2Pix, which takes an instruction-like prompt to edit images.
+117	Our method is based on [Stable Diffusion|MODEL], using a description-like prompt.
+118	Therefore, to edit a scene, we use editing instructions in IN2N(GS) and VICA-NeRF while modifying the original scene description in our method.
+119	To ensure a fair comparison, we preprocess all dataset images to 512×512 resolution and evaluate all methods on the same data.
+120	We provide more visual comparison results, including a comparison with IN2N in our supplementary.
+121	Evaluation Criteria: Following previous methods [CITE], we use [CLIP Text-Image Directional Similarity|MODEL] ([CLIPdir|METRIC]) to evaluate the alignment of the 3D edit with text instructions.
+122	However, we notice that this metric may not always reflect the true visual quality of editing, on which we will elaborate in later paragraphs.
+123	Implementation Details: Our method is implemented by using the PyTorch library.
+124	We use the "splatfacto" model, an improved implementation of [3D Gaussian Splatting|MODEL], in [NeRFStudio|MODEL] [CITE] library for 3D reconstruction.
+125	We employ [Stable Diffusion|MODEL] v1.5 and its corresponding [ControlNet|MODEL] for 2D image editing using the Huggingface library [CITE].
+126	For reference views, we sample [Nr|HPARAM_NAME]=[4|HPARAM_VALUE] views from the dataset images randomly.
+127	We set λ in Eqn. eqn:attnalign as 0.6. We apply Language-based [Segment Anything|MODEL] (Lang [SAM|DATASET]) [CITE] as our mask segmentation backbone.
+128	Our method takes around 9 minutes to edit one scene on an NVIDIA RTX A5000 with a [GPU memory|METRIC] of 24GB.
+129	Fig. fig:allresults illustrates various editing results of our method, including in both 360-degree and forward-facing scenes.
+130	The text instructions range from editing objects to adjusting environments.
+131	Fig. fig:qualitative360 and Fig. fig:qualitativefaceforward show the qualitative comparison of our method with previous SOTA alternatives in 360-degree and forward-facing scenes, respectively.
+132	In Fig. fig:qualitativeconsistency, we sample 10 different views of a scene to visually compare the editing consistency of different methods.
+133	We make more detailed analyses below.
+134	Fig. fig:allresults shows that our method can perform realistic edits globally ("a photo of a dinosaur in the snow") and locally ("a photo of a polar bear in the forest") with high quality and consistency.
+135	Also, it can change the colour of a specific area ("a photo of the face of a man with red hair") and texture of the object ("a photo of a bronze bust statue of a man").
+136	Our method also shows good consistency for complicated texture editing such as "a photo of a face of a man with Chinese opera face paint".
+137	Fig. fig:qualitative360 shows qualitative comparisons between our method and baselines in 360-degree scenes.
+138	Specifically, when editing objects, IN2N(GS) suffers from incomplete editing shown by the face area indicated by view #2,4, the feet area in view #1,2,4 of scene (a) and the neck area in view # 1, 3 of scene (b).
+139	These show the inconsistent editing from using Instruct Pix2Pix when editing local objects.
+140	When editing scene's environments, IN2N(GS) demonstrates relatively better quality than editing objects as shown by scenes (c) and (d) VICA-NeRF suffers from blurry results in both local object and scene environment editing.
+141	We attribute these artefacts to their blending of inconsistently edited reference images.
+142	Thanks to the depth-conditioned editing and proposed latent code alignment module, our method demonstrates sharper, more consistent and realistic results in both object and environment editing, indicating the superiority of our method over previous alternatives.
+143	Fig. fig:qualitativefaceforward shows qualitative comparisons in forward-facing scenes.
+144	Compared with 360-degree scenes, IN2N(GS) and ViCA-NeRF show better consistency in the forward-facing setting.
+145	This is attributed to that the variation of image viewpoints in the forward-facing setting is not as extreme as in the 360-degree setting, meaning that individual image editing may retain certain consistency.
+146	However, compared with our method, IN2N(GS) and ViCA-NeRF still suffer from artefacts such as blurry boundaries.
+147	Our method also generates more realistic results.
+148	To highlight the improvement in multi-view consistency, we render 10 views from different angles around the object for each method in Fig. fig:qualitativeconsistency.
+149	As shown in view #1,2,4,8,10, both IN2N(GS) and ViCA-NeRF lose many details and are blurry on side views of the polar bear, a direct result of inconsistent editing.
+150	Second, ViCA-NeRF loses most of the details of the bear's face as indicated in view #1,2,3,8,9,10. What's more, it can be observed in view #6 that IN2N(GS) and ViCA both suffer from the face-on-the-back problem, which is caused by Instruct Pix2Pix forcefully producing a polar bear and fitting it to the image layout.
+151	Our approach greatly mitigates this problem through our latent code alignment module by conditioning editing on reference views.
+152	More detailed comparisons of editing consistency and quality are included in the supplementary material.
+153	We calculate the average [CLIPdir|METRIC] over text instructions for each scene and summarize the results in Tab. tab:quantitative eval.
+154	Our method outperforms other approaches in four out of six scenes.
+155	However, we notice that [CLIPdir|METRIC] may not always reflect the editing quality, as it measures more about the global similarity between the text prompt and the edited images, ignoring the majority of local details.
+156	We illustrate two failure cases of this metric in Fig. fig: failure clip.
+157	Our method generates better visual results but gets lower scores than previous methods.
+158	Therefore, we include as many examples as we can in the paper and the supplementary material to reflect the true visual quality of our method.
+159	We additionally provide the editing time for each method, and our method is the fastest among them.
+160	We conduct ablation studies on our method to demonstrate the effectiveness of each proposed component.
+161	We selected the scene "bear statue", a 360-degree scene, as our subject because the 360-degree scene can better illustrate the effect of multi-view consistency.
+162	To ensure a fair comparison, the [guidance scale|HPARAM_NAME] λ is set to [7.5|HPARAM_VALUE] in all cases.
+163	[Lang-SAM|MODEL] [CITE] is not applied either to highlight the effect of each component on the scene's environment.
+164	The result is provided in Fig. fig:ablation, where we show the original images in (a).
+165	One-time Instruct Pix2Pix Edit (b): The most significant limitation of Instruct Pix2Pix (IPix2Pix) is that it fails to edit images in challenging viewpoints.
+166	For example, IPix2Pix fails to produce noticeable effects in challenging views #4, 6, 7, and 8, where the bear statue is viewed from behind, and only partially alters views #2, 3, and 5. This limitation prompts IN2N to choose iterative editing over one-time editing for the unstable performance of IPix2Pix.
+167	Even in relatively simpler views #9,10, IPix2Pix still exhibits artefacts around the face of the bear, limiting the performance of IN2N and VICA-NeRF.
+168	[ControlNet|MODEL] with Random Noise (c): When [ControlNet|MODEL] operates with random noise instead of inverted latent codes, it performs a generation task instead of an editing task.
+169	While the generated images maintain consistency in geometry, owing to the incorporation of depth maps, their overall style diverges significantly from that of the original images.
+170	Moreover, at challenging viewpoints such as views #6,7,8, [ControlNet|MODEL] forcefully generates front-facing views of a bear with the geometry of the bottom of the bear, which damages the eventual quality of 3D editing.
+171	Additionally, similar to IPix2Pix, it also suffers from artefacts when editing local details, such as the face area in view #10.
+172	[ControlNet|MODEL] with Inverted Latent Codes (w/o AttnAlign) (d):
+173	When employing latent codes inverted from the original images, we observe a significant improvement in the general style alignment compared to using random noise.
+174	Additionally, texture and colour consistency are notably enhanced.
+175	We attribute these enhancements to consistent initial latent codes brought by latent inversion.
+176	However, artefacts experienced by random noise still exist, such as the forceful front-facing views of the bear in view #6,7,8 and artefacts around the facial area in view #10.
+177	[ControlNet|MODEL] with Inverted Latent Codes & AttnAlign (e): After applying our proposed latent code alignment module, the artefacts presented in (c) and (d) are notably mitigated.
+178	By conditioning the editing on reference views using cross-view attention, the model searches for extra information about the to-be-edited image from the reference views.
+179	Therefore, it has a better understanding of the semantics and geometry of the image, avoiding producing forceful results.
+180	Such conditioning also unifies the appearances of edited images to a common ground, which further improves the quality of the final 3D editing.
+181	Some may be concerned about its ability to alter the scene's original geometry as we condition the editing on depth maps.
+182	However, We find that in the most of 3D editing literature [CITE], significant changes to the original geometry are not typically required.
+183	Instead, editing tasks often involve adjusting object styles, modifying background environments, or adding localized features, such as adding a moustache to a person.
+184	For the completeness of the experiments, we include an example that requires geometric changes.
+185	As illustrated on the left of Figure 9, we fail to turn the bear statue into a giraffe.
+186	However, the same failure is also observed in IPix2Pix and baseline methods like IN2N and VICA-NeRF.
+187	Another limitation is that the final result is not always faithful to the user's intention.
+188	As demonstrated in the right of Figure 9, our method fails to transform the man into the comic character Hulk.
+189	We suspect the root of this problem lies in the [ControlNet|MODEL], which does not recognise the word "Hulk", and does not produce the correct result.
+190	However, the consistency and sharp results demonstrate the effectiveness of our method.
+191	In this paper, we propose an efficient 3D-aware consistency control editing method, [GaussCtrl|MODEL], which greatly mitigates the artefacts and blurry results caused by the inconsistency in 2D editing, especially in 360-degree scenes.
+192	Based on a pre-captured Gaussian model, our method controls multi-view consistency by encouraging a consistency in all the stages of editing, i.e., Depth-conditioned Image Editing, and Attention-based Latent Code Alignment.
+193	We evaluate the performance of [GaussCtrl|MODEL] on diverse scenes, text prompts, and objects.
+194	Our method outperforms other state-of-the-art methods through our experiments.
+195	Our method is one of the 3D editing methods that can be potentially misused for creating deceptive or harmful content, which could erode trust in digital media and exacerbate issues of misinformation and cyberbullying.
+196	By generating hyper-realistic alterations to images, videos, or even deepfakes, 3D editing technologies can be utilised to fabricate events, impersonate individuals, or manipulate scenes in ways nearly indistinguishable from reality.
+197	This capability not only leads to higher chances of confusion and misinformation but also opens pathways for harassment and defamation.
+198	Hence, it is necessary to enhance regulatory frameworks to mitigate these societal risks.

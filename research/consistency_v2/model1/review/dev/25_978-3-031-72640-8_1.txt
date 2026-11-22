@@ -1,0 +1,189 @@
+# dev paper 25: 978-3-031-72640-8_1 | Diffusion Model is a Good Pose Estimator from 3D RF-Vision
+0	Human pose estimation ([HPE|MODEL]) from Radio Frequency vision (RF-vision) performs human sensing using RF signals that penetrate obstacles without revealing privacy (e.g., facial information).
+1	Recently, mmWave radar has emerged as a promising RF-vision sensor, providing radar point clouds by processing RF signals.
+2	However, the mmWave radar has a limited resolution with severe noise, leading to inaccurate and inconsistent human pose estimation.
+3	This work proposes [mmDiff|MODEL], a novel diffusion-based pose estimator tailored for noisy radar data.
+4	Our approach aims to provide reliable guidance as conditions to diffusion models.
+5	Two key challenges are addressed by [mmDiff|MODEL]: (1) miss-detection of parts of human bodies, which is addressed by a module that isolates feature extraction from different body parts, and (2) signal inconsistency due to environmental interference, which is tackled by incorporating prior knowledge of body structure and motion.
+6	Several modules are designed to achieve these goals, whose features work as the conditions for the subsequent diffusion model, eliminating the miss-detection and instability of [HPE|MODEL] based on RF-vision.
+7	Extensive experiments demonstrate that [mmDiff|MODEL] outperforms existing methods significantly, achieving state-of-the-art performances on public datasets.
+8	Human pose estimation ([HPE|MODEL]) has been a widely-studied computer vision task for predicting coordinates of human keypoints and generating human skeletons [CITE].
+9	It is a fundamental task for human-centered applications, such as augmented/virtual reality [CITE], rehabilitation [CITE], and human-robot interaction [CITE].
+10	Current [HPE|MODEL] solutions mainly rely on [RGB|MODEL](D) cameras [CITE].
+11	Though demonstrating promising [accuracy|METRIC], camera-based pose estimators have intrinsic limitations under adverse environments, e.g., smoke, low illumination, and occlusion [CITE].
+12	The privacy issue of cameras also hinders the viability of [HPE|MODEL] in medical scenarios, e.g., rehabilitation systems in hospitals [CITE].
+13	Overcoming limitations of camera-based [HPE|MODEL], Radio-Frequency vision (RF-vision) has attracted surging attention for human sensing.
+14	The emerging mmWave radar technology presents a promising and feasible solution for [HPE|MODEL] due to its price, portability, and energy efficiency [CITE].
+15	Operated at the frequencies of 30-300 [GHz|MODEL] [CITE], commercial mmWave radars transmit and receive RF signals that penetrate human targets and occlusions.
+16	Radar point clouds (PCs) are further extracted as the salient target detection via monitoring signals' characteristic changes [CITE].
+17	Therefore, the extracted PCs are more robust to adverse environments [CITE] and reveal little privacy [CITE], inspiring accurate and privacy-preserving [HPE|MODEL] [CITE].
+18	However, due to the bandwidth and hardware limitations [CITE], radar PCs are sparse with limited geometric information [CITE], leading to huge difficulties in achieving [HPE|MODEL].
+19	The sparse PCs are noisy in two aspects: (1) mmWave radar has a lower spatial resolution, leading to [PC|MODEL] dispersion throughout the target area accompanied by ghost points caused by multi-path effect [CITE]; (2) signal's specular reflection and interference [CITE] further cause inconsistent sensing data, leading to occasional miss-detection of human parts.
+20	To deal with sparse and noisy mmWave PCs, existing solutions mainly rely on kinds of data augmentations, e.g., multi-frame aggregation to enhance [PC|MODEL] resolution [CITE].
+21	For the feature extractor, they directly borrow Long Short-Term Memory (LSTM) [CITE] or transformer-based architectures [CITE] from existing [RGB|MODEL](D) [HPE|MODEL] methods.
+22	However, these feature encoders are tailored for visual and language modalities, which struggle to handle noisy and inconsistent radar [PCs|MODEL] [CITE].
+23	As shown in Figure 1 (right), the existing SOTA solution [CITE] still suffers from pose vibration and severe drift, achieving undesirable performance.
+24	Denoising [Diffusion|MODEL] Probabilistic Models (DDPMs) [CITE], also known as diffusion models, have demonstrated superior performance in various generative tasks, such as image generation and image restoration [CITE].
+25	[Diffusion|MODEL] models perform progressive noise elimination, transferring noisy distribution into desired target distribution [CITE].
+26	Inspired by such capability, we aim to mitigate the noise of mmWave [HPE|MODEL], which motivates [mmDiff|MODEL], a diffusion-based pose estimator tailored for noisy radar PCs.
+27	Different from existing diffusion-based [HPE|MODEL] using [RGB|MODEL](D), [HPE|MODEL] using mmWave PCs confronts two key challenges: (1) extracting robust features from noisy PCs where miss-detection of human bodies may happen, and (2) overcoming signal inconsistency for stable [HPE|MODEL].
+28	For the first challenge, we propose to isolate the feature extraction for different body joints, so that occasional miss-detection would not affect the feature extraction of detected joints.
+29	Extracting features directly from local PCs also improves the feature resolution.
+30	For the inconsistency issue, prior knowledge of human body structure and motion can reduce unreasonable cases, achieving consistent feature learning.
+31	As the human structure has a size constraint where limb-length should remain constant [CITE], the limb-length can be additionally estimated to prevent pose variance.
+32	Moreover, inspired by human motion continuity [CITE] that discourages abrupt human behavior changes, historical poses can be leveraged for pose generation refinement, minimizing pose vibration.
+33	To this end, [mmDiff|MODEL] first designs a conditional diffusion model capable of injecting radar information as the guiding conditions.
+34	Four modules are designed to extract clean and consistent information from radar point clouds: (1) [Global|MODEL] radar context is proposed to isolate the globally extracted features for different human joints using a transformer [CITE], which generates more robust joint-wise features to handle miss-detection.
+35	(2) [Local|MODEL] radar context is proposed to extract local features around body joints with a local transformer, which performs point-level attention for higher resolution.
+36	(3) Structural human limb-length consistency is proposed to extract human limb-length as consistent patterns, which reduce limb-length variance.
+37	(4) Temporal motion consistency is proposed to learn smooth motion patterns from historical estimated poses, which avoid pose vibration.
+38	Experiments have shown a significant improvement in pose estimation [accuracy|METRIC] using [mmDiff|MODEL] compared to the state-of-the-art models.
+39	Meanwhile, the generated poses demonstrate comparable structural and motion stability, validating the effectiveness of our designed conditional modules.
+40	In summary, our contributions are three-fold.
+41	First, we propose a novel diffusion-based [HPE|MODEL] framework with sparse and noisy mmWave radar PCs.
+42	To the best of our knowledge, [mmDiff|MODEL] is the first diffusion-based paradigm for mmWave radar-based [HPE|MODEL].
+43	Second, four modules are proposed to extract robust representations from the noisy and inconsistent radar PCs considering global radar context, local radar context, structural limb-length consistency, and temporal motion consistency, used as the conditions to guide the diffusion process.
+44	Finally, extensive experiments show our approach achieves state-of-the-art performance on two public datasets: mmBody [CITE] and mm-Fi [CITE].
+45	For decades, extensive works [CITE] have been focused on human pose estimation from [RGB|MODEL](D) images.
+46	Though achieving desirable [accuracy|METRIC], the major challenge faced by [RGB|MODEL](D) [HPE|MODEL] is the performance drop under adverse environments and with self-occlusion [CITE].
+47	Recently, commercial mmWave radar has been proven to extract sufficient information for human body reconstruction [CITE], bringing the potential for mmWave [HPE|MODEL].
+48	Despite methods [CITE] utilizing raw radar signals for mmWave [HPE|MODEL], point clouds-based methods [CITE] become popular for its format uniformity.
+49	Particularly, Xue et al. [CITE] utilizes the LSTM model with anchor-based local encoding to deal with the noisy nature of radar.
+50	An et al. [CITE] integrate point clouds of consecutive frames to handle the point cloud sparsity.
+51	Chen et al. [CITE] and Yang et al. [CITE] propose transformer-based benchmarks based on their dataset.
+52	However, the sparse and noisy radar point clouds still hinder the [accuracy|METRIC] of [HPE|MODEL] using existing non-parametric regression models.
+53	[Diffusion|MODEL] models have been widely applied in image generation, such as image restoration [CITE], super-resolution [CITE], and text-to-image synthesis [CITE].
+54	Since the proposition of the denoising diffusion probabilistic model ([DDPM|MODEL]) [CITE], the diffusion model is extended to a wider range of generative applications, including pose/skeleton generation.
+55	[DiffPose|MODEL][CITE] formulate the 3D pose estimation problem as a pose generation task from low-determinant 2D poses to high-determinant 3D poses.
+56	Following [DiffPose|MODEL], Shan et al. [CITE] proposes to generate multi-hypothesis poses for 3D pose ambiguity and Saadatnejad et al. [CITE] proposes to predict the human poses in future time frames.
+57	Meanwhile, RGB-guided diffusion models for 2D and 3D human pose generation are also achieved [CITE].
+58	Nevertheless, existing methods focus on diffusion-based [HPE|MODEL] from stable and informative modality sources, either well-estimated 2D poses or high-resolution [RGB|MODEL] images.
+59	None of these works investigate how noisy and sparse mmWave radar point clouds are used to guide the pose generation.
+60	We address 3D [HPE|MODEL] task with noisy and sparse PCs from mmWave radar.
+61	At each time frame t ≥ 0, given the input 6-dimensional radar point cloud Rt RN × 6, where N denotes the number of detected points, our task is to estimate the ground-truth 17-joint human pose Ht = {ht1, ht2, ..., ht17} R17 × 3. Apart from the Cartesian coordinate {x, y, z}, each detected radar point contains three attributes {v, E, A}, representing velocity, energy, and amplitude respectively.
+62	To extract clean radar features and overcome mmWave signal inconsistency, we propose [mmDiff|MODEL] as a diffusion-based paradigm for mmWave radar-based [HPE|MODEL].
+63	The overview of the architecture of [mmDiff|MODEL] is presented in Figure 2. We start with an overall description of how human poses are generated by diffusion models using radar information as the guiding conditions in Section 3.1, followed by a detailed illustration of the four modules for extracting robust representations from the noisy and inconsistent radar PCs in Section 3.2 and Section 3.3. We omit the subscript t denoting the time frame in subsequent discussions for clarity.
+64	[Diffusion|MODEL] models [CITE] are a category of probabilistic generative models popular in various tasks, e.g., image generation.
+65	Given a noisy image from a noisy distribution, diffusion models can generate realistic image samples that match the natural image distribution, through iterative noise removal [CITE].
+66	Extended to [HPE|MODEL], diffusion models can estimate the distribution of reasonable human poses for realistic pose generation.
+67	Particularly with noisy radar modality, miss-detected body joints can be accurately estimated by inferring from the detected ones, and inaccurate joints causing twisted human structures are potentially refined.
+68	The diffusion-based [HPE|MODEL] consists of two processes: (1) a forward process gradually generates noisier samples as the training guidance and (2) a reverse process learns to invert the forward diffusion.
+69	Modelled by a Markov chain of length K, the forward process starts from the ground truth pose H0, iteratively samples a noisier pose Hk by adding Gaussian noise ε N(0, I):
+70	where k [0..K] refers to the diffusion step and βk refers to the noise scale.
+71	On the contrary, the reverse process starts from a noisy pose initialization HK and progressively removes noises until H0 is generated.
+72	For each step k, a diffusion model θ is trained to identify the pose noise k within Hk, and remove it for more reliable pose Hk-1:
+73	To better leverage the context information provided by radar's sensing data, we propose a set of conditions C containing latent feature embeddings extracted from the mmWave modality, to guide each step of the reverse process:
+74	As an implementation, we propose a conditional diffusion model, which injects the radar conditions C in the latent feature space, using a Graph Convolution Network ([GCN|MODEL]) [CITE] as the backbone.
+75	The [GCN|MODEL] takes the 17-joint human pose Hk R17 × 3 as input, which is subsequently encoded into the latent pose embedding Zk R17 × 96 by a [GCN|MODEL] encoder, fed into n [GCN|MODEL] blocks, and decoded into k R17 × 3 by a [GCN|MODEL] decoder.
+76	To inject radar conditions, we propose to add the conditional embeddings from C to the pose feature Zk before each [GCN|MODEL] block, which serves as extra information for more accurate noise estimation of k.
+77	To align features, the conditional embeddings are also projected to the R17 × 96 feature space.
+78	In the following sections, we discuss in detail how to extract clean and consistent radar features that construct C.
+79	Accurate guidance for the diffusion model depends on robust radar feature extraction, which should carefully handle the miss-detection of human bodies.
+80	In this section, we first revisit the existing mmWave feature extraction paradigm.
+81	Then, we further propose to improve it with two modules: (1) Global Radar Context (GRC) extracting features from overall PCs that can handle miss-detection; and (2) Local Radar Context (LRC) extracting local [PC|MODEL] features near body joints for higher resolution.
+82	Existing mmWave [HPE|MODEL] paradigm applies encoder-decoder architectures to encode the radar PCs, R RN × 6, into latent feature representations and decode them into human poses.
+83	Anchor-based methods [CITE] are common options for [PC|MODEL] encoders, where point anchors are first sampled from the Farthest Point Sampling algorithm and nearby PCs are extracted as the anchor features.
+84	As a result, the holistic radar PCs are encoded into [PC|MODEL] features Fr RP × 1024, where P indicates the anchor number.
+85	To decode the [PC|MODEL] features, a Multi-Layer Perceptron (MLP) is commonly applied as a dimension-reducing projection to generate the joint feature Fj R17 × 1024, which is further decoded into human poses H R17 × 3 by another MLP.
+86	However, occasional radar miss-detection causes uncertainty within the [PC|MODEL] features Fr, while MLP-based projection can hardly identify miss-detected joints.
+87	Additionally, radar low-resolution PCs further impose noises.
+88	As a result, the estimated human joints are generally coarse.
+89	To handle occasional miss-detection, GRC is proposed to isolate feature extraction for different body joints, using global information from Fr to construct more robust joint features Fj.
+90	From joint features, the diffusion model potentially identifies miss-detected joints and utilizes human prior knowledge for more accurate estimation.
+91	We exploit a Global-Transformer g to facilitate joint-wise feature extraction from the Fr.
+92	Following the cls token design in [ViT|MODEL] [CITE], we first randomly initialize a trainable joint feature template (with no information) Fj R17 × 1024 and add it with positional embedding Epos R17 × 1024. Then, the joint feature template is concatenated with the [PC|MODEL] feature [Fj, Fr] R(17+P) × 1024 and fed into g:
+93	The output Fj R17 × 1024 is selected as the joint feature and the rest F'r is ignored.
+94	Within the transformer, deep correlation is captured, not only within Fr but also between Fj and Fr.
+95	Each body joint performs individual feature extraction based on their correlation with the [PC|MODEL] feature, so that features of detected joints are less affected by other undetected parts.
+96	Finally, as the 1024-dim Fj feature space is too sparse for the diffusion latent condition, an MLP-based dimension-reduction function gg further condenses the extracted information within a R17 × 64 conditional embedding:
+97	LRC further performs local point-to-point self-attention to extract higher-resolution features from local PCs near body joints.
+98	To select local PCs, existing methods [CITE] utilize static joint anchors from coarsely-estimated human poses H. However, the local joint features should dynamically reflect the joints' errors at different diffusion steps.
+99	Therefore, we propose dynamic joint anchors from intermediate diffusion poses Hk for [PC|MODEL] selection.
+100	With i [1,..,17] and each joint hki from the Hk as an anchor, the K-nearest-neighbors (KNN) algorithm is applied to select K nearest points as local PCs, Rik RK × 6. Each Rik is first encoded by a shared MLP gl into a RK × 64 embedding, and then fed into a shared small-scale local transformer l for point-to-point self-attention.
+101	Finally, average pooling is performed to generate R64 embeddings, which are further aggregated (concatenated) for every joint anchor hi as the conditional embedding:
+102	Inconsistent radar signals such as occasional miss-detection lead to discontinuous and unstable pose estimation, such as variant limb-length, pose vibration, or inconsistent error frames.
+103	To mitigate such inconsistency, we further extract consistent human patterns based on human structure and motion prior knowledge: (1) Structural Limb-length Consistency (SLC) that extracts limb-length patterns to reduce limb-length variance, and (2) Temporal Motion Consistency (TMC) learns smooth motion patterns from historically estimated human poses.
+104	SLC learns to extract a human-size indicator, the 16 limb-length L= {l1, ..., l16} R16, where each limb-length measures the bone length connecting adjacent body joints.
+105	The extracted limb-length serves as a structural constraint to reduce the limb-length variance during the pose generation.
+106	Similar to decoding a pose, an MLP-based limb decoder g1lim is first applied to decode the previously extracted global joint feature Fj into predicted limb-length L. Though with less dimension, the extracted limb-length contains physical meanings and thus is more consistent and stable.
+107	To ensure accurate limb-length decoding, a limb loss is designed to guide the training (details in Section 3.4).
+108	To further project the estimated limb-length L into latent feature space, another MLP-based projector g2lim then transforms the L into the R96 embedding, which is further broadcasted to different joints as the R17 × 96 conditional embedding:
+109	Inspired by the fact that human motion is generally stable and consistent [CITE], multi-frame historical human poses can be utilized to extract the motion patterns in estimating the current pose.
+110	Such motion patterns provide temporal constraints for the diffusion model, which avoids error frames and pose vibration.
+111	As shown in Figure 2, TMC extracts the latent motion patterns from a sequence of historical-estimated coarse poses {Ht-Δ t, ..., Ht-1}, where Δ t is the number of historical frames.
+112	Firstly, a shared [GCN|MODEL] encoder g1tem is applied to convert the pose sequence into feature embedding sequence {Z(t-Δ t), ..., Z(t-1)} RΔ t × (17 × 96).
+113	Then, a 1D-convolution-based pattern extractor g2tem is applied to extract the motion information along the temporal dimension, which generates a R17 × 96 temporal embedding as Ctem:
+114	The reason for using 1D convolution is two-fold: (1) smooth motion features can be extracted by potentially averaging pose features of historical frames, which avoids pose vibration; and (2) the motion trend of the on-performing actions is potentially extracted to avoid inconsistent error frames.
+115	For example, increasing z values of the hand’s location are expected when performing the `raising hand'.
+116	As feature extraction from global radar PCs is computation-consuming, we divide the training process into two phases.
+117	Phase one facilitates the extraction of the global joint features Fj and coarse estimation of human poses H. The GRC, [PC|MODEL] encoder (from an off-the-shelf mmWave [HPE|MODEL] network), and an MLP-based pose decoder are trained together.
+118	The learning objective of the phase one is minimizing the [L2|METRIC] pose regression loss Ljoint:
+119	In phase two, the remaining three conditional modules and the diffusion model are trained together, with the phase one parameters frozen.
+120	The extracted Fj and H serve as the input of structural-motion consistency modules, and H initialize HK for the reverse diffusion process.
+121	The learning objective is minimizing Ldiff, which is the diffusion learning objective following [DDPM|MODEL] [CITE].
+122	To ensure accurate limb-length estimation, an L1 limb regression loss is further designed and integrated:
+123	where λ is a weighting parameter and each li is the ground truth limb-length calculated from ground truth pose H.
+124	mmBody [CITE] studies the robustness of human sensing with various sensors: [RGB|MODEL], Depth, and mmWave radar.
+125	Human skeletons are annotated by the MoCap system.
+126	Models are set to [train|STAGE] on data collected from 2 standard scenes (Lab1 and Lab2), and tested on 3 basic scenes and 4 adverse scenes (including unseen subjects).
+127	Meanwhile, mm-Fi [CITE] is a larger-scale [HPE|MODEL] dataset using a lower-bandwidth mmWave radar with sparser PCs.
+128	The skeleton annotations are rather unstable compared to the MoCap annotations, as obtained by [RGB|MODEL] using the [pretrained|STAGE] [HRNet-w48|MODEL] [CITE].
+129	Three data-splitting methods are used with a train-test split ratio of 4:1: random, cross-subject, and cross-environment.
+130	Our methods are [trained|STAGE] for [100|HPARAM_VALUE] [epochs|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [1024|HPARAM_VALUE]. The [Adam|OPTIMIZER] algorithm [CITE] is used for optimization, with the [learning rate|HPARAM_NAME] as [2e-5|HPARAM_VALUE], the gradient clip as 1.0, and the [momentum|HPARAM_NAME] as [0.9|HPARAM_VALUE]. The forward/reverse diffusion process is set as [K|HPARAM_NAME]=[25|HPARAM_VALUE] [steps|HPARAM_NAME] with a constant β sampling of 0.001. An average of 5 hypotheses is recorded for a fair comparison with non-diffusion methods.
+131	We choose [Point4D|MODEL] [CITE] as the GRC's [PC|MODEL] encoder for mmBody and [PointTransformer|MODEL] [CITE] for mm-Fi.
+132	We set [K|HPARAM_NAME]=[50|HPARAM_VALUE] for KNN algorithm for LRC, but due to insufficient radar points (N<100), the LRC module is neglected for mm-Fi.
+133	We further set Δ t = 8 for TMC and [λ|HPARAM_NAME] = [5|HPARAM_VALUE] for SLC.
+134	The hyper-parameters are obtained empirically, more precise hyper-parameter tuning tricks such as the Bayesian optimization could lead to better results.
+135	(1) [RGB|MODEL], Depth, and [RGB|MODEL](D) [CITE] are benchmarks using different modalities.
+136	(2) mmWave methods: [P4Transformer|MODEL] [CITE] is the benchmark on mmBody containing Point4D Convolution as the [PC|MODEL] encoder and a transformer for self-attention; [PointTransformer|MODEL] [CITE] is the benchmark on mm-Fi designed to handle the sparser PCs. [mmMesh|MODEL] [CITE] is implemented as an extra mmWave [HPE|MODEL] baseline on mmBody.
+137	(3) SOTA camera-based [HPE|MODEL] methods: camera-based 3D [HPE|MODEL] methods generally perform pose lifting from 2D poses to 3D poses.
+138	To modify them to perform radar-based [HPE|MODEL], we [train|STAGE] the models to perform pose refinements, from coarse poses H to clean 3D poses.
+139	[PoseFormer|MODEL] [CITE] is the transformer-based method with temporal-spatial attention.
+140	[DiffPose|MODEL] [CITE] is the diffusion-based method using SOTA graph-based [GraFormer|MODEL] [CITE] as backbones.
+141	Two evaluation metrics are adopted following [CITE]: (1) Mean Per Joint Position Error ([MPJPE|METRIC] (mm)): the average joint error between ground truth and prediction (after pelvis alignment); and (2) Procrustes Analysis [MPJPE|METRIC] ([PA-MPJPE|METRIC] (mm)): procrustes methods (translation, rotation, and scaling) are performed before error calculation.
+142	As shown in Table 1, mmWave-based methods have better robustness for cross-domain scenes and adverse environments.
+143	Particularly, our proposed [mmDiff|MODEL] demonstrates superior results compared to related methods on the mmBody dataset.
+144	Compared to the SOTA mmWave [HPE|MODEL] method, our method [mmDiff|MODEL](G,L,T,S) outperforms the [P4Transformer|MODEL] [CITE] by [12.8%|VALUE] ([MPJPE|METRIC]) and [11.3%|VALUE] ([PA-MPJPE|METRIC]).
+145	For adverse environments, the improvement is more significant with [14.7%|VALUE] ([MPJPE|METRIC]) and [12.0%|VALUE] ([PA-MPJPE|METRIC]), because radar signals get noisier due to the specular reflection and [mmDiff|MODEL] has improved noise-handling capability.
+146	Compared to [Diffpose|MODEL][CITE] and [PoseFormer|MODEL] [CITE] that utilize SOTA 3D [HPE|MODEL] methods for pose refinement, [mmDiff|MODEL](G,L,T,S) still outperforms by [6.6%|VALUE] ([MPJPE|METRIC]) and [4.2%|VALUE] ([PA-MPJPE|METRIC]), demonstrating the proposed modules are dedicated to handle noisy and sparse radar modalities.
+147	Furthermore, [mmDiff|MODEL] enables better mmWave-based performance compared to RGB-based methods under all scenes and [RGB|MODEL](D)-based methods under adverse environments.
+148	Qualitatively, we observe more accurate human poses as illustrated in Figure 3.
+149	As shown in Table 2, the generalizability of our proposed [mmDiff|MODEL] is further explored on mm-Fi dataset.
+150	We compare the proposed method with the benchmark [PointTransformer|MODEL] [CITE] and the SOTA [DiffPose|MODEL] pose refinement [CITE].
+151	Compared with the benchmark, our proposed method reduces the pose estimation error by [6.29%|VALUE] to [13.61%|VALUE] ([MPJPE|METRIC]) and [7.15%|VALUE] to [14.42%|VALUE] ([PA-MPJPE|METRIC]).
+152	Though the vanilla [DiffPose|MODEL] for pose refinement can improve the result, the performance is further improved by [4.19%|VALUE] to [11.14%|VALUE] ([MPJPE|METRIC]) and [4.49%|VALUE] to [11.40%|VALUE] ([PA-MPJPE|METRIC]) with the integration of the radar context module and the consistency modules, further demonstrating their effectiveness.
+153	Moreover, using cross-subject splitting, our method shows comparable results to random splitting.
+154	As our model explicitly learns the human structural and motion patterns from the radar signals, these patterns potentially generalize for unseen subjects.
+155	Our method also demonstrates cross-domain ability as the performance steadily improves with the integration of different modules.
+156	As shown in Table 3, we perform the ablation study to verify the effectiveness of each component from the following 4 perspectives.
+157	(1) The vanilla diffusion design without any radar guidance can reduce the joint error by modeling pose distribution and refine deformed poses.
+158	(2) The effectiveness of the global-local radar context modules is verified by the performance gain of [4.8%|VALUE] ([MPJPE|METRIC]) and [5.5%|VALUE] ([PA-MPJPE|METRIC]).
+159	Both modules extract clean radar information with a different focus (local radar PCs or global [PC|MODEL] features).
+160	(3) The effectiveness of the structure-motion consistency modules are verified by the performance gain of [5.3%|VALUE] ([MPJPE|METRIC]) and [6.1%|VALUE] ([PA-MPJPE|METRIC]).
+161	(4) The necessity of each module is further proved, as the elimination of different modules leads to a performance drop.
+162	Specifically, the performance drop is more significant when removing the limb-length module (Clim) and temporal motion consistency module (Ctem), as the pose instability causes great pose inaccuracy.
+163	To demonstrate the effectiveness of joint-wise feature extraction using the joint feature template, we compare our design with an alternative in Table 4: to directly generate [PC|MODEL] feature guidance using the transformer without any template.
+164	Our designed joint feature guidance significantly outperforms the [PC|MODEL] feature guidance, as the [PC|MODEL] features are easily affected by the radar's miss-detection.
+165	To demonstrate the effectiveness of dynamic anchors of LRC, in Table 4 we compare our design with static anchor design [CITE] using coarse estimated human poses H. Our design has better performance and is more suitable for diffusion-based local [PC|MODEL] selection.
+166	In Figure 4 (a), we observe a mixing of incorrect skeletons within the correct skeleton timeline with [PointTrans|MODEL].
+167	[CITE], e.g. chest-expanding and hand-waving.
+168	With [mmDiff|MODEL], smooth motion patterns are ensured based on human behavioral prior knowledge.
+169	Additionally, our proposed [mmDiff|MODEL] can mitigate the uncertain locations of legs and arms (caused by low resolution), demonstrating enhanced pose [accuracy|METRIC].
+170	Furthermore, for throwing and kicking actions, our method is more stable compared to RGB-extracted ground truth, as camera-based [HPE|MODEL] suffers from self-occlusion.
+171	In Figure 4 (b), we further apply the Average Keypoint Velocity (AKV) to quantitatively measure the pose stability.
+172	AKV is defined as Ei=[0..17](||Jti - Jit-1||2), which measures the average inter-frame joint moving distance, indicating the motion energy level and pose stability.
+173	The proposed [mmDiff|MODEL] demonstrates enhanced pose stability by minimizing joint vibration and avoiding abrupt pose changes.
+174	To validate the effectiveness of the limb-length consistency, we compare [mmDiff|MODEL] w/ and w/o the module (Clim) and plot the histograms that indicate the limb-length distribution in Figure 5. The ground truth limb length remains constant for all limbs.
+175	We observe both reduced limb-length error (in the estimated arms, legs, and spline) and variance (in forearms and lower legs), indicating enhanced pose [accuracy|METRIC] and structural stability.
+176	We argue that more accurate limb-length can lead to more accurate pose estimation.
+177	Qualitatively in figure 4, the variant height and arm’s length for chest expansion and hand raising are mitigated with [mmDiff|MODEL].
+178	However, as in Table 1, SLC has limitations when the sensing distance is long (e.g., in Lab 2) due to harder limb-length estimation.
+179	We provide the efficiency analysis in Table 5, where our proposed modules require substantially little computational resources during phase-two diffusion training and [inference|STAGE].
+180	All designed modules have a latency of less than 2ms, demonstrating outstanding efficiency in supporting the iterative diffusion process.
+181	Meanwhile, the model's parameters of our designed modules are relatively small compared to the [P4Transformer|MODEL] [CITE], and require minimum computation complexity, as reflected by [GFLOPs.|METRIC]
+182	It demonstrates the potential for applications like robotics, the Internet of Things, and edge computing.
+183	This paper proposes [mmDiff|MODEL] as a human pose estimation ([HPE|MODEL]) method for RF-vision, a conditional diffusion model designed to generate accurate and stable human poses from noisy mmWave radar point clouds.
+184	The proposed modules demonstrate enhanced robustness in handling radar's miss-detection and signal inconsistency when extracting the guiding features.
+185	Compared to the state-of-the-art methods, the proposed [mmDiff|MODEL] demonstrates better [accuracy|METRIC] and stability in mmWave [HPE|MODEL], showing the viability of radar-based [HPE|MODEL] to deal with low illumination or haze.
+186	However, it also has limitations worth future studies, including slightly inferior performance compared to RGB-D and increased noise in the presence of multiple sensing targets.
+187	This research is supported by the National Research Foundation of Singapore under its Medium-Sized Center for Adavnced Robotics Technology Innovation, and Ministry of Education of Singapore under ACRF Tier 1 Grant RG 64/23.

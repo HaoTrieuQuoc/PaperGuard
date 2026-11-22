@@ -1,0 +1,208 @@
+# dev paper 83: 978-3-031-72897-6_8 | Disentangling Masked Autoencoders for Unsupervised Domain Generalization
+0	Domain Generalization (DG), designed to enhance out-of-distribution (OOD) generalization, is all about learning invariance against domain shifts utilizing sufficient supervision signals.
+1	Yet, the scarcity of such labeled data has led to the rise of unsupervised domain generalization ([UDG|MODEL]) — a more important yet challenging task in that models are trained across diverse domains in an unsupervised manner and eventually tested on unseen domains.
+2	[UDG|MODEL] is fast gaining attention but is still far from well-studied.
+3	To close the research gap, we propose a novel learning framework designed for [UDG|MODEL], termed the Disentangled Masked AutoEncoder ([DisMAE|MODEL]), aiming to discover the disentangled representations that faithfully reveal the intrinsic features and superficial variations without access to the class label.
+4	At its core is the distillation of domain-invariant semantic features, which can not be distinguished by domain classifier, while filtering out the domain-specific variations (for example, color schemes and texture patterns) that are unstable and redundant.
+5	Notably, [DisMAE|MODEL] co-[trains|STAGE] the asymmetric dual-branch architecture with semantic and lightweight variation encoders, offering dynamic data manipulation and representation level augmentation capabilities.
+6	Extensive experiments on four benchmark datasets ( [DomainNet|DATASET], PACS, VLCS, Colored [MNIST|DATASET]) with both DG and [UDG|MODEL] tasks demonstrate that [DisMAE|MODEL] can achieve competitive OOD performance compared with the state-of-the-art DG and [UDG|MODEL] baselines, which shed light on potential research line in improving the generalization ability with large-scale unlabeled data.
+7	Our codes are available at [URL] .
+8	Disentanglement Domain Invariance Unsupervised Domain Generalization
+9	Domain Generalization (DG) strives to achieve robustness against domain shifts by leveraging high-quality supervision signals [CITE].
+10	However, data is never sufficient for today's large foundation models, and the demands for large-scale labeled source data considerably hinder the breakthrough toward truly generalized models [CITE].
+11	Thus, we delve into a more practical yet challenging task - Unsupervised Domain Generalization ([UDG|MODEL]) [CITE].
+12	Distinct from DG, [UDG|MODEL] focuses on learning representations that generalize well from source domains to unseen domains without relying on class labels.
+13	We argue that the transition from DG to [UDG|MODEL] is non-trivial.
+14	Cutting-edge DG methods, which have shown great success in supervised data, are often ineffective in the [UDG|MODEL] task [CITE].
+15	These methods largely depend on inductive biases derived from available labels [CITE], leading to suboptimal performance compared to self-supervised learning frameworks such as [MoCo|MODEL] [CITE], [MAE|MODEL] [CITE], and [SimCLR|MODEL] [CITE] without supervision.
+16	Notably, models trained under [UDG|MODEL] using unlabeled heterogeneous data can be easily repurposed for DG tasks by assembling classification loss (as elaborated in the methodology section).
+17	Given these observations, our study emphasizes [UDG|MODEL]'s potential, a research direction that remains largely under-explored.
+18	In light of these challenges and opportunities of [UDG|MODEL], we aim to distill domain-invariant semantic features that faithfully reflect intrinsic properties of the data, ensuring generalization to unseen distributions in an unsupervised manner.
+19	A notable challenge is the entanglement of these features with domain-specific variations such as color schemes and texture patterns [CITE].
+20	Recent advances in DG research hint at a promising direction: the decoupling of domain-invariant attributes from these peripheral variation factors [CITE].
+21	However, with no access to the class label, ensuring domain-invariant features truly encapsulate inherent data attributes poses great challenges [CITE].
+22	Furthermore, in some real-world scenarios, distribution shifts among source domains overshadow intra-domain class differences [CITE].
+23	For instance, the transformation from a photo to a sketch of a Teddy manifests more significant changes than transitioning to a Bichon.
+24	This strong heterogeneity often results in representations emphasizing broad distributional shifts over nuanced domain-specific variations.
+25	Toward this end, we propose a new learning framework designed for [UDG|MODEL], Disentangled Masked AutoEncoder ([DisMAE|MODEL]), that integrates invariance and disentanglement principles.
+26	By the disentanglement principle, we mean that the representations are decomposed into two components - semantic features and variations.
+27	To force the semantic representations to capture less redundant information and thus preferably disentangle the variations, we pull the reconstructed samples with their original semantics and variations closer to the input and push the reconstructed samples with different in-domain variations apart.
+28	By invariance principle, we mean that the semantic representations are invariant throughout a variety of domain changes, therefore their domain category is undistinguished.
+29	Put simply, variations should encapsulate domain-specific features, leaving the disentangled semantic representations to exclusively preserve intrinsic information.
+30	[Guided|MODEL] by these two principles, our [DisMAE|MODEL] strategy incorporates four modules: a transformer-based semantic encoder, a lightweight variation encoder, a transformer-based decoder, and a domain label-enhanced invariance classifier.
+31	For the reconstruction part, the asymmetric dual-branch architecture with two separate encoders and one single decoder is implemented together to avoid information collapse.
+32	We additionally introduce an adaptive contrastive loss to keep two branches capturing information in a principled disentangled manner.
+33	Specifically, towards the disentanglement principle, target semantic representations are concatenated with other intra-domain samples' variations, ensuring the reconstructed samples diverge from the original input.
+34	Towards the invariance principle, the domain label-enhanced invariance classifier predicts the probability of correctly identifying the domain category, and these probabilities are then inversely applied as the adaptive weights to re-weight the contrastive loss.
+35	Jointly training under these two principles enables the [DisMAE|MODEL] models to disentangle the domain-invariant semantic features and domain-specific variations, and further boosts the model's capability in enriching the variation through latent space augmentation.
+36	The goal of unsupervised domain generalization ([UDG|MODEL]) is to learn a domain-invariant feature extractor from diverse domains in a self-supervised manner, thereby enabling robust generalization to the target unseen domain [CITE].
+37	Let Dtrain = {x Id| d {1,…,M-1}} be the training set that involves M-1 source domains.
+38	Each training domain Id comprises a collection of unlabeled images {xi}.
+39	Let Dtest = {x IM} represent the test set containing previously unseen images from the target domain IM.
+40	In order to learn a domain-invariant feature extractor φs in self-supervised learning, there is a foundation assumption [CITE]: any given sample x is generated from two disentangled features, x=g(sx,vx), where sx denotes the semantic representation that invariant to domain shifts, vx signifies the superficial variations that change across domains.
+41	The generative function g(·,·) maps these two latent space representations back into the sample space.
+42	In particular, this assumption naturally encodes two principles: disentanglement and invariance principles.
+43	Disentanglement Principle.
+44	There exists a direct product decomposition of attributes as well as feature representations in real-world visual generation scenarios.
+45	Let sx be the semantic attribute of sample x, and vx denote its variations, for an image in the Colored [MNIST|DATASET] dataset [CITE], its semantic attribute sx signifies "digit", while the variation attributes vx is "color".
+46	There exists a direct product decomposition of attributes that could control each sample x's generation: sx × vx, generating a digit "5" with "green" color (see examples in Figure 1).
+47	Thus, this decomposition implies a disentangled representation learning, φs × φv, that maps image pixels to a representation space.
+48	Here, sx:= φs(x) captures the semantic aspects, and vx:=φv(x) encapsulates the variations of sample x.
+49	The disentanglement principle is inherent in a desirable property.
+50	Modifying attributes is essentially akin to directly altering representations in the feature space.
+51	For instance, consider the scenario illustrated in Figure 1, where transforming a digit "5" from being "green" to "purple" in the attributes space corresponds to the alteration of "5" × "green" to "5" × "purple".
+52	This change can be readily accomplished by substituting the variation representation φv(x).
+53	Thus, through the lens of the disentanglement principle, we highlight the potential to diversify variations using representation-level data augmentation.
+54	Invariance Principle.
+55	The ideal [UDG|MODEL] model refines domain-invariant representations that causally determine the intrinsic attributes, regardless of changes in domains.
+56	In other words, the domain-invariant feature extractor φs should exclude any domain-specific features identifiable by a domain classifier.
+57	More formally, let us consider xi Id1 and xj Id2. For these cases, the support of semantic representations for domain d1 should align entirely with that for domain d2, implying Sup(φs(xi)) = Sup(φs(xj)), for all i,j.
+58	Here Sup(·) denotes the support of distribution.
+59	Failing to adhere to the invariance principle can lead to entangled representation learning, which ultimately undermines the ability for effective generalization.
+60	As depicted in Figure 2, the widely used self-supervised learner [MAE|MODEL] tends to learn representation spaces that incompletely overlap across domains.
+61	This observation underscores the idea that self-supervised learners tend to faithfully capture distinctions among various domain data by indiscriminately extracting both semantic and variation features.
+63	These two principles play a crucial role in acquiring a robust semantic extractor φs in [UDG|MODEL].
+64	Through the disentangled representations learning, even when testing a new sample from an unseen domain, the domain-invariant semantics of the sample have already been learned as features during [training|STAGE].
+65	As a result, the feature extractor [trained|STAGE] on known domains remains applicable.
+66	Moreover, the new combination of semantics and variations can reshape the existing sample distribution, consequently boosting the model's generalization capability through representation-level data augmentation.
+67	We now introduce our Disentangled Masked Autoencoder ([DisMAE|MODEL]), designed to derive decomposed high-level representations for [UDG|MODEL], building on the scalable self-supervised [MAE|MODEL] framework [CITE].
+68	Grounded in disentanglement and invariance principles, our approach integrates reconstruction loss and adaptive contrastive loss in a collaborative manner to guide the learning process.
+69	An overview of [DisMAE|MODEL]'s framework is provided in Figure 3.
+70	Considering a multi-domain reconstruction task with the training set Dtrain = { (xi, di)}i=1N, where xi Idi denotes the input image, di signifies the corresponding domain category, and N represents the number of training data.
+71	[DisMAE|MODEL] develops an asymmetric dual-branch architecture, visualized in Figure 3, with a main branch mapping the input image into the semantic feature space semantic encoder φs(·), along with a lightweight branch that extracts the input sample's variation attributes variations encoder φv(·).
+72	In alignment with [MAE|MODEL] [CITE], we denote the masking mechanism as the function M and the input visible patches as M(xi) for the original image xi.
+73	Our approach utilizes two transformer-based encoders [CITE] to intensify the domain-invariant semantics and domain-specific variations as representations:
+74	Consequently, the domain-invariant semantic representation si and domain-specific variation representation vi are to estimate the attributes sxi and vxi in feature space, respectively.
+75	We denote the [cls] patch embedding of si and vi as si0 and vi0, where si0, vi0 RB × H and B is the [batch size|HPARAM_NAME] and H is the hidden size.
+76	Their combination can parameterize image xi as:
+77	where || symbolizes the concatenation operation.
+78	Here, we utilize vi0 since we only need overall information about variation features.
+79	In addition to the encoders, we utilize a transformer-based decoder, denoted as g(·, ·), mirroring the architecture of the [MAE|MODEL] decoder.
+80	This enables the reconstruction xii' = g(si, vi0) of xi.
+81	Importantly, the decoder is operational only during [training|STAGE] for reconstruction.
+82	During the [UDG|MODEL] task's [fine-tuning|STAGE] phase, solely the main branch, namely the semantic encoder φs, is deployed.
+83	For the effective optimization of both encoders and the decoder, the prevalent reconstruction learning strategy is employed.
+84	Specifically, the risk function measures the quality of reconstructed pixel values, which can be formulated as the mean squared error ([MSE|METRIC]) or γ-constrained reconstruction loss [CITE] between the masked patches and the corresponding masked patches for the original image xi.
+85	Here we apply γ-constrained reconstruction loss, which is defined as:
+86	where γ > 0 serves as a hyperparameter, indicating the bound of the allowable reconstruction error.
+87	However, solely minimizing the risks over the original data distribution fails to model domain-invariant information and suffers from poor domain generalization.
+88	To bring forth better generalizations domain shift, we advocate for disentanglement and invariance principles.
+89	To parameterize the disentanglement principle, we devise an augmentation operator on semantic and variation representations, which preserves the estimated domain-invariant intrinsic attributes but intervenes in the estimated domain-specific information.
+90	Formally, the operator samples in-batch variation representations vj0 from distinct sample xj to replace vi0 of xi and later combine it with si to generate the augmented image xij'.
+91	The augmentation process is:
+92	Having established the augmented representations, we enforce the reconstructed sample with its original semantics and variations closer to the input sample while concurrently pushing the reconstructed samples possessing distinct intra-domain variations away from it.
+93	This can be captured by a contrastive loss between the original image xi and its reconstruction xii':
+94	where τ is the [temperature|HPARAM_NAME] hyperparameter in the contrastive loss [CITE], and s(·,·) is a similarity function quantifying the distance between the reconstructed and original images on the masked patches.
+95	For this, we adopt the negative γ-constrained reconstruction loss s(xi,xii')=- {||xi - xii'||l2 - γ, 0} as the similarity metric.
+96	We emphasize that due to the strong heterogeneity of different domain samples, intra-domain negatives j Idi are exclusively selected in equation (5).
+97	To further refine our approach, we instantiate the invariance principle, enabling [DisMAE|MODEL] to learn domain-invariant representations that remain indistinguishable by the domain classifier f(·).
+98	We start by determining the degree of domain-specific information in the semantic representations si0 of image xi by employing a two-layer multilayer perception (MLP) as the domain classifier, with the cross-entropy loss serving as the objective function:
+99	Drawing inspiration from Inverse Propensity Weighting (IPW) in causal [inference|STAGE] [CITE], we multiply the inverse of this degree to reweight the loss, leading us to our adaptive contrastive loss formulation:
+100	This adaptive contrastive loss compels [DisMAE|MODEL] to prioritize the refinement of domain-invariant semantic encoder learning, simultaneously mitigating the impact stemming from biased representation learning.
+101	Overall, we can aggregate all the foregoing risks and attain the final objective of [DisMAE|MODEL] in the [UDG|MODEL] task:
+102	with λ1 acting as the hyperparameter to control the strength of disentanglement and invariance principles.
+103	In the [inference|STAGE] phase, we only use the domain-invariant semantic representations sx0 to make predictions, shielding them from the influence of domain shifts.
+104	In the context of domain generalization tasks, the training set is formulated as Dtrain = { (xi, yi, di)}i=1N, where yi refers to the class label for image xi within domain di.
+105	To adapt [DisMAE|MODEL] for domain generalization tasks, it is a straightforward process of introducing an additional cross-entropy loss that utilizes the supervision signal yi.
+106	The overall objective function for this adaptation is formulated as:
+107	where λ1 and λ2 are hyperparameters.
+108	We aim to answer the following research questions: [•] RQ1: How does [DisMAE|MODEL] perform compared with prevailing [UDG|MODEL] and DG approaches?
+109	[•] RQ2: Does [DisMAE|MODEL] successfully derive disentangled representations and domain-invariant features in [UDG|MODEL] scenarios?
+110	[•] RQ3: What are the impacts of the components on our [DisMAE|MODEL]?
+112	For a comprehensive comparison, we evaluate [DisMAE|MODEL] across both unsupervised domain generalization ([UDG|MODEL]) and domain generalization (DG) tasks.
+113	For [UDG|MODEL], our evaluation is on [DomainNet|DATASET] [CITE], a dataset with 586,575 images spanning 345 object classes across six domains: Real, Painting, Sketch, [Clipart|MODEL], Infograph, and Quickdraw.
+114	Our DG evaluations center on two benchmark datasets: [PACS|MODEL] [CITE] and [VLCS|MODEL] [CITE].
+115	PACS contains 9,991 images over 7 classes and 4 domains: Art, Cartoons, Photos, and Sketches.
+116	VLCS includes 10,729 images across 5 classes from four domains: [Caltech101|DATASET], LabelMe, SUN09, and VOC2007.
+117	Implementation Details.
+118	Contrary to the standard use of [ResNet-18|MODEL] [CITE], we employ the more powerful self-supervised learner [ViT-B/16|MODEL] [CITE] as our default backbone (for experiments in section 4.3, [ViT-Tiny|MODEL]/16 serves as the backbone).
+119	We adopt a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE], a [weight decay|HPARAM_NAME] of [0.05|HPARAM_VALUE], and a [batch size|HPARAM_NAME] of Nd × 96, where Nd denotes the number of domains in the training dataset.
+120	For [UDG|MODEL] tasks, in alignment with the all correlated setting from [DARLING|MODEL] [CITE], our model is [pretrained|STAGE] on DomainBed, bypassing the [ImageNet|MODEL] dataset.
+121	Conversely, for DG tasks, we initialize our backbone using [ImageNet|MODEL] [pre-training|STAGE], as prescribed by [DomainBed|MODEL] [CITE].
+122	Detailed information on implementation and hyperparameter settings can be found in Appendix C.7.
+124	For [UDG|MODEL] tasks, we benchmark [DisMAE|MODEL] against notable contrastive learning approaches ([MoCo V2|MODEL] [CITE], [BYOL|MODEL] [CITE], [DARLING|MODEL] [CITE]) and generative-based methods ([MAE|MODEL] [CITE], [CycleMAE|MODEL] [CITE]).
+125	For DG tasks, our comparisons encompass diverse learning strategies: from the vanilla ([ERM|MODEL] [CITE]), distributional robust optimization ([GroupDRO|MODEL] [CITE]), data augmentation-based ([Mixup|MODEL] [CITE]), to domain-invariant learning ([IRM|MODEL] [CITE], [MMD|MODEL] [CITE]), variance optimization ([VREx|MODEL] [CITE], [Fishr|MODEL] [CITE]), and disentangled representation learning ([DDG|MODEL] [CITE]).
+126	Related work and detailed implementation are available in Section 5 and Appendix C.1.
+128	For a balanced comparison, we strictly follow the all-correlated setting outlined by [DARLING|MODEL] [CITE].
+129	We select 20 classes from [DomainNet|DATASET]'s [CITE] 345 categories for both training and testing phases, using Painting, Real, and Sketch as source domains, while [Clipart|MODEL], Infograph, and Quickdraw act as target domains, and vice versa.
+130	Specifically, the [UDG|MODEL] task is executed in three stages: 1. Unsupervised [training|STAGE] on the source domains. 2. Depending on the labeled data proportion from the source domain, we either fit a linear classifier on the frozen semantic encoder or fully [fine-tune|STAGE] the network.
+131	In particular, for labeled data proportions under 10% of the source domain's total training set, we opt for fitting a linear classifier.
+132	If it exceeds 10%, the entire network undergoes [fine-tuning|STAGE]. 3. Model evaluation on the target domains.
+134	Tables 1 and 7 showcase a performance comparison for the [UDG|MODEL] evaluation using the [ViT-B|MODEL]/16 backbone.
+135	The best-performing methods per test are bold, while the second-best methods are underlined.
+136	We observe that:
+137	[DisMAE|MODEL] consistently and significantly outperforms all baseline models in terms of both average and [overall accuracy|METRIC].
+138	In Table 1, [DisMAE|MODEL] achieves gains of [1.48%|VALUE], [3.04%|VALUE], [4.65%|VALUE], and [6.11%|VALUE] for [average accuracy|METRIC] across the [1%|VALUE], [5%|VALUE], [10%|VALUE], and [100%|VALUE] fraction settings, respectively.
+139	The robustness of [DisMAE|MODEL] is attributed to its proficiency in distilling the invariant semantic attributes, regardless of variations in domain-specific features.
+140	Entangled baselines exhibit instability when faced with domain shifts.
+141	Conventional contrastive methods display limited generalization capability, revealing vulnerability in handling unknown target domains.
+142	These methods rely on data augmentations to form positive and negative pairs, lacking the explicit ability to bridge domain gaps by effectively pulling positive pairs together and pushing negative pairs apart.
+143	In the case of [DARLING|MODEL], negative samples are generated for each queue based on the dissimilarity between diverse domain samples.
+144	However, the cross-domain pairs constructed in this way are noisy in some cases, ultimately leading to suboptimal performance.
+145	Generative-based methods such as [CycleMAE|MODEL] employ cycle reconstruction tasks to construct cross-domain pairs while suffering from an implicit domain-variant encoder, resulting in performance deterioration.
+146	In contrast, leveraging the strength of a domain-invariant extractor, our [DisMAE|MODEL] significantly enhances performance by a substantial margin.
+148	We strictly follow [DomainBed|MODEL] [CITE] evaluation protocols, utilizing training-domain validation set.
+149	One domain serves as the target (test), while the remaining acts as source (training) domains.
+150	Training is done with 80% of the source data, and validation uses the remaining 20%.
+151	We implement a hyperparameter random search, following the [DomainBed|MODEL] [CITE] guidelines.
+152	Optimal hyperparameters are chosen based on validation set performance for each test, and the model is subsequently evaluated on the target domain.
+153	To mitigate the influence of randomness, experiments are conducted thrice with distinct seeds, and we report the average [accuracy|METRIC] from these runs.
+155	As illustrated in Tables 2 and 8, surprisingly, [DisMAE|MODEL] demonstrates steady superiority over all state-of-the-art DG baselines concerning the average [accuracy|METRIC] on VLCS and PACS.
+156	Specifically, compared to the state-of-the-art baseline, [DisMAE|MODEL] achieves substantial gains of [1.12%|VALUE] and [0.50%|VALUE] in [average accuracy|METRIC] for [VLCS|DATASET] and [PACS|DATASET], respectively.
+157	In contrast, baselines perform unstablely across various sub-tasks.
+158	Benefiting from disentangled and domain-invariant representations, [DisMAE|MODEL] successfully achieves more robust performance.
+159	To visualize the latent representation space and evaluate the effectiveness of two principles in [DisMAE|MODEL], we conduct a comprehensive set of experiments in [DomainNet|DATASET], employing Painting, Real, and Sketch domains as training domains and [Clipart|MODEL], Infograph, and Quickdraw for [testing|STAGE].
+160	Reconstruction Visualization.
+161	Figures 1 and more examples in Appendix C.6 demonstrate [DisMAE|MODEL]'s capability in image-level disentanglement.
+162	Domain-Invariance Assessment.
+163	Figure 5 emphasizes the domain-invariant proficiency of our semantic encoder, as evidenced by the prediction scores of sx0.
+164	Representation-level Visualization.
+165	Through t-SNE visualizations in Figures 2 and 4, we validate that [DisMAE|MODEL] adheres to invariance and disentanglement principles at the representation level.
+166	The specific analysis is detailed below:
+167	Disentanglement principle: [Semantic|DATASET] and variational features learned by [DisMAE|MODEL] are fully disentangled.
+168	From an image perspective, as illustrated in Figure 1, [DisMAE|MODEL] differentiates between the foreground and background of an image, exemplified by its capability to transform the background to a blue sky or a red hue without affecting the primary subject, the flower.
+169	Remarkably, [DisMAE|MODEL] can discern domain styles and fuse domain-specific elements across them — a notable instance is superimposing the sun from a sketch onto a painting.
+170	Such disentanglement ability endows [DisMAE|MODEL] with the flexibility to generate controllable images by manipulating semantic and variation factors through swapping.
+171	From a feature space viewpoint, as evidenced in Figure 4, closely situated semantic representations display shared content features.
+172	In contrast, in the space extracted by the variation encoder, neighboring data points share analogous attributes like color, texture, and background.
+173	It is worth noting that Figure 4(b) shows some overlap between the painting and real domains.
+174	This phenomenon may arise due to the high similarity of images in these two domains.
+175	Invariance Principle: Representations learned by semantic encoder are domain-invariant.
+176	As depicted in Figure 5, the initial prediction scores of Sketch for each domain (opaque lines), denoted as p(xi ISketch|si0), exhibit randomness at the beginning.
+177	With the advancement of training, these prediction scores elevate for the Sketch domain (opaque green line), demonstrating that Sketch-specific features are extracted by the semantic encoder at first.
+178	As training progresses, the prediction scores gradually converge to 0.33 (domain-agnostic score), indicating domain-variant information excluded from our main encoder and the efficacy of our invariance principle.
+179	Conversely, in scenarios where the reweighting term is omitted, the prediction score for the Sketch domain (transparent green line) fails to converge to 0.33, revealing a domain-variant encoder.
+180	Overall, the figure further validates the impact of our adaptive reweighting term and the goal of the invariance principle.
+181	For more analysis, see Appendix C.3.
+182	To further evaluate each component of [DisMAE|MODEL], and its potential to enhance generalization ability, we conduct a comprehensive analysis using DomainBed in the [UDG|MODEL] setting.
+183	This analysis contains three-fold: an ablation study of the adaptive contrastive loss components, the impact of decoder depth, and the effect of mask ratios.
+184	During the evaluation, we employ the Painting, Real, and Sketch domains as training domains and evaluate the models' performance on [Clipart|MODEL], Infograph, and Cartoon domains.
+185	Specifically, training is executed on [ViT-Tiny|MODEL]/16 across [500|HPARAM_VALUE] [epochs|HPARAM_NAME], leveraging the full fraction of labeled data for [fine-tuning|STAGE].
+186	For thorough results and analysis, readers are referred to Appendix C.4 due to space constraints.
+187	Effect of adaptive contrastive loss.
+188	Table 3 shows that leveraging intra-domain negative samples significantly enhances generalization.
+189	The meticulously designed reweighting term aids in achieving the domain-invariance principle.
+190	[DisMAE|MODEL] is related to the literature on self-supervised learning (SSL), domain generalization (DG), and unsupervised domain generalization ([UDG|MODEL]).
+191	Self-supervised learning (SSL) employs a range of pretext tasks to derive meaningful representations from large amounts of unlabeled data, aiming to enhance performance in downstream tasks.
+192	Contemporary SSL methods can roughly fall into two distinct research lines: contrastive approaches and generative models.
+193	Recent advancements in contrastive methods [CITE] have excelled in instance discrimination.
+194	They strategically draw two augmented versions of an image closer in the feature space, recognized as positives, while simultaneously distancing them from negatives.
+195	While contrastive SSL methods have witnessed significant advancements, their efficacy often hinges on specific factors like high-quality data augmentation techniques and complicated strategies for [training|STAGE] stabilization, such as well-designed negative sampling.
+196	On the contrary, generative SSL can avoid these dependencies.
+197	These approaches primarily focus on the reconstruction of intrinsic features and information.
+198	In the field of computer vision (CV), inspired by the introduction of [ViT|MODEL] [CITE], masked image modeling (MIM) has attracted the huge attention of the research community, such as bidirectional encoder representation from image transformer (BEiT) [CITE], masked autoencoder ([MAE|MODEL]) [CITE], context autoencoder (CAE) [CITE], a simple frame for MIM (SimMIM) [CITE], image generating [pretraining|STAGE] ([iGPT|MODEL]) [CITE].
+199	Diverging from the SSL methods previously discussed, which concentrate on single-domain learning, our study pivots towards a more novel and pragmatic task: [pretraining|STAGE] across multiple domains.
+200	[Domain|DATASET] generalization (DG) aims to learn semantic representations that remain consistent across diverse domains, enabling models to generalize effectively to unseen domains using labeled data.
+201	Common approaches for solving the DG task can be broadly categorized as follows: minimizing the difference among source domains by invariant learning [CITE], adversarial learning [CITE], or feature alignment [CITE]; modifying the inputs to assist in learning general representations [CITE]; disentangling the features into domain-shared or domain-specific parts for better generalization [CITE].
+202	Unsupervised domain generalization ([UDG|MODEL]) has been proposed recently as a more important and challenging task centered on [pretraining|STAGE] with unlabeled source domains [CITE].
+203	Research in [UDG|MODEL] predominantly bifurcates into two methodologies: contrastive approaches and generative models.
+204	In the realm of contrastive approaches, [DARLING|MODEL] [CITE] pioneered the [UDG|MODEL] framework, focusing on domain-aware representation learning with a novel contrastive loss.
+205	Another notable contribution is [CITE], which innovatively conceptualized a bridge domain to unify all source domains.
+206	Additionally, [DN2A|MODEL] [CITE] advanced this line of work by implementing strong augmentations and reducing intra-domain connectivity.
+207	Turning to generative models, [DiMAE|MODEL] [CITE] was instrumental in introducing cross-domain reconstruction tasks, where input images are augmented using style noise from varying domains.
+208	Building on this, [CycleMAE|MODEL] [CITE] innovated with a cycle-structured cross-domain reconstruction task, in the absence of paired images.
+209	A novel attempt in this domain is our proposed [DisMAE|MODEL], which, to our knowledge, is the first to incorporate a disentangled generative [pretraining|STAGE] approach within [UDG|MODEL].
+210	Despite the great success of domain generalization tasks, the challenge of unsupervised domain generalization remains relatively underexplored.
+211	In this work, we devised a principled disentangling approach, the disentangled mask autoencoder ([DisMAE|MODEL]), to learn domain-invariant features in an unsupervised manner.
+212	However, [DisMAE|MODEL] does present a limitation meriting further exploration: its reconstruction [accuracy|METRIC] is closely tied to the [MAE|MODEL] backbone, which occasionally struggles to generate high-fidelity images (See failure examples in Appendix C.5).
+213	This research is supported by the National Natural Science Foundation of China (92270114) and the advanced computing resources provided by the Supercomputing Center of the USTC.

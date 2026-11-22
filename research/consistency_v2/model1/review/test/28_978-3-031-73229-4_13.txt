@@ -1,0 +1,200 @@
+# test paper 28: 978-3-031-73229-4_13 | Towards Neuro-Symbolic Video Understanding
+0	The unprecedented surge in video data production in recent years necessitates efficient tools to extract meaningful frames from videos for downstream tasks.
+1	Long-term temporal reasoning is a key desideratum for frame retrieval systems.
+2	While state-of-the-art foundation models, like VideoLLaMA and ViCLIP, are proficient in short-term semantic understanding, they surprisingly fail at long-term reasoning across frames.
+3	A key reason for this failure is that they intertwine per-frame perception and temporal reasoning into a single deep network.
+4	Hence, decoupling but co-designing the semantic understanding and temporal reasoning is essential for efficient scene identification.
+5	We propose a system that leverages vision-language models for semantic understanding of individual frames and effectively reasons about the long-term evolution of events using state machines and temporal logic (TL) formulae that inherently capture memory.
+6	Our TL-based reasoning improves the [F1 score|METRIC] of complex event identification by [9-15%|VALUE], compared to benchmarks that use [GPT-4|MODEL] for reasoning, on state-of-the-art self-driving datasets such as [Waymo|DATASET] and [NuScenes|DATASET].
+7	The source code is available at GitHub.
+8	Video Understanding Video Reasoning Neuro Symbolic AI Temporal Logic Formal Methods
+9	There is a significant increase in video data production, with platforms such as YouTube receiving 500 hours of uploads every minute.
+10	Additionally, autonomous vehicle companies such as [Waymo|DATASET] generate 10-100 [TB|MODEL] [CITE] of data, and worldwide security cameras record around 500 [PB|MODEL] [CITE] of data daily.
+11	Consequently, we require tools with sophisticated query capabilities to navigate this immense volume of video content.
+12	For instance, a query such as "Find me all scenes where event A happened, event B did not occur, and event C occurs hours later" requires advanced methods capable of long-term temporal reasoning.
+13	Surprisingly, we find that today’s state-of-the-art (SOTA) video and language foundation models fail to identify complex events, especially when key-frames are rare in a video or when the input query is complex (see Figure 2).
+14	Our key insight is that these foundation models aggregate per-frame semantics into a latent vector from which precise scene identification is difficult, especially over long videos.
+15	Instead, this paper innovates a novel neuro-symbolic approach that composes neural perception with temporal logic reasoning.
+16	We use vision-language models for per-frame semantic understanding but employ state machines and temporal logic to reason about the long-term evolution of events since they inherently capture memory.
+17	Imagine we aim to pinpoint the iconic "I’m flying" scene in the movie Titanic.
+18	How do we identify a 5-minute-long scene precisely within the 3-hour and 14-minute movie?
+19	Our proposed method, Neuro-Symbolic Video Search with Temporal Logic ([NSVS-TL|MODEL] ), presents a solution using a neuro-symbolic approach for video understanding (see Figure 1).
+20	Our key contributions can be summarized as: Real-time Neuro-Symbolic Scene Identification: We propose a framework that segregates temporal reasoning from perception, overcoming the limitations of video-language models in localizing video segments in long videos.
+21	We employ perception models to identify frames relevant to the temporal logic query.
+22	Subsequently, we construct an automaton to verify the satisfiability of the temporal logic query.
+23	This segregation enables us to search for temporally extended scenes over long videos.
+24	Formal Verification of Video Frame Automaton against a TL Specification: Our algorithm seamlessly provides a confidence measure for predictions on localized scenes by leveraging formal verification on a TL specification.
+25	We integrate the probabilistic model checker [STORM|MODEL] [CITE] to formally verify the automaton constructed during scene identification and to measure the probability of satisfying the TL specification.
+26	Datasets: We propose Temporal Logic Video ([TLV|DATASET]) datasets.
+27	These include a synthetic annotated video dataset created by stitching together images of objects from the [ImageNet|DATASET] [CITE] and [COCO|DATASET] [CITE] datasets to verify frame search algorithms.
+28	Additionally, we annotate autonomous vehicle datasets – [Waymo|DATASET] [CITE] and [NuScenes|DATASET] [CITE] – with TL specifications derived from ground truth object annotations such as "bus", "pedestrian", etc., in the scenes.
+29	Existing research in video event detection predominantly focuses on tracking the spatio-temporal information of objects to identify events by employing deep neural networks for learning latent representations like objects' motion and position [CITE].
+30	These methods learn latent representations of videos for downstream event detection or classification, which require substantial computational resources for [training|STAGE] neural networks [CITE].
+31	In contrast, our approach leverages SOTA vision or vision-language models for per-frame semantic recognition, reducing the need for such infrastructure.
+32	Additionally, some studies focus on searching and detecting events described in natural language [CITE].
+33	Video language models –- [Video-Llama|MODEL] [CITE] and [Video-ChatGPT|MODEL] [CITE] –- integrate language foundation models like [GPT-4|MODEL] [CITE] and [Llama|MODEL] [CITE] for video question answering and zero-shot event recognition.
+34	However, their aggregation of temporal video information hinders accurate frame identification in long videos.
+35	To address this, some methods have introduced temporal logic for event detection [CITE].
+36	In contrast, our proposed method focuses on scene identification of any temporal length.
+37	Many works explore approaches to building symbolic representations for video understanding.
+38	Such symbolic representations of videos are useful for video classification [CITE], event detection [CITE], video question-answering [CITE], etc. Existing methods either construct graph structures [CITE] or use latent-space representations as symbolic representations of videos [CITE].
+39	Among the existing works, several of them propose methods of learning symbolic representation to understand long videos [CITE].
+40	However, these approaches also rely on latent-space representations, which lack interpretability.
+41	In contrast, we use a fully interpretable automaton-based representation that provides formal guarantees to downstream tasks like video search.
+42	We introduce a practical example to assist the reader in understanding our proposed methodology.
+43	Let's consider a scenario where our objective is to ensure that an autonomous vehicle follows a safety protocol when children are present in school zones.
+44	The key query for this test is: "Find all scenes where the school zone sign is visible and children are present, continuing until the vehicle exits the school zone".
+45	Understanding the semantics of a frame: The initial step involves identifying frames corresponding to propositions in the query –- such as "school zone sign" and "children".
+46	Therefore, we require the use of vision or vision-language neural perception models.
+47	Our method incorporates neural perception models to extract information from video frames, focusing on object detection capabilities.
+48	The confidence scores produced by these models are crucial as they indicate the level of certainty in detection results, which significantly impacts the [accuracy|METRIC] of the subsequent temporal logic analysis and scene identification.
+49	Reasoning about events across time: Temporal logic (TL) provides a structured framework for describing and reasoning about the temporal properties of sequences or processes [CITE].
+50	It extends classical logic with temporal operators to express propositions about the flow of time.
+51	In video analysis, temporal logic can be used to define complex conditions or sequences of events within a video stream.
+52	The syntax of temporal logic is composed of a set of first-order logic operators, a set of temporal operators, and a set of propositions.
+53	The set of first-order logic operators includes AND (), OR (), NOT (), Implies (), etc. The set of temporal operators includes Always (), Eventually/Exist (), Next (X), Until (U), etc. Intuitively, for events a and b, a means a = True for every step, b means there exists one step where b=True, and a U b means a=True for all the steps before b = True, then b=True for all the subsequent steps.
+54	A minimal syntax for temporal logic is specified as follows:
+55	where is a temporal logic specification, pk P is an atomic proposition –- a statement or assertion that must be true or false.
+56	We denote P as the set of all atomic propositions.
+57	Temporal logic includes linear temporal logic (LTL), computation tree logic (CTL), probabilistic computation tree logic (PCTL), etc. We present some of these terminologies in the Appendix.
+58	For instance, in our running example, the set of propositions P includes atomic propositions pk such as "SchoolZoneSign" and "Children", and the temporal logic specification for the query is formulated as:
+59	Constructing a model of video: A Probabilistic Automaton (PA) is a mathematical model used to represent dynamic systems transitioning across various states with associated probabilities in response to certain inputs.
+60	The PA is defined as a 5-tuple A=(Q, Ω, δ, Q0, F), where:
+61	Q is a finite set of states in which the automaton can reside. Ω is a finite set of symbols, or inputs, that trigger transitions between states. δ: Q × Ω × Q → [0,1] is the transition function that maps a transition from one state to another given an input symbol with the probability of that transition.
+62	The sum of the probabilities for all outgoing transitions from a state q equals 1, ensuring a complete probability distribution.
+63	Q0 Q Q0 ≠ is the set of initial states from which the automaton begins its operation.
+64	F Q is the set of acceptance or terminal states representing successful terminations.
+65	In the running example, Q0 is defined by the initial detection of "SchoolZoneSign" and "Children".
+66	The terminal states F might contain conditions where the "SchoolZoneSign" is no longer detected, indicating the vehicle's exit from the school zone.
+67	The PA is a sophisticated model that transitions through states based on the temporal logic specification (see (2)).
+68	The transition probabilities between these states are quantified by δ, with Q0 and F denoting the start and end of the scenes of interest.
+69	Q and δ are illustrated in Figure 3 in details.
+70	With this constructed PA, we now conduct formal verification to ascertain whether the PA conforms to our predefined specification .
+71	Verifying frames of interest against pre-defined specifications: Formal verification involves mathematically proving that a system adheres to specified properties.
+72	One such technique under formal verification is Model Checking, a formal verification technique leveraged to check if a model of a system adheres to a set of specified properties.
+73	Given a model M and a specification expressed in a suitable logic, model checking systematically explores the state space of M to verify if holds.
+74	If M satisfies , denoted as M , the model checking algorithm returns true; otherwise, it returns false.
+75	In the context of our running example, this step ensures that the PA precisely adheres to the vehicle's compliance with safety protocols while driving in the school zone.
+76	We introduce a novel way to identify scenes of interest using a neuro-symbolic approach.
+77	Given video streams or clips and a TL specification , Neuro-Symbolic Visual Search with Temporal Logic ([NSVS-TL|MODEL]) identifies scenes of interest through four steps: Step 1: We calibrate the confidence of neural perception models to ensure precise object detection.
+78	This calibration enables the detection of relevant propositions in a given frame to construct a PA.
+79	Step 2: Subsequently, each frame undergoes a validation process with two distinct validation functions.
+80	This step ensures that only frames containing relevant visual information proceed to the next phase of the method.
+81	Step 3: Upon validation, we construct a probabilistic automaton to encapsulate the temporal and logical relations between successive frames.
+82	Step 4: Finally, we utilize model checking to determine whether a constructed automaton satisfies the TL specification.
+83	If an automaton passes this check, then a sequence of frames within the automaton is identified as a scene of interest by the given TL specification.
+84	We first calibrate neural perception models, fv, which detect atomic propositions pk in a frame Ft, where t represents the frame's time index with a confidence y for probabilistic verification.
+85	We use a generalized logistic function as a mapping estimation function z(y), which calibrates the confidence of models into an [accuracy|METRIC] metric, as defined in (3):
+86	where k is a scaling factor that adjusts the sensitivity and y0 is an inflection point.
+87	We optimize k and y0 to calibrate the neural perception models as presented in Figure 4. We also empirically select optimal thresholds for true positives (γtp) and false positives (γfp).
+88	The calibration function, which incorporates these thresholds along with a mapping estimation function, is presented in (4):
+89	For confidence below γfp, it outputs 0, indicating low reliability.
+90	Above γtp, it outputs 1, reflecting high [accuracy|METRIC].
+91	For intermediate confidence levels, it utilizes a mapping estimation z(y) as illustrated in Figure 4.
+92	Following the calibration step, the process transitions to frame validation.
+93	To ensure the presence of atomic propositions, we first validate a frame Ft defined by a detection verification function:
+94	A frame Ft is considered valid for the automaton if Vc(Ft,P) = 1. However, this is not enough to consider the inclusion of Ft in the automaton.
+95	For instance, consider a slight modification to our running example:
+96	In this case, we are interested in children walking around the school zone unaccompanied by adults.
+97	If we solely rely on the validation function from (5), frames that include a school sign, children, and adults are added to the automaton.
+98	However, including frames with adults contradicts our requirement to exclude them.
+99	To address this, we implement symbolic verification to ensure a frame Ft aligns with our TL specification .
+100	This process involves evaluating frames against both first-logic operators (denoted as ) and temporal operators (denoted as ) defined in as follows:
+101	During a symbolic verification process, each frame initially evaluates the set of first-order logic operators .
+102	Formally, Ft is satisfied on , denoted as Ft , if and only if the following conditions hold:
+103	Conjunction (): A frame Ft is satisfied on for the conjunction only if both propositions p1 and p2 associated by are present in Ft.
+104	Disjunction (): A frame Ft is satisfied on for the disjunction if at least one of the propositions p1 and p2 associated by is present in Ft.
+105	Negation (): A frame Ft is satisfied on for the negation if the proposition pk is not present in Ft.
+106	In our running example (see (6)), a frame Ft must have a school zone and children, but not adults.
+107	This is represented by a combination of connection () and negation () operators.
+108	A frame that includes a school sign and children satisfies the conjunction requirement ().
+109	However, if adults are also present in the same frame, it violates the negation criterion (), as our query explicitly requires the exclusion of adults.
+110	While the first part of symbolic verification, using logical operators () helps identify frames where children are present without adults ( adult), it can ignore the important temporal aspects of our query.
+111	Consider a scenario in which our objective is to observe children without adults in the school zone during the period before any adult arrives.
+112	If we only validate frames on , a frame meets the immediate logical requirements (children without adults) yet fails to capture the essential temporal aspects –- the arrival of adults.
+113	This deficiency highlights the importance of integrating the temporal operators () in our evaluation.
+114	Here, we examine the temporal relevance of each proposition in as follows:
+115	where θ (see (7)).
+116	In conclusion, by the symbolic verification rules defined above, a frame Ft is validated by the symbolic verification function expressed as:
+117	Therefore, combining the symbolic verification function with the detection verification function (see (5)), the frame validation function is defined as follows:
+118	A frame Ft is valid for the automaton if V(Ft, P) = 1.
+119	Once a frame Ft is validated by (11), we construct a PA as a model of the video with validated frames.
+120	We call this process Dynamic Automaton Construction because we dynamically construct the automaton based on frame validation instead of building it for an entire video.
+121	We first generate 2|P| new automaton states, where |P| is the number of atomic propositions.
+122	Each of these states corresponds to a specific combination of propositions from the set P, thereby allowing a comprehensive representation of all possible combinations of propositions within the automaton.
+123	In our running example (see (2)), we construct four states representing all possible combinations of atomic propositions or their negation with the proposition set P ={p1,p2}, where p1=SchoolZoneSign and p2=Children.
+124	The labels for these states would be p1 p2, p1 p2, p1 p2, and p1 p2, respectively.
+125	After creating new states, we compute the transition probabilities from previous states to new states qt,ω where ω 2|P| as follows:
+126	The probability of the negation of a proposition ( pk) is computed as 1-g(fv(Ft,pk);γfp, γtp).
+127	For every new state qt,ω with a probability Pt,ω > 0, we construct transitions from the previous states qt-1,ω to qt,ω.
+128	In this case, Pt,ω represents the probability of the transition from any state in frame Ft-1 to the new state qt,ω of Ft.
+129	We illustrate how the automaton is created for our running example in Figure 3.
+130	Once we have constructed the automaton (model of a video), we apply model checking using [STORM|MODEL] [CITE], a probabilistic model checking method, to determine whether it satisfies our specification formulated by probabilistic computation tree logic (PCTL).
+131	Our method iteratively processes frames and dynamically builds the automaton.
+132	This ensures that its evolving structure aligns with the desired TL specifications.
+133	This verification step checks the automaton's transitions and states to ensure they comply with the probabilistic temporal properties defined in the TL specification.
+134	When the automaton A (see 3) satisfies , it indicates that all frames in A correspond to our defined scenes of interest.
+135	Subsequently, all frames representing the automaton's states are added to the scenes of interest set S. After this addition, the automaton A is reset (A = ), preparing the system for processing subsequent frames.
+136	The process then proceeds with frame Ft+1, repeating the previous steps and including frames that satisfy into S. In the context of our running example, all frames are added to S when an autonomous vehicle exits a school zone where children are present.
+137	Given the lack of SOTA video datasets for long-horizon, temporally extended activity and object detection, we introduce the Temporal Logic Video ([TLV|DATASET]) datasets.
+138	The synthetic [TLV|DATASET] datasets are compiled by stitching together static images from image datasets like [COCO|DATASET] [CITE] and [ImageNet|DATASET] [CITE].
+139	This enables the artificial introduction of a wide range of TL specifications.
+140	Additionally, we create two video datasets annotated with TL specifications based on the open-source autonomous vehicle (AV) driving datasets [NuScenes|DATASET] [CITE] and [Waymo|DATASET] [CITE].
+141	The dataset is available on GitHub.
+142	The synthetic [TLV|DATASET] datasets are compiled by combining static images randomly selected from the [COCO|DATASET] and [ImageNet|DATASET] datasets.
+143	The propositions selected from the ground truth labels of the original datasets are used to generate TL specifications.
+144	For example, if `person' and `car' are selected from the original [COCO|DATASET] dataset, they become the propositions for the dataset.
+145	Possible TL specifications could be either "person and car" or "person until car".
+146	Applying this approach to autonomous driving, we similarly annotate the [Waymo|DATASET] and [NuScenes|DATASET] datasets, using detected ground truth object labels to create TL annotations.
+147	The total number of frames of [TLV|DATASET] datasets is detailed in Table 1.
+148	Always/Eventually event A. These temporal logic queries can be expressed as either = pk or pk, identifying occurrences of a single event within a video.
+149	For instance, a natural language equivalent of this query is "Identify all frames depicting a car accident" or "Locate all frames showcasing an animal's presence".
+150	Event A and B. This scenario involves the concurrent occurrence of two distinct events streams, expressed as = p1 p2. Natural language specifications such as "Locate all frames that have a pedestrian and a vehicle" or "Locate scenes that show a car accident and a pedestrian crossing" can be represented by this TL query.
+151	Event A until event B. It evaluates scenarios where a specific event p1 is to be identified and monitored until another event p2 occurs, expressed as = p1 U p2. For instance, "Identify all scenes where a pedestrian is walking until a vehicle passes by".
+152	Event A and B until C.This specification encapsulates a video where two simultaneously occurring events are monitored up to the point a third event occurs; for example, "Recognize scenes that show a child playing and dog barking until an adult appears".
+153	It is expressed by = (p1 p2) U p3. The synthetic [TLV|DATASET] dataset is constructed based on all the TL specifications mentioned above.
+154	In contrast, the AV datasets are more specifically focused on the TL specifications of "Event A until B" and "Event A and B until C".
+155	This is due to the fact that generating some TL specifications for real datasets would require altering the original video sequences, a scenario we aim to avoid.
+156	In our experiments, we assess [NSVS-TL|MODEL] on diverse scene identification tasks using multiple datasets, aiming to answer key questions:
+157	How significantly does the choice of a neural perception model influence the performance of scene identification in the [NSVS-TL|MODEL] system?
+158	Given the optimal perception model, how does the efficacy of [NSVS-TL|MODEL], which employs TL to reason over detected propositions per frame, compare to that of a Large Language Model (LLM) across various TL specifications?
+159	How does the duration of a video affect the performance of our method when the event is rare (in a long-duration video) or is temporally extended?
+160	We utilize various neural perception models to assess the impact of different perception models on scene identification.
+161	We leverage SOTA computer vision models such as [YOLO V8|MODEL] [CITE], [Grounding Dino|MODEL] [CITE], [Masked R-CNN|MODEL] [CITE], and Contrastive Language-Image [Pre-training|STAGE] ([CLIP|MODEL]) [CITE].
+162	We use an image detection model instead of a video detection model for several reasons.
+163	First, we define a video as a sequence of frames, so detecting objects in each frame effectively means detecting objects throughout the entire video.
+164	Second, image detection can process per-frame input faster than video object detectors, making it essential for real-time video understanding, which is one of our key contributions.
+165	Analysis of our method, benchmarked against video-language foundation models such as Video-Llama and ViCLIP, reveals their inherent limitations in handling long-term and complex temporal queries (see Figure 2).
+166	While these models perform well with shorter sequences, they lack robust temporal reasoning capabilities and struggle with extended video lengths.
+167	This limitation makes them less effective for long-term event detection tasks.
+168	Moreover, no current models exist that are capable of retrieving precise scenes or frames based on textual description or TL specification, despite their ability to understand the semantics of video content.
+169	Hence, we design benchmarks for a balanced comparison that uses LLMs for reasoning over per-frame annotations instead of TL.
+170	Initially, neural perception models provide per-frame annotations to LLMs such as [GPT|MODEL].
+171	These LLMs are then prompted to identify scenes of interest according to specified propositions and TL specifications.
+172	We use these benchmarks to evaluate the impact of video length on scene identification performance.
+173	The prompts and methodologies applied in these comparisons are elaborated in the Appendix.
+174	We evaluate our method using multi-class classification metrics such as [precision|METRIC], [recall|METRIC], and [F1|METRIC] score for scene identification.
+175	The [F1|METRIC] score was used to evaluate our method with a balanced consideration of both [precision|METRIC] (correctly identified frames / all frame identifications) and [recall|METRIC] (correctly identified frames / correct ground truth frames), aiming to minimize false positives and false negatives.
+176	This measure is crucial for accurately detecting and retrieving relevant frames, indicating the effectiveness of our method in pinpointing specific scenes.
+177	The [TLV|DATASET] Dataset, with its ground truth annotations, was used for this evaluation.
+178	Our work introduces a novel methodological approach that combines a neural perceptual model with symbolic methods.
+179	This integration provides a new perspective in understanding long-horizon videos.
+180	In fact, we propose a framework that allows for the integration of any neural perceptual models into our work, enhancing the capability to understand videos and enabling us to localize frames of interest with respect to queries.
+181	We show a comparison between different neural perceptual models in Table 2 and Figure 5. We observe that [NSVS-TL|MODEL] with various neural perception models performs differently depending on the complexity of the TL specification and datasets.
+182	The variation underscores the importance of these models' inherent visual detection capabilities for scene identification.
+183	We evaluate TL-based reasoning against LLM-based reasoning over per-frame semantic annotations derived from neural perception models.
+184	The evaluation is conducted on four datasets: [COCO-TLV|DATASET], [ImageNet-TLV|DATASET], [NuScenes-TLV|DATASET], and [Waymo-TLV|DATASET].
+185	The results are collectively presented in Figure 6. For single event scenarios such as "Always/Eventually Event A Occurs", both our method and LLM-based reasoning perform reasonably well since these events do not require complex reasoning.
+186	In multi-event scenarios ("Event A and Event B", "Event A until Event B," and "Event A and Event B until Event C"), our TL-based reasoning outperforms all LLM-based baselines.
+187	We evaluate multi-event sequences with temporally extended gaps, such as those in the specification of events A until B. For these scenarios, we design a scene identification task that extends the video length: event A starts at the beginning and continues until event B occurs at the end.
+188	This tests the reasoning capacity of the LLM benchmarks as the temporal distance between events increases.
+189	The scene identification performance of GPT-3.5 and GPT-3.5 Turbo Instruct degrade within videos that are 500 seconds long as illustrated in Figure 5. [GPT-4|MODEL], on the other hand, suffers from a sharp decline in performance for videos whose lengths range from 1000 seconds and more.
+190	In contrast, [NSVS-TL|MODEL] maintains consistent performance throughout.
+191	This consistency is observed even in videos spanning up to 40 minutes or 2400 seconds, indicating [NSVS-TL|MODEL]'s potential reliability in handling even longer videos.
+192	[NSVS-TL|MODEL], a neuro-symbolic method, enhances video understanding and scene identification in contexts demanding extended temporal reasoning.
+193	[NSVS-TL|MODEL], advances scene identification across various video durations by integrating semantic understanding with temporal reasoning.
+194	Unlike other methods focusing on short-duration video reasoning, we propose a novel approach for comprehending long-horizon, temporally extended videos.
+195	Limitations and future work.
+196	[NSVS-TL|MODEL]'s per-frame neural perception is limited in capturing multi-frame semantics, especially in scenarios that require understanding sequences, like "man falling from a horse", though it performs well with simpler scenarios such as "man on a horse".
+197	Future work will focus on interpreting multi-frame events, thereby extending its use in more complex video understanding tasks.
+198	This material is based upon work supported in part by the Office of Naval Research (ONR) under Grant No. N00014-22-1-2254 and N00014-24-1-2097. Additionally, this work was supported by the Defense Advanced Research Projects Agency (DARPA) contract FA8750-23-C-1018 and DARPA ANSR: RTX CW2231110. Approved for Public Release, Distribution Unlimited.

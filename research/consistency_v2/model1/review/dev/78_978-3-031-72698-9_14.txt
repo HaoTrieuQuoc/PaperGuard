@@ -1,0 +1,175 @@
+# dev paper 78: 978-3-031-72698-9_14 | BAD-Gaussians: Bundle Adjusted Deblur Gaussian Splatting
+0	While neural rendering has demonstrated impressive capabilities in 3D scene reconstruction and novel view synthesis, it heavily relies on high-quality sharp images and accurate camera poses.
+1	Numerous approaches have been proposed to train [Neural Radiance Fields|MODEL] ([NeRF|MODEL]) with motion-blurred images, commonly encountered in real-world scenarios such as low-light or long-exposure conditions.
+2	However, the implicit representation of [NeRF|MODEL] struggles to accurately recover intricate details from severely motion-blurred images and cannot achieve real-time rendering.
+3	In contrast, recent advancements in [3D Gaussian Splatting|MODEL] achieve high-quality 3D scene reconstruction and real-time rendering by explicitly optimizing point clouds into 3D Gaussians.
+4	In this paper, we introduce a novel approach, named [BAD-Gaussians|MODEL] (Bundle Adjusted Deblur Gaussian Splatting), which leverages explicit Gaussian representation and handles severe motion-blurred images with inaccurate camera poses to achieve high-quality scene reconstruction.
+5	Our method models the physical image formation process of motion-blurred images and jointly learns the parameters of Gaussians while recovering camera motion trajectories during exposure time.
+6	In our experiments, we demonstrate that [BAD-Gaussians|MODEL] not only achieves superior rendering quality compared to previous state-of-the-art deblur neural rendering methods on both synthetic and real datasets but also enables real-time rendering capabilities. [3D Gaussian Splatting|MODEL] Deblurring Bundle Adjustment Differentiable Rendering
+7	Acquiring accurate 3D scene representations from 2D images has long been a challenging problem in computer vision.
+8	Serving as a fundamental component in various applications such as virtual/augmented reality and robotics navigation, substantial efforts have been dedicated to addressing this challenge over the last few decades.
+9	Among those pioneering works, [Neural Radiance Fields|MODEL] ([NeRF|MODEL]) [CITE], parameterized by Multi-layer Perceptrons (MLP), stands out for its utilization of differentiable volume rendering technique [CITE] and has garnered significant attention due to its capability to recover high-quality 3D scene representation from 2D images.
+10	Numerous works have focused on enhancing the performance of [NeRF|MODEL], particularly in terms of training [CITE] and rendering efficiency [CITE].
+11	A recent advancement, [3D Gaussian Splatting|MODEL] ([3D-GS|MODEL]) [CITE], extends the implicit neural rendering [CITE] to explicit point clouds.
+12	By projecting these optimized point clouds (Gaussians) onto the image plane, [3D-GS|MODEL] [CITE] achieves real-time rendering while enhancing the efficiency of [NeRF|MODEL] in both training and rendering, and also improves rendering quality.
+13	However, both [NeRF-based|MODEL] [CITE] methods and [3D-GS|MODEL] [CITE] heavily rely on well-captured sharp images and accurately pre-computed camera poses, typically obtained from [COLMAP|MODEL] [CITE].
+14	Motion-blurred images, a common form of image degradation, often encountered in low-light or long-exposure conditions, can notably impair the performance of both [NeRF|MODEL] and [3D-GS|MODEL].
+15	The challenges posed by motion-blurred images to [NeRF|MODEL] and [3D-GS|MODEL] can be attributed to three primary factors: (a) [NeRF|MODEL] and [3D-GS|MODEL] rely on high-quality sharp images for supervision.
+16	However, motion-blurred images violate this assumption and exhibit notably inaccurate corresponding geometry between multi-view frames, thus presenting significant difficulties in achieving accurate 3D scene representation for both [NeRF|MODEL] and [3D-GS|MODEL]; (b) Accurate camera poses are essential for [training|STAGE] [NeRF|MODEL] and [3D-GS|MODEL].
+17	However, recovering accurate poses from multi-view motion-blurred images using [COLMAP|MODEL] [CITE] is challenging.
+18	(c) [3D-GS|MODEL] necessitates sparse cloud points from [COLMAP|MODEL] as the initialization of Gaussians.
+19	The mismatched features between multi-view blurred images and the inaccuracies in pose calibration further exacerbate the issue, leading to [COLMAP|MODEL] producing fewer cloud points.
+20	This introduces an additional initialization issue for [3D-GS|MODEL].
+21	Therefore, these factors result in a notable drop in performance for [3D-GS|MODEL] when dealing with motion-blurred images.
+22	Implicit neural representations, i.e..
+23	[NeRF|MODEL] [CITE], have been employed to reconstruct sharp 3D scenes from motion-blurred images [CITE].
+24	For example, [Deblur-NeRF|MODEL] [CITE] introduces a deformable sparse kernel that alters a canonical kernel at spatial locations to simulate the blurring process.
+25	[DP-NeRF|MODEL] [CITE] integrates physical priors derived from the motion-blurred image acquisition process into [Deblur-NeRF|MODEL] [CITE] to construct a clean [NeRF|MODEL] representation.
+26	In contrast, [BAD-NeRF|MODEL] [CITE] models the physical process of capturing motion-blurred images and jointly optimizes [NeRF|MODEL] while recovering the camera trajectory within the exposure time.
+27	However, these implicit deblur rendering methods encounter significant challenges in achieving real-time rendering and producing high-quality outputs with intricate details.
+28	Additionally, the implicit representation introduces extra difficulties in optimizing the neural parameters and camera poses as mentioned in [CITE].
+29	In order to address these challenges, we propose Bundle Adjusted Deblur Gaussian Splatting, the first motion deblur framework based on [3D-GS|MODEL], which we refer to as [BAD-Gaussians|MODEL].
+30	We incorporate the physical process of motion blur into the training of [3D-GS|MODEL], employing a spline function to characterize the trajectory within the camera's exposure time.
+31	In the training of [BAD-Gaussians|MODEL], the camera trajectory within exposure time is optimized using gradients derived from the Gaussians of the scene, while jointly optimizing the Gaussians themselves.
+32	Specifically, the trajectory of each motion-blurred image is represented by the initial and final poses at the beginning and end of the exposure time, respectively.
+33	By assuming the exposure time is typically short, we can interpolate between the initial and final poses to obtain every camera pose along the trajectory.
+34	From this trajectory, we generate a sequence of virtual sharp images by projecting the scene's Gaussians onto the image plane.
+35	These virtual sharp images are then averaged to synthesize the blurred images, following the physical blur process.
+36	Finally, the Gaussians along the trajectory are optimized by minimizing the photometric error between the synthesized blurred images and the input blurred images through differentiable Gaussian rasterization.
+37	We evaluate [BAD-Gaussians|MODEL] using both synthetic and real datasets.
+38	The experimental results demonstrate that [BAD-Gaussians|MODEL] outperforms prior state-of-the-art implicit neural rendering methods by explicitly incorporating the image formation process of motion-blurred images into the training of [3D-GS|MODEL], achieving better rendering performance in terms of real-time rendering speed and superior rendering quality.
+39	In summary, our contributions can be outlined as follows:
+40	We introduce a photometric bundle adjustment formulation specifically designed for motion-blurred images, achieving the first real-time rendering performance from motion-blurred images within the framework of [3D Gaussian Splatting|MODEL]; We demonstrate how this formulation enables the acquisition of high-quality 3D scene representation from a set of motion-blurred images; Our approach successfully deblurs severe motion-blurred images, synthesizes higher-quality novel view images, and achieves real-time rendering, surpassing previous state-of-the-art implicit deblurring rendering methods.
+41	[NeRF|MODEL] [CITE], employing implicit MLP, exhibits remarkable performance in synthesizing high-quality novel view images and accurately representing 3D scenes.
+42	Numerous extension works have been proposed to enhance [NeRF|MODEL]'s performance, including improvements in [training|STAGE] [CITE] and rendering [CITE] efficiency, as well as anti-alias capabilities [CITE].
+43	Additionally, various methods aim to bolster [NeRF|MODEL]'s robustness against imperfect inputs, such as inaccurate camera poses [CITE], few-shot images [CITE], and low-quality images [CITE].
+44	In the following section, we will primarily focus on reviewing methods closely related to our work.
+45	Fast Neural Rendering.
+46	Numerous approaches inspired by [NeRF|MODEL] [CITE] have sought to enhance its rendering efficiency by employing advanced data structures to reconstruct radiance fields, thereby minimizing the computational cost associated with implicit MLPs used in [NeRF|MODEL].
+47	These approaches are primarily categorized into grid-based [CITE] and hash-based [CITE] methods.
+48	Despite these efforts, achieving real-time rendering for unbounded and complete scenes, as well as high-resolution images, remains challenging.
+49	In contrast to methods based on volume rendering and implicit representations, which may hinder fast rendering, recent advancements like [3D-GS|MODEL] [CITE] achieve real-time high-quality rendering through pure explicit point scene representation and the differentiable Gaussian rasterization.
+50	Nevertheless, these 3D scene representations heavily rely on accurately posed high-quality images.
+51	[NeRF|MODEL] for Camera Optimization.
+52	The pioneering work, [BARF|MODEL] [CITE], was the first to propose simultaneous optimization of camera parameters alongside [NeRF|MODEL].
+53	They employed a coarse-to-fine bundle adjustment strategy to enhance camera pose recovery.
+54	Concurrently, [SC-NeRF|MODEL] [CITE] introduced a method to learn various camera models, encompassing both extrinsic and intrinsic parameters, along with scene representation.
+55	In the latest development, [CamP|MODEL] [CITE] introduced a preconditioner to mitigate correlations between camera parameters, aiming for improved joint optimization of camera and [NeRF|MODEL] parameters.
+56	In contrast to the aforementioned works [CITE], which focus solely on optimizing camera poses for sharp images, our approach goes further by recovering the trajectory of each blurred image within the exposure time.
+57	[NeRF|MODEL] for Deblurring.
+58	Several scene deblurring methods based on [NeRF|MODEL] have been proposed, including [Deblur-NeRF|MODEL] [CITE] and [DP-NeRF|MODEL] [CITE], which reconstruct sharp scene representations from sets of motion-blurred images.
+59	However, these methods fix inaccurate camera poses recovered from blurred images during [training|STAGE], leading to degradation in reconstruction performance.
+60	[BAD-NeRF|MODEL] [CITE] jointly learns camera motion trajectories within exposure time and radiance fields, following the physical blur process.
+61	Despite these advancements, existing deblurring neural rendering strategies struggle to achieve real-time rendering and reconstruct intricate scene details due to the implicit MLP structure, necessitating significant improvements in rendering efficiency and quality.
+62	Moreover, optimizing the 3D scenes jointly with camera poses faces additional challenges due to [NeRF|MODEL]'s implicit representations.
+63	To address these issues, we propose achieving deblurring capability within the framework of Gaussian Splatting [CITE].
+64	Two primary categories typically classify existing techniques for addressing the motion deblurring problem: the first involves formulating the issue as an optimization task, wherein gradient descent is employed during [inference|STAGE] to jointly refine the blur kernel and the latent sharp image [CITE].
+65	Another pipeline phrases the deblurring task as an end-to-end learning, particularly leveraging deep learning methodologies.
+66	With the support of substantial datasets and deep neural networks, superior results have been achieved for both single image deblurring [CITE] and video deblurring [CITE].
+67	However, these 2D deblurring methods cannot exploit the 3D scene geometry between multi-view images, thus failing to ensure the view consistency of the scene from different viewpoints.
+68	In contrast, our approach focuses on leveraging the geometry within multi-view blurry images to reconstruct a high-quality 3D scene.
+69	[BAD-Gaussians|MODEL] aims to recover a sharp 3D scene representation by jointly learning the camera motion trajectories and Gaussians parameters, given a sequence of motion-blurred images, along with their inaccurate poses and sparse point clouds estimated from [COLMAP|MODEL] [CITE], as shown in Fig. 1. This is achieved by minimizing the photometric error between the input blurred images and the synthesized blurred images generated based on the physical motion blur image formation model.
+70	We will deliver each content in the following sections.
+71	Following [3D-GS|MODEL] [CITE], the scene is represented by a series of 3D Gaussians.
+72	Each Gaussian, denoted as G, is parameterized by its mean position μ R3, 3D covariance R3 × 3, opacity o R and color c R3. The distribution of each scaled Gaussian is defined as:
+73	To ensure that the 3D covariance remains positive semi-definite, which is physically meaningful, and to reduce the optimization difficulty, [3D-GS|MODEL] represents using a scale S R3 and rotation matrix R R3 × 3 stored by a quaternion q R4:
+74	In order to enable differentiable Gaussian rasterization, [3D-GS|MODEL] projects 3D Gaussians to 2D from a given camera pose Tc = {Rc R3 × 3, tc R3} for rasterizing and rendering using the following equation, as described in [CITE]:
+75	where R2 × 2 is the 2D covariance matrix, J R2 × 3 is the Jacobian of the affine approximation of the projective transformation.
+76	Afterward, each pixel color is rendered by rasterizing these N sorted 2D Gaussians based on their depths, following the formulation:
+77	where ci is the learnable color of each Gaussian, and αi is the alpha value computed by evaluating a 2D covariance multiplied with the learned Gaussian opacity o:
+78	where Δ R2 is the offset between the pixel center and the 2D Gaussian center.
+79	The derivations presented above demonstrate that the rendered pixel color, denoted as C in Eq. eq:render, is a function that is differentiable with respect to all of the learnable Gaussians G, and the camera poses Tc.
+80	This facilitates our bundle adjustment formulation, accommodating a set of motion-blurred images and inaccurate camera poses within the framework of [3D-GS|MODEL].
+81	The physical process of image formation in a digital camera encompasses the gathering of photons during the exposure period, followed by their conversion into measurable electric charges.
+82	Mathematically representing this phenomenon involves integrating across a sequence of simulated virtual latent sharp images, as follows:
+83	where B(u) RH × W × 3 denotes the real captured motion-blurred image, u R2 represents the pixel location in the image with height H and width W, φ serves as a normalization factor, τ is the camera exposure time, Ct(u) RH × W × 3 is the virtual latent sharp image captured at timestamp t [0, τ] within the exposure time.
+84	The blurred image B(u), resulting from camera motion during the exposure time, is calculated by averaging all the virtual images Ct(u) across different timestamps t.
+85	This discrete approximated of this model is dependent on the number n of discrete samples, as denoted:
+86	The level of motion blur within an image is contingent upon the movement of the camera during the exposure time.
+87	For instance, a swiftly moving camera results in minimal relative motion, particularly with shorter exposure times, while a slowly moving camera yields motion-blurred images, especially in low-light scenarios with prolonged exposure times.
+88	Additionally, it can be deduced that B(u) demonstrates differentiability concerning each virtual sharp image Ci(u).
+89	Based on Eq. eqblurimformation, a straightforward approach to address motion-blurred images involves determining each virtual sharp image Ci, which serves as the dependent variable of the motion-blur image B. Given that a sharp image Ci can be rendered from a specified camera pose Ti within the framework of [3D-GS|MODEL] (i.e..
+90	Gθ) [CITE], establishing a one-to-one correspondence between poses and virtual sharp images is feasible.
+91	Consequently, we formulate the corresponding poses of each latent sharp image within the exposure time τ by employing a camera motion trajectory represented through linear interpolation between two camera poses, one at the beginning of the exposure Tstart SE(3) and the other at the end Tend SE(3).
+92	The virtual camera pose at time t [0,τ] can thus be expressed as follows:
+93	where τ represents the exposure time. tτ can be further discretized and derived as in-1 for the ith sampled virtual sharp image (i.e..
+94	Ci) in Eq. eqblurimformation (i.e. with pose denoted as Ti), when there are n sampled images in total.
+95	It follows that Ti is differentiable with respect to both Tstart and Tend.
+96	We refer to prior works [CITE] for a comprehensive understanding of the interpolation and derivations of the related Jacobian.
+98	The objective of [BAD-Gaussians|MODEL] is to estimate both Tstart and Tend for each frame, along with the learnable parameters of Gaussians Gθ.
+99	From a collection of K motion-blurred images, we can proceed to estimate both the learnable parameters θ (i.e.. mean position μ, 3D covariance , opacity o and color c) of [3D-GS|MODEL] and the camera motion trajectories (i.e..
+100	Tstart and Tend) for each image.
+101	This estimation is accomplished by minimizing the following loss function, which includes an L1 loss and a D-SSIM term between Bk(u), the kth blurry image synthesized from [3D-GS|MODEL] using the aforementioned image formation model (i.e..
+102	Eq. eqblurimformation), and Bgtk(u), the corresponding real captured blurry image:
+103	To optimize the learnable Gaussians parameter θ, and camera pose T (i.e..
+104	Tstart and Tend in our model) for each image, it is necessary to derive the corresponding Jacobians to complete the gradient flow:
+105	where Bk(u) and Ci(u) are denoted as Bk and Ci for simplification, and we parameterize both Tstart and Tend with their corresponding Lie algebras of SE(3), which can be represented by a 6D vector respectively.
+106	For further details on the Jacobian of Gaussians to camera pose, θ T, please refer to our supplemental materials.
+107	Implementation Details.
+108	We implemented our method using PyTorch [CITE] within the [3D-GS|MODEL] [CITE] framework.
+109	Both the optimization of Gaussians and camera poses are performed using the [Adam|OPTIMIZER] optimizer.
+110	The [learning rate|HPARAM_NAME] for Gaussians remains identical to the original [3D-GS|MODEL] [CITE], while for camera poses (i.e., Tstart and Tend in Equation (8)), it is exponentially decreased from 1 × 10-3 to 1 × 10-5. The number of virtual camera poses (i.e., n in Equation (7)) is set to 10, considering the trade-off between performance and efficiency.
+111	We initialize camera poses and Gaussians using estimations obtained from [COLMAP|MODEL] [CITE].
+112	All experiments are conducted on an NVIDIA RTX 4090 GPU.
+113	Benchmark Datasets.
+114	We evaluate the performance of our method using both synthetic and real datasets provided by [Deblur-NeRF|MODEL] [CITE] and [BAD-NeRF|MODEL] [CITE].
+115	[Deblur-NeRF|MODEL] [CITE] contains five scenes, where the blurred images are generated via [Blender|MODEL] [CITE] by averaging sharp virtual images captured during the exposure time, under the assumption of consistent velocity camera motion.
+116	For our evaluation, we utilize the dataset from [BAD-NeRF|MODEL] [CITE], which expands upon the number of virtual sharp images to create more realistic motion-blurred images while keeping other settings consistent with [CITE].
+117	Additionally, [Deblur-NeRF|MODEL] [CITE] captured a real motion-blurred dataset by intentionally shaking a handheld camera during exposure.
+118	To enhance the evaluation of our method on severely motion-blurred images, we incorporate a dataset tailored for motion blur-aware visual odometry benchmarking (i.e..
+119	[MBA-VO|MODEL] [CITE]).
+120	Different from the assumption of constant velocity in the [Deblur-NeRF|MODEL] dataset [CITE], the blur images synthesized from [MBA-VO|MODEL] [CITE] are based on real camera motion trajectories obtained from the ETH3D dataset [CITE], which do not exhibit constant velocity and include accelerations, thus presenting notable challenges.
+121	Baselines and Evaluation Metrics.
+122	We conduct a comparative deblurring analysis between our method and state-of-the-art learning-based single image deblurring algorithms including [SRN|MODEL] [CITE] and [MPR|MODEL] [CITE].
+123	Additionally, we include evaluations against closely related approaches such as [Deblur-NeRF|MODEL] [CITE], [DP-NeRF|MODEL] [CITE], and [BAD-NeRF|MODEL] [CITE].
+124	To evaluate deblurring performance, we render high-quality images corresponding to the midpoint (i.e..
+125	Cτ2 in Eq. eqcontinuousblurimformation) of exposure time of each training image from the optimized Gaussians.
+126	To facilitate novel view synthesis using [SRN|MODEL] [CITE] and [MPR|MODEL] [CITE], we use the deblurred images obtained from [pre-trained|STAGE] models as inputs for [training|STAGE] [3D-GS|MODEL], as these single deblurring methods are not optimized for synthesizing novel images.
+127	During the [training stage|STAGE], all poses are estimated using [COLMAP|MODEL] [CITE].
+128	Additionally, we train [Deblur-NeRF|MODEL] [CITE] and [DP-NeRF|MODEL] [CITE] with ground-truth camera poses from [Blender|DATASET] to assess the impact of inaccurate pose estimation on these two methods.
+129	The quality of the rendered sharp image is evaluated using [PSNR|METRIC], [SSIM|METRIC], and [LPIPS|METRIC] metrics.
+130	For pose [accuracy|METRIC] evaluation, we compare the Absolute Trajectory Error (ATE) metric, against classical structure-from-motion framework [COLMAP|MODEL] [CITE] and [BAD-NeRF|MODEL] [CITE].
+131	Virtual Camera Poses.
+132	We experimented to investigate the effect of the number of interpolated virtual camera poses within the exposure time, as described by n in Eq. eqblurimformation.
+133	Two of the five synthetic scenes provided by [Deblur-NeRF|MODEL] [CITE] were selected, representing sequences with minor and severe motion blur (i.e..
+134	Cozy2room and Tanabata), respectively.
+135	We varied the number, n, from 3 to 20 in our study, and the rendering metric results are presented in Table 1. Our experimental results demonstrate that increasing the number of interpolated virtual camera poses helps in addressing severe motion blur.
+136	However, marginal improvements are observed for minor blur instances.
+137	Based on our experiments, we choose n=10 interpolated virtual images to strike a balance between rendering performance and training efficiency (larger n means more computational resources).
+138	Trajectory Representations.
+139	To assess the impact of different trajectory representations, we conduct two experiments: one involves optimizing Tstart and Tend to depict a linear trajectory, while the other utilizes a higher-order spline (i.e., cubic B-spline) that jointly optimizes four control knots T1, T2, T3, and T4 to capture more complex camera motions.
+140	We refer [CITE] for more details about cubic B-spline.
+141	The average quantitative results on the synthetic datasets of [Deblur-NeRF-S|MODEL] [CITE] (Cozy2room, Factory, Pool, Tanabata and Trolley) and [MBA-VO|MODEL] [CITE] (ArchViz-low and ArchViz-high), along with real datasets, Deblur-NeRF-S, which includes 10 real captured scenes from [Deblur-NeRF|MODEL], are presented in Table 2. In synthetic scenes, linear interpolation demonstrates comparable performance to cubic B-spline interpolation.
+142	However, in real captured scenes, cubic B-spline interpolation outperforms linear interpolation, particularly due to the longer exposure time during image capture.
+143	The effectiveness of cubic B-spline interpolation in real scenes can be attributed to its ability to better model the nuances of camera motion over longer time intervals.
+144	Conversely, linear interpolation is sufficient to accurately represent camera motion trajectories within shorter time intervals, as observed in synthetic scenes.
+145	Combining the training efficiency and rendering quality, we employ linear interpolation in synthetic datasets and cubic B-spline in real data.
+146	Results on Synthetic Data.
+147	We evaluate our approach against baseline methods using synthetic datasets obtained from both [Deblur-NeRF|MODEL] [CITE] and [MBA-VO|MODEL] [CITE].
+148	The quantitative evaluation results on deblurring and novel view synthesis with the [Deblur-NeRF|MODEL] dataset are presented in Table 3 and Table 4 respectively.
+149	All metrics (i.e..
+150	[PSNR|METRIC], [SSIM|METRIC], [LPIPS|METRIC]) demonstrate substantial improvements over prior state-of-the-art methods (i.e.. [3.6|VALUE] and [1.7 dB|VALUE] higher than the second best method on average in Table 3 and Table 4, respectively).
+151	The results demonstrate that both [NeRF|MODEL] [CITE] and [3D-GS|MODEL] [CITE] are suffering from motion-blurred images, which motivates the necessity of our method.
+152	Single-stage methods such as [MPR|MODEL] [CITE] and [SRN|MODEL] [CITE] fall short of matching the performance of our approach due to their limited utilization of geometric information across multi-view images.
+153	Additionally, our method surpasses [Deblur-NeRF|MODEL] [CITE] and [DP-NeRF|MODEL] [CITE], partly because they fail to optimize the inaccurate camera poses estimated from [COLMAP|MODEL] during [training|STAGE].
+154	We additionally trained [Deblur-NeRF|MODEL] and [DP-NeRF|MODEL] with ground truth poses (denoted as *), and the results demonstrate improved performance, reflecting the sensitivity to the pose accuracies of both [Deblur-NeRF|MODEL] and [DP-NeRF|MODEL].
+155	A notable result from both Table 3 and Table 4 is that our method performs worse than [BAD-NeRF|MODEL] on the Factory sequence.
+156	We find that it is caused by the inferior capability to represent the sky by Gaussian splatting compared to [NeRF|MODEL].
+157	Nevertheless, our method still performs better than all prior methods with a large margin on average.
+158	Qualitative results are presented in Fig. 2. It demonstrates that our method effectively attains high-quality scene representations with intricate details, being [trained|STAGE] from a series of blurred images.
+159	In Fig. 2, it is evident that [Deblur-NeRF|MODEL] [CITE] and [DP-NeRF|MODEL] [CITE] encounter difficulties in modeling regions with significant depth variations, attributable to their method of synthesizing blurred images through convolution with a blur kernel applied to rendered images.
+160	The physically based method [BAD-NeRF|MODEL] [CITE] exhibits superior performance overall, yet it still presents some deficiencies, particularly noticeable around areas with significant color and depth variation.
+161	It demonstrates the effectiveness of the explicit Gaussian splatting representation over the implicit neural representation.
+162	We further assess the performance of our methods using a dataset characterized by severe motion blur and camera movements with varying velocities, sourced from [MBA-VO|MODEL] [CITE].
+163	The results presented in Table 5 demonstrate that our method achieves the best performance even when the camera undergoes acceleration.
+164	Results on Real Data.
+165	The performance of novel view synthesis on real data sourced from [Deblur-NeRF|MODEL] [CITE] are also evaluated.
+166	The quantitative results, as presented in Table 6, demonstrate the superior performance of our method compared to other approaches.
+167	Furthermore, the qualitative results illustrated in Fig. 3 vividly demonstrate our method's ability to deliver intricate details.
+168	Pose Estimation.
+169	Due to the unknown metric scale, we align the estimated trajectories against their corresponding ground truth for the computation of the absolute trajectory error metric.
+170	The experimental results presented in Table 7 demonstrate the effectiveness of our approach in recovering precise camera poses.
+171	We presented the first pipeline to learn Gaussian splattings from a set of motion-blurred images with inaccurate camera poses.
+172	Our pipeline can jointly optimize the 3D scene representation and camera motion trajectories.
+173	Extensive experimental evaluations demonstrate that our method can deliver high-quality novel view images, and achieve real-time rendering compared to prior state-of-the-art works.
+174	[BAD-Gaussians|MODEL]: Bundle Adjusted Deblur Gaussian Splatting Supplementary Materials tabletable figurefigure

@@ -1,0 +1,179 @@
+# test paper 14: 978-3-031-72664-4_22 | 3DGazeNet: Generalizing 3D Gaze Estimation with Weak-Supervision from Synthetic Views
+0	Developing gaze estimation models that generalize well to unseen domains and in-the-wild conditions remains a challenge with no known best solution.
+1	This is mostly due to the difficulty of acquiring ground truth data that cover the distribution of faces, head poses, and environments that exist in the real world.
+2	Most recent methods attempt to close the gap between specific source and target domains using domain adaptation.
+3	In this work, we propose to train general gaze estimation models which can be directly employed in novel environments without adaptation.
+4	To do so, we leverage the observation that head, body, and hand pose estimation benefit from revising them as dense 3D coordinate prediction, and similarly express gaze estimation as regression of dense 3D eye meshes.
+5	To close the gap between image domains, we create a large-scale dataset of diverse faces with gaze pseudo-annotations, which we extract based on the 3D geometry of the scene, and design a multi-view supervision framework to balance their effect during [training|STAGE].
+6	We test our method in the task of gaze generalization, in which we demonstrate improvement of up to 30% compared to state-of-the-art when no ground truth data are available, and up to 10% when they are.
+7	The project material are available for research purposes at https://github.com/Vagver/[3DGazeNet|MODEL] .
+8	Eye gaze serves as a cue for understanding human behavior and intents, including attention, communication, and mental state.
+9	As a result, gaze information has been exploited by a lot of applications of various fields of interest, ranging from medical and psychological analysis [CITE] to human-computer interaction [CITE], efficient rendering in VR/AR headset systems [CITE], virtual character animation [CITE] and driver state monitoring [CITE].
+10	Typically, 3D gaze estimation is expressed as a direct mapping between input images and a few pose parameters [CITE], or sparse representations of the eyes [CITE].
+11	Nevertheless, it has been shown that unconstrained face and body pose estimation from single images benefits from replacing predicting few pose or shape parameters by directly predicting dense 3D geometry [CITE].
+12	In this work, we leverage this observation and revise the formulation of gaze estimation as end-to-end dense 3D eye mesh regression, which combined with standard vector regression induces multiple benefits.
+13	Existing datasets with ground truth 3D eyes include only images in the [IR|METRIC] domain [CITE], however, [IR|METRIC] images cannot be directly employed for RGB-based methods.
+14	As 3D eye meshes are not available for most gaze datasets, we define a unified eye representation, i.e. a rigid 3D eyeball template (Figure 3(a)), which we fit on images based on sparse landmarks and the available gaze labels.
+15	Several gaze datasets have become available in the last decade [CITE], which have contributed to the recent progress in automatic 3D gaze estimation from monocular RGB images.
+16	However, collecting gaze datasets is a costly and challenging process which often restricts them being captured in controlled environments and consisting of limited unique identities, thus lacking variation compared to data from the real world.
+17	This causes the most common challenge in gaze estimation, which is cross-domain and in-the-wild generalization.
+18	In this work, we propose a method to exploit arbitrary, unlabeled face images to largely increase the diversity of our training data as well as our model's generalization capabilities.
+19	To that end, we design a simple pipeline to extract robust 3D gaze pseudo-labels based on the 3D shape of the face and eyes, without having any prior gaze information.
+20	Based on recent advancements on weakly-supervised head, body and hand pose estimation [CITE], we regularize inconsistencies of pseudo-labels, by a geometric constraint which encourages our model to maintain prediction consistency between multiple synthetic views of the same subject.
+21	Most recent methods attempt to close the gap between diverse image domains using domain adaptation.
+22	Commonly, they employ a few samples of the target domain, with [CITE] or without [CITE] their gaze labels, to [fine-tune|STAGE] an initial model.
+23	Although successful, approaches following this scheme require knowledge of the target domain and model re-training, which prohibit their use as plug-n-play methods in real user applications.
+24	In contrast, we propose a method to train gaze estimation models that generalize well to unseen and in-the-wild environments without the constraints of domain adaption.
+25	Our method can effortlessly be employed by user applications in a plug-n-play fashion.
+26	An overview of our approach, which we name [3DGazeNet|MODEL], is presented in Figure 1. We evaluate our method in cross-dataset gaze generalization, showcasing improvements over the state-of-the-art, even by a large margin, and perform ablations over the model components.
+27	To summarize, the key contributions of our work are:
+28	A simple automatic method to extract robust 3D eye meshes from arbitrary face images and a multi-view consistency regularization which allows to exploit them for improved gaze generalization.
+29	A revised formulation for gaze estimation, based on dense 3D eye mesh regression from images.
+30	To the best of our knowledge, we are the first to utilize an end-to-end 3D eye mesh regression approach for gaze estimation.
+31	Improved performance over the state-of-the-art in gaze generalization with (10%) and without (30%) using source domain ground truth, with a simple model architecture.
+32	Based on that, we believe that [3DGazeNet|MODEL] is an important step towards reliable plug-n-play gaze tracking.
+33	Numerous model designs for supervised 3D gaze estimation have been tested recently, investigating which face region to use as input [CITE], the model architecture [CITE] and what external stimuli to utilize to improve performance [CITE].
+34	Motivated by the difficulties in collecting diverse and large scale data for gaze estimation, recent works have shown that valuable gaze representations can be extracted in fully unsupervised settings, by applying gaze redirection [CITE] or disentanglement constraints [CITE].
+35	Gaze Adaptation and Generalization Much effort has also been made to design methods that adapt well to known target subjects and environments, by employing either few labeled samples [CITE] or completely unlabeled data of the target domain [CITE].
+36	Differently from the above, gaze generalization models aim to improve cross-domain performance without any knowledge of the target domains.
+37	The models in [CITE], even though targeted for gaze adaptation, are based on learning general features for gaze estimation and thus, they perform well in target domain-agnostic settings.
+38	Moreover, [CITE] has shown that it is possible to train general gaze estimation models by employing geometric constraints in scenes depicting social interaction between people.
+39	We believe that [CITE] is the closest work to ours, as it is the only method which uses 3D geometric cues of the scene to learn gaze from arbitrary face data.
+40	Lastly, [CITE] proposes to improve generalization by employing synthetic images which are, however, limited by the gaze distribution of existing gaze datasets.
+41	Both the implementation and custom dataset are not public, which hinders reproducibility and reliable comparisons.
+42	Model-Based Gaze Estimation Differently from the above, sparse or semantic representations of the eye geometry have also been employed by some methods to infer gaze from images [CITE].
+43	However, such representations do not convey information about the 3D substance of eyes and are prone to noisy predictions.
+44	In contrast, by predicting 3D eye meshes we learn a much more robust representation, from which we can retrieve any other sparse or semantic one just by indexing.
+45	Recovering dense 3D geometry of the eye region from images by fitting parametric models of the shape and texture has been previously proposed [CITE].
+46	However, restrictions posed by building large-scale parametric models and fitting in-the-wild images have resulted in low gaze [accuracy|METRIC] compared to learning-based methods.
+47	Face Reenactment and Learning from Synthetic Data Synthetic image data have been previously used in [training|STAGE] deep networks, mainly for data augmentation and pseudo-ground truth generation.
+48	For instance, [CITE] used [CycleGAN|MODEL] [CITE] to create a new training corpus in order to balance emotion classes in the task of emotion classification.
+49	More recently, [GANcraft|MODEL] [CITE] employed [SPADE|MODEL] [CITE] to generate pseudo-ground truth images that were used to supervise their neural rendering framework.
+50	In this work, we obtain access to image pairs of the same subject in different views, by taking advantage of [HeadGAN|MODEL] [CITE], a face reenactment system.
+51	In contrast to person-specific reenactment methods [CITE] or person-generic landmark-driven approaches [CITE], HeadGAN is able to perform free-view synthesis using a single source image.
+52	The aim of this work is to design a method that given a face image I, it estimates 2× Nv 3D coordinates V = [VlT, VrT]T, where Vl RNv×3 are coordinates corresponding to the left eyeball while Vr RNv×3 to the right, as well as a 3D gaze vector g=(gx,gy,gz).
+53	Then, the final gaze result is calculated by the mean direction of the two output components.
+54	Inspired by recent work in self-supervised 3D body pose estimation [CITE], we adopt multi-view constraints to [train|STAGE] our model based on in-the-wild faces and automatically generated gaze pseudo-labels.
+55	To employ multi-view losses, we assume that images of the same subject with different head poses and the same gaze direction relatively to the head are available.
+56	For example, this condition is satisfied when a face picture is taken from different angles at the same time.
+57	As such images are not commonly available for in-the-wild datasets, we employ [HeadGAN|MODEL] [CITE], a recent face reenactment method, to generate novel face poses from existing images.
+58	HeadGAN is able to synthesize face animations, using dense face geometry, which covers the eyes, as a driving signal and single source images.
+59	Using dense geometry guarantees that the relative angle between the head and eyes is maintained when synthesizing novel poses, as it is shown in Figure 2.
+60	Learning consistent eye meshes across different images and datasets, requires establishing a unified 3D eye representation.
+61	To that end, we define a 3D eyeball template as a rigid 3D triangular mesh with spherical shape, consisting of [Nv|HPARAM_NAME] = [481|HPARAM_VALUE] vertices and [Nt|HPARAM_NAME] = [928|HPARAM_VALUE] triangles.
+62	We create two mirrored versions, Ml and Mr, of the above mesh to represent a left and a right reference eyeball respectively.
+63	This representation allows us to allocate semantic labels to specific vertices of the eyeball, such as the iris border (Figure 3 (a)), and calculate 3D gaze direction as the orientation of the central axis of our 3D eyeball template.
+64	In practice, an offset angle (the kappa coefficient) exists between the central (optical) and visual axes of eyes, which is subject-dependent and varies between -2o to 2o across the population [CITE].
+65	Accounting for this offset is essential for person-specific gaze estimation [CITE].
+66	However, in our case of cross-dataset and in-the-wild gaze generalization, in which errors are much larger than the possible offset, data diversity is more important than anatomical [precision|METRIC] and thus, our spherical eyeball is a reasonable approximation.
+67	3D Eyes Ground-Truth from Gaze Datasets For gaze estimation datasets, exact supervision can be acquired by automatically fitting the eyeball template on face images, based on sparse iris landmarks and the available gaze labels, as shown in Figure 3(b).
+68	Specifically, we first rotate the eyeball template around its center according to the gaze label.
+69	Then, we align (scale and translation) x, y coordinates of the rotated eye mesh to the iris landmarks of the image and multiply z coordinates with the same scale.
+70	To extract sparse iris landmarks we employed the method of [CITE], but any similar method could have been used.
+71	3D Eyes Pseudo-Ground Truth from In-The-Wild Images To extract 3D eyes from images without gaze labels, we have developed an automatic pipeline based on 3D face alignment and 2D iris localization.
+72	Having recovered the 3D face with x, y in image space, we first align our eyeball templates in the eye sockets based on the face's eyelid landmarks.
+73	Then, we lift 2D iris predictions to 3D by finding the nearest vertexes from the aligned 3D eye templates.
+74	Finally, we compute the rotation between the initially aligned eyes and the 3D-lifted iris center and rotate the eyeballs accordingly.
+75	For 3D face alignment, we employ [RetinaFace|MODEL] [CITE] and for 2D iris localization [CITE] as above.
+76	The process is presented in Figure 3(c).
+77	Given an input face image I, we utilize 5 face detection landmarks to crop patches around each one of the two eyes.
+78	We resize the patches to shape 128 × 128 × 3 and stack them channel-wise along with a cropped image of the face.
+79	We employ a simple model architecture consisting of a [ResNet-18|MODEL] [CITE] to extract features, followed by two fully connected layers to map features to two separate eye modalities, which are a) dense 3D eye coordinates and b) a 3D gaze vector.
+80	As the final gaze output, we consider the mean direction calculated from the two modalities.
+81	To [train|STAGE] the above network for mesh regression, similarly to [CITE], we enforce a vertex loss and an edge length loss between the model outputs and the respective ground truth or pseudo-ground truth, which can be expressed as:
+82	where VjRNv× 3 and V*jRNv× 3 for j={l,r} are the output and the (pseudo-)ground truth coordinates, while the edge length loss (based on the fixed mesh triangulation of our template meshes) can be written as:
+83	where EjR3Nt and E*jR3Nt for j={l,r} are the edge lengths of the predicted and the (pseudo-)ground truth eyes.
+84	As edge length we define the Euclidean distance between two vertices of the same triangle.
+85	In addition to the mesh regression losses, we enforce a gaze loss to the gaze output of our model, expressed as:
+86	where g and g* are the normalized model output and the gaze (pseudo-)ground truth respectively.
+87	We combine losses of (1), (2), (3) in a single loss function to [train|STAGE] our models with supervision from (pseudo-)ground truth 3D eye meshes and gaze vectors.
+88	The combined loss is written as:
+89	where λv, λe, and λg are parameters which regularize the contribution of the loss terms in the overall loss.
+90	From our experiments we have selected their values to be [λv|HPARAM_NAME]=[0.1|HPARAM_VALUE], [λe|HPARAM_NAME]=[0.01|HPARAM_VALUE] and [λg|HPARAM_NAME]=[1|HPARAM_VALUE].
+91	Extending our training dataset with in-the-wild images and [training|STAGE] using pseudo-ground truth, usually improves the ability of models to generalize to unseen domains, as can be seen by our experiments in 4.3. However, automatically generated 3D eyes and gaze include inconsistencies which are hard to identify and filter out.
+92	To balance the feedback of direct supervision from pseudo-ground truth, we design a multi-view supervision framework, based on pairs of real and synthetic images with different head poses, generated by HeadGAN as described in 3.1.
+93	Recovering dense 3D face coordinates and pose from images has recently been quite reliable [CITE].
+94	Having a pair of images I1 and I2 of the same subject and their reconstructed 3D faces, we can compute a transformation matrix P R3×4 which aligns the two faces in image space.
+95	Assuming that gaze direction in both images remains still relative to the face, as is the case with images created by HeadGAN, we are able to supervise 3D regression of eyes by restricting our model's predictions to be consistent over an image pair, as output vertices should coincide when transformation P is applied to one of the pair's outputs.
+96	A similar approach has been employed successfully for weakly-supervised body pose estimation [CITE].
+97	Particularly, we form a pair vertex loss as:
+98	where V1,j, V2,j RNv × 4 for j={l,r} are the output matrices for left and right eyes, which correspond to input images I1 and I2. V1,j,i, V2,j,i R4 are the specific homogeneous 3D coordinates indexed by i in the above matrices.
+99	To enforce consistency constraints to the gaze head of our model, we analyse matrix P to scale s, rotation R and translation t components and employ R in a gaze loss:
+100	where g1 and g2 are the normalized model outputs for input images I1 and I2 respectively.
+101	We combine losses of (5), (6) in a single loss function to enforce multi-view consistency in mesh and gaze vector regression, between model outputs coming from pairs of input images.
+102	The combined loss is written as:
+103	where λMV,v and λMV,g are parameters which regularize the contribution of the loss terms in the overall loss.
+104	In our experiments, we have selected their values to be λMV,v = 0.1 and λMV,g = 1. To train models with all supervision signals, i.e. ground truth (LGT), pseudo-ground truth (LPGT) and multi-view supervision (LMV), we utilize the following overall loss function:
+105	with parameters λGT, λPGT and λMV set to one.
+106	Implementation details are included in the supplementary material.
+107	An overview of [3DGazeNet|MODEL] is presented in Figure 4.
+108	Gaze Datasets Captured in a lab environment, ETH-XGaze ([EXG|MODEL]) [CITE] consists of 756K frames of 80 subjects and includes large head pose and gaze variation.
+109	Collected in uncontrolled indoor environments with mobile devices, [MPIIFaceGaze|MODEL] ([MPII|METRIC]) [CITE] includes smaller head pose and gaze variation and consists of 45K images of 15 subjects, while GazeCapture ([GC|MODEL]) [CITE] contains almost 2M frontal face images of 1474 subjects.
+110	In contrast to the above datasets, Gaze360 ([G360|MODEL]) [CITE] is the only gaze dataset captured both indoors and outdoors and consists of 127K training sequences from 365 subjects.
+111	The large variation in head pose, gaze, and environmental conditions makes Gaze360 the most challenging yet appropriate benchmark for in-the-wild gaze estimation.
+112	For our experiments, we normalized the above datasets based on [CITE], except for Gaze360 which we process to get normalized face crops.
+113	Additionally, we employ the predefined training-test splits, while for Gaze360 we only use the frontal facing images with head pose yaw angle up to 90o.
+114	The head pose and gaze distributions of the above datasets are presented in Figure 5.
+115	In-The-Wild Face Datasets
+116	In-the-wild face datasets consist of significantly more unique subjects and capturing environments.
+117	For our experiments, we employed four publicly-available datasets [FFHQ|MODEL] [CITE] (70K images), [AFLW|MODEL] [CITE] (25K images), [AVA|MODEL] [CITE] and [CMU-Panoptic|MODEL] [CITE].
+118	FFHQ and AFLW are in-the-wild face datasets commonly used for face analysis, [AVA|MODEL] is a large-scale in-the-wild human activity dataset annotated under the Looking-At-Each-Other condition and CMU-Panoptic is collected in lab conditions and captures interactions of multiple people in the same scene.
+119	FFHQ and AFLW include one face per image and thus are only processed to get normalized face crops.
+120	[AVA|MODEL] and CMU-Panoptic include frames with multiple faces, from which we randomly select 80K faces from each dataset with a maximum head pose of 90o.
+121	Similarly to [CITE], for [CMU|MODEL] we employed only frames captured with cameras in eye height.
+122	We name this collection of 255K images as the "In-The-Wild Gaze" dataset ([ITWG|MODEL]).
+123	Lastly, to enforce multi-view supervision as described in 3.4, we synthesized novel views from images of [ITWG|MODEL] using HeadGAN, sampling the pitch and yaw angles from Gaussians N(0, 20), relatively to the original head pose.
+124	We name this collection of images as "Multi-View In-The-Wild Gaze" dataset ([ITWG-MV|DATASET]) and employ it in our experiments to improve the generalization of gaze estimation.
+125	The head pose and gaze distributions of the above datasets are presented in Figure 5.
+126	In this section, we evaluate [3DGazeNet|MODEL] in within-dataset and cross-dataset experiments.
+127	We believe that [CITE] is the most closely related method to ours, as it is the only method using 3D geometric cues of the scene to generalize gaze from arbitrary face data.
+128	Cross-dataset Evaluation We design two cross-dataset experiments to test the generalization of our method on [G360|MODEL] and report the results on Table 1(a) and (b).
+129	Particularly, the experiments are: a) we [train|STAGE] our method on the [CMU|MODEL], [AVA|MODEL], and [ITWG-MV|DATASET] datasets utilizing only our pseudo-labels and multi-view supervision and b) we additionally employ ground truth supervision from [GC|MODEL] and [EXG|MODEL].
+130	From the results of the above experiments, it becomes obvious that our geometry-aware pseudo-labels employed within our multi-view supervision training effectively generalize gaze estimation to unseen domains, even without any available ground truth.
+131	In particular, in experiment a) our method outperforms [CITE] by [30%|VALUE] with [AVA|MODEL], 12% with [CMU|MODEL], 9.5% with [AVA|MODEL]+[CMU|MODEL] and 14% with our large-scale [ITWG-MV|DATASET].
+132	Similarly, in experiment b) when additionally employing ground truth from [GC|MODEL] and [EXG|MODEL] our method outperforms [CITE] by [7%|VALUE] and 6% respectively.
+133	Within-dataset Evaluation Here we compare our method against state-of-the-art within-dataset gaze estimation on [G360|MODEL]. Similarly to [CITE], we employ [AVA|MODEL] for additional supervision, while we also examine the effect of the larger-scale [ITWG-MV|DATASET].
+134	The results, presented in Table 1 (c), show that multi-view supervision from [AVA|MODEL] does not improve performance (which is in line with the compared method), but the large-scale [ITWG-MV|DATASET] does.
+135	Comparison with state-of-the-art We further compare [3DGazeNet|MODEL] against recent methods for gaze generalization.
+136	The works in [CITE] are developed with a focus on domain adaptation for gaze estimation and encompass two-stage training schemes.
+137	At the [first stage|STAGE], the three methods train feature invariant gaze networks that generalize well to variations of the respective feature.
+138	In particular, [RUDA|MODEL] [CITE] [trains|STAGE] a gaze estimation model with consistency between rotations of the same image, [CRGA|MODEL] [CITE] uses a contrastive loss to separate image features according to gaze and [PureGaze|MODEL] [CITE] purifies face features to achieve higher gaze estimation performance.
+139	The [second stage|STAGE] of the above methods is focused on adapting the initially trained models to specific target domains.
+140	As our method aims to train general gaze estimation models without knowledge of specific target domains, we implement the first-stage models of the above methods, namely [RAT|MODEL] [CITE], [CDG|MODEL] [CITE] and [PureGaze|MODEL] [CITE] and compare them with our proposed method in cross-dataset experiments.
+141	To follow the evaluation protocol in the above works, we [train|STAGE] all methods on [EXG|MODEL] and [G360|MODEL] (alone or in conjunction with [ITWG-MV|DATASET]) and test on [MPII|METRIC] and [GC|MODEL].
+142	Table 2 shows that the proposed method outperforms the baselines for gaze generalization when [ITWG-MV|DATASET] is employed.
+143	The compared methods are unable to regularize the pseudo-labels of [ITWG-MV|DATASET], while our method exploits them through LMV.
+144	Gaze Estimation via 3D Eye Mesh Regression Here we experimentally evaluate our suggestion that gaze estimation benefits from replacing the training target from gaze vectors or angles to dense 3D eye coordinates.
+145	To this end, we employ the fully supervised version of our model, utilizing data with exact ground truth and LGT for [training|STAGE].
+146	We conduct within-dataset experiments on [MPII|METRIC], [GC|MODEL], [G360|MODEL] and [EXG|MODEL] for which specific training-testing subsets are provided.
+147	We compare against state-of-the-art methods [CITE] and report the results in Table 3. In all cases our model performs better than the baselines, while combining the two modalities, i.e. dense 3D meshes and gaze vectors (M+V), improves performance compared to [training|STAGE] with vector targets (V) or 3D mesh targets (M) alone.
+148	This is possibly due to the distinct nature of the two modalities, i.e. the vectors provide exact label supervision, while meshes provide a robust representation which limits sparse prediction errors.
+149	We further evaluate the above suggestion in within- and cross-dataset experiments in [G360|MODEL], [GC|MODEL], [EXG|MODEL], and [MPII|METRIC] after using the full version of our model [trained|STAGE] with support from [ITWG-MV|DATASET].
+150	For this experiment, we consider a version of our model in which all mesh terms are removed from the losses in (8) (coined Vector) in an attempt to evaluate the contribution of meshes in our multi-view consistency framework.
+151	From the results reported in Table 4 we notice that in the majority of experiments employing combined training targets benefits performance.
+152	The Effect of Gaze Pseudo-Labels and Multi-View Supervision Here we examine the contribution of our automatic geometry-aware pseudo-labels and the multi-view supervision loss of our approach.
+153	To this end, we consider three training scenarios which are the following: a) [training|STAGE] with [ITWG|MODEL] and its pseudo-labels as ground truth (LPGT), b) [training|STAGE] with [ITWG-MV|DATASET] utilizing only the multi-view consistency constraints and no pseudo-labels (LMV) and c) [training|STAGE] with [ITWG-MV|DATASET] while employing both pseudo-labels and the multi-view consistency loss (LPGT+LMV).
+154	To further evaluate the effect of the pseudo-labels and multi-view loss, we repeat the above experiments by adding ground truth supervision from [GC|MODEL] (+LGT).
+155	We test our models on the test set of [G360|MODEL], [GC|MODEL], [EXG|MODEL], and [MPII|METRIC], and report the results in Table 5. In all cases, combining our pseudo-labels and multi-view loss yields the lowest error in degrees.
+156	It is worth noting that employing only pseudo-labels leads to better performance than only multi-view supervision.
+157	This demonstrates that our 3D geometry-based method produces meaningful pseudo-labels, capable to support gaze-estimation generalization.
+158	Lastly, training only with the multi-view loss on [ITWG-MV|DATASET] leads to very high errors which is reasonable as no supervision for the eyeball topology exists, thus, the model outputs cannot follow the spherical shape of the eyeball template.
+159	The Effect of Head Pose Distribution of [ITWG|MODEL] Head pose distribution difference between the train and test set is one of the main reasons that gaze-estimation models fail in cross-dataset situations.
+160	To close the gap between different training and testing scenarios, we have designed [ITWG|MODEL], a large-scale dataset with widespread variation in head pose and gaze angles.
+161	To study the effect of the head pose variation of [ITWG|MODEL] in our experiments, we employ different subsets of [ITWG|MODEL] with various levels of head pose variation and conduct cross-dataset experiments with them.
+162	In particular, we consider four subsets of [ITWG|MODEL], with maximum yaw angles of 5o, 20o, 40o and 90o (all) respectively.
+163	We train [3DGazeNet|MODEL] with ground truth supervision from [MPII|METRIC] as well as pseudo-labels and multi-view supervision from the four versions of [ITWG-MV|DATASET].
+164	The results of testing on [G360|MODEL] are presented in Figure 6. The resulting curves clearly demonstrate the effect of the available head pose variation in the training data.
+165	Specifically, utilizing the entirety of [ITWG-MV|DATASET] leads to the lowest errors which are relatively consistent across the head pose range.
+166	As expected, decreasing the available head pose variation, increasingly affects model performance with the worst case being [training|STAGE] with [MPII|METRIC] alone.
+167	Based on the above finding we argue that the gap between small and wide distribution gaze datasets (regarding head pose) can effectively close by employing similarly large distribution unlabeled face datasets, which is crucial for [training|STAGE] plug-n-play gaze estimation models that can be directly employed in applications.
+168	In 4, we shown that pseudo-ground truth can be effectively utilized in gaze estimation.
+169	In our experimentation, this usually resulted in weaker labels in the pitch axis, which is possibly due to the limited vertical variation of gaze in the data, or flaws of our pseudo-annotation pipeline.
+170	Moreover, pseudo-annotation [accuracy|METRIC] is related to the [accuracy|METRIC] of 3D face and 2D iris alignment.
+171	Lastly, our current method cannot operate on images without a visible face (when the face is looking away from the camera).
+172	In this work, we present a novel weakly-supervised method for gaze generalization, based on dense 3D eye mesh regression.
+173	We demonstrate that by utilizing both 3D eye coordinates and gaze labels during [training|STAGE], instead of just gaze labels, we can achieve lower prediction errors.
+174	Moreover, we explore the possibility of exploiting the abundantly available in-the-wild face data for improving gaze estimation generalization.
+175	To that end, we propose a novel methodology to generate robust, 3D geometry-aware pseudo ground truth labels, as well as a multi-view weak-supervision framework for effective training.
+176	By enforcing these constraints, we are able to successfully utilize in-the-wild face data and achieve improvements in cross-dataset and within-dataset experiments.
+177	ieeenatfullname

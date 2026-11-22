@@ -1,0 +1,202 @@
+# dev paper 107: 978-3-031-73232-4_24 | ZipLoRA: Any Subject in Any Style by Effectively Merging LoRAs
+0	Methods for [finetuning|STAGE] generative models for concept-driven personalization generally achieve strong results for subject-driven or style-driven generation.
+1	Recently, low-rank adaptations ([LoRA|MODEL]) have been proposed as a parameter-efficient way of achieving concept-driven personalization.
+2	While recent work explores the combination of separate [LoRAs|MODEL] to achieve joint generation of learned styles and subjects, existing techniques do not reliably address the problem, so that either subject fidelity or style fidelity are compromised.
+3	We propose [ZipLoRA|MODEL], a method to cheaply and effectively merge independently trained style and subject [LoRAs|MODEL] in order to achieve generation of any user-provided subject in any user-provided style.
+4	Experiments on a wide range of subject and style combinations show that [ZipLoRA|MODEL] can generate compelling results with meaningful improvements over baselines in subject and style fidelity while preserving the ability to recontextualize.
+5	Recently, diffusion models [CITE] have allowed for impressive image generation quality with their excellent understanding of diverse artistic concepts and enhanced controllability due to multi-modal conditioning support (with text being the most popular mode).
+6	The usability and flexibility of generative models has further progressed with a wide variety of personalization approaches, such as [DreamBooth|MODEL] [CITE] and [StyleDrop|MODEL] [CITE].
+7	These approaches [fine-tune|STAGE] a base diffusion model on the images of a specific concept to produce novel renditions in various contexts.
+8	Such concepts can be a specific object, person, or artistic style.
+9	While personalization methods have been used for subjects and styles independently, a key unsolved problem is to generate a specific user-provided subject in a specific user-provided style.
+10	For example, an artist may wish to render a specific person in their personal style, learned through examples of their own work.
+11	A user may wish to generate images of their child's favorite plush toy, in the style of the child's watercolor paintings.
+12	Moreover, if this is achieved two problems are simultaneously solved: (1) the task of representing any given subject in any style, and (2) the problem of controlling diffusion models through images rather than text, which can be imprecise and unsuitable for certain generation tasks.
+13	Finally, we can imagine a large-scale application of such a tool, where a bank of independently learned styles and subjects are shared and stored online.
+14	The task of arbitrarily rendering any subject in any style is an open research problem that we seek to address.
+15	A pitfall of recent personalization methods is that many [finetune|STAGE] all of the parameters of a large base model, which can be costly.
+16	Parameter Efficient [Fine-Tuning|STAGE] (PEFT) approaches allow for [fine-tuning|STAGE] models for concept-driven personalization with much lower memory and storage budgets.
+17	Among the various PEFT approaches, Low Rank Adaptation ([LoRA|MODEL]) [CITE] has emerged as a favored method for researchers and practitioners alike due to its versatility.
+18	[LoRA|MODEL] learns low-rank factorized weight matrices for the attention layers (these learned weights are themselves commonly referred to as "[LoRAs|MODEL]").
+19	By combining [LoRA|MODEL] and algorithms such as [DreamBooth|MODEL] [CITE], the learned subject-specific [LoRA|MODEL] weights enable the model to generate the subject with semantic variations.
+20	With the growing popularity of [LoRA|MODEL] personalization, there have been attempts to merge [LoRA|MODEL] weights, specifically by performing a linear combination of subject and style [LoRAs|MODEL], with variable coefficients [CITE].
+21	This allows for a control over the "strength" of each [LoRA|MODEL], and users sometimes are able, through careful grid search and subjective human evaluation, to find a combination that allows for accurate portrayal of the subject under the specific style.
+22	This method lacks robustness across style and subject combinations, and is also incredibly time consuming.
+23	In this work, we propose [ZipLoRA|MODEL], a simple yet effective method to generate any subject in any style by cheaply merging independently trained [LoRAs|MODEL] for subject and style.
+24	Note that since we aim to achieve custom stylization of a given subject, we focus specifically on merging two [LoRAs|MODEL] (one for subject and one for style).
+25	Our approach works consistently on a wide variety of subject and style [LoRAs|MODEL] without enforcing any restriction on the way these are trained.
+26	This allows users and artists to easily combine publicly available subject and style [LoRAs|MODEL] of their choice.
+27	[ZipLoRA|MODEL] is hyperparameter-free, i.e. it does not require manual tuning of any hyperparameters or merger weights.
+28	Our approach is based on two important observations.
+29	(1) [LoRA|MODEL] weights for different layers Δ Wi (where i denotes the layer) are sparse. i.e., most of the elements in Δ Wi have very small magnitude, and have little effect on generation quality and fidelity.
+30	(2) Columns of the weight matrices of two independently trained [LoRAs|MODEL] may have varying levels of "alignment" between each other, as measured by cosine similarity, for example.
+31	We find that directly summing columns that are highly aligned degrades performance of the merged model.
+32	Based on these observations, we hypothesize that a method that operates akin to a zipper, aiming to reduce the quantity of similar-direction sums while preserving the content and style generation properties of the original [LoRAs|MODEL] will yield more robust, higher-quality merges.
+33	Much like a zipper seamlessly joins two sides of a fabric, our proposed optimization-based approach finds a disjoint set of merger coefficients for blending the subject and style [LoRAs|MODEL], ensuring that the merge adeptly captures both subject and style.
+34	Our optimization process is lightweight and significantly improves the merging performance on challenging content-style combinations, where the two [LoRAs|MODEL] are highly aligned.
+35	While our approach is independent of the model architecture, we further observe that the recently released [Stable Diffusion XL|MODEL] ([SDXL|MODEL]) model [CITE] exhibits strong style learning properties, comparable to results shown by [StyleDrop|MODEL] [CITE] on [Muse|MODEL] [CITE].
+36	Specifically, unlike previous versions of [Stable Diffusion|MODEL] [CITE], [SDXL|MODEL] is able to learn styles using just a single exemplar image by following a [DreamBooth|MODEL] protocol [CITE] without any human feedback.
+37	This property makes our method particularly effective when applied to [SDXL|MODEL].
+38	We summarize our contributions as follows: We demonstrate some key observations about current text-to-image diffusion models and personalization methods, particularly in relation to style personalization.
+39	We further examine the sparsity of concept-personalized [LoRA|MODEL] weight matrix coefficients and the prevalence and deleterious effect of highly aligned columns for [LoRA|MODEL] matrices.
+40	Using these insights we propose [ZipLoRA|MODEL], a simple optimization method that allows for effective merging of independently trained style and subject [LoRAs|MODEL] to allow for the generation of any subject in any style.
+41	We demonstrate the effectiveness of our approach on a variety of image stylization tasks, including content-style transfer and recontextualization.
+42	We also demonstrate that [ZipLoRA|MODEL] outperforms existing methods of merging [LoRAs|MODEL] as well as other baseline approaches.
+43	Image Stylization.
+44	Image-based style transfer is an area of research dating back at least 20 years [CITE].
+45	Great advances in arbitrary style transfer was achieved by the convolutional neural network-based approaches [CITE].
+46	Generative models such as GANs [CITE] can also be used as a prior for image stylization tasks [CITE].
+47	Many recent GAN-based approaches achieve successful one-shot stylizations [CITE] by [fine-tuning|STAGE] a [pre-trained|STAGE] GAN for a given reference style.
+48	However, these methods are limited to images from only a single domain (such as faces).
+49	Further, most existing GANs do not provide any direct, text-based control over the semantics of the output, thus they cannot produce the reference subject in novel contexts.
+50	Methods such as [CITE] attempt to modulate the style of the content image using the text description, however, they do not support a style reference image like our approach, and do not provide re-contextualization capability.
+51	Compared to older generative models, diffusion models [CITE] offer superior generation quality and text-based control; however, to date, it has been difficult to use them for one-shot stylization driven by image examples.
+52	Ours is one of the first works demonstrating the use of diffusion models for high-quality example-based stylization combined with an ability to re-contextualize to diverse scenarios.
+53	[Fine-tuning|STAGE] of Diffusion Models for Custom Generation.
+54	In the evolving field of text-to-image (T2I) model personalization, recent studies have introduced various methods to [fine-tune|STAGE] large-scale T2I diffusion models for depicting specific subjects based on textual descriptions.
+55	Techniques like [Textual Inversion|MODEL] [CITE] focus on learning text embeddings, while [DreamBooth|MODEL] [CITE] fine-tunes the entire T2I model for better subject representation.
+56	Later methods aim to optimize specific parts of the networks [CITE].
+57	Additionally, techniques like [LoRA|MODEL] [CITE] and [StyleDrop|MODEL] [CITE] concentrate on optimizing low-rank approximations and a small subset of weights, respectively, for style personalization.
+58	[DreamArtist|MODEL] [CITE] introduces a novel one-shot personalization method using a positive-negative [prompt tuning|STAGE] strategy.
+59	While these [fine-tuning|STAGE] approaches yield high-quality results, they typically are limited to learning only one concept (either subject or style).
+60	One exception is [Custom Diffusion|MODEL] [CITE], which attempts to learn multiple concepts simultaneously.
+61	However, [Custom Diffusion|MODEL] requires expensive joint [training|STAGE] from scratch and still yields inferior results when used for stylization as it fails to disentangle the style from the subject.
+62	Combining [LoRAs|MODEL].
+63	Combining different [LoRAs|MODEL] remain under-explored in the literature particularly from the point of view of fusing style and the subject concepts.
+64	[Ryu|MODEL] [CITE] shows a method to combine independently trained [LoRAs|MODEL] by weighed arithmetic summation.
+65	In [CITE], authors discuss fusing multiple concept [LoRAs|MODEL] using gradient fusion strategy, however, it is an expensive method that requires retraining the entire model.
+66	Further, since it uses a custom [LoRA|MODEL] variant referred to as ED-LoRA, it lacks the flexibility to combine freely available [pre-trained|STAGE] [LoRAs|MODEL].
+67	It also relies on regional prompting that uses different prompts for different regions of the image – a trick that is unsuitable for subject-style merge since the style cannot be localized to any one location in the image.
+68	A concurrent work discusses a strategy to obtain Mixture of Experts by combining multiple [LoRAs|MODEL] using a gating function [CITE].
+69	However, it focuses only on the ability to generate the individual concepts separately, and does not consider the problem of combined generation, i.e. generating multiple different concepts (such as object and style) together in a single image.
+70	[Diffusion Models|MODEL] [CITE] are state-of-the-art generative models known for their high-quality, photorealistic image synthesis.
+71	Their training comprises two phases: a forward process, where an image transitions into a Gaussian noise through incremental Gaussian noise addition, and a reverse process, reconstructing the original data from the noise.
+72	The reverse process is typically learnt using an U-net with text conditioning support enabling text-to-image generation at the time of [inference|STAGE].
+73	In our work, we focus on widely used latent diffusion model [CITE] which learns the diffusion process in the latent space instead of image space.
+74	In particular, we use Stable [Diffusion XL v1|MODEL] [CITE] for all our experiments.
+75	[LoRA|MODEL] [Fine-tuning|STAGE].[LoRA|MODEL] (Low-Rank Adaptation) is a method for efficient adaptation of Large Language and Vision Models to a new downstream task [CITE].
+76	The key concept of [LoRA|MODEL] is that the weight updates Δ W to the base model weights W0 Rm × n during [fine-tuning|STAGE] have a "low intrinsic rank," thus the update Δ W can be decomposed into two low-rank matrices B Rm × r and A Rr × n for efficient parameterization with Δ W = BA.
+77	Here, r represents the intrinsic rank of Δ W with r << min(m,n).
+78	During [training|STAGE], only A and B are updated to find suitable Δ W = BA, while keeping W0 constant.
+79	For [inference|STAGE], the updated weight matrix W can be obtained as W = W0 + BA.
+80	Due to its efficiency, [LoRA|MODEL] is widely used for [fine-tuning|STAGE] open-sourced diffusion models.
+81	In this work, we aim to produce accurate renditions of a custom object in a given reference style by merging [LoRA|MODEL] weights obtained by separately [fine-tuning|STAGE] a given text-to-image diffusion model on a few reference images of the object/style.
+82	We start with a base diffusion model represented as D with [pre-trained|STAGE] weights W(i)0 with i as layer index.
+83	One can adapt the base model D to any given concept by simply adding the corresponding set of [LoRA|MODEL] weights Lx {Δ Wx(i)} to the model weights.
+84	We represent it as: DLx = D Lx = W0 + Δ Wx.
+85	We drop the superscript (i) for simplicity since our operations are applied over all the LoRA-enabled weight matrices of our base model D.
+86	We are given two independently trained set of [LoRAs|MODEL] Lc= {Δ Wc(i)} and Ls= {Δ Ws(i)} for our base model D, and we aim to find a merged [LoRA|MODEL] Lm = {Δ W(i)m} = Merge(Lc, Ls) that can combine the effects of both the individual [LoRAs|MODEL] in order to stylize the given object in a desired reference style.
+87	Direct Merge.[LoRA|MODEL] is popularly used as a plug-and-play module on top of the base model, thus a most common way to combine multiple [LoRAs|MODEL] is a simple linear combination [CITE]:
+88	where wc and ws are coefficients of content and style [LoRAs|MODEL], respectively, which allow for a control over the "strength" of each [LoRA|MODEL].
+89	For a given subject and style [LoRA|MODEL], one may be able to find a particular combination of wc and ws that allows for accurate stylization through careful grid search and subjective human evaluation, but this method is not robust and very time consuming.
+90	To this end, we propose a hyperparameter-free approach that does not require this onerous process.
+91	Our approach builds on two interesting insights:
+92	(1) [LoRA|MODEL] update matrices are sparse.
+93	We observe that the update matrices Δ W for different [LoRA|MODEL] layers are sparse, i.e., most of the elements in Δ W have a magnitude very close to zero, and thus have little impact on the output of the [fine-tuned|STAGE] model.
+94	For each layer, we can sort all the elements by their magnitude and zero out the lowest up to a certain percentile.
+95	We depict the distribution of elements of Δ Wim × n in Fig. 4, along with samples generated after zeroing out 80% and 90% of the lowest-magnitude elements of weight update matrix Δ W for all the layers.
+96	As can be seen, the model performance is unaffected even when 90% of the elements are thrown away.
+97	This observation follows from the fact that the rank of Δ W is very small by design, thus the information contained in most columns of Δ W is redundant.
+98	(2) Highly aligned [LoRA|MODEL] weights merge poorly.
+99	Columns of the weight matrices of two independently trained [LoRAs|MODEL] may contain information that is not disentangled, i.e., the cosine similarity between them can be non-zero.
+100	We observe that the extent of alignment between the columns of [LoRA|MODEL] weights plays a significant role in determining the quality of resulting merge: if we directly add the columns with non-zero cosine similarity to each other, it leads to superimposition of their information about the individual concepts, resulting in the loss of the ability of the merged model to synthesize input concepts accurately.
+101	We further observe that such loss of information is avoided when the columns are orthogonal to each other with cosine similarity equal to zero.
+102	Note that each weight matrix represents a linear transformation defined by its columns, so it is intuitive that the merger would retain the information available in these columns only when the columns that are being added are orthogonal to each other.
+103	For most content-style [LoRA|MODEL] pairs the cosine similarities are non-zero, resulting in signal interference when they are added directly.
+104	In Fig. 4 we show the mean cosine similarity values for each layer of the last U-net block for a particular content-style pair before and after applying [ZipLoRA|MODEL].
+105	One can see high non-zero cosine similarity values for the direct merge which results in poor stylization quality.
+106	On the other hand, [ZipLoRA|MODEL] reduces the similarity values significantly to achieve a superior result.
+107	To prevent signal interference during the merger, we multiply each column with a learnable coefficient such that the orthogonality between the columns can be achieved.
+108	The fact that [LoRA|MODEL] updates are sparse allows us to neglect certain columns from each [LoRA|MODEL], thus facilitating the task of minimizing interference.
+109	As shown in Fig. 1, we introduce a set of merger coefficient vectors mc and ms for each [LoRA|MODEL] layer of the content and style [LoRAs|MODEL], respectively:
+110	where represents element-wise multiplication between Δ W and broadcasted merger coefficient vector m such that jth column of Δ W gets multiplied with jth element of m.
+111	The dimensionalities of mc and ms are equal to the number of columns in corresponding Δ W, thus each element of the merger coefficient vector represents the contribution of the corresponding column of the [LoRA|MODEL] matrix Δ W to the final merge.
+112	Our [ZipLoRA|MODEL] approach has two goals: (1) to minimize the interference between content and style [LoRAs|MODEL], defined by the cosine similarity between the columns of content and style [LoRAs|MODEL] while (2) conserving the capability of the merged [LoRA|MODEL] to generate the reference subject and style independently by minimizing the difference between subject/style images generated by the mixed [LoRA|MODEL] and original subject/style [LoRAs|MODEL].
+113	To ensure that the columns that are merged with each other minimize signal interference, our proposed loss seeks to minimize the alignment between the merge vectors mc and ms of each layer.
+114	Meanwhile, we wish to ensure that the original behavior of both the style and the content [LoRAs|MODEL] is preserved in the merged model.
+115	Therefore, as depicted in Fig. 1, we formulate an optimization problem with following loss function:
+116	where the merged model Lm is calculated using mc and ms as per Eq. (2); (xc, xs) and (pc, ps) are noisy latents and text conditioning prompts for content and style references respectively, and λ is an appropriate multiplier for the cosine-similarity loss term.
+117	Note that the first two terms ensure that the merged model retains the ability to generate individual style and content, while the third term enforces an orthogonality constraint between the columns of the individual [LoRA|MODEL] weights.
+118	Importantly, we keep the weights of the base model and the individual [LoRAs|MODEL] frozen, and update only the merger coefficient vectors.
+119	As seen in the next section, such a simple optimization method is effective in producing strong stylization of custom subjects.
+120	Further, [ZipLoRA|MODEL] requires only 100 gradient updates which is 10× lower compared to joint training approaches.
+122	We choose a diverse set of content images from the [DreamBooth|MODEL] dataset [CITE], which provides 30 image sets each containing 4-5 images of a given subject.
+123	Similarly, a diverse set of style reference images is selected from the data provided by authors of [StyleDrop|MODEL] [CITE].
+124	We use only a single image for each style.
+125	The attribution and licence information for all the content and style images used are available in the [DreamBooth|MODEL] and StyleDrop manuscripts/websites, and we also include them in the supplementary material.
+126	Experimental Setup.
+127	We perform all our experiments using the [SDXL|MODEL] v1.0 [CITE] base model.
+128	We use [DreamBooth|MODEL] [fine-tuning|STAGE] with [LoRA|MODEL] of rank 64 for obtaining all the style and content [LoRAs|MODEL].
+129	We update the [LoRA|MODEL] weights using [Adam|OPTIMIZER] optimizer for [1000|HPARAM_VALUE] [steps|HPARAM_NAME] with [batch size|HPARAM_NAME] of [1|HPARAM_VALUE] and [learning rate|HPARAM_NAME] of [0.00005|HPARAM_VALUE]. We keep the text encoders of [SDXL|MODEL] frozen during the [LoRA|MODEL] [fine-tuning|STAGE].
+130	For [ZipLoRA|MODEL], we use [λ|HPARAM_NAME]=[0.01|HPARAM_VALUE] in Eq. (3) for all our experiments, and run the optimization until cosine similarity drops to zero with a maximum number of gradient updates set to 100. We plan to release the implementation of our method in future.
+131	To obtain qualitative and quantitative comparisons with existing methods, we use their official open-source implementations except for [StyleDrop|MODEL] [CITE].
+132	Since the official code and the model for StyleDrop is not available publicly, we obtain its results by contacting the authors.
+133	As discussed in Sec. 3, we observe, surprisingly, that a [pre-trained|STAGE] [SDXL|MODEL] model exhibits strong style learning when [fine-tuned|STAGE] on only one reference style image.
+134	We show style-tuning results on [SDXL|MODEL] model in Fig. 5. For each reference image, we apply [LoRA|MODEL] [fine-tuning|STAGE] of [SDXL|MODEL] model using [DreamBooth|MODEL] objective with [LoRA rank|HPARAM_NAME]=[64|HPARAM_VALUE]. For [fine-tuning|STAGE], we follow a similar prompt formation as provided in StyleDrop: "an <object> in the <style description> style".
+135	Once [fine-tuned|STAGE], [SDXL|MODEL] is able to represent diverse set of concepts in the reference style by capturing the nuances of painting style, lighting, colors, and geometry accurately.
+136	The question of why this model exhibits this strong style learning performance, as opposed to the lesser performance of previous [Stable Diffusion|MODEL] versions [CITE] (or [Imagen|MODEL] [CITE]) is left open and can have many answers including training data, model architecture and training schemes.
+137	We also provide comparisons with StyleDrop on [Muse|MODEL] [CITE], [DreamBooth|MODEL] on [Imagen|MODEL], and [DreamBooth|MODEL] on [Stable Diffusion|MODEL] (SDv1.5) in Fig. 5. We observe that [SDXL|MODEL] style-tuning performs significantly better than the competing methods.
+138	Note that StyleDrop requires iterative [training|STAGE] with human feedback whereas [SDXL|MODEL] style-tuning does not.
+139	This behavior of [SDXL|MODEL] makes it the perfect candidate for investigating the merging of style [LoRAs|MODEL] with subject [LoRAs|MODEL] to achieve personalized stylizations.
+140	Thus, we choose to use it as a base model for all of our experiments.
+141	To start with, we obtain the style [LoRAs|MODEL] following the style-tuning on [SDXL|MODEL] as described in Sec. 4.1, and obtain object [LoRAs|MODEL] by applying [DreamBooth|MODEL] [fine-tuning|STAGE] on the subject references.
+142	Fig. ? and Fig. 6 show the results of our approach for combining various style and content [LoRAs|MODEL].
+143	Our method succeeds at both preserving the identity of the reference subject and capturing the unique characteristics of the reference style.
+144	We also present qualitative comparisons with other approaches in Fig. 6. As a baseline, we compare with the direct arithmetic merge [CITE] obtained through Eq. (1) with wc and ws set to 1. Such direct addition results in loss of information captured in each [LoRA|MODEL] and produces inferior results with distorted object and/or style.
+145	We additionally compare our method with joint training of subject and style using a multi-subject variant of [DreamBooth|MODEL] with multiple rare unique identifiers.
+146	As shown, joint training fails to learn the disentanglement between object and style and produces poor results.
+147	It also is the least flexible method since it does not allow the use of [pre-trained|STAGE] [LoRAs|MODEL], neither can it be used as a style-only or content-only [LoRA|MODEL].
+148	Further, it requires 10× as many training steps as [ZipLoRA|MODEL].
+149	[StyleDrop|MODEL] [CITE] proposes a StyleDrop+[DreamBooth|MODEL] approach for achieving personalized stylizations, where a StyleDrop method is applied on a [DreamBooth|MODEL] model [fine-tuned|STAGE] on the reference object.
+150	Our comparisons show that its performance is not ideal, considering the high compute cost and human feedback requirements.
+151	It also requires adjusting the object and style model weights wc and ws similar to the direct merge in order to produce reasonable outputs, while our method is free from any such hyperparameter tuning.
+152	Further, we compare our method with recent multi-concept generation approaches Mix of [Show|MODEL] [CITE] and [Custom Diffusion|MODEL] [CITE].
+153	Our results reveal that both the methods perform inferior to [ZipLoRA|MODEL].
+154	Mix of show relies on region-aware prompting that requires spatial disentanglement between the individual concepts, thus performs poorly for subject-style merge since the style is usually spread across the entire image.
+155	Moreover, it uses a custom [LoRA|MODEL] model referred as ED-LoRA thus requires [training|STAGE] from scratch for each individual concept.
+156	[Custom Diffusion|MODEL] learns unique text tokens for each concept which does not work reliably when it comes to combining a style with a subject.
+157	Quantitative results.We conduct user studies for a quantitative comparison of our method with existing approaches.
+158	In our study, each participant is shown a reference subject and a reference style along with outputs of two methods being compared, in a random order, and asked which output best depicts the reference style while preserving the reference subject fidelity.
+159	We conducted separate user studies for [ZipLoRA|MODEL] vs. each of the five competing approaches, and received 360 responses across 45 users for each case.
+160	We show the results in Tab. 1. As we can see, [ZipLoRA|MODEL] receives higher user preference in all three cases owing to its high-quality stylization while preserving subject integrity.
+161	Following [DreamBooth|MODEL] [CITE], we also provide comparisons using image-alignment and text-alignment scores in Tab. 2. We employ three metrics: for style-alignment, we use [CLIP-I|MODEL] scores of image embeddings of output and the style reference; for subject-alignment, we employ [DINO|MODEL] features for the output and the reference subject; and for text-alignment, we use [CLIP-T|MODEL] embeddings of the output and the text prompt.
+162	In all three cases, we use cosine-similarity as the metric and calculate averages over 4 subjects in 8 styles each.
+163	[ZipLoRA|MODEL] results in competitive style-alignment scores as compared to joint training and direct merge, while achieving significantly better scores for subject-alignment.
+164	This highlights [ZipLoRA|MODEL]'s superiority in maintaining the subject fidelity.
+165	[ZipLoRA|MODEL] also outperforms the existing methods in text-alignment, implying that it preserves the text-to-image generation capability, and also expresses the designated style and subject better (since these are also part of the text prompt).
+166	One should note that these metrics are not perfect, particularly when it comes to measuring style alignment, since they lack the ability to capture subtle stylistic details, and are entangled with semantic properties of images, such as the overall content.
+167	Ability to re-contextualize.The merged [ZipLoRA|MODEL] model can recontextualize reference objects in diverse contexts and with semantic modifications while maintaining stylization quality.
+168	As shown in Fig. 7, our method preserves the base model's text-to-image generation capabilities while accurately stylizing the entire image in the reference style.
+169	Such ability is highly valuable in various artistic use cases that requires controlling contexts, subject identities, and styles.
+170	Controlling the extent of stylization.Our optimization-based method directly provides a scalar weight value for each column of the [LoRA|MODEL] update, thus eliminating a need for tuning and adjustments for obtaining reasonable results.
+171	However, we can still allow the strength of object and style content to be varied for added controllability.
+172	One can attenuate the style layer weights by multiplying them with an additional scalar multiplier ws to limit the contribution of the style in the final output.
+173	As shown in Fig. 10, this allows for a smooth control over the extent of stylization as ws varies between 0 to 1.
+174	Ability to produce the reference object and the style.
+175	Apart from producing accurate stylizations, an ideal [LoRA|MODEL] merge should also preserve the ability to generate individual object and style correctly.
+176	This way, a merged [LoRA|MODEL] model can also be used as a replacement of both the individual [LoRAs|MODEL].
+177	As shown in Fig. 10, our approach retains the original behavior of both the models and can accurately generate specific structural and stylistic elements of each constituent [LoRA|MODEL], while direct merge fails.
+178	Limitations/failure cases.
+179	For some style reference images, instead of capturing just the style, [SDXL|MODEL] style-tuning incorrectly captures the subject as well.
+180	[ZipLoRA|MODEL] fails to disentangle such styles further, thus the content of style reference can leak into the stylization outputs.
+181	For example, as shown in Fig. 11, [SDXL|MODEL] style-tuning fails to disentangle the cliff from the watercolor painting style, and [ZipLoRA|MODEL] ends up producing the cliff in the background in all the stylizations.
+182	Comparisons of runtime/storage.
+183	[ZipLoRA|MODEL] offers improved efficiency, exhibiting lower storage footprints, reduced computational demands, and faster runtimes.
+184	[ZipLoRA|MODEL] requires only 100 gradient updates which is 10× less than [Joint Training|MODEL] (JT), [Custom Diffusion|MODEL] (CD), and Mix of Show (MoS).
+185	[ZipLoRA|MODEL]'s runtime is 560 seconds while JT and CD takes 3540s and 3890s respectively.
+186	For MoS, to achieve a successful merger, one first needs to obtain ED-LoRAs for each individual concept, thus the total runtime for MoS is 4980s (1600s each for [training|STAGE] ED-LoRAs + 1780s for merging them).
+187	All runtimes are calculated on single NVIDIA A100. [ZipLoRA|MODEL] updates only the merger coefficient vectors mc, ms while keeping the [LoRA|MODEL] weights frozen, thus has only [1.6M|VALUE] [trainable parameters|METRIC] as opposed to [180M|VALUE] in the case of the competing methods, reducing the [GPU memory|METRIC] requirements from 38GB to [21GB|VALUE].
+188	For [storage|METRIC], [ZipLoRA|MODEL] needs to store just the merger coefficient vectors mc, ms requiring only [6.5MB|VALUE] of [storage|METRIC], while the [LoRA|MODEL] resulting from other methods requires [360MB|VALUE].
+189	Performance on [Stable Diffusion|MODEL] (SDv1.5).
+190	As discussed in Sec. 4.1 & Fig. 5, [LoRA|MODEL] [fine-tuning|STAGE] on earlier version of [Stable Diffusion|MODEL] (SDv1.5) fails to capture the stylization, thus the performance of [ZipLoRA|MODEL] on SDv1.5 becomes limited by the stylization ability of the underlying style [LoRA|MODEL].
+191	Our successful style-tuning of [SDXL|MODEL] is key observation that led us to adopt it as the base model.
+192	That being said, our observations about sparsity and alignment of [LoRA|MODEL] weights remain valid for other models of stable diffusion family, and even on SDv1.5, [ZipLoRA|MODEL] outperforms competing methods (Direct Merge, [Joint Training|MODEL], [Custom Diffusion|MODEL], and Mix of Show) by achieving better stylizations with improved subject and style fidelity.
+193	We provide comparison figure and quantitative results on SDv1.5 in Supplementary.
+194	In this work, we have introduced [ZipLoRA|MODEL], a novel method for seamlessly merging independently trained style and subject [LoRAs|MODEL].
+195	Our approach unlocks the ability to generate any subject in any style using contemporary diffusion models like [SDXL|MODEL].
+196	By leveraging key insights about [pre-trained|STAGE] [LoRA|MODEL] weights, we surpass existing methods for this task.
+197	[ZipLoRA|MODEL] offers a streamlined, cheap, and hyperparameter-free solution for simultaneous subject and style personalization, unlocking a new level of creative controllability for diffusion models.
+198	While [ZipLoRA|MODEL] focuses on merging a pair of a subject and a style [LoRA|MODEL], combining more than two subject/style [LoRAs|MODEL] can be considered as a future work.
+199	Acknowledgements.
+200	We thank Prafull Sharma, Meera Hahn, Jason Baldridge, and Dilip Krishnan for helpful discussions and suggestions.
+201	We also thank Kihyuk Sohn for helping with the generation of StyleDrop results. ieeenatfullname

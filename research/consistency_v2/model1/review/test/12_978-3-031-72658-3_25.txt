@@ -1,0 +1,224 @@
+# test paper 12: 978-3-031-72658-3_25 | On the Utility of 3D Hand Poses for Action Recognition
+0	3D hand pose is an underexplored modality for action recognition.
+1	Poses are compact yet informative and can greatly benefit applications with limited compute budgets.
+2	However, poses alone offer an incomplete understanding of actions, as they cannot fully capture objects and environments with which humans interact.
+3	We propose [HandFormer|MODEL], a novel multimodal transformer, to efficiently model hand-object interactions.
+4	[HandFormer|MODEL] combines 3D hand poses at a high temporal resolution for fine-grained motion modeling with sparsely sampled RGB frames for encoding scene semantics.
+5	Observing the unique characteristics of hand poses, we temporally factorize hand modeling and represent each joint by its short-term trajectories.
+6	This factorized pose representation combined with sparse RGB samples is remarkably efficient and highly accurate.
+7	Unimodal HandFormer with only hand poses outperforms existing skeleton-based methods at 5× fewer [FLOPs|METRIC].
+8	With RGB, we achieve new state-of-the-art performance on [Assembly101|DATASET] and [H2O|DATASET] with significant improvements in egocentric action recognition.
+9	Skeleton-based action recognition 3D hand poses Multimodal transformer
+10	The popularity of AR/VR headsets has driven interest in recognizing hand-object interactions, particularly through egocentric [CITE] and multiview cameras [CITE].
+11	Such interactions are inherently fine-grained; recognizing them requires distinguishing subtle motions and object state changes.
+12	State-of-the-art methods for hand action recognition [CITE] primarily rely on multi- or single-view RGB streams, which are computationally heavy and unsuitable for resource-constrained scenarios like AR/VR.
+13	Motivated by advancements in lightweight hand pose estimation methods leveraging monochrome cameras [CITE], and the evolution of low-dimensional sensors [CITE] such as accelerometers, MMG, EMG, demonstrating real-time hand pose estimation, we advocate the use of 3D hand poses as an input modality for recognizing hand-object interactions.
+14	[Hand|MODEL] poses are a compact yet informative representation that captures the motions and nuances of hand movements.
+15	Existing works on 3D pose-based action recognition have focused primarily on full-body skeletons [CITE].
+16	[Hand|MODEL] poses differ fundamentally from full-body skeletons.
+17	In full-body recognition datasets [CITE], the actions are predominantly static from a global perspective.
+18	The relative changes in joint or limb positions signify the action category, , `sitting down'.
+19	Conversely, hand joints typically move together for many actions and lack a static joint as a global reference [CITE], , `put down toy'.
+20	Full-body skeleton methods also benefit from modeling long-range spatiotemporal dependencies between joints [CITE], while this is less important for the hands as shown in Figure 2 and in 3.
+21	However, the 3D pose alone cannot encode the hands' actions.
+22	Unlike the full-body case, where actions are self-contained by the sequence of poses, the hands are often manipulating objects [CITE].
+23	[Hand|MODEL] pose is excellent for identifying motions (verbs) but struggles with associated objects [CITE].
+24	Therefore, supplementing pose data with visual context from images or videos is crucial for full semantic understanding.
+25	However, as noted earlier, using dense RGB frames contradicts our motivation for using hand poses.
+26	This paper introduces [HandFormer|MODEL], a novel and lightweight multimodal transformer that leverages dense 3D hand poses complemented with sparsely sampled RGB frames.
+27	To this end, we conceptualize an action as a sequence of short segments, termed micro-actions, which are analogous to words that form sentence-level complex actions.
+28	Each micro-action comprises a dense sequence of pose frames and a single RGB frame.
+29	As every hand joint moves in close spatial proximity, we encode the pose sequence from a Lagrangian view [CITE] and track each joint as an individual entity.
+30	[HandFormer|MODEL] effectively models each micro-action whose features are then temporally aggregated for action classification.
+31	This formulation benefits from our observations on the spatiotemporal dynamics of hand movement and delivers strong performance.
+32	Additionally, limiting long-range spatiotemporal dependencies among joints and only using sparse RGB frame features improves computational efficiency, making it well-suited for always-on, low-compute AR/VR applications.
+33	Our contributions are: (i) We analyze the differences between hand pose and full-body skeleton actions and design a novel pose sequence encoding that reflects hand-specific properties.
+34	(ii) We propose [HandFormer|MODEL] that takes a sequence of dense 3D hand pose and sparse RGB frames as input in the form of micro-actions.
+35	(iii) [HandFormer|MODEL] achieves state-of-the-art action recognition on [H2O|DATASET] [CITE] and [Assembly101|DATASET] [CITE].
+36	Unimodal HandFormer with only hand poses outperforms existing skeleton-based methods in [Assembly101|DATASET], incurring at least 5× fewer [FLOPs|METRIC].
+37	(iv) We experimentally demonstrate how hand poses are crucial for multiview and egocentric action recognition.
+38	Video [Action|METRIC] recognition.
+39	Video-based action recognition systems are well-developed with sophisticated 3D-CNN [CITE] or Video Transformer [CITE] architectures.
+40	However, they all bear significant computational expense for both feature extraction and motion modeling, either explicitly in the form of optical flow [CITE] or implicitly through the architecture [CITE].
+41	Such designs are well-suited for high-facility applications but are not suitable for integration into lightweight systems.
+42	To this end, efficient video understanding is an active topic of research, with a focus on reducing expensive 3D operations [CITE], quadratic complexity of attention [CITE] and dropping tokens [CITE].
+43	Additionally, densly-sampled RGB frames incur a high cost, yet limiting the temporal resolution will hinder fine-grained action understanding.
+44	We propose complementing 3D hand poses with sparsely-sampled RGB frames, developing a lightweight video understanding system.
+45	Skeleton-based [Action|METRIC] Recognition.
+46	Skeleton-based action recognition has been tackled with hand-crafted features [CITE], sequence models like RNNs and [LSTMs|MODEL] [CITE], and CNN-based methods that either employ temporal convolution on the pose sequence [CITE] or transform the skeleton data into pseudo-images to be processed with 2D or 3D convolutional networks [CITE].
+47	Recent progress has been driven by GNN-based methods that exploit the graph structure of skeletal data to construct spatio-temporal graphs and perform graph convolutions [CITE].
+48	These methods often model functional links between joints that go beyond skeletal connectivity [CITE] or expand the spatiotemporal receptive field [CITE].
+49	Self-attention and transformer-based methods have also been proposed [CITE].
+50	However, most existing methods are tailored for datasets involving full-body poses.
+51	Few works [CITE] study hand poses but are restricted to simple gestures, recognizable without complex temporal modeling.
+52	Fusing RGB with Skeleton.
+53	Skeletal data has been used for cropping images of body parts [CITE], for weighting RGB patches around regions of interest [CITE], or for pooling CNN features [CITE].
+54	Projecting into common embedding space is done in [CITE], enabling pose distillation [CITE].
+55	Multi-stream architectures are also designed with separate paths for RGB and skeleton having lateral connections between them [CITE].
+56	[RGBPoseConv3D|MODEL] [CITE] is a two-stream model that employs 3D CNNs for both RGB and pose.
+57	Similar to skeleton-based action recognition, these multimodal approaches primarily focus on full-body poses.
+58	Some approaches simultaneously perform both hand pose estimation and action recognition, using pose data to supervise the training process [CITE].
+59	However, it is important to note that pose estimation deals with lower-level semantics than action recognition.
+60	Actions can often be inferred even when the estimated poses are not accurate [CITE].
+61	Existing skeleton-based action recognition datasets primarily consist of full-body poses where actions feature significant changes over time in limb positions relative to other body parts, which highly correlate to the action category.
+62	These changes can be captured through long-range spatiotemporal modeling using graph convolutions with large receptive fields [CITE] or self-attention [CITE].
+63	Conversely, hand actions show diverse movement patterns, as hands can move in arbitrary directions, often without significant changes in articulation.
+64	We analyze pose sequences from NTU [RGB+D 120|MODEL] [CITE] and [Assembly101|DATASET] [CITE], calculating the distance covered by each joint and identifying the least and the most active joints.
+65	We observe that, for full-body poses, these two representative joints show a significant difference in the distances covered, while for hand poses, the difference is subtle.
+66	The Pearson correlation coefficient is 0.93 for hand poses (indicating highly coupled joints) and 0.33 for full-body poses.
+67	Please refer to Suppl.
+68	Sec. A for details regarding these computations and comparisons.
+69	An example showing the difference between body and hand poses is provided in Figure 2, where we depict two frames separated by an interval of T frames.
+70	For the full body skeleton, the head joint JH remains static, while the right hand joint JF moves upward.
+71	Conversely, for the hand, all the joints move, including the wrist joint JW and index fingertip JI.
+72	The spatiotemporal correlation between the head joint in the first frame and the hand joint in the last frame (<JH,0, JF,T>) is a crucial action cue that captures the relative structural change.
+73	However, such a correlation between the wrist and the fingertip for hand skeleton (<JW,0, JI,T>) does not provide a stronger cue than the wrist movement itself.
+74	To avoid such redundant spatiotemporally distant correlations, we propose to divide the hand pose sequence into micro-action blocks of fixed temporal length.
+75	This formulation allows for encoding short-term movements while enabling parameter sharing.
+76	Moreover, full-skeletal motion is a dominant feature in hand pose sequences, differentiating them from full-body poses.
+77	While the location and orientation of the human body can be trivial for most actions, this is not the case for hands.
+78	The hands do not conform to any particular 6D pose, and notably, they frequently and unpredictably alter their 6D poses over time.
+79	A comprehensive analysis of this phenomenon is provided in Suppl.
+80	Sec. A. To this end, we explicitly consider the global 6D poses of the hands during micro-action-based pose encoding.
+81	Figure 3 illustrates our proposed [HandFormer|MODEL], which consists of a sequence of micro-action blocks, a novel trajectory encoder, and a temporal aggregation module.
+82	The design of our [HandFormer|MODEL] allows us to easily incorporate semantic context by sampling a single RGB frame from certain micro-actions.
+83	Given an action segment containing T frames sampled at a certain fps, the input to our model comprises –- i) a dense sequence of 3D hand poses, represented as S = {P1, P2, …, PT}, where Pt = {Ptleft, Ptright} R2 × J× 3 signifying the 3D coordinates of J keypoints in the left and right hands, respectively, and ii) a sparse set of RGB frames sampled at intervals Δ f, denoted as V = {I1, I1+Δ f, …, ITr}, where It RH× W × 3 are frame-wise RGB features and [Tr|HPARAM_NAME] = [1|HPARAM_VALUE] + T-1Δ f × Δ f.
+84	We factorize the raw input into a sequence of K micro-action blocks of length N frames, obtained by shifting the window across the action segment with a stride of R frames.
+85	Each block consists of two components –- the initial appearance derived from the first RGB frame within the block and the hand motion characterized by the dense sequence of N pose frames.
+86	To obtain a fixed length input containing T' = (K-1)× R + N pose frames, we perform linear interpolation for each joint along the temporal axis, transforming pose sequence S having T frames to S = {P1, P2, …, PT} having T frames, where Pt R2× J× 3. Thus, we represent the input as a sequence of micro-actions M = {M1, M2, …, MK}, derived from V and S' through the following equations:
+87	where g(k) = (k-1)× R + 1 denotes the first pose frame in k-th Micro-action, and h(k) determines the index of the nearest available RGB frame.
+88	The dense pose sequence in a micro-action captures fine-grained hand motion crucial for recognizing verbs, whereas a single RGB frame provides semantic context for recognizing objects.
+89	To extract features from micro-actions, we use a frame encoder F and a trajectory encoder T, which operate on RGB frames and pose sequences, respectively.
+90	Consequently, the RGB and pose features for the kth micro-action is given by-
+91	where fkRGB, fkpose Rd, where d denotes the common dimensionality of both RGB and pose embedding space.
+92	We devise a trajectory-based pose encoder to encode dense hand pose sequences within micro-actions, illustrated in Figure 4. Each joint is represented by its trajectory of dimension 3× N, encapsulating the sequence of 3D coordinates across the N pose frames of a micro-action.
+93	This yields 2× J feature vectors for the J joints of two hands.
+94	Each joint's trajectory is passed through a [TCN|MODEL] [CITE], whose parameters are shared for all joints.
+95	This produces 2× J Local Trajectory Tokens.
+96	Additionally, the full-skeletal motion of the hand during the entire action is used as a reference through an additional token named Global Wrist Token.
+97	This token is generated by a separate TCN operating on the sequence of 6D poses of hands, indicating wrist location and hand orientation.
+98	Subsequently, a self-attention layer is applied to these trajectory tokens, preserving the temporal dimension for subsequent stages.
+99	This iterative process culminates in spatiotemporal average pooling, summarizing the hand motion of the micro-action.
+100	This section discusses incorporating sparsely sampled RGB frames into [HandFormer|MODEL] to better capture scene semantics.
+101	A single frame is sampled from each micro-action, generating an extended crop (1.25×) around the hands.
+102	While the full image provides an overall scene context, the crop focuses specifically on hand-object interaction regions [CITE].
+103	Features for both are separately generated using a pre-existing image encoder and then aggregated to enrich the hand-object interaction feature with scene context.
+104	The hand-object ROI crop can be obtained using an off-the-shelf HOI detector [CITE] or by using the corresponding hand pose projections.
+105	We opt for the latter.
+106	Our multimodal tokenizer in Figure 3 generates RGB and [Pose|MODEL] tokens enhanced via multimodal interactions.
+107	This involves concatenating each frame feature and trajectory encoding, and projecting them into a shared PoseRGB feature space using an MLP.
+108	This PoseRGB feature is then split into two parts, which are added to the original frame feature and trajectory encoding, respectively.
+109	The multimodal tokenizer provides RGB and pose tokens for each micro-action.
+110	Since an action segment consists of a sequence of micro-actions, these micro-action tokens are aggregated over time via a temporal transformer.
+111	A video V, divided into K micro-actions can be represented by two sets of tokens {fkRGB}k=1K and {fkPose}k=1K, respectively, produced by the multimodal tokenizer.
+112	These 2× K tokens of dimension d form the input sequence of the temporal transformer.
+113	Positional encoding and modality embedding are added to each input token to indicate the temporal location and source modality.
+114	We use the fixed sine/cosine positional encoding [CITE], assigning the same position to two tokens from the same micro-action.
+115	Modality embeddings are learned and shared across the tokens from the same modality (RGB or [Pose|MODEL]).
+116	Following standard practice [CITE], we prepend an additional learnable class token [CLS] Rd, the output of which is then used for classifying actions.
+117	[HandFormer|MODEL] is trained end-to-end for action recognition, supervised by a cross-entropy loss: Lcls = - ai ai, where ai represents the ground truth action label for the ith sample, and ai denotes the predicted action category.
+118	The input pose and RGB modalities provide complementary information regarding a scene, capturing motion and interacting objects, respectively.
+119	To effectively utilize this, we employ explicit verb and object supervision (Lverb, Lobj) via two additional learnable class tokens.
+120	Given that pose strongly correlates with verbs, whereas objects are identifiable from RGB frames alone, we let the verb class token attend exclusively to pose encodings and the object class token to frame features.
+121	Feature Anticipation Loss.
+122	[Hand|MODEL] pose sequence captures the primary sources of state changes during hand-object interactions.
+123	We posit that the visual state from an initial RGB frame, in combination with the subsequent hand pose sequence, is indicative of the visual state that results from the completion of the sequence.
+124	Therefore, given an RGB feature and the corresponding pose features from a micro-action, we force our model to anticipate the RGB feature for the next micro-action by minimizing an L1 feature loss.
+125	This loss, inspired by existing efforts [CITE], quantifies the difference between the anticipated image feature and the true feature extracted from a frozen image encoder.
+127	where ant denotes a linear projection layer.
+128	Hence, the total loss is-
+129	where λ1, λ2, λ3 are hyperparameters used to balance the four losses.
+131	We conduct experiments on two publicly available hand-object interaction datasets.
+132	[Assembly101|DATASET] [CITE] is a large-scale multiview dataset that features videos of procedural activities for assembling and disassembling 101 take-apart toy vehicles.
+133	This dataset has 1380 fine-grained actions based on 24 verbs and 90 objects.
+134	It consists of 12 temporally synchronized views –- eight static and four egocentric.
+135	The egocentric views exhibit low-resolution monochrome images, making it challenging even for human eyes to discern objects in view.
+136	Hence, we opt for fixed views as our RGB modality. 3D hand poses estimated using off-the-shelf [MEgATrack|MODEL] [CITE] are provided by the dataset.
+137	[H2O|DATASET] [CITE] features four participants performing 36 actions that involve 8 objects and 11 verbs.
+138	[Ground|MODEL] truth 3D hand poses are provided.
+139	The dataset consists of 5 temporally synchronized RGB views –- 4 fixed and 1 egocentric.
+140	We use RGB frames from the egocentric view only.
+141	Implementation Details.
+142	Similar to [CITE], our pose input consists of 120 frames by setting T'=120. The number of frames per micro-action (N) is 15. For multimodal experiments, we set the window stride R=N and take [K|HPARAM_NAME]=[8|HPARAM_VALUE] non-overlapping micro-actions, which allows us to sample 8 RGB frames for each video following [CITE].
+143	However, we allow a 50% overlap between consecutive micro-actions for pose-only variants.
+144	A frozen [ViT|MODEL] [CITE] or [ResNet|MODEL] [CITE], followed by a learnable linear layer, is used as the frame encoder F. More details are provided in Suppl.
+145	Sec. C. Each model is [trained|STAGE] for [50|HPARAM_VALUE] [epochs|HPARAM_NAME] using [SGD|OPTIMIZER] with [momentum|HPARAM_NAME] [0.9|HPARAM_VALUE], a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE], a [learning rate|HPARAM_NAME] of [0.025|HPARAM_VALUE], and step LR decay with a factor of 0.1 at epochs {25, 40}.
+146	Loss hyperparameters {λ1, λ2, λ3} are chosen to be {1.0,1.0,2.0}.
+147	Model Variants.
+148	We propose several variants of our model by adjusting the width d and the [number of layers|HPARAM_NAME] Tn of the transformer to balance efficiency and [accuracy|METRIC].
+149	Our default [HandFormer|MODEL], denoted [HandFormer-B|MODEL], has parameters (d, Tn)=(256,2).
+150	We introduce a larger variant, HandFormer-L, with (d, Tn)=(512,4).
+151	We also explore different configurations for the number of input joints J per hand.
+152	Unless otherwise mentioned, we utilize all 21 joints per hand along with the base model denoted as [HandFormer-B/21|MODEL] while offering a highly efficient option utilizing only six joints per hand (five fingertips and the wrist) termed HandFormer-B/6. Additionally, HandFormer-X/J×N denotes a multimodal variant that utilizes N RGB frames, where N ≤ K.
+153	To evaluate the effectiveness of our proposed architecture, we compare it against several baselines.
+154	For pose-only comparisons, we choose a graph-based network [MS-G3D|MODEL] [CITE] and an attention-based method [ISTA-Net|MODEL] [CITE] –- the two best performing skeleton-based methods on [Assembly101|DATASET] [CITE], as reported by [CITE].
+155	We also employ video baselines [TSM|MODEL] [CITE] and [SlowFast|MODEL] [CITE], emphasizing efficiency and high temporal resolution, respectively.
+156	Additionally, we include [H2OTR|MODEL] [CITE], the state-of-the-art for the [H2O|DATASET] dataset.
+157	For [Assembly101|DATASET], we replicate the results of the methods above using RGB frames from view 4 of the dataset, while results on [H2O|DATASET] are acquired from the respective papers.
+158	Furthermore, on both datasets, we train and test [RGBPoseConv3D|MODEL] [CITE], which is current state-of-the-art in multimodal action recognition with skeleton and RGB data.
+159	We evaluate three variants of our method by controlling the input modalities.
+160	As shown in Table 1, our unimodal pose-only model excels in verb recognition on [Assembly101|DATASET]. In contrast, RGB-based methods benefit from object appearance and usually perform well for actions due to the strong object recognition.
+161	In this context, the [accuracy|METRIC] of [ISTA-Net|MODEL] on [H2O|DATASET] is not directly comparable to our method, as they also use the 6D object poses, while we only use hand poses as input.
+162	[RGBPoseConv3D|MODEL] struggles to achieve satisfactory performance, particularly on [Assembly101|DATASET], suggesting that generalizing to hand poses is non-trivial for skeleton-based methods.
+163	Therefore, we combine two best-performing unimodal methods with late fusion ([MS-G3D + TSM|MODEL]) to create a stronger baseline.
+164	Our model even outperforms this, indicating the effectiveness of our proposed multimodal fusion.
+165	The compositional nature of action classes in hand-object interaction videos allows us to break down the action into a verb and an object.
+166	Recognizing such actions from 3D hand poses is an ill-posed problem, as the hand skeletons lack explicit information about the interacting objects, which are also part of the action semantics.
+167	However, as the pose data completely captures the hand motion information, it can be reliably used for verb recognition.
+168	Therefore, we evaluate a pose-only version of our method on the verb recognition task and compare the performance and efficiency metrics with other state-of-the-art skeleton-based methods in Table 2. Our method uses significantly fewer [GFLOPs|METRIC] due to our spatiotemporal factorization using micro-actions.
+169	With [J|HPARAM_NAME]=[21|HPARAM_VALUE], all our [HandFormer|MODEL] variants outperform existing methods.
+170	The [J|HPARAM_NAME]=[6|HPARAM_VALUE] variant is exceptionally efficient with comparable [accuracy|METRIC], notably surpassing the efficiency-focused [Shift-GCN|MODEL] [CITE].
+171	[HandFormer-H/21|MODEL] combines the [HandFormer-B|MODEL] and HandFormer-L variants and becomes our best-performing model, improving over [MS-G3D|MODEL] by [2.04%|VALUE] while maintaining comparable [FLOPs|METRIC].
+172	In our model, the pose modality maintains a high temporal resolution to capture fine-grained hand movements, resulting in good verb recognition performance.
+173	On the contrary, RGB frames are primarily required to introduce semantic context for object recognition and does not necessitate a high temporal resolution like hand movements.
+174	The design of our model allows us to sample only a few RGB frames (as low as one) but still perform competitively at a reduced computational cost.
+175	Table 3 shows the impact of using more RGB frames for [Assembly101|DATASET] [CITE].
+176	For this experiment, non-overlapping micro-actions are considered.
+177	Using only one RGB frame in [HandFormer|MODEL] ([35.46|VALUE]) outperforms the video model [TSM|MODEL] ([35.27|VALUE]), as shown in Table 1. This performance gain stems primarily from a significant improvement in object [accuracy|METRIC], with only a slight enhancement in verb [accuracy|METRIC].
+178	However, including more RGB frames shows a diminishing return, which is unsurprising as additional frames are expected to provide redundant information.
+179	These results are obtained with a simplified version of our model by setting L = Lcls and bypassing the multimodal tokenizer.
+180	While multiview action recognition benefits from precise hand-movement information in 3D space, processing all views with video models is expensive and highly redundant.
+181	In Table 4, we demonstrate that combining 3D hand pose with a single RGB view (view 4) achieves comparable performance to multiview action recognition on [Assembly101|DATASET] [CITE].
+182	Specifically, our action recognition performance (`[Single View + Pose|MODEL]') matches the fusion of the two most informative views –- view 1 and view 4. Notably, our verb recognition [accuracy|METRIC] is on par with combining all 8 RGB views, though the latter incurs at least 5× more [FLOPs|METRIC] despite using the efficient [TSM|MODEL] model.
+183	Additionally, using hand pose in combination with an RGB view (`[Single View + Pose|MODEL]') outperforms directly using the egocentric videos (`[Single View + Egocentric|MODEL]') from which the hand poses are derived.
+184	While fusing multiple RGB views improves [accuracy|METRIC] by ensembling multiple complementary predictions, the computational overhead increases significantly.
+185	In contrast, our model processes hand pose and single-view RGB frames, enhancing efficiency by leveraging the less redundant and low-dimensional pose data.
+186	Cross-view Generalization. 3D hand pose offers a unique opportunity for cross-view generalization because of its universality across different viewpoints.
+187	To evaluate the effectiveness of our method for unseen views, we [train|STAGE] our model with frame-wise RGB features from view 4 and test it on view 1. We train [TSM|MODEL] [CITE] as a baseline video model on both RGB views separately.
+188	As our method includes 3D hand poses obtained from the egocentric views, we include the egocentric videos in the [TSM|MODEL] baselines for a fair comparison.
+189	As seen from Table 5, our method, [trained|STAGE] on view 4, generalizes well on unseen view 1, outperforming the [TSM|MODEL] model that was directly [trained|STAGE] on view 1.
+190	Recognizing actions in egocentric videos is challenging due to camera motion and the occlusion of interacting objects by the hands.
+191	Additionally, in the case of [Assembly101|DATASET] [CITE], the egocentric cameras are similar to Oculus Quest VR headsets, which provide monochrome low-resolution frames.
+192	As a result, action recognition performance is significantly lower than fixed RGB views, as found in [CITE].
+193	We address this challenging scenario with our proposed multimodal architecture and achieve state-of-the-art performance in egocentric action recognition on [Assembly101|DATASET]. For this experiment, we used frame-wise [TSM|MODEL] features provided by [CITE].
+194	As depicted in Table 6, our model, using a single egocentric view (e3 or e4) outperforms the fusion of four egocentric views as reported in [CITE].
+195	Moreover, fusing e3 and e4 significantly enhances our model, resulting in a [4.25%|VALUE] increase in [action accuracy|METRIC] over the baseline.
+197	Not all joints of the hands are equally informative for understanding hand actions.
+198	For instance, fingertips exhibit greater mobility compared to the inner joints.
+199	Moreover, from an egocentric viewpoint, certain joints are more prone to self-occlusion than others.
+200	In Table 7, we present the impact of incorporating varying numbers of joints on verb recognition within the [Assembly101|DATASET] dataset [CITE].
+201	For the case of 6 joints, we consider only the wrist joint along with the five fingertips.
+202	To expand to 11 joints, we incorporate all the joints along the index and the thumb, which are least affected by self-occlusion.
+203	We also show the effect of including the Global Wrist Token, which acts as a reference to the global motion of the hands while encoding micro-actions.
+204	Micro-action length.
+205	As the resized input comprises a fixed number of pose frames, enlarging the window size for a micro-action decreases the number of micro-actions to aggregate, and vice-versa.
+206	In Table 8, we vary the micro-action length for verb recognition in the [Assembly101|DATASET] [CITE] using 6 joints per hand as input, fingertips and wrist joint.
+207	The input pose clip is temporally resized to T'=120 before breaking into micro-actions.
+208	Lengths 1 and 120 represent two extreme versions with frame-based and trajectory-based encoding, respectively, while the others conform to our micro-action-based formulation.
+209	Temporal Aggregation.
+210	After extracting micro-action features, aggregation for action recognition can be done with any sequence model.
+211	In Table 9, we evaluate the effectiveness of different temporal aggregation methods for verb recognition in the [Assembly101|DATASET] dataset [CITE].
+212	Here, we use 6 joints per hand as input, , the fingertips and the wrist joint.
+213	Loss components.
+214	To assess the individual contributions of different components, we begin with a basic configuration.
+215	We then systematically introduce each element to understand its impact on the overall performance as observed in Table 10. Incorporating modality interaction between RGB and pose at the micro-action level through a multimodal tokenizer enhances action [accuracy|METRIC].
+216	The introduction of auxiliary losses also has a positive impact, resulting in an overall improvement of [2.08%|VALUE] for [Assembly101|DATASET] [CITE] and [7.44%|VALUE] for [H2O|DATASET] [CITE].
+217	With the growing interest in AR/VR and wearables, hand pose estimation has rapidly advanced, and holds promise as a compact and domain-independent modality to complement the visual input.
+218	To address the underexplored domain of using 3D hand pose as a modality for hand-object interaction recognition, we introduce [HandFormer|MODEL], a novel multimodal transformer that leverages dense sequences of 3D hand poses with sparsely sampled RGB frames to achieve state-of-the-art action recognition performance.
+219	Our model also reduces computational requirements, offering immediate significance across various low-resource applications in mobile devices.
+221	Our method relies on the availability of hand poses, which, if extracted from the visual modality with pose estimation tools [CITE], can encounter out-of-view scenarios and produce noisy poses.
+222	Our experiments reveal that these estimated poses can still achieve good [accuracy|METRIC], yet further research can be conducted to explicitly address this phenomenon.
+223	We also assume that a uniform sampling of RGB frames from each micro-action should provide good representations for understanding the semantic context.
+224	However, not all frames are equally important in understanding the action.
+225	In such a case, adaptive frame sampling methods can be employed, which we leave for future work.
+226	This research is supported by A*STAR under its National Robotics Programme (NRP) (Award M23NBK0053).

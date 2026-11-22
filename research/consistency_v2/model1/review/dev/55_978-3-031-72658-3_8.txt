@@ -1,0 +1,210 @@
+# dev paper 55: 978-3-031-72658-3_8 | LiDAR-Event Stereo Fusion with Hallucinations
+0	Event stereo matching is an emerging technique to estimate depth from neuromorphic cameras; however, events are unlikely to trigger in the absence of motion or the presence of large, untextured regions, making the correspondence problem extremely challenging.
+1	Purposely, we propose integrating a stereo event camera with a fixed-frequency active sensor – e.g., a LiDAR – collecting sparse depth measurements, overcoming the aforementioned limitations.
+2	Such depth hints are used by hallucinating – i.e., inserting fictitious events – the stacks or raw input streams, compensating for the lack of information in the absence of brightness changes.
+3	Our techniques are general, can be adapted to any structured representation to stack events and outperform state-of-the-art fusion methods applied to event-based stereo.
+4	Depth estimation is a fundamental task with many applications ranging from robotics, 3D reconstruction, and augmented/virtual reality to autonomous vehicles.
+5	Accurate, prompt, and high-resolution depth information is crucial for most of these tasks, but obtaining it remains an open challenge.
+6	Among the many possibilities, depth-from-stereo is one of the longest-standing approaches to deal with it, with a large literature of deep architecture [CITE] proposed in the last decade for processing rectified color images.
+7	Event cameras [CITE] (or neuromorphic cameras) are recently emerging as an alternative to overcome the limitations of traditional imaging devices, such as their low dynamic range or the motion blur caused by fast movements.
+8	Unlike their traditional counterparts, event cameras do not capture frames at synchronous intervals.
+9	Instead, they mimic the dynamic nature of human vision by reporting pixel intensity changes, which can have positive or negative polarities, as soon as they happen.
+10	This peculiarity endows them with unparalleled features – notably microsecond temporal resolution, and an exceptionally high dynamic range – making them perfectly suited for applications where fast motion and challenging light conditions are persistent issues ( autonomous driving).
+11	The events streams are often encoded in W×H×C tensors, thus being fully compatible with the CNNs used for classical stereo [CITE], capable of estimating dense disparity maps driven by data, despite the sparse nature of events.
+12	However, as the events trigger only with brightness changes any derived data is semi-dense and uninformative, for instance, when facing large untextured regions or in the absence of any motion – , as in the example in Figure 1. This makes the downstream stereo network struggle to match events across left and right cameras, as shown in Figure 1 (a).
+13	According to the RGB stereo literature, fusing color information with sparse depth measurements from an active sensor [CITE] (, a LiDAR) considerably softens the weaknesses of passive depth sensing, despite the much lower resolution at which depth points are provided.
+14	We argue that such a strategy would counter the aforementioned issues even if applied to the event stereo paradigm, yet with a notable nodus caused by the fixed rate at which depth sensors work – usually, 10Hz for LiDARs – being in contrast with the asynchronous acquisition rate of event cameras.
+15	This would cause to either i) use depth points only when available, harming the [accuracy|METRIC] of most fusion strategies known from the classical stereo literature [CITE], or ii) limiting processing to the LiDAR pace, nullifying one of the greatest strength of event cameras – , microseconds resolution.
+16	Nonetheless, this track on event stereo/active sensors fusion has remained unexplored so far.
+17	In this paper, starting from the RGB literature [CITE], we embark on a comprehensive investigation into the fusion of event-based stereo with sparse depth hints from active sensors.
+18	Inspired by [CITE], which projects distinctive color patterns on the images consistently with measured depth, we design a hallucination mechanism to generate fictitious events over time to densify the stream collected by the event cameras.
+19	Purposely, we propose two different strategies, respectively consisting of i) creating distinctive patterns directly at the stack level, i.e. a Virtual Stack Hallucination (VSH), just before the deep network processing, or ii) generating raw events directly in the stream, starting from the time instant td for which we aim to estimate a disparity map and performing Back-in-Time Hallucination (BTH).
+20	Both strategies, despite the different constraints – VSH requires explicit access to the stacked representation, whereas BTH does not – dramatically improve the [accuracy|METRIC] of pure event-based stereo systems, overcoming some of their harshest limitations as shown in Fig. 1 (c,d).
+21	Furthermore, despite depth sensors having a fixed acquisition rate that is in contrast with the asynchronous capture rate of event cameras, VSH and BTH can leverage depth measurements not synchronized with td (thus collected at tz < td) with marginal drops in [accuracy|METRIC] compared to the case of perfectly synchronized depth and event sensors (tz = td).
+22	This strategy allows for exploiting both VSH and BTH while preserving the microsecond resolution peculiar of event cameras.
+23	Exhaustive experiments support the following claims:
+24	We prove that LiDAR-stereo fusion frameworks can effectively be adapted to the event stereo domain
+25	Our VSH and BTH frameworks are general and work effectively with any structured representation among the eight we surveyed
+26	Our strategies outperform existing alternatives inherited from RGB stereo literature on [DSEC|MODEL] [CITE] and [M3ED|DATASET] [CITE] datasets
+27	VSH and BTH can exploit even outdated LiDAR data to increase the event stream distinctiveness and ease matching, preserving the microsecond resolution of event cameras and eliminating the need for synchronous processing dictated by the constant framerate of the depth sensor
+28	Stereo Matching on color images.
+29	It is a longstanding open problem, with a large body of literature spanning from traditional approaches grounded on handcrafted features and priors [CITE] to contemporary deep learning approaches that brought significant improvements over previous methods, starting with [CITE].
+30	Nowadays, the most effective solutions have emerged as end-to-end deep stereo networks [CITE], replacing the whole stereo pipeline with a deep neural network architecture through 2D and 3D architectures.
+31	The former, inspired by the [U-Net|MODEL] model [CITE], adopts an encoder-decoder design [CITE].
+32	In contrast, the latter constructs a feature cost volume from image pair features and estimates the disparity map through 3D convolutions at the cost of substantially higher memory and runtime demands [CITE].
+33	A recent trend in this field [CITE] introduced innovative deep stereo networks that embrace an iterative refinement paradigm or use [Vision Transformers|MODEL] [CITE].
+34	Stereo Matching with event cameras.
+35	This topic attracted significant attention due to the unique advantages of event sensors over traditional frame-based cameras.
+36	Similarly to conventional stereo matching, the first approaches focused on developing traditional algorithms by building structured representations, such as voxel grids [CITE], matched through handcrafted similarity functions [CITE].
+37	However, pseudo-images lose the high temporal resolution of the stream: to face this problem, [CITE] handle events without an intermediate representation using an event-to-event matching approach, where for each reference event, a set of possible matches is given.
+38	[Camunas-Mesa|MODEL] [CITE] add filters to exploit orientation cues and increase matching distinctiveness.
+39	Instead, [CITE] revisited the cooperative network from [CITE].
+40	Neural networks also showed promising results on event stereo matching with models directly processing raw events or using structured representation.
+41	The former are often inspired by [CITE] and typically employ Spiking Neural Networks (SNN) [CITE].
+42	The latter adopts data-driven Convolutional Neural Networks (CNNs) to infer dense depth maps [CITE].
+43	A detailed review of different event-based stereo techniques can be found in [CITE].
+44	Sensor fusion for stereo.
+45	Recent research has delved into the fusion of color-cameras stereo vision with active sensors, starting with handcrafted algorithms: [Badino|MODEL] [CITE] integrated LiDAR data directly into the stereo algorithm using dynamic programming, [Gandhi|MODEL] [CITE] proposed an efficient seed-growing algorithm to fuse time-of-flight (ToF) depth data with stereo pairs, while [Marin|MODEL] [CITE] and [Poggi|MODEL] [CITE] exploited confidence measures.
+46	Eventually, contemporary approaches integrated depth from sensors with modern stereo networks, either by concatenating them to images as input [CITE] or by using them to guide the cost optimization process by modulating existing cost volumes [CITE].
+47	More recently, [Bartolomei|MODEL] [CITE] followed a different path with Virtual Pattern Projection (VPP).
+48	Although LiDAR sensors and event cameras have been deployed together for some applications [CITE], this paper represents the first attempt at combining LiDAR with an event stereo framework.
+49	We argue that the two modalities are complementary, as shown in Fig. 2 – e.g., the lack of texture and motion makes an event camera uninformative, whereas this does not affect LiDAR systems.
+50	Event cameras measure brightness changes as an asynchronous stream of events.
+51	Accordingly, an event ek=(xk,yk,pk,tk) is triggered at time tk if the intensity sensed by pixel (xk,yk) on the W×H sensor grid changes and surpasses a specific contrast threshold.
+52	Depending on the sign of this change, it will have polarity pk {-1,1}.
+53	Since this unstructured flow is not suitable for standard CNNs – as those proposed in the classical stereo literature [CITE] – converting it into W×H×C structured representations is necessary if we are interested in obtaining a dense disparity map [CITE].
+54	Purposely, given a timestamp td at which we want to estimate a disparity map, events are sampled backward in time from the stream, either based on a time interval (SBT) or a maximum number of events (SBN), and stacked according to various strategies – among them:
+55	[Histogram|MODEL] [CITE].
+56	Events of the two polarities are counted into per-pixel histograms, yielding a W×H×2 stack.
+57	Voxel grid [CITE].
+58	The timelapse from which events are sampled is split into B uniform bins: polarities are accumulated in each bin of a W×H×B stack.
+59	Mixed-Density Event Stack ([MDES|MODEL]) [CITE].
+60	Similar to the voxel grid strategy, the timelapse is split into bins covering 1, 12, 14, ..., 12N-2, 12N-1 of the total interval.
+61	The latest event in each bin is kept, yielding a W×H×N binary stack.
+62	Concentrated stack [CITE].
+63	A shallow CNN is trained to process a pre-computed stack (, an [MDES|MODEL]) and aggregate it to a W×H×1 data structure.
+64	Time-Ordered Recent Event ([TORE|MODEL]) [CITE].
+65	It stores event timestamps into Q per-pixel queues for each polarity, yielding a W×H×2Q stack.
+66	[Time Surface|MODEL] [CITE].
+67	A surface is derived from the timestamp distributions of the two polarities.
+68	S values are sampled for each, yielding a W×H×2S stack.
+69	[ERGO-12|MODEL] [CITE].
+70	An optimized representation of 12 channels, each built according to different strategies from the previous.
+71	It yields a W×H×12 stack.
+72	[Tencode|MODEL] [CITE].
+73	A color image representation in which R and B channels encode positive and negative polarities, with G encoding the timestamp relative to the total timelapse.
+74	It produces an RGB image, a W×H×3 stack.
+75	We can broadly classify stereo frameworks using these representations into three categories: i) white boxes, for which we have full access to the implementation of both the stereo backbone and the stacked event construction; ii) gray boxes, in case we do not have access to the stereo backbone; iii) black boxes, when the stacked event representation is not accessible neither.
+76	According to the sensor fusion literature for conventional cameras, the main strategies for combining stereo images with sparse depth measurements from active sensors consist of i) concatenating the two modalities and processing them as joint inputs with a stereo network [CITE], ii) modulating the internal cost volume computed by the backbone itself [CITE] or, more recently, iii) projecting distinctive patterns on images according to depth hints [CITE].
+77	We follow the latter path, since it is more effective and flexible than the alternatives – which can indeed be applied to white box frameworks only.
+78	For this purpose, we design two alternative strategies suited even for gray and black box frameworks, respectively, as depicted in Fig. 3.
+79	Given left and right stacks SL,[SR|METRIC] of size W×H×C and a set Z of depth measurements z(x,y) by a sensor, we perform a Virtual Stack Hallucination (VSH), by augmenting each channel cC, to increase the distinctiveness of local patterns and thus ease matching.
+80	This is carried out by injecting the same virtual stack A(x,y,x',c) into SL,[SR|METRIC] respectively at coordinates (x,y) and (x',y).
+81	with x' obtained as x-d(x,y), with disparity d(x,y) triangulated back from depth z(x,y) as bfz(x,y), according to the baseline and focal lengths b,f of the stereo system.
+82	We deploy a generalized version of the random pattern operator A proposed in [CITE], agnostic to the stacked representation:
+83	with S- and S+ the minimum and maximum values appearing across stacks SL,[SR|METRIC] and U a uniform random distribution.
+84	Following [CITE], the pattern can either cover a single pixel or a local window.
+85	This strategy alone is sufficient already to ensure distinctiveness and to dramatically ease matching across stacks, even more than with color images [CITE], since acting on semi-dense structures – , stacks are uninformative in the absence of events.
+86	It also ensures a straightforward application of the same principles used on RGB images, , to combine the original content (color) with the virtual projection (pattern) employing alpha blending [CITE].
+87	Nevertheless, we argue that acting at this level i) requires direct access to the stacks, i.e., a gray-box deep event-stereo network, and ii) might be sub-optimal as stacks encode only part of the information from streams.
+88	A higher distinctiveness to ease correspondence can be induced by hallucinating patterns directly in the continuous events domain.
+89	Specifically, we act in the so-called event history: given a timestamp td at which we want to estimate disparity, raw events are sampled from the left and right streams starting from td and going backward, according to either SBN or SBT stacking approaches, to obtain a pair of event histories EL = { eLk }[Nk|HPARAM_NAME]=[1|HPARAM_VALUE] and ER = { eRk }[Mk|HPARAM_NAME]=[1|HPARAM_VALUE], where eLk,eRk are the k-th left and right events.
+90	Events in the history are sorted according to their timestamp – , inequality tk ≤ tk+1 holds for every two adjacent ek,ek+1.
+91	At this point, we intervene to hallucinate novel events: given a depth measurement z(x,y), triangulated back into disparity d(x,y), we inject a pair of fictitious events eL=(x,y,p,t) and eR=(x',y,p,t) respectively inside EL and ER, producing EL={eL1,…,eL,…,eLN} and ER={eR1,…,eR,…,eRM}.
+92	By construction, eL and eR adhere to i) the time ordering constraint, ii) the geometry constraint x'=x-d(x,y) and iii) a similarity constraint – , p,t are the same for eL and eR.
+93	Fictitious polarity p and fictitious timestamp t are two degrees of freedom useful to ensure distinctiveness along the epipolar line and ease matching, according to which we can implement different strategies summarized in Fig. 4, and detailed in the remainder.
+94	Single-timestamp injection.
+95	The simplest way to increase distinctiveness is to insert synchronized events at a fixed timestamp.
+96	Accordingly, for each depth measurement d(x,y), a total of Kx,y pairs of fictitious events are inserted in EL,ER, having polarity pk randomly chosen from the discrete set {-1,1}.
+97	Timestamp t is fixed and can be, for instance, tz at which the sensor infers depth, that can coincide with timestamp td at which we want to estimate disparity – , [tz|HPARAM_NAME]=[td|HPARAM_NAME]=[0|HPARAM_VALUE] in the case depicted in Fig. 4 (a).
+98	Inspired by [CITE], events might be optionally hallucinated in patches rather than single pixels.
+99	However, as depth sensors usually work at a fixed acquisition frequency – , 10Hz for LiDARs – sparse points might be unavailable at any specific timestamp.
+100	Nonetheless, since EL,ER encode a time interval, we can hallucinate events even if derived from depth scans performed in the past – , at tz<td, – by placing them in the proper position inside EL,ER.
+101	Repeated injection.
+102	The previous strategy does not exploit one of the main advantages of events over color images, the temporal dimension, at its best.
+103	Purposely, we design a more advanced hallucination strategy based on repeated naive injections performed along the time interval sampled by EL, ER.
+104	As long as we are interested in recovering depth at td only, we can hallucinate as many events as we want in the time interval before t – , for [tz|HPARAM_NAME]=[td|HPARAM_NAME]=[0|HPARAM_VALUE], over the entire interval as shown in Fig. 4 (b) – consistent with the depth measurements at td itself, which will increase the distinctiveness in the event histories and will ease the match by hinting the correct disparity.
+105	Inspired by the stacked representations introduced in Sec. 3, we can design a strategy for injecting multiple events along the stream.
+106	Accordingly, we define the conservative time range [t-,t+] of the events histories EL, ER, with t-={tL0,tR0} and t+={tLN,tRM} and divide it into B equal temporal bins.
+107	Then, inspired by [MDES|MODEL] [CITE], we run B single-timestamp injections at tb=2b-12b(t+-t-)+t-, with b {1,…,B}.
+108	Additionally, each depth measurement is used only once – , the number of fictitious events Kb,x,y in the b-th injection is set as Kb,x,y ← Kx,yδ(b,Dx,y) where δ(·,·) is the Kronecker delta and Dx,y←round(XU(B-1)+1) is a random slot assignment.
+109	We will show in our experiment how this simple strategy can improve the results of BTH, in particular increasing its robustness against misaligned LiDAR data – i.e., measurements retrieved at a timestamp tz < td.
+110	We implement VSH and BTH in Python, using the Numba package.
+111	General framework.
+112	We build our code base starting from [SE-CFF|MODEL] [CITE] – state-of-the-art for event-based stereo – assuming the same stereo backbone as in their experiments, derived from [AANet|MODEL] [CITE], and run SBN to generate the event history to be stacked.
+113	While we select a single architecture, we implement a variety of stacked representations: purposely, we implement a single instance of the stereo backbone for any stacked representations introduced in 3, taking the opportunity to evaluate their performance with the event stereo task.
+114	For Concentration representation, we use [MDES|MODEL] as the prior stacking function following [CITE] and avoid considering future events during [training|STAGE].
+115	Furthermore, in this case, VSH is applied before the concentration network since it would interfere with gradient back-propagation during [training|STAGE] – while this cannot occur with BTH.
+116	[From|MODEL] [CITE], we adapt occlusion handling and hallucination on uniform/not uniform patches.
+117	We also implement alpha-blending, for VSH only – as it loses its purpose when acting on the raw streams.
+118	For all our methods, we inherit the same hyper-parameters from [CITE]; yet, we discard occluded points as the occlusion handling strategy for BTH since an equivalent strategy to deal with sparse event histories is not trivial.
+119	For VSH on Voxel Grids, we use the 5-th and 95-th percentile to calculate S- and S+ due to the frequent presence of extreme values in the stack.
+120	For BTH, we perform 12 injections (, [B|HPARAM_NAME]=[12|HPARAM_VALUE]).
+121	Existing fusion methodologies.
+122	We compare our proposal with existing methods from the RGB stereo literature, consisting of i) modulating the cost volume built by the backbone – [Guided|MODEL] Stereo Matching [CITE], ii) concatenating the sparse depth values to the inputs to the stereo network – , as done by [LidarStereoNet|MODEL] [CITE], iii) a combination of both the previous strategies – in analogy to [CCVNorm|MODEL] [CITE].
+123	Any strategy is adapted to the same common stereo backbone [CITE] (see supplementary material).
+124	Running BTH and VSH adds respectively 10ms and 2-15ms (depending on representations) on the CPU.
+125	Training protocol.
+126	Any model we train – either the original event stereo backbones or those implementing fusion strategies – runs for [25|HPARAM_VALUE] [epochs|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [4|HPARAM_VALUE] and a maximum disparity set to 192. We use [Adam|OPTIMIZER] [CITE] with beta (0.9, 0.999) and [weight decay|HPARAM_NAME] set to [10|HPARAM_VALUE]-4. The [learning rate|HPARAM_NAME] starts at [5|HPARAM_VALUE]·10-4 and decays with [cosine|HPARAM_VALUE] annealing.
+127	We apply random crops and vertical flips to augment data during [training|STAGE].
+128	We introduce datasets and metrics used in our experiments.
+130	An outdoor event stereo dataset, captured using wide-baseline (50 cm) stereo event cameras at 640×480 resolution.
+131	Ground-truth disparity is obtained by accumulating 16-line LiDAR scans, for a total of 26 384 maps organized into 41 sequences.
+132	We split them into train/test sets following [CITE].
+133	From the training set, we retain a further search split for hyper-parameters tuning and ablation experiments.
+134	Sparse LiDAR measurements are obtained by aligning the raw scans with the ground-truth – both provided by the authors – by running a LiDAR inertial odometry pipeline followed by ICP registration (see the supplementary material for details).
+136	This dataset provides 57 indoor/outdoor scenes collected with a compact multi-sensor block mounted on three different vehicles – , a car, a UAV, and a quadruped robot.
+137	A 64-line LiDAR generates semi-dense ground-truth depth, while the event stereo camera has a shorter baseline (12 cm) and a higher resolution (1280×720).
+138	We use 5 sequences from this dataset for evaluation purposes only – some of which contain several frames acquired with the cameras being static – to evaluate the generalization capacity of the models both to different domains and the density of the LiDAR sensor.
+139	Similarly to [DSEC|DATASET], we derived sparse LiDAR depth maps from the raw scans.
+140	Thanks to the SDK made available by the authors, we could derive LiDAR measurements aligned to any desired temporal offset according to linear interpolation of the ground-truth poses (see the supplementary material for details).
+141	This allows us to run dedicated experiments to assess the effect of time-misaligned depth measurements.
+142	Fig. 5 shows a qualitative comparison between the two datasets.
+143	Evaluation Metrics.
+144	We compute the percentage of pixels with an error greater than 1 or 2 pixels ([1PE|METRIC], [2PE|METRIC]), and the mean absolute error ([MAE|METRIC]).
+145	We highlight the best and second best methods per row on each metric.
+146	We ran hyper-parameters search and ablation experiments for VSH and BTH on the [DSEC|DATASET] search split, reporting the [1PE|METRIC] error.
+147	We conducted these experiments using any representation listed in 3 – except for [Concentration|MODEL] [CITE], which starts from pre-computed [MDES|MODEL] stacks – and report the average results.
+149	Figure 6 (top) shows the impact of different hyper-parameters on VSH strategy.
+150	In (a), we can observe how VSH is improved by using 3×3 patches, while 5×5 cannot yield further benefits.
+151	Consequently, we select it as the default configuration from now on.
+152	In (b), we show that uniform patterns are more effective than random ones, and in (c) alpha equal to 0.5 works the best.
+154	Figure 6 (bottom) focuses on our second strategy.
+155	In (d) we show how repeated injection can improve the results; thus, we select it as the default configuration from now on.
+156	In the remainder, we will better appreciate how this setting is much more robust when dealing with misaligned LiDAR data.
+157	Next, (e) outlines how hallucinating events with 3×3 patches lead to the best results.
+158	Applying a uniform patch of events following (f) yields, again, better results.
+159	In (g), we tested different numbers Kx,y of injected fictitious events.
+160	Injecting more than one event is beneficial, yet saturating with two.
+161	Finally, (h) shows that using uniform polarities yields lower errors.
+162	We now report experiments on the [DSEC|DATASET] testing split, either when applying fusion strategies to [pre-trained|STAGE] stereo models without retraining them or when [training|STAGE] the networks from scratch to exploit LiDAR data.
+163	[Pre-trained|STAGE] models.
+164	Table 1 reports, on each row, the results yielded by using a specific stacked representation.
+165	In the columns, we report the different fusion strategies involved in our experiments, starting with the baseline – , a stereo backbone processing events only.
+166	In the last row, we report the average ranking – for the three metrics – achieved by any fusion strategy over the eight representations.
+167	Starting from baseline models, we can notice how the different representations have an impact on the [accuracy|METRIC] of the stereo backbone, with those modeling complex behaviors – , [Time Surface|MODEL] [CITE] or [ERGO-12|MODEL] [CITE] – yielding up to [2%|VALUE] lower [1PE|METRIC] than simpler ones such as [Histogram|MODEL] [CITE].
+168	The [Guided|MODEL] framework [CITE] can improve the results only moderately: this is caused by the very sparse measurements retrieved from the 16-line LiDAR sensor used in [DSEC|DATASET], as well as by the limited effect of the cost volume modulation in regions where events are not available for matching.
+169	Nonetheless, [VSH|MODEL] and BTH consistently outperform [Guided|MODEL], always improving the baseline by [2-3%|VALUE] points on [1PE|METRIC].
+170	In general, BTH achieves the best [1PE|METRIC] and [MAE|METRIC] metrics in most cases; this strategy is the best when re-[training|STAGE] the stereo backbone is not feasible.
+171	[Training|STAGE] from scratch.
+172	Table 2 reports the results obtained by [training|STAGE] the stereo backbones from scratch to perform LiDAR-event stereo fusion.
+173	This allows either the deployment of strategies that process the LiDAR data directly as input [CITE] or those not requiring it, i.e., [CITE] and ours.
+174	Specifically, [Concat|MODEL] [CITE] and [Guided|MODEL]+Concat [CITE] strategy achieve results comparable to those by VSH and BTH observed before, thus outperforming [Guided|MODEL] [CITE] which, on the contrary, cannot benefit much from the training process.
+175	When deploying our solutions during [training|STAGE], their effectiveness dramatically increases, often dropping [1PE|METRIC] error below [10%|VALUE].
+176	VSH often yields the best [1PE|METRIC] and [MAE|METRIC] overall, nominating it as the most effective – yet intrusive – among our solutions.
+177	We test the effectiveness of BTH and alternative approaches on [M3ED|DATASET], using the backbones [trained|STAGE] on [DSEC|DATASET] without any [fine-tuning|STAGE] on [M3ED|DATASET] itself.
+178	[Pre-trained|STAGE] models.
+179	Table 3 collects the outcome of this experiment by applying [Guided|MODEL], VSH, and BTH to [pre-trained|STAGE] models.
+180	Looking at the baselines, we can appreciate how [M3ED|DATASET] is very challenging for models trained in a different domain, with [1PE|METRIC] errors higher than [30%|VALUE].
+181	This is caused by both the domain shift and the higher resolution of the event cameras used.
+182	Even so, complex event representations – , [ERGO-12|MODEL] [CITE] – can better generalize.
+183	[Guided|MODEL] confirms its limited impact, this time mainly because of the ineffectiveness of the cost volume modulation in the absence of any information from the events domain.
+184	On the contrary, we can appreciate even further the impact of VSH and BTH, almost halving the [1PE|METRIC] error.
+185	Specifically, BTH is the absolute winner with 6 out of 8 representations, and the best choice for [pre-trained|STAGE] frameworks.
+186	[Training|STAGE] from scratch.
+187	Table 4 resumes the results obtained when [training|STAGE] on [DSEC|DATASET] the backbones implementing LiDAR-event stereo fusion strategies.
+188	The very different distribution of depth points observed across the two datasets – sourced respectively from 16 and 64-line LiDARs – yields mixed results for existing methods [CITE], with rare cases for which they fail to improve the baseline model (e.g., Concat and [Guided|MODEL] with Time Surface and [ERGO-12|MODEL], [Guided|MODEL]+Concat with Histogram).
+189	On the contrary, backbones [trained|STAGE] with VSH and BTH consistently improve over the baseline, often with larger gains compared to their use with [pre-trained|STAGE] models.
+190	Overall, BTH is the best on [2PE|METRIC] and [MAE|METRIC], confirming it is better suited for robustness across domains and different LiDAR sensors.
+191	Figure 7 shows qualitative results.
+192	On [DSEC|DATASET] (top), BTH dramatically improves results over the baseline and [Guided|MODEL], yet cannot fully recover some details in the scene except when retraining the stereo backbone.
+193	On [M3ED|DATASET] (bottom), both VSH and BTH with [pre-trained|STAGE] models reduce the error by 5×.
+194	We conclude by assessing the robustness of the considered strategies against the use of LiDAR not synchronized with the timestamp at which we wish to estimate disparity – occurring if we wish to maintain the microsecond resolution of the event cameras.
+195	Purposely, we extract raw LiDAR measurements collected 3, 13, 32, 61, and 100 ms in the past with the [M3ED|DATASET] SDK.
+196	Figure 8 shows the trend of the [1PE|METRIC] metric achieved by [Guided|MODEL] (red), VSH (yellow) and BTH (black and green) on [pre-trained|STAGE] backbones.
+197	Not surprisingly, the error rates arise at the increase of the temporal distance: while this is less evident with [Guided|MODEL] because of its limited impact, this becomes clear with VSH and BTH.
+198	Nonetheless, both can always retain a significant gain over the baseline model (blue) – i.e., the stereo backbone processing events only – even with the farthest possible misalignment with a 10Hz LiDAR (100ms).
+199	We can appreciate how BTH is often better than VSH (coherently with Table 3), yet only when repeated injections are performed (green).
+200	Indeed, using a single injection (black) rapidly leads BTH to an [accuracy|METRIC] drop when increasing the misalignment, except when using Histogram representation.
+201	Overall, BTH with [ERGO-12|MODEL] is the most robust solution.
+202	Figure 9 shows the results achieved by VSH (yellow) and BTH (green) after retraining, against the best competitor according to average ranks in Table 4 – i.e., [Guided|MODEL]+Concat (red).
+203	The impact of this latter is limited and sometimes fails to improve the baseline (see Histogram and [ERGO-12|MODEL]).
+204	On the contrary, our solutions confirm their robustness and effectiveness even when dealing with time-misaligned LiDAR data.
+205	This paper proposes a novel framework for implementing event stereo and LiDAR fusion.
+206	It works by hallucinating fictitious events either in the stacked representation processed by stereo backbones or the continuous streams sensed by event cameras, easing the matching process to the downstream stereo model estimating disparity.
+207	Our exhaustive experiments prove that our solutions, VSH and BTH, dramatically outperform alternative fusion strategies from the RGB stereo literature, retaining the microsecond resolution typical of event cameras despite the discrete frame rate of LiDARs and depth sensors in general.
+209	Despite the robustness shown with misaligned LiDAR data, a marginal drop in [accuracy|METRIC] compared to the case of having LiDAR measurements at the very same timestamp at which we aim to infer disparity maps occurs.
+210	Future work will focus on studying new design mechanisms to deal with it.
+211	Acknowledgement.
+212	This study was carried out within the MOST – Sustainable Mobility National Research Center and received funding from the European Union Next-GenerationEU – PIANO NAZIONALE DI RIPRESA E RESILIENZA (PNRR) – MISSIONE 4 COMPONENTE 2, INVESTIMENTO 1.4 – D.D. 1033 17/06/2022, CN00000023. This manuscript reflects only the authors’ views and opinions, neither the European Union nor the European Commission can be considered responsible for them.
+213	We acknowledge the CINECA award under the ISCRA initiative, for the availability of high-performance computing resources and support.

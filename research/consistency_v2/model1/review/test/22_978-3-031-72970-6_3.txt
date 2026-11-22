@@ -1,0 +1,225 @@
+# test paper 22: 978-3-031-72970-6_3 | Grounding DINO: Marrying DINO with Grounded Pre-Training for Open-Set Object Detection
+0	In this paper, we develop an open-set object detector, called [Grounding DINO|MODEL], by marrying Transformer-based detector [DINO|MODEL] with grounded [pre-training|STAGE], which can detect arbitrary objects with human inputs such as category names or referring expressions.
+1	The key solution of open-set object detection is introducing language to a closed-set detector for open-set concept generalization.
+2	To effectively fuse language and vision modalities, we conceptually divide a closed-set detector into three phases and propose a tight fusion solution, which includes a feature enhancer, a language-guided query selection, and a cross-modality decoder for modalities fusion.
+3	We first [pre-train|STAGE] [Grounding DINO|MODEL] on large-scale datasets, including object detection data, grounding data, and caption data, and evaluate the model on both open-set object detection and referring object detection benchmarks.
+4	[Grounding DINO|MODEL] performs remarkably well on all three settings, including benchmarks on [COCO|DATASET], [LVIS|DATASET], ODinW, and [RefCOCO|DATASET]/+/g.
+5	[Grounding DINO|MODEL] achieves a [52.5|VALUE] [AP|METRIC] on the [COCO|DATASET] zero-shot detection benchmark.
+6	It sets a new record on the [ODinW|DATASET] zero-shot benchmark with a mean [26.1|VALUE] [AP|METRIC].
+7	We release some checkpoints and [inference|STAGE] codes at [URL] .
+8	Object Detection Image Grounding Multi-modal learning
+9	A key indicator of an Artificial General Intelligence (AGI) system's capability is its proficiency in handling open-world scenarios.
+10	In this paper, we aim to develop a strong system to detect arbitrary objects specified by human language inputs, a task commonly referred to as open-set object detection.
+11	The task has wide applications for its great potential as a generic object detector.
+12	For example, we can cooperate with generative models for image editing (as shown in Fig. ?
+14	In pursuit of this goal, we design the strong open-set object detector [Grounding DINO|MODEL] by following the two principles: tight modality fusion based on [DINO|MODEL] [CITE] and large-scale grounded [pre-train|STAGE] for concept generalization.
+15	Tight modality fusion based on [DINO|MODEL].
+16	The key to open-set detection is introducing language for unseen object generalization [CITE].
+17	Most existing open-set detectors are developed by extending closed-set detectors to open-set scenarios with language information.
+18	As shown in Fig. 1, a closed-set detector typically has three important modules, a backbone for feature extraction, a neck for feature enhancement, and a head for region refinement (or box prediction).
+19	A closed-set detector can be generalized to detect novel objects by learning language-aware region embeddings so that each region can be classified into novel categories in a language-aware semantic space.
+20	The key to achieving this goal is using contrastive loss between region outputs and language features at the neck and/or head outputs.
+21	To help a model align cross-modality information
+22	some work tried to fuse features before the final loss stage.
+23	We summarize the modulized design of object detectors in Fig. 1. Feature fusion can be performed in three phases: neck (phase A), query initialization (phase B), and head (phase C).
+24	For example, [GLIP|MODEL] [CITE] performs early fusion in the neck module (phase A), and [OV-DETR|MODEL] [CITE] uses language-aware queries as head inputs (phase B).
+25	We argue that introducing more feature fusion into the pipeline can facilitate better alignment between different modality features, thereby achieving better performance.
+26	Although conceptually simple, it is hard for previous work to perform feature fusion in all three phases.
+27	The design of classical detectors like Faster RCNN makes it hard to interact with language information in most blocks.
+28	Unlike classical detectors, the Transformer-based detector method such as [DINO|MODEL] has a consistent structure with language blocks.
+29	The layer-by-layer design enables it to interact with language information easily.
+30	Under this principle, we design three feature fusion approaches in the neck, query initialization, and head phases.
+31	More specifically, we design a feature enhancer by stacking self-attention, text-to-image cross-attention, and image-to-text cross-attention as the neck module.
+32	We then develop a language-guided query selection method to initialize queries for the detection head.
+33	We also design a cross-modality decoder for the head phase with image and text cross-attention layers to boost query representations.
+34	Large-scale grounded [pre-train|STAGE] for zero-shot transfer.
+35	Most existing open-set models [CITE] rely on [pre-trained|STAGE] [CLIP|MODEL] models for concept generalization.
+36	Nevertheless, the efficacy of [CLIP|MODEL], specifically [pre-trained|STAGE] on image-text pairs, is limited for region-text pair detection tasks, as identified in the RegionCLIP study by [RegionCLIP|MODEL] [CITE].
+37	In contrast, [GLIP|MODEL] [CITE] presents a different way by reformulating object detection as a phrase grounding task and introducing contrastive training between object regions and language phrases on large-scale data.
+38	It shows great flexibility for heterogeneous datasets and remarkable performance on closed-set and open-set detection.
+39	We have adopted and refined the grounded training methodology.
+40	[GLIP|MODEL]'s approach involves concatenating all categories into a sentence in a random order.
+41	However, the direct category names concatenation does not consider the potential influence of unrelated categories on each other when extracting features.
+42	To mitigate this issue and improve model performance during grounded training, we introduce a technique that utilizes sub-sentence level text features.
+43	It removes the attention between unrelated categories during word feature extractions.
+44	Further elaboration on this technique can be found in Section 3.4.
+45	We [pre-train|STAGE] the [Grounding DINO|MODEL] on a large-scale dataset and evaluate the performance on mainstream object detection benchmarks like [COCO|DATASET] [CITE].
+46	While some studies have examined open-set detection models under a "partial label" framework—[training|STAGE] on a subset of data (e.g., base categories) and testing on additional categories—we advocate for a fully zero-shot approach to enhance practical applicability.
+47	Moreover, we extend the model to another important scenario Referring Expression Comprehension (REC) [CITE], where objects are described with attributes.
+48	We conduct experiments on all three settings, including closed-set detection, open-set detection, and referring object detection, as shown in Fig. ?, to comprehensively evaluate open-set detection performance.
+49	[Grounding DINO|MODEL] outperforms competitors by a large margin.
+50	For example, [Grounding DINO|MODEL] reaches a [52.5|VALUE] [AP|METRIC] on [COCO minival|DATASET] without any [COCO|DATASET] training data.
+51	It also establishes a new state of the art on the [ODinW|DATASET] [CITE] zero-shot benchmark with a [26.1|VALUE] [mean AP|METRIC].
+52	Detection Transformers.
+53	[Grounding DINO|MODEL] is built upon the DETR-like model [DINO|MODEL] [CITE], which is an end-to-end Transformer-based detector.
+54	[DETR|MODEL] was first proposed in [CITE] and then has been improved from many directions [CITE] in the past few years.
+55	[DAB-DETR|MODEL] [CITE] introduces anchor boxes as [DETR|MODEL] queries for more accurate box prediction.
+56	[DN-DETR|MODEL] [CITE] proposes a query-denoising approach to stabilizing the bipartite matching.
+57	[DINO|MODEL] [CITE] further develops several techniques including contrastive de-noising and sets a new record on the [COCO|DATASET] object detection benchmark.
+58	However, such detectors mainly focus on closed-set detection and are difficult to generalize to novel classes because of the limited pre-defined categories.
+59	Open-Set Object Detection.
+60	Open-set object detection is [trained|STAGE] using existing bounding box annotations and aims at detecting arbitrary classes with the help of language generalization.
+61	[OV-DETR|MODEL] [CITE] uses image and text embedding encoded by a [CLIP|MODEL] model as queries to decode the category-specified boxes in the [DETR|MODEL] framework [CITE].
+62	[ViLD|MODEL] [CITE] distills knowledge from a [CLIP|MODEL] teacher model into a R-CNN-like detector so that the learned region embeddings contain the semantics of language.
+63	[GLIP|MODEL] [CITE] formulates object detection as a grounding problem and leverages additional grounding data to help learn aligned semantics at phrase and region levels.
+64	It shows that such a formulation can even achieve stronger performance on fully-supervised detection benchmarks.
+65	[DetCLIP|MODEL] [CITE] involves large-scale image captioning datasets and uses the generated pseudo labels to expand the knowledge database.
+66	The generated pseudo labels effectively help extend the generalization ability.
+67	However, previous works only fuse multi-modal information in partial phases, which may lead to sub-optimal language generalization ability.
+68	For example, [GLIP|MODEL] only considers fusion in the feature enhancement (phase A) and OV-DETR only injects language information at the decoder inputs (phase B).
+69	Moreover, the REC task is normally overlooked in evaluation, which is an important scenario for open-set detection.
+70	We compare our model with other open-set methods in Table 1.
+71	[Grounding DINO|MODEL] outputs multiple pairs of object boxes and noun phrases for a given ([Image|MODEL], Text) pair.
+72	For example, as shown in Fig. 2, the model locates a cat and a table from the input image and extracts word cat and table from the input text as corresponding labels.
+73	Both object detection and REC tasks can be aligned with the pipeline.
+74	Following [GLIP|MODEL] [CITE], we concatenate all category names as input texts for object detection tasks.
+75	REC requires a bounding box for each text input.
+76	We use the output object with the largest scores as the output for the REC task.
+77	[Grounding DINO|MODEL] is a dual-encoder-single-decoder architecture.
+78	It contains an image backbone for image feature extraction, a text backbone for text feature extraction, a feature enhancer for image and text feature fusion (Sec. 3.1), a language-guided query selection module for query initialization (Sec. 3.2), and a cross-modality decoder for box refinement (Sec. 3.3).
+79	For each ([Image|MODEL], Text) pair, we first extract vanilla image features and vanilla text features using an image backbone and a text backbone, respectively.
+80	The two vanilla features are fed into a feature enhancer module for cross-modality feature fusion.
+81	After obtaining cross-modality text and image features, we use a language-guided query selection module to select cross-modality queries from image features.
+82	Like the object queries in most DETR-like models, these cross-modality queries will be fed into a cross-modality decoder to probe desired features from the two modal features and update themselves.
+83	The output queries of the last decoder layer will be used to predict object boxes and extract corresponding phrases.
+84	Given an ([Image|MODEL], Text) pair, we extract multi-scale image features with an image backbone like [Swin Transformer|MODEL] [CITE], and text features with a text backbone like [BERT|MODEL] [CITE].
+85	Following previous DETR-like detectors [CITE], multi-scale features are extracted from the outputs of different blocks.
+86	After extracting vanilla image and text features, we fed them into a feature enhancer for cross-modality feature fusion.
+87	The feature enhancer includes multiple feature enhancer layers.
+88	We illustrate a feature enhancer layer in Fig. 2 block 2. We leverage the Deformable self-attention to enhance image features and the vanilla self-attention for text feature enhancers.
+89	Inspired by [GLIP|MODEL] [CITE], we add an image-to-text and a text-to-image cross-attention modules for feature fusion.
+90	These modules help align features of different modalities.
+91	[Grounding DINO|MODEL] aims to detect objects from an image specified by an input text.
+92	To effectively leverage the input text to guide object detection, we design a language-guided query selection module to select features that are more relevant to the input text as decoder queries.
+93	Let's denote the image feature as XI RNI× d and the text features as XT RNT× d.
+94	Here, NI represents the number of image tokens, NT indicates the number of text tokens, and d corresponds to the feature dimension.
+95	In our experiments, we specifically utilize a feature dimension of d=256. Typically, in our models, the value of NI exceeds 10,000, while NT remains below 256. Our objective is to extract Nq queries from the encoder's image features to be used as inputs for the decoder.
+96	In alignment with the [DINO|MODEL] method, we set Nq to be 900. The top Nq query indices for the image feature, denoted as INq, are selected using the following expression:
+97	In this expression, TopNq represents the operation to pick the top Nq indices.
+98	The function Max(-1) executes the max operation along the -1 dimension, and the symbol denotes matrix transposition.
+99	We present the query selection process in Algorithm ? in PyTorch style.
+100	The language-guided query selection module outputs Nq indices.
+101	We can extract features based on the selected indices to initialize queries.
+102	Following [DINO|MODEL] [CITE], we use mixed query selection to initialize decoder queries.
+103	Each decoder query contains two parts: content part and positional part [CITE], respectively.
+104	We formulate the positional part as dynamic anchor boxes [CITE], which are initialized with encoder outputs.
+105	The other part, the content queries, are set to be learnable during [training|STAGE].
+106	We develop a cross-modality decoder to combine image and text modality features, as shown in Fig. 2 block 3. Each cross-modality query is fed into a self-attention layer, an image cross-attention layer to combine image features, a text cross-attention layer to combine text features, and an FFN layer in each cross-modality decoder layer.
+107	Each decoder layer has an extra text cross-attention layer compared with the [DINO|MODEL] decoder layer, as we need to inject text information into queries for better modality alignment.
+108	Two kinds of text prompts are explored in previous works, which we named as sentence level representation and word level representation, as shown in Fig. 3. Sentence level representation [CITE] encodes a whole sentence to one feature.
+109	If some sentences in phrase grounding data have multiple phrases, it extracts these phrases and discards other words.
+110	In this way, it removes the influence between words while losing fine-grained information in sentences.
+111	Word level representation [CITE] enables encoding multiple category names with one forward but introduces unnecessary dependencies among categories, especially when the input text is a concatenation of multiple category names in an arbitrary order.
+112	As shown in Fig. 3 (b), some unrelated words interact during attention.
+113	To avoid unwanted word interactions, we introduce attention masks to block attentions among unrelated category names, named "sub-sentence" level representation.
+114	It eliminates the influence between different category names while keeping per-word features for fine-grained understanding.
+115	Following previous DETR-like works [CITE], we use the L1 loss and the [GIOU|MODEL] [CITE] loss for bounding box regressions.
+116	We follow [GLIP|MODEL] [CITE] and use contrastive loss between predicted objects and language tokens for classification.
+117	Specifically, we dot product each query with text features to predict logits for each text token and then compute focal loss [CITE] for each logit.
+118	Box regression and classification costs are first used for bipartite matching between predictions and ground truths.
+119	We then calculate final losses between ground truths and matched predictions with the same loss components.
+120	Following DETR-like models, we add auxiliary loss after each decoder layer and after the encoder outputs.
+121	We conduct extensive experiments on three settings: a closed-set setting on the [COCO|DATASET] detection benchmark (Sec. ?), an open-set setting on zero-shot [COCO|DATASET], [LVIS|DATASET], and ODinW (Sec. 4.2), and a referring detection setting on [RefCOCO|DATASET]/+/g (Sec. 4.3).
+122	Ablations are then conducted to show the effectiveness of our model design (Sec. 4.5).
+123	We also explore a way to transfer a well-trained [DINO|MODEL] to the open-set scenario by [training|STAGE] a few plug-in modules in Sec. C.1. The test of our model efficiency is presented in Sec. C.4.
+124	We trained two model variants, [Grounding DINO T|MODEL] with [Swin-T|MODEL] [CITE], and [Grounding DINO L|MODEL] with [Swin-L|MODEL] [CITE] as an image backbone, respectively.
+125	We leveraged [BERT-base|MODEL] [CITE] from [Hugging Face|MODEL] [CITE] as text backbones.
+126	As we focus more on the model performance on novel classes, we list zero-shot transfer and referring detection results in the main text.
+127	By default, we use 900 queries in our model following [DINO|MODEL].
+128	We set the maximum text token number as 256. Using [BERT|MODEL] as our text encoder, we follow [BERT|MODEL] to tokenize texts with a BPE scheme [CITE].
+129	We use six feature enhancer layers in the feature enhancer module.
+130	The cross-modality decoder is composed of six decoder layers as well.
+131	We leverage deformable attention [CITE] in image cross-attention layers.
+132	Both matching costs and final losses include classification losses (or contrastive losses), box L1 losses, and [GIOU|MODEL] [CITE] losses.
+133	Following [DINO|MODEL], we set the weight of classification costs, box L1 costs, and GIOU costs as 2.0, 5.0, and 2.0, respectively, during Hungarian matching.
+134	The corresponding loss weights are 1.0, 5.0, and 2.0 in the final loss calculation.
+135	Our Swin Transformer Tiny models are [trained|STAGE] on 16 Nvidia V100 GPUs with a total [batch size|HPARAM_NAME] of [32|HPARAM_VALUE]. We extract three image feature scales, from 8× to 32×.
+136	It is named "4scale" in [DINO|MODEL] since we downsample the 32× feature map to 64× as an extra feature scale.
+137	For the model with Swin Transformer Large, we extract four image feature scales from backbones, from 4× to 32×.
+138	The model is [trained|STAGE] on 64 Nvidia A100 GPUs with a total [batch size|HPARAM_NAME] of [64|HPARAM_VALUE].
+139	In this setting, we [pre-train|STAGE] models on large-scale datasets and directly evaluate models on new datasets.
+140	We also list some [fine-tuned|STAGE] results for a more thorough comparison of our model with prior works.
+141	We compare [Grounding DINO|MODEL] with [GLIP|MODEL] and [DINO|MODEL] in Table 2. We [pre-train|STAGE] models on large-scale datasets and directly evaluate our model on the [COCO|DATASET] benchmark.
+142	As the [O365|DATASET] dataset [CITE] has (nearly) covered all categories in [COCO|DATASET], we evaluate an [O365|DATASET] pre-trined [DINO|MODEL] on [COCO|DATASET] as a zero-shot baseline.
+143	The result shows that [DINO|MODEL] performs better on the [COCO|DATASET] zero-shot transfer than [DyHead|MODEL].
+144	[Grounding DINO|MODEL] outperforms all previous models on the zero-shot transfer setting, with +0.5AP and +1.8AP compared with [DINO|MODEL] and [GLIP|MODEL] under the same setting.
+145	[Grounding|MODEL] data is still helpful for [Grounding DINO|MODEL], introducing more than 1AP ([48.1|VALUE] vs. [46.7|VALUE]) on the zero-shot transfer setting.
+146	With stronger backbones and larger data, [Grounding DINO|MODEL] sets a new record of [52.5|VALUE] [AP|METRIC] on the [COCO|DATASET] object detection benchmark without seeing any [COCO|DATASET] images during [training|STAGE].
+147	[Grounding DINO|MODEL] obtains a [62.6|VALUE] [AP|METRIC] on [COCO minival|DATASET], outperforming [DINO|MODEL]'s [62.5|VALUE] [AP|METRIC].
+148	When enlarging the input images by 1.5 ×, the benefits reduce.
+149	We suspect that the text branch enlarges the gap between models with different input images.
+150	Even though the performance plateaus with larger input size, [Grounding DINO|MODEL] gets an impressive [63.0|VALUE] [AP|METRIC] on [COCO test-dev|DATASET] with [fine-tuning|STAGE] on the [COCO|DATASET] dataset(See the number in brackets of Table 2).
+151	[LVIS|DATASET] [CITE] is a dataset for long-tail objects.
+152	It contains more than 1000 categories for evaluation.
+153	We use [LVIS|DATASET] as a downstream task to test the zero-shot abilities of our model.
+154	We use [GLIP|MODEL] and [DetCLIPv2|MODEL] as baselines for our models.
+155	The results are shown in Table 3.
+156	We found two interesting phenomena in the results.
+157	First, [Grounding DINO|MODEL] works better than common objects than [GLIP|MODEL], but worse on rare categories.
+158	We reviewed DETR-like models on [LVIS|DATASET] and noted these models often exhibit lower rare category [AP|METRIC] despite similar overall [AP|METRIC], like Table 2 of [CITE] and Table 6 of [CITE].
+159	To our knowledge, no existing DETR-like models effectively address the rarity challenge in [LVIS|DATASET] without extra training data, which may be a characteristic limitation of the architecture.
+160	The other phenomenon is that [Grounding DINO|MODEL] has larger gains with more data than [GLIP|MODEL].
+161	For example, [Grounding DINO|MODEL] introduces +[1.8|VALUE] [AP|METRIC] gains with the caption data Cap4M, whereas [GLIP|MODEL] has only +[1.1|VALUE] [AP|METRIC].
+162	We believe that [Grounding DINO|MODEL] has better scalability compared with [GLIP|MODEL].
+163	A larger-scale training will be left as our future work.
+164	Although achieving better results than [GLIP|MODEL], we found that [Grounding DINO|MODEL] is inferior to [DetCLIPv2|MODEL], which is [trained|STAGE] on a larger scale data.
+165	This performance difference might be attributed to the disparity in data distribution between the training dataset and the [LVIS|DATASET] dataset.
+166	To unveil the full potential of [Grounding DINO|MODEL], we [fine-tuned|STAGE] it on the [LVIS|DATASET] dataset.
+167	Table 3 highlights the commendable capability of our model.
+168	Remarkably, despite being [pre-trained|STAGE] only on the [O365|DATASET] and GoldG datasets, [Grounding DINO|MODEL] outperforms [DetCLIPv2-T|MODEL] by a margin of [1.5|VALUE] [AP|METRIC].
+169	This result shows that [Grounding DINO|MODEL] might have learned a better object-level representation which helps yield a better performance after [fine-tuning|STAGE] (aligning with the target dataset).
+170	In our future work, we will perform more studies, including varying the semantic concept coverage of the training data and increasing the scale of the training data, to further improve the zero-shot generalization performance.
+171	ODinW (Object Detection in the Wild) [CITE] is a more challenging benchmark to test model performance under real-world scenarios.
+172	It collects more than 35 datasets for evaluation.
+173	We report three settings, zero-shot, few-shot, and full-shot results in Table 4. [Grounding DINO|MODEL] performs well on this benchmark.
+174	With only [O365|DATASET] and GoldG for [pre-train|STAGE], [Grounding DINO T|MODEL] outperforms [DINO|MODEL] on few-shot and full-shot settings.
+175	Impressively, [Grounding DINO|MODEL] with a [Swin-T|MODEL] backbone outperforms [DINO|MODEL] with Swin-L on the full-shot setting.
+176	[Grounding DINO|MODEL] outperforms [GLIP|MODEL] under the same backbone for the zero-shot setting.
+177	[Grounding DINO|MODEL] and [GLIPv2-T|MODEL] show similar APaverage.
+178	However, a key distinction lies in the [APmedian|METRIC], where [Grounding DINO|MODEL] significantly outperforms [GLIPv2-T|MODEL] ([11.9|VALUE] vs [8.9|VALUE]).
+179	This suggests that while [GLIPv2|MODEL] may exhibit larger performance variance across different datasets, [Grounding DINO|MODEL] maintains a more consistent performance level.
+180	[GLIPv2|MODEL] incorporates advanced techniques like masked text training and cross-instance contrastive learning, making it more complex than our [Grounding DINO|MODEL] model.
+181	Moreover, our model is more compact (172M parameters) compared to [GLIPv2|MODEL] (232M parameters).
+182	These factors combined—performance consistency, model complexity, and size—should address concerns about our model's capability in true open-set scenarios.
+183	[Grounding DINO L|MODEL] set a new record on [ODinW|DATASET] zero-shot with a [26.1|VALUE] [AP|METRIC], even outperforming the giant [Florence|MODEL] models [CITE].
+184	The results show the generalization and scalability of [Grounding DINO|MODEL].
+185	We further explore our models' performances on the REC task.
+186	We leverage [GLIP|MODEL] [CITE] as our baseline.
+187	We evaluate the model performance on [RefCOCO|DATASET]/+/g directly.
+188	The results are shown in Table 5. [Grounding DINO|MODEL] outperforms [GLIP|MODEL] under the same setting.
+189	Nevertheless, both [GLIP|MODEL] and [Grounding DINO|MODEL] perform not well without REC data.
+190	More training data like caption data or larger models help the final performance, but quite minor.
+191	After injecting [RefCOCO|DATASET]/+/g data into training, [Grounding DINO|MODEL] obtains significant gains.
+192	The results reveal that most nowadays open-set object detectors need to pay more attention for a more fine-grained detection.
+193	We add the [RefCOCO|DATASET]/+/g (we note it as "[RefC|DATASET]" in tables) and [COCO|DATASET] into training in some settings.
+194	We explore the influence of these data in Table 6. The results show that [RefC|DATASET] helps improve the [COCO|DATASET] zero-shot and [fine-tuning|STAGE] performance but hurts the [LVIS|DATASET] and ODinW results.
+195	With [COCO|DATASET] introduced, the [COCO|DATASET] results are greatly improved.
+196	It shows that [COCO|DATASET] brings marginal improvements in [LVIS|DATASET] and slight decreases on ODinW.
+197	We conduct ablation studies in this section.
+198	We propose a tight fusion grounding model for open-set object detection and a sub-sentence level text prompt.
+199	To verify the effectiveness of the model design, we remove some fusion blocks for different variants.
+200	Results are shown in Table 7. All models are [pre-trained|STAGE] on [O365|DATASET] with a [Swin-T|MODEL] backbone.
+201	The results show that encoder fusion significantly improves model performance on both [COCO|DATASET] and [LVIS|DATASET] datasets.
+202	The results from comparing model #1 with the baseline model #0 validate this observation.
+203	Other techniques, such as language-guided query selection, text cross-attention, and sub-sentence text prompt, also contribute positively to the [LVIS|DATASET] performance, yielding significant gains of [+3.0|VALUE] [AP|METRIC], [+1.8|VALUE] [AP|METRIC], and [+0.5|VALUE] [AP|METRIC], respectively.
+204	Additionally, these methods enhance the [COCO|DATASET] zero-shot performance, further underscoring their effectiveness.
+205	However, we observed that language-guided query selection and sub-sentence text prompt had minimal impact on the [COCO|DATASET] [fine-tune|STAGE] performance.
+206	This outcome is reasonable, given that these methods do not alter model parameters or add computational burdens.
+207	Text cross-attention, while introducing fewer parameters than encoder fusion, showed less performance improvement compared to encoder fusion (+0.6 vs. +0.8).
+208	This finding suggests that [fine-tuning|STAGE] performance is predominantly influenced by the model's parameters, indicating that scaling models is a promising direction for enhancing performance.
+209	We have presented a [Grounding DINO|MODEL] model in this paper.
+210	[Grounding DINO|MODEL] extends [DINO|MODEL] to open-set object detection, enabling it to detect arbitrary objects given texts as queries.
+211	We review open-set object detector designs and propose a tight fusion approach to better fusing cross-modality information.
+212	We propose a sub-sentence level representation to use detection data for text prompts in a more reasonable way.
+213	The results show the effectiveness of our model design and fusion approach.
+214	Moreover, we extend open-set object detection to REC tasks and perform evaluation accordingly.
+215	We show that existing open-set detectors do not work well for REC data without [fine-tuning|STAGE].
+216	Hence we call extra attention to REC zero-shot performance in future studies.
+217	Limitations: Despite the great performance on open-set object detection settings, [Grounding DINO|MODEL] cannot be used for segmentation tasks like [GLIPv2|MODEL]. Our training data is less than the largest [GLIP|MODEL] model, which may limit our final performance.
+218	Moreover, we find that our model will produce false positive results in some cases, which may need more techniques or data to reduce the hallucination.
+219	Social Impacts: The use of deep learning models, such as this one, exposes them to vulnerabilities through adversarial attacks.
+220	Additionally, the [accuracy|METRIC] and correctness of the model's outputs cannot be guaranteed.
+221	There is also the risk that the open-set detection capabilities of the model could be exploited for unlawful purposes.
+222	We thank the authors of [GLIP|MODEL] [CITE]: Liunian Harold Li, Pengchuan Zhang, and Haotian Zhang for their helpful discussions and instructions.
+223	We also thank Tiancheng Zhao, the author of [OmDet|MODEL] [CITE], and Jianhua Han, the author of [DetCLIP|MODEL] [CITE], for their response to their model details.
+224	We thank He Cao of The Hong Kong University of Science and Technology for his help on diffusion models.

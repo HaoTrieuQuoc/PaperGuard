@@ -1,0 +1,220 @@
+# dev paper 102: 978-3-031-73209-6_14 | Guide-and-Rescale: Self-Guidance Mechanism for Effective Tuning-Free Real Image Editing
+0	Despite recent advances in large-scale text-to-image generative models, manipulating real images with these models remains a challenging problem.
+1	The main limitations of existing editing methods are that they either fail to perform with consistent quality on a wide range of image edits or require time-consuming hyperparameter tuning or [fine-tuning|STAGE] of the diffusion model to preserve the image-specific appearance of the input image.
+2	We propose a novel approach that is built upon a modified diffusion sampling process via the guidance mechanism.
+3	In this work, we explore the self-guidance technique to preserve the overall structure of the input image and its local regions appearance that should not be edited.
+4	In particular, we explicitly introduce layout-preserving energy functions that are aimed to save local and global structures of the source image.
+5	Additionally, we propose a noise rescaling mechanism that allows to preserve noise distribution by balancing the norms of classifier-free guidance and our proposed guiders during generation.
+6	Such a guiding approach does not require [fine-tuning|STAGE] the diffusion model and exact inversion process.
+7	As a result, the proposed method provides a fast and high-quality editing mechanism.
+8	In our experiments, we show through human evaluation and quantitative analysis that the proposed method allows to produce desired editing which is more preferable by humans and also achieves a better trade-off between editing quality and preservation of the original image.
+9	Our code is available at https://github.com/MACderRu/[Guide-and-Rescale|MODEL] .
+10	In recent years, diffusion models [CITE] have been rapidly developed due to their high generation quality.
+11	Therefore, they have started to be actively used as a base model for text-to-image generative models [CITE], where an image has to be generated from a textual description.
+12	Although such models have already achieved impressive results, they are still difficult to apply to the task of editing real images.
+13	The main problem is to find a balance between making the edited image reflect the expected change and preserving the original structure and the parts that should not have been edited.
+14	Existing approaches to image manipulation based on text-to-image models address this task in different ways and can be categorized into three main groups of methods.
+15	Approaches from the first category [CITE] use [fine-tuning|STAGE] of the whole diffusion model on the input image in order to preserve its structure and all necessary details during editing.
+16	Although such a strategy gives good results, the optimization process makes them very long, which does not allow to apply them in practice.
+17	In the next group of methods [CITE], instead of the optimization step, they use internal representations of images in the diffusion model and replace them during generation to preserve parts of the original image that should not change during editing.
+18	These methods are significantly faster than optimization-based methods, but they are not universal and require careful tuning of hyperparameters.
+19	As a result, they can only work consistently for a narrow set of edits.
+20	Finally, the third group of methods [CITE] focuses on building a high-quality reconstruction of the original image by minimizing the discrepancy between the forward and backward trajectories of the diffusion processes.
+21	The main problem of this group of methods is the additional time required to construct a good quality inversion.
+22	In general, the currently available methods for manipulating real images have many limitations in terms of time, quality, and edit versatility, so it is still a challenging problem to find a model that is efficient, high quality, and covers most of the edit types.
+23	In this paper, we investigate the guidance technique for the problem of real image editing.
+24	As most of the tunning-free approaches leverage [UNet|MODEL] internal representations which are cached during inversion and used during editing generation, it causes misalignment between real features and inserted ones, and therefore noise trajectory may leave the distribution of natural images.
+25	To overcome these issues we propose special energy functions named guiders that are designed to preserve overall source image structure and local regions that should not be edited as well.
+26	We explicitly introduce preserving term that smoothly manipulates overall noise trajectory distribution.
+27	Additionally, we extend our framework by the automatic mechanism of noise rescaling which prevents discrepancy of noise trajectory from initial diffusion sampling by balancing the norms of classifier-free guidance and our proposed guiders.
+28	Our approach does not require the exact reconstruction as well as the [fine-tuning|STAGE] the diffusion model, so it is computationally efficient.
+29	Due to the flexibility of the proposed guiders, our method is versatile and supports many types of editing, from local changes of objects to global stylisation (see Fig. ?).
+30	We apply our method to [Stable Diffusion|MODEL] [CITE] model and conduct an extensive set of experiments for comparison with other methods.
+31	Our approach achieves a better balance between editing quality and preservation of the original image structure in terms of [CLIP|METRIC]/[LPIPS|METRIC] scores for a wide range of different editing types.
+32	For a standard image-to-image problem (Dog → Cat) we show that our method performs better than other baselines.
+33	Also, we provide user studies and show that our approach is most preferable in human evaluation.
+34	Diffusion models [CITE] show high-quality results in generative modeling.
+35	This is the reason why they could be used to solve the image editing problem.
+36	Text-to-image diffusion models [CITE] are particularly useful and common for solving this problem.
+37	One of the first text-guided image editing methods is [SDEdit|MODEL] [CITE] whose main idea is to add the noise step by step and then denoise with different conditions, but the quality of the editing is not so high.
+38	We can distinguish three main groups of editing methods which we consider next.
+39	Optimization-based methods.
+40	Methods in the first group [CITE] are based on [fine-tuning|STAGE] the diffusion for the input image.
+41	In [Imagic|MODEL] [CITE] and [SINE|MODEL] [CITE] the diffusion model is [fine-tuned|STAGE] on the original image, and the target prompt, which allows taking into account initial image characteristics but slows down the editing process.
+42	[UniTune|MODEL] [CITE] fine-tunes the model only on the original image, but it still works slowly.
+43	However, UniTune, in contrast to [Imagic|MODEL] and SINE, allows applying multiple edits to one image without any additional optimization.
+44	Methods that utilize internal representations of the diffusion model.
+45	The following approaches [CITE] are based on using internal representations of the image in the text-to-image diffusion model, such as features from cross-attention and self-attention layers to preserve the structure and the details of the original image.
+46	[Prompt-to-Prompt|MODEL] [CITE] controls the cross-attention by replacing maps for new tokens from the target prompt and preserving maps in the overlapping tokens.
+47	In [CITE] authors guide cross-attention maps to reference reconstruction with a source prompt during the denoising process.
+48	[Plug-and-Play|MODEL] [CITE] outperforms [Prompt-to-Prompt|MODEL] by using feature and self-attention outputs as conditions for the diffusion model to focus on spatial features and their self-affinities.
+49	[InstructPix2Pix|MODEL] [CITE] proposes an approach based on a combination of [Prompt-to-Prompt|MODEL] and the language model to control editing through specific instructions, but it requires an additional dataset generation phase.
+50	The limitation of previous methods is the difficulty of changing poses and object locations.
+51	[MasaCtrl|MODEL] [CITE] uses mutual self-attention features based on reconstruction during editing to preserve the local content and textures of the original image.
+52	In [ProxMasaCtrl|MODEL] [CITE], which is [MasaCtrl|MODEL] extension, an additional proximal gradient step for the scaled noise difference is used to change the geometry and layout in edited images.
+53	Despite the ability to change object poses, the disadvantage of [MasaCtrl|MODEL] is that the original image, the object background, is preserved inaccurately.
+54	[Self-guidance|MODEL] [CITE] proposes an approach to simple editings such as changing object position, size, and color by using intermediate activations and attention interactions as guidance signals during generation.
+55	The method we propose is based on this self-guidance mechanism, but we develop it for any type of editing.
+56	Methods that improve the inversion part.
+57	The next group of methods [CITE] focuses on improving the quality of the image reconstruction, and it allows to preserve parts of the image that should not be edited and the overall structure.
+58	This is achieved by narrowing the gap between the forward and backward trajectories of the diffusion model.
+59	[Null-text Inversion|MODEL] [CITE] is proposed as an adaptation of [Prompt-to-Prompt|MODEL] [CITE] for real images and is based on the optimization of the null-text embedding which is used in classifier-free guidance.
+60	To avoid learning the null-text embedding for each image, a new method for its approximation by the source prompt embedding is suggested in [Negative-prompt Inversion|MODEL] [CITE], but it can lead to artifacts.
+61	[EDICT|MODEL] [CITE] overcomes the restrictions of [DDIM|MODEL] [CITE] in the image reconstruction by mathematically precise image inversion, but requires some additional computation time.
+62	Finally, [AIDI|MODEL] [CITE] is proposed to increase the [precision|METRIC] of the reconstruction by applying fixed-point iteration, Anderson acceleration in inversion, and blended guidance for sampling.
+63	The main problem of the methods in this group is the extra time needed to achieve a high-quality reconstruction of the initial image.
+64	Our method in contrast does not require an optimization and additional phase for image reconstruction, and therefore it is more computationally efficient.
+65	Diffusion Model.
+66	The method uses a [pre-trained|STAGE] text-to-image diffusion model.
+67	In our experiments, we use a publicly available [Stable Diffusion|MODEL] (SD) [CITE] model, specifically its checkpoint stable-diffusion-v1-4. Our method does not [finetune|STAGE] or modify it.
+68	SD is a latent diffusion model (LDM) [CITE], meaning that the model operates in a latent space.
+69	Using a [pre-trained|STAGE] [VAE|MODEL] [CITE] encoder, Enc., one can encode an image into a sample from the latent space.
+70	And, likewise, given a latent z and a VAE decoder, Dec., one can obtain an image space sample x.
+71	However, our method does not rely on the existence of the latent space, so it may be applied to diffusion models, that perform sampling directly in the image space [CITE].
+72	SD is a text-to-image model, meaning that it can be conditioned on textual captions.
+73	Our method heavily relies on this property, as it requires two prompts to be specified: a source prompt, describing the initial image, and a target prompt, outlining the desired result of editing.
+74	We use [DDIM|MODEL] [CITE] sampling with [T|HPARAM_NAME] = [50|HPARAM_VALUE] intermediate steps, where a single sampling step is defined as:
+75	where at, bt are specified coefficients, zt is a current latent, t is a current timestep, y is conditioning data and θ(zt, t, y) is the noise, predicted by the diffusion model.
+76	To allow the diffusion model to operate with real images, we need a noised latent zT, corresponding to this image.
+77	For this purpose, we use [DDIM|MODEL] inversion, defined similarly to Equation (1):
+78	Even though [DDIM|MODEL] inversion is not stable, as noted by the authors of [Prompt-to-Prompt|MODEL] [CITE], our method overcomes this issue without any enhancements to the inversion process or optimization and is capable of preserving features of the initial image, as we show in experiments.
+80	Guidance mechanism takes the prediction of the diffusion model and enhances it with information from additional data.
+81	Classifier guidance relies on a separate model, classifier p(y|zt), [trained|STAGE] on noised latents.
+82	As long as this classifier is differentiable with respect to the current latent, we can subtract score function zt p(y|zt) from the diffusion model prediction to sample from the conditional distribution p(zt|y) instead of the data distribution p(zt).
+83	[Training|STAGE] a separate classifier on specific data may sometimes be a resourceful task.
+84	Given a conditional diffusion model, one can rely on this model’s knowledge about additional data, that it inquires with conditioning capabilities.
+85	This guidance technique is called classifier-free guidance (CFG) [CITE].
+86	To determine the sampling direction, which leads to correspondence with conditioning data y, CFG compares a conditional prediction of the model with an unconditional one.
+87	In case of text-to-image models, the latter can be easily obtained by conditioning the model on the empty text = "".
+88	With CFG incorporated, the diffusion model prediction, used in both sampling, Equation (1), and inversion, Equation (2), takes the form of θ(zt, t, y):
+89	where w is a [guidance scale|HPARAM_NAME], that controls to which extent additional data y influences the generation process.
+90	For SD model, the [guidance scale|HPARAM_NAME] is typically chosen as w = 7.5. It is important to note, that with w=1 CFG sampling step equals regular conditional sampling.
+92	As proposed in [CITE], the choice in guidance sources is not limited to either the classifier or the diffusion model itself.
+93	One can use any energy function g to guide the sampling process, as long as there exists a gradient with respect to zt.
+94	When the energy function uses outputs of internal layers of the diffusion model, the guidance process is called self-guidance.
+95	The authors of the method suggest defining energy function g on top of cross-attention maps Across := cross attn.[θ(zt, t, y)] and the output of penultimate layer of the diffusion model decoder, features := features[θ(zt, t, y)] .
+96	To add self-guidance to CFG, one has to modify θ(zt, t, y) from Equation (3) as:
+97	where v is a self-[guidance scale|HPARAM_NAME].
+98	Consider an initial image xinit, a source prompt ysrc and a target prompt ytrg.
+99	For example, let xinit be a photo of a woman with blue hair, wearing a shirt with a drawing.
+100	A source prompt, describing the initial image, can be defined as ysrc ="A photo of a woman wearing a shirt with a drawing".
+101	A target prompt should describe the desired editing result.
+102	For instance, if we want to change the color of the shirt to red, the target prompt can be defined as ytrg = "A photo of a woman wearing a red shirt with a drawing".
+103	This example is illustrated in Fig. 2.
+104	Our goal is to generate an image xedit, that would correspond to the editing, specified in ytrg.
+105	At the same time, xedit should contain all the features of xinit, not influenced by editing.
+106	For example, when changing the color of the shirt, xedit and xinit should be the same in all other aspects.
+107	Meaning, that we should preserve the background of the photo and the visual appearance of the woman, including the color of her hair, her facial expression, and her position.
+108	A naive approach to obtain correspondence to ytrg can be described as follows.
+109	First, we obtain a [DDIM|MODEL] inversion trajectory {z*t}t=0T for xinit, conditioning on ysrc.
+110	We use CFG with [guidance scale|HPARAM_NAME] w=[1|HPARAM_VALUE], i.e. regular conditional sampling:
+111	A noised latent z*T has information about xinit encoded, so an obvious further step would be to synthesize an image, starting from obtained z*T and conditioning on ytrg, using CFG with standard sampling [guidance scale|HPARAM_NAME] w=[7.5|HPARAM_VALUE]:
+112	This method achieves near-perfect coherence with ytrg.
+113	However, due to a mismatch of guidance scales and conditioning data in inversion and sampling processes, trajectory {zt}t=0T ends up being too far from {z*t}t=0T.
+114	This results in xinit being modified significantly, as shown by the second image in Fig. 2.
+115	In previous works, there are different workarounds suggested.
+116	For example, substituting inner representations of the diffusion model with corresponding representations from {z*t}t=0T [CITE], [finetuning|STAGE] the model [CITE] or optimizing null-text embeddings [CITE] to move {zt}t=0T closer to the inversion trajectory.
+117	In this work, we suggest addressing this problem with modified self-guidance.
+118	As inversion trajectory is an almost perfect reconstruction trajectory for xinit, we suggest guiding the sampling process with respect to {z*t}t=0T.
+119	This way we will be able to preserve features of the initial image.
+120	For example, we can simply define the function g as an [L2|METRIC] norm of the difference of the current latent, obtained with CFG sampling in Equation (6), and the corresponding inversion latent:
+121	However, for proper editing, it is important to control, which regions of the image we want to preserve with the function g, and which areas we still want to vividly edit.
+122	Based on editing results (Fig. 2), the simple function in Equation (7) does not hold this property.
+123	We found that applying guidance over inner representations of the model offers the desired control over image regions.
+124	To obtain this inner representation, we need to conduct two separate forward passes over the diffusion model.
+125	First, for the inversion trajectory, we make a single sampling step with the same parameters, as in Equation (5):
+126	Together with a new latent z*t-1, we obtain inner representations of the diffusion model θ, corresponding to the inversion trajectory.
+127	For now, we denote them as I*, i.e. I* is a set of inner representations (for example, outputs of cross-attention or self-attention layers, etc.) that are calculated during the forward pass of θ(z*t, t, ysrc).
+128	The I* will be defined more specifically below.
+129	As I* is produced with conditioning on ysrc, a proper way to obtain inner representations for the current trajectory, denoted as I, would be to make a single sampling step, starting at a current latent zt and conditioning on ysrc:
+130	Conditioning on the same prompt ysrc is an important detail towards more stable editing process.
+131	This way, the resulting inner representations for the inversion and the current trajectories are aligned better, rather than when conditioning on different prompts.
+132	Besides, when preserving features of the initial image, we want to detach information about editing from the current state of these features.
+133	Our logic is, that with the sampling step in Equation (9) we want to see, how much has reconstruction of the initial image suffered, and compare it with the ideal reconstruction in Equation (8).
+134	The current latent zt in Equation (9) is the result of applying CFG together with our self-guidance at the previous sampling step, initially being defined as zT = z*T.
+135	We define the energy function as g(zt, z*t, t, ysrc, I*, I).
+136	A sampling step in Equation (4) can be rewritten as:
+137	See the overall pipeline of the method in Fig. 1 and more details can be found in Appendix A. We suggest ways to specify Equation (10) by defining the inner representations sources in the following section, where we denote function g as a guider.
+138	We found that jointly including a Self-attention Guider and a Feature Guider into the generation process is sufficient for improving editing and preserving the initial image features.
+139	At the same time, they do not interfere with the editing, done by CFG.
+140	The effect of these guiders is illustrated in Fig 5. More details about guiders and its properties can be found in Appendix B.
+141	Self-attention Guider.
+142	As noted by the authors of [CITE], self-attention maps contain information about the layout of the image, i.e. relative positioning of objects.
+143	While preserving layout is a primary challenge for stylisation tasks, it is also useful for other editing types.
+144	To utilize this finding, we suggest guiding through matching of self-attention maps from the current trajectory Aselfi := self attn.[θ(zt, t, ysrc)] and an ideal reconstruction trajectory A*selfi := self attn.[θ(z*t, t, ysrc)], where i corresponds to the index of the [UNet|MODEL] layer.
+145	So, in this case I* = {A*selfi}, I = {Aselfi} and the guider is defined as follows:
+146	where L is a number of [UNet|MODEL] layers.
+147	Feature Guider.
+148	While preserving layout can significantly improve editing quality, it is not sufficient.
+149	For example, when applying local editing to a photo of a person, it is crucial to preserve visual features as well, such as face expressions.
+150	To achieve this, for non-stylisation editing task we adopt an idea from [CITE].
+151	The authors of this work propose an appearance function for controlling visual appearance of an object, which utilizes masked features.
+152	In this work we define features as an output of the last up-block in [UNet|MODEL].
+153	We also found, that masking is not crucial and does not influence the quality of editing in our setting, so we eliminated it for simplicity.
+154	Similar to [CITE], we apply L1 norm to the difference of = features[θ(zt, t, ysrc)] and * = features[θ(z*t, t, ysrc)]:
+155	For stylisation tasks, similar to [CITE], we define as an output of the second [ResNet|MODEL] block in the second [UNet|MODEL] up-block.
+156	Similar to Equation (12), the guider is defined as follows:
+157	Even though the proposed guiders significantly improve editing quality, the resulting method experiences inconsistency in terms of optimal guidance scales, when applied to a wide range of images.
+158	We noticed that when our method's behavior is unstable, norms of CFG and the sum of gradients of all the guiders show instability over sampling steps as well.
+159	We suggest scaling the sum of guiders' gradients by a factor, depending on the CFG norm.
+160	This way, the proportion of both editing and preservation will be consistent throughout the whole synthesis process and easily controllable.
+161	More formally, a single noise sampling step will now be defined as:
+162	where γ is a scaling factor.
+163	With r being a numerical parameter, controlling the proportion between editing and preservation, γ can be computed as:
+164	We found that keeping r in an interval, rather than defining it as a fixed numerical hyperparameter, works best in experiments.
+165	An interval can be defined so that the fraction of norms in Equation (15) does not exceed some pre-defined upper and lower boundaries.
+166	This way, together with obtaining the desired consistency, we still let the diffusion model decide, whether the current sampling step needs more editing or preservation.
+168	An example of applying noise rescaling to the proposed method is provided in Fig. 5. More details about rescaling and its analysis can be found in Appendix C.
+169	Experiment Setup.
+170	In order to comprehensively compare image manipulation methods, we decided to consider 4 different types of editing: 1) local manipulation of a person's appearance and clothing, 2) changing person's emotions, 3) replacing one animal with another, and 4) global image stylisation.
+171	For each type, we collected 20 different example edits on which we tested all methods.
+172	A more detailed description of these types of edits and all examples can be found in the Appendix D.
+173	To compare the similarity of edited and real images we collected more extensive datasets.
+174	A particular case of animal-to-animal type of editing is the task of transformation dogs into cats.
+175	To compare methods on this task we collected 500 examples of dogs from the AFHQ dataset [CITE] and then compared the results of editing with cats from the same dataset.
+176	For other types of editing datasets and details are described in the Appendix D.
+177	We compared our method with existing approaches that have publicly available source code: [NPI|MODEL] [CITE], [NPI Prox|MODEL] [CITE] and [NTI|MODEL] [CITE] based on [P2P|MODEL] [CITE], [MasaCtrl|MODEL] [CITE], [ProxMasaCtrl|MODEL] [CITE], [PnP|MODEL] [CITE], and [EDICT|MODEL] [CITE].
+178	We used the authors' original code with the default parameters recommended in the description of each method.
+179	For our method, we also fixed hyperparameters during evaluation.
+180	More details about our method setup can be found in Appendix F.
+181	In Fig. 6 we see the result of our method and previous approaches on examples of edits belonging to one of the 4 types of edits mentioned above.
+182	It can be seen that our method shows stable quality across all types of edits.
+183	In cases where the whole image does not need to be stylized, our method, unlike baselines, is good at preserving the structure and background that should not be changed.
+184	For example, when editing a person's emotion, our method only affects the face area and does not change the rest of the person's attributes and background, unlike other methods that corrupt the overall structure of the original image.
+185	This can be seen particularly well in local edits of different attributes of a woman.
+186	The [MasaCtrl|MODEL] and [ProxMasaCtrl|MODEL] methods strongly alter the geometry of the person, and the target edit is not always obtained.
+187	The [P2P|MODEL]+[NTI|MODEL], [P2P+NPI|MODEL], and [P2P+NPI Prox|MODEL] methods either transform the target attribute while corrupting others or edit nothing at all.
+188	The [PnP|MODEL] method almost always achieves the desired edit but at the cost of severe loss of structure of the original image.
+189	The [EDICT|MODEL] method performs best compared to the other methods but is still inferior to our method in most of these examples.
+190	To quantitatively evaluate the performance of our method, we decided to use an evaluation protocol similar to that used in [EDICT|MODEL] [CITE].
+191	This protocol measures two key properties of the method.
+192	The first is the extent to which the result of the method contains the desired edit.
+193	To measure this characteristic, we use the [CLIP|METRIC] score [CITE], which is calculated between the edited image and the target prompt.
+194	The second property is the extent to which the method preserves the structure and details of the original image that should not change during editing.
+195	For this, we use the [LPIPS|METRIC] metric [CITE] between the original image and its edited version.
+196	The results of these metrics for our method and others are shown in Table 1. They show that our method achieves the best balance between preserving the original image structure and editing the target attribute.
+197	In particular, on the [LPIPS|METRIC] metric, we perform best apart from the [EDICT|MODEL] method, which we significantly outperform on the [CLIP score|METRIC].
+198	On the [CLIP score|METRIC], we also perform best apart from the [PnP|MODEL] method, which is strongly inferior in its ability to preserve the structure of the original image in terms of the [LPIPS|METRIC] metric.
+199	The other approaches show uniformly worse results with respect to these two metrics.
+200	It is also worth noting that compared to the most advanced [EDICT|MODEL] and [PnP|MODEL] methods, our method is more computationally efficient, as can be seen from the running time for editing an image.
+201	More analysis of these results can be found in Appendix G.
+202	To quantitatively evaluate the distance between the distributions of edited and real images we calculate [FID|METRIC] Score [CITE] on the dog-to-cat transformation task.
+203	As shown in Table 1 our method outperforms the others by [FID|METRIC] Score.
+204	[MasaCtrl|MODEL] and [ProxMasaCtrl|MODEL] show the highest [FID|METRIC] that is correlated with artifacts on edited images and its nonrealism in Fig. 38 in Appendix D.3. The closest [FID|METRIC] Score to our method has [PnP|MODEL] but it is shown to be several times slower than our method.
+205	Next, we conducted a user study to compare our method with baselines.
+206	We used the same example edits of the 4 types we described above.
+207	We evaluate how much our method is preferred by others in the form of a pairwise comparison question.
+208	We surveyed 62 users who answered a total of 960 questions.
+209	Each question showed the original image, the targeting prompt, and two results.
+210	Users had to answer two questions.
+211	The first question (Q1) is "Which image matches the desired editing description best?".
+212	The second question (Q2) is "Which image preserves the overall structure of the "Original Image" best?".
+213	The results of this user study are shown in Table 2. Each value represents the percentage of the users that preferred our method over the corresponding baseline in the first column.
+214	We can see that our method is preferred over almost all baselines in terms of "Editing" quality and is subjectively similar to [P2P + NPI Prox|MODEL].
+215	However, our method is better than [P2P + NPI Prox|MODEL] in terms of preservation quality.
+216	To summarize, our method is consistent over a wide range of different edits and subjectively gives better results on editing quality while preserving source image regions that should not be edited.
+217	Details of the user study can be found in the Appendix H.
+218	In this paper, we propose a novel image editing method [Guide-and-Rescale|MODEL] based on the self-guidance mechanism and show its effectiveness for a variety of editing types.
+219	It significantly improves the trade-off between editing quality and original image preservation.
+220	We show that it achieves more consistent and high-quality results than existing approaches both qualitatively and quantitatively.
+221	The analysis of related work in sections 1 and 2 were obtained by Aibek Alanov with the support of the grant for research centres in the field of AI provided by the Analytical Center for the Government of the Russian Federation (ACRF) in accordance with the agreement on the provision of subsidies (identifier of the agreement 000000D730321P5Q0002) and the agreement with HSE University No. 70-2021-00139. This research was supported in part through computational resources of HPC facilities at HSE University.

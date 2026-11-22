@@ -1,0 +1,252 @@
+# test paper 21: 978-3-031-72949-2_26 | Adaptive Parametric Activation: Unifying and Generalising Activation Functions Across Tasks
+0	The activation function plays a crucial role in model optimisation, yet the optimal choice remains unclear.
+1	For example, the Sigmoid activation is the de-facto activation in balanced classification tasks, however, in imbalanced classification, it proves inappropriate due to bias towards frequent classes.
+2	In this work, we delve deeper in this phenomenon by performing a comprehensive statistical analysis in the classification and intermediate layers of both balanced and imbalanced networks and we empirically show that aligning the activation function with the data distribution, enhances the performance in both balanced and imbalanced tasks.
+3	To this end, we propose the Adaptive Parametric Activation ([APA|MODEL]) function, a novel and versatile activation function that unifies most common activation functions under a single formula.
+4	[APA|MODEL] can be applied in both intermediate layers and attention layers, significantly outperforming the state-of-the-art on several imbalanced benchmarks such as [ImageNet-LT|MODEL], [iNaturalist2018|MODEL], Places-LT, [CIFAR100-LT|MODEL] and [LVIS|DATASET].
+5	Also, we extend [APA|MODEL] to a plethora of other tasks such as classification, detection, visual instruction following tasks, image generation and next-text-token prediction benchmarks.
+6	[APA|MODEL] increases the performance in multiple benchmarks across various model architectures.
+7	The code is available at [URL] .
+8	[Image|MODEL] recognition has witnessed tremendous progress over the last years due to the use of deep learning, large image datasets such as [ImageNet1K|DATASET] [CITE] and advances in model architectures [CITE], learning algorithms [CITE], activation layers [CITE] and normalisation techniques [CITE].
+9	In this work, we focus on the activation layer of the network.
+10	In balanced image classification works, it was empirically shown that if the activation function is close to the real data distribution then the model converges faster because the learning objective becomes easier [CITE].
+11	Based on this, the [GELU|MODEL] [CITE] and the [PRELU|MODEL] [CITE] were proposed as alternatives to the commonly used [RELU|MODEL] [CITE] and they were utilised inside the model's layers to activate the intermediate features of the network.
+12	Similarly, in imbalanced image classification, many works have empirically shown that the Sigmoid or the Softmax activation functions, are inappropriate and using another activation function increases the performance [CITE].
+13	Based on that, the Gumbel activation [CITE] and the [Balanced Softmax|MODEL] [CITE] activation were proposed and they were used inside the classification layer to predict the classes.
+14	In contrast to balanced classification, these works focused only on the classification layer and they disregarded the importance of the intermediate activations.
+15	To this end, there is no principled way of choosing the right activation function, and usually, practitioners use the best activation function, according to the task, through cross-validation or parameter-tuning.
+16	In this work, we focus on this problem.
+17	First, we theoretically show that the activation function enforces a prior belief of how the data is distributed and therefore it acts as an initialisation point.
+18	In practise, a good initialisation point enhances the convergence, therefore, having an appropriate activation function can increase the performance.
+19	Second, we study the impact of the activation function on balanced and imbalanced classification from two perspectives, i.e. the classification layer, and the intermediate layers.
+20	Our findings show that the classification logit distribution of a [pretrained|STAGE] model heavily depends on the degree of data imbalance.
+21	For example, in balanced training, the classification logits align better with the Logistic distribution, while in imbalanced learning they align better with the Gumbel distribution.
+22	Regarding the intermediate layers, we study the channel attention layer as an example and we find that it is also affected by the degree of data imbalance.
+23	We find that, in balanced learning, the channel attention is robust for all classes, however in imbalanced [training|STAGE] the channel attention enhances more the frequent classes than the rare classes.
+24	To this end, we empirically show that the commonly used Sigmoid activation function cannot generalise for both balanced and imbalanced learning, because it is non-parametric and does not align with the imbalanced data distribution.
+25	Motivated by this, we develop a novel Adaptive Parametric Activation ([APA|MODEL]) function shown in Figure 1. [APA|MODEL] allows the model to align its activations to both the balanced and imbalanced data distributions and reach great performance in both tasks.
+26	[APA|MODEL] has several benefits, it unifies most previous activations functions such as the Sigmoid, the [Gumbel|MODEL] [CITE], the [RELU|MODEL] [CITE], the [SiLU|MODEL] [CITE] and the [GELU|MODEL][CITE] under a common formula.
+27	Also, it uses two learnable parameters that allow the network to select the best activation function during optimisation enlarging the model's capacity.
+28	Moreover, our [APA|MODEL] is versatile, it can be used as a direct replacement to RELU, or it can replace the Sigmoid activation function inside the attention mechanism boosting the performance significantly and consistently.
+29	Finally, [APA|MODEL] can be generalised to both imbalanced and balanced tasks and surpass the state-of-the-art (SOTA).
+30	Our contributions are: We demonstrate the importance of the activation function in balanced and imbalanced data distributions, through statistical analysis; We propose the novel [APA|MODEL] function that unifies most common activation functions under a single formula; We have validated the efficacy of [APA|MODEL] on a range of long-tailed benchmarks, including [ImageNet-LT|MODEL] [CITE], iNaturalist18 [CITE], [Places-LT|MODEL] [CITE], [CIFAR100-LT|MODEL] [CITE], [LVIS|DATASET] [CITE] largely surpassing the state of the art.
+31	We comprehensively evaluate [APA|MODEL] across various architectures and benchmarks, including image classification, object detection, [VQA|DATASET] tasks, image generation and text classification and show that [APA|MODEL] generalises to both large scale datasets and foundation models.
+32	Long-tailed image recognition can be grouped according to representation learning and classifier learning techniques.
+33	Representation learning techniques improve the feature quality through rare class features generation [CITE], contrastive objectives [CITE], ensemble or fusion models [CITE], knowledge distillation [CITE], knowledge transfer [CITE] and data augmentation [CITE].
+34	Classifier learning techniques enhance rare class classification through decoupled training [CITE], margin adjustment [CITE], cost-sensitive learning [CITE], resampling [CITE], dynamic loss adaptation based on batch statistics [CITE], gradient statistics [CITE], weight norms [CITE] and classification scores [CITE].
+35	These techniques are efficient, however they are applied either during the input phase or during the loss disregarding the intermediate activations.
+36	Attention networks, such as spatial attention [CITE], channel attention [CITE] and spatial-channel attention [CITE], are widely used in image recognition.
+37	Self-attention is the core mechanism of the Visual Transformer ([ViT|MODEL]) architecture [CITE], and recently many improvements have been made to the Transformer architecture [CITE] and its training procedure [CITE].
+38	[APA|MODEL] can be combined with many attention models like channel attention, Spatial, Spatial-Channel attention and self-attention models and further boost the performance.
+39	The RELU function [CITE] dominates the landscape of deep image classification, and it is especially used inside the convolutional networks, while the GELU and [SiLU|MODEL] [CITE] are more commonly used inside the transformer network [CITE] or the ConNext models [CITE].
+40	The Gumbel activation is effective for imbalanced image recognition tasks [CITE], and recently, it showed good performance for balanced tasks as well [CITE].
+41	The PRELU function [CITE] is a generalisation of the RELU, because it linearly activates both positive and negative inputs and the [ELU|MODEL] [CITE] is a follow-up work that enforces saturation on the negative inputs after some threshold.
+42	Compared to those, our [APA|MODEL], generalises the RELU, the GELU, SiLU and Gumbel and it can also be seen as a smoother version of PRELU.
+43	Recently, there has been increased interest in diffeomorphic activation functions used in image classification [CITE], segmentation [CITE], parameter-efficient tuning [CITE] and graph neural networks [CITE].
+44	However, these activation functions require extensive forward and backward computations and a user defined input-domain interval.
+45	In contrast, [APA|MODEL] forward and backward is straightforward and it operates in the whole input domain.
+46	First, we show the importance of the activation function in model optimisation, following [CITE].
+47	Let's consider the example of binary classification, where z is the input, y {0,1 } is the target class and f(z)=WT z+b is the classification network.
+48	The target class and the input z are related as:
+49	where ε is the error, that is a random variable and it is distributed according to the real data distribution.
+50	In this example, the classification boundary is set to 0, however, it can be adjusted by the network's bias b during optimisation.
+51	The probability of the class P(y=1) is:
+52	where F is the cumulative distribution function.
+53	During network optimisation, if one chooses the Sigmoid activation function σ(z) = (1+(-z))-1, then the prediction y is obtained using y= σ(f(z)) and the probability P(y=1) is:
+54	Comparing Eq. (2) and Eq. (3), it is shown that when we use the Sigmoid, we assume that the error term ε follows the standard Logistic distribution.
+55	If we use Gumbel activation then we assume that the error follows the Gumbel distribution [CITE] and, in general, any activation function assumes a different distribution of ε.
+56	For this reason, the activation function can be seen as an initialisation point, or a prior belief of how the real data are distributed.
+57	If the prior is good, then the learning objective becomes easier and the performance is increased as it was shown empirically by many past studies [CITE].
+58	In this subsection, we perform a statistical analysis on the empirical distributions of the logits and the intermediate activations, to understand the importance of the activation function in balanced and imbalanced learning.
+59	Classification logits.
+60	We [train|STAGE] a [MaskRCNN|MODEL] [CITE] [ResNet50|MODEL][CITE] on [LVIS|DATASET] dataset [CITE], which is a highly imbalanced object detection dataset containing 1203 classes.
+61	After the model has converged, we perform [inference|STAGE] and store the predicted classification logits, i.e., f(zy) for every class y.
+62	Next, we perform histogram binning on the logits and we visualise the empirical distributions for the rare class puffin and the frequent class glove in Fig. 2 (b) and (c) respectively.
+63	The rare class has a negative average logit value, because it is dominated by the frequent classes, which have higher average logit values as shown in (c).
+64	Regarding its distribution, it resembles the Gumbel distribution, because it has a heavy right tail and it is skewed.
+65	To quantify that, we calculate the statistical distance, using the Kolmogorov-Smirnov (KS) test [CITE], between all empirical class distributions and the Gumbel and Logistic theoretical distributions, shown in (a) and (e).
+66	As shown in (d), most classes have smaller distance to the Gumbel distribution.
+67	We repeat this test, using ResNet50 [trained|STAGE] on the balanced [ImageNet1K|DATASET].
+68	As shown in (f) and (g), the classification logits are different this time, for example most average logit values are centered around zero and they are less skewed.
+69	In general, the logit distributions are closer to the logistic distribution as shown in (h).
+70	This explains why the Sigmoid activation achieves better performance in the balanced classification task and worse performance in imbalanced classification [CITE].
+71	Next, we show that data imbalance also affects the intermediate layers, by studying the channel attention as an example.
+72	Attention layer.
+73	Attention mechanism for input X RH× W × C re-weights the input features X by applying an attention function A(X), i.e., X'=A(X) X. For example, in Channel Attention (CA) [CITE], X'= σ(MLP(GAPc(X))) X, where GAPc R1×1× C is Global Average Pooling and is the element-wise product.
+74	In this case, the attention function is ACA(X)= σ(MLP(GAPc(X))).
+75	Balanced vs Imbalanced channel attention.
+76	We train [SE-ResNet50|MODEL] [CITE] models ([SE-R50|MODEL]) on balanced [ImageNet-1K|DATASET] and imbalanced [ImageNet-LT|MODEL].
+77	After [training|STAGE] the models, we analyse the average channel attention signals for a random batch of 128 test images.
+78	Fig. 3-a shows the output ACA, in the first layer of [SE-R50|MODEL], Fig. 3-b shows the output, in the last layer, and Fig. 3-c shows the variance of ACA across all layers.
+79	As shown in Fig. 3-a, the attention is similar in the first layer and it is different in the last layer, as shown in Fig. 3-b.
+80	As displayed in Fig. 3-c, the attention variance with [ImageNet1K|DATASET] (blue-curve) is larger and the attention reweights all channels and affects all classes.
+81	In contrast, for the imbalanced case (orange-curve), the attention signal has small variance, indicating that it is biased to some classes.
+82	Layer-wise analysis.
+83	This phenomenon is most prevalent in the last attention layer, which is the most semantic.
+84	To quantify which attention layers are affected the most, we use entropy as a measure of signal complexity.
+85	Since the channel attention produces a probabilistic weighting vector via the Sigmoid activation, we calculate the total entropy of channel attention, for a layer l, as the sum of the binary channel distribution entropies as follows:
+86	When the layer's entropy is closer to zero, the channel attention signals are closer to 1 and they do not affect the original features for that layer, i.e., X' = 1 X. If the layer's attention entropy is closer to one, then the channel attention signals are informative, as they affect the signal i.e., X' = A(X) X.
+87	To investigate the complexity of the attention signal, we propagate two batches of 64 test images that contain only frequent and only rare classes respectively, through the [pretrained|STAGE] [SE-R50|MODEL] and measure the attention entropy of ACA.
+88	In Fig. 3 (d) and (e), the average entropy is similar for both frequent and rare classes for all layers except for the last layer which is the most semantic.
+89	The blue curve, that corresponds to rare class channel attention, has lower entropy than the orange curve that corresponds to frequent class channel attention in the last layer for both i-Naturalist-18 and [ImageNet-LT|MODEL].
+90	This indicates that channel attention produces simpler signals for the rare classes and more complex signals for the frequent classes.
+91	Finally, in (f) and (g), we show that the average channel responses are smaller when the inputs are rare classes, than frequent classes, which explains why the network cannot model the rare classes effectively.
+92	In conclusion, this analysis shows that data imbalance affects the quality of the activations inside the intermediate layers and it highlights the limitation of the Sigmoid activation to model the rare classes.
+93	As shown in the previous section, the degree of data imbalance affects both the classification logits and the intermediate layers.
+94	While it is possible to perform a statistical analysis and select the appropriate activation for the classification layer, this is difficult to do for all layers of the network, because first, the data distributions inside the layers dynamically change during [training|STAGE] [CITE], and secondly, there is no one-to-one correspondence between classes and intermediate channels, which hinders attribution.
+95	For this reason, we propose the Adaptive Parametric Activation ([APA|MODEL]):
+96	[APA|MODEL] can adjust its activation rate, dynamically, according to the input's distribution using two parameters and λ, that can be learned during optimisation.
+97	R is the gain parameter that controls the function's sensitivity. λ (0,∞) is the asymmetrical parameter that controls the function's response rate to positive and negative inputs, allowing the model to have different learning degrees when the input is positive or negative.
+98	This function is also known as Richard's curve [CITE] and it unifies the most common activation functions.
+99	For example, if =[λ|HPARAM_NAME]=[1|HPARAM_VALUE] then [APA|MODEL] becomes the Sigmoid activation that has a symmetric response rate for both positive and negative inputs and it is successful for balanced classification tasks.
+100	[If|HPARAM_NAME] =[1|HPARAM_VALUE],λ [] 0 then [APA|MODEL] becomes the Gumbel activation that has an asymmetric response rate and it is successful for long-tailed instance segmentation tasks [CITE].
+101	This behaviour is shown in Fig. 1 left and middle.
+102	Based on Eq. (5), we also define the Adaptive Generalised Linear Unit (AGLU):
+103	AGLU has many interesting properties, for example, if =[λ|HPARAM_NAME]=[1|HPARAM_VALUE] then AGLU becomes the Sigmoid Linear Unit (SiLU) [CITE].
+104	[If|HPARAM_NAME] =[1.702|HPARAM_VALUE],[λ|HPARAM_NAME]=[1|HPARAM_VALUE], then it becomes the Gaussian Error Linear Unit (GELU) [CITE].
+105	If [] ∞, then AGLU becomes [ReLU|MODEL][CITE] and if λ [] ∞, then AGLU becomes the identity function, as shown in Fig. 1-right.
+106	In other words, the parameter controls the RELU-ness and the λ parameter controls the leakage.
+107	Also, AGLU could be seen as a smoother version of PRELU, because AGLU(z,1,λ [] ∞)= PRELU(z,1).
+108	We compare AGLU to most common activation functions, in more detail, in Table 1. The derivative of AGLU with respect to is:
+109	the derivative of AGLU with respect to λ is:
+110	and the derivative of AGLU with respect to z is:
+111	The proofs of the derivatives are shown in the Appendix.
+112	The derivatives of AGLU are shown in Fig. 4. Using various and λ combinations AGLU has drastically different behaviour and this enhances the capacity of the network and achieves good performance as shown in the experiments.
+113	[APA|MODEL] is versatile and it has many use cases.
+114	For example it can be uses in the intermediate layers, i.e. replacing RELU, or inside the attention mechanism, replacing the Sigmoid activation.
+115	[APA|MODEL] 's parameters control the amount of non-linearity added to the model.
+116	To measure this, we follow the newly proposed Neural Redshift framework [CITE] and use the affinity score ρaff [CITE] to study the behavior of a randomly initialised three hidden-layer MLP with a scalar output.
+117	We initialise the MLP weights using various schemes such as [Xavier|MODEL] [CITE] and [Kaiming|MODEL] [CITE] and the MLP biases with the uniform distribution U(-1,1), we feed an input of 642 evenly spaced 2D coordinates on the [-1,1] grid and visualise the output in grayscale in Figure 5.
+118	If RELU is used as nonlinearity, then the MLP has the biggest amount of non-linearity, because it produces the smallest affinity scores ρaff and the most complex outputs for all the initialisation schemes as shown in the first column.
+119	If AGLU with small λ and larger values is used then the AGLU-MLP becomes similar to the RELU-MLP, i.e. it is more non-linear and it has smaller affinity scores ρaff and more complex outputs as shown in the the second column.
+120	Decreasing the or increasing the λ values of AGLU makes the MLP less non-linear, i.e. the affinity scores increase and the outputs become smoother as shown in the third and fourth column respectively.
+121	This has two effects, it allows the users to smoothly control the inductive bias of the model, i.e. by fixing the amount of non-linearity or it enables to learn the best nonlinearities by optimization.
+122	We use [CIFAR100-LT|MODEL] [CITE] with exponential imbalance factor of 100 and 10, [ImageNet-LT|MODEL] [CITE], [Places-LT|MODEL] [CITE] and [iNaturalist2018|MODEL] [CITE] following the common long-tailed classification protocol.
+123	We report our results using [top-1|METRIC] [accuracy|METRIC] on the balanced test sets, to fairly evaluate all classes.
+124	For [ImageNet-LT|MODEL], we split the categories according to their class frequency in the training set, into Many (>100 images), Medium (20~100 images) and Low (<20 images) and do per-group evaluation following [CITE].
+125	Also, we use the [LVISv1|DATASET] [CITE] instance segmentation dataset, which has 100K training images and 1203 classes, that are grouped according to Frequent (>100 images), Common (10~100 images) and Rare (<10 images) classes.
+126	For this dataset, we report mask average [precision|METRIC] [AP|METRIC], bounding box average [precision|METRIC] APb and APr, APc and APf which is mask average [precision|METRIC] for rare, common and frequent classes respectively.
+127	We primarily use Squeeze and [Excite|MODEL] [CITE] as our baseline with [ResNet-32|MODEL] [CITE] for CIFAR-LT, ResNet50 for [iNaturalist|MODEL], ResNet50 and [ResNext50|MODEL] [CITE] for [ImageNet-LT|MODEL] and ResNet152 for Places-LT, which has been [pretrained|STAGE] on [ImageNet1K|DATASET] according to [CITE].
+128	For [LVIS|DATASET], we use SE-Resnets with [MaskRCNN|MODEL] [CITE], [FPN|MODEL] [CITE], [Normalised Mask|MODEL] [CITE], [RFS|MODEL] sampler [CITE] and [GOL|MODEL] loss [CITE] as a baseline.
+129	All baselines use bag of tricks [CITE], and strong training techniques that we discuss and ablate in the Appendix.
+130	Our motivation for using bag of tricks is two-fold, first, it pushes the performance even further and secondly, it showcases the efficacy of our work.
+131	For our attention models, we replace the Sigmoid with [APA|MODEL], and we further use [LayerNorm|MODEL] [CITE] and attention [dropout|HPARAM_NAME] [CITE] with [p|HPARAM_NAME]=[0.1|HPARAM_VALUE], for all datasets except [iNaturalist|MODEL].
+132	We denote this configuration as [APA|MODEL]* in our Tables and we ablate its components.
+133	For our AGLU models, we simply use it in-place of RELU, or GELU.
+134	Following [CITE] we disable the [weight decay|HPARAM_NAME] of AGLU parameters, allowing the activation curve to reach the optimal shapes during [training|STAGE].
+135	We compare [APA|MODEL]* against ensemble and fusion models [CITE], margin adjustment [CITE], contrastive learning [CITE], knowledge transfer [CITE], knowledge distillation [CITE], decoupled methods [CITE], sharpness aware minimisation [CITE] and data augmentation [CITE].
+136	On [ImageNet-LT|MODEL], as shown in Table 2, our baseline models with bag of tricks reach the state-of-the-art (SOTA) for both [SE-ResNet50|MODEL] ([R50|METRIC]) and SE-ResNeXt50 (X50).
+137	We want to point out that most performance comes from the bag of tricks and not the [SE|MODEL] module, as shown, in detail in the Appendix.
+138	Our [APA*|MODEL] outperforms the [SE-R50|MODEL] baseline by [1.4 percentage points|VALUE] (pp) on average, by [1.3pp|VALUE] on frequent categories, 1.2pp on medium and 2.2pp on few classes.
+139	Most importantly, it increases the performance of both frequent and rare classes, which is a unique advantage compared to the previous works.
+140	Additionally, our [APA*|MODEL] exceeds [RIDE|MODEL] with 3 Experts (3E) and [CMO|MODEL] [CITE] by [1.2pp|VALUE] on average and by [3.7pp|VALUE] on the rare classes using a single model.
+141	When AGLU is combined, it pushes the performance of [APA|MODEL]* [R50|METRIC], by [0.5pp|VALUE] on average, by [0.8pp|VALUE] on the frequent, 0.5pp on the medium and 0.1pp on the few classes.
+142	[APA|MODEL]* with X50 increases the SE-X50 baseline by [1.7pp|VALUE] on average, 1.0pp the many classes, 1.4pp the medium classes and 1.7pp the few classes.
+143	Furthermore, it outperforms [RIDE|MODEL](3E)+[CMO+CR|MODEL] [CITE] by [1.0pp|VALUE] on average, 1.6pp on frequent classes, 0.8 on common and 1.0pp on rare classes using a single model.
+144	When AGLU is combined to [APA|MODEL]* X50, it adds 0.7pp on average, 0.9pp on the frequent categories, 0.3pp on the medium, and 1.7pp on the few classes.
+145	On iNaturalist18, Places-LT and [CIFAR100-LT|MODEL], our [SE|MODEL] baselines with bag of tricks again reach the SOTA, as shown in Table 3-a and b.
+146	Regarding, [iNaturalist18|DATASET], [APA*|MODEL] improves the SE-baseline by [1.0pp|VALUE].
+147	It also outperforms [BCL|MODEL] [CITE] by [0.5pp|VALUE], [ResLT|MODEL] by [1.8pp|VALUE] and [LWS+ImbSAM|MODEL] [CITE] by [1.2pp|VALUE].
+148	AGLU further enhances the performance by a staggering 3.5pp compared to SE-baseline, which is a significant increase.
+149	On [Places-LT|DATASET], our [APA*|MODEL] also increases the performance of the [SE|MODEL] baseline by [0.8pp|VALUE].
+150	Moreover, it surpasses [MisLAS|MODEL] [CITE] by [0.9pp|VALUE] and [CC-SAM|MODEL] [CITE] by [0.7pp|VALUE].
+151	When AGLU is combined with [APA|MODEL]*, it further increases the performance by [0.7pp|VALUE] reaching [42.0%|VALUE].
+152	As shown in Table 3-b, on [CIFAR100-LT|DATASET], [APA*|MODEL] improves the performance by [0.5pp|VALUE] and [1.0pp|VALUE] compared to [SE|MODEL] baseline using an imbalance factor of 10 and 100 respectively.
+153	Furthermore, compared to [RIDE|MODEL]+CMO [CITE], [CC-SAM|MODEL] [CITE] and [RIDE|MODEL]+CMO+CR [CITE], [APA|MODEL]* achieves [1.9pp|VALUE], [1.1pp|VALUE] and [1.2pp|VALUE] higher [accuracy|METRIC] respectively, under an imbalance factor of 100 using a single model.
+154	Finally AGLU, further boosts the performance of [APA|MODEL]* by [1.1pp|VALUE] and 0.4pp for imbalance factor of 10 and 100 respectively.
+155	Activation Ablation Study.
+156	We compare [APA|MODEL], without the [Dropout|HPARAM_NAME] and Layernorm, against different activation functions such as the Sigmoid and the [Gumbel|MODEL] [CITE] using the [SE-ResNet50|MODEL] baseline.
+157	Also, we implement Sigmoid and Gumbel variants with learnable [temperature|HPARAM_NAME], to further understand their difference to our adaptive activation.
+158	As shown in Table 4-a, Sigmoid with [temperature|HPARAM_NAME] achieves slightly better performance for the rare classes, however it over-fits the frequent categories.
+159	In contrast, our [APA|MODEL] achieves the best performance, increasing the overall performance by [0.3pp|VALUE], the frequent classes by [0.2pp|VALUE] and the common categories by [0.4pp|VALUE] compared to the second best Gumbel with [temperature|HPARAM_NAME].
+160	Generalisation to other Attention mechanisms.
+161	In Table 4-b, we show that [APA|MODEL] can be combined with other attention mechanisms.
+162	Specifically, [APA|MODEL] improves the performance of Spatial Attention by [0.4pp|VALUE] and the Spatial-Channel Attention by [1.3pp|VALUE].
+163	AGLU further increases the performance of Spatial Attention by 1.2pp and Spatial-Channel Attention by 0.2pp.
+164	Combining [APA|MODEL]* with Classifier Learning.
+165	[APA|MODEL]* is an efficient module that can be easily combined with common classifier learning techniques such as margin adjustment [CITE], reweighting [CITE] and resampling [CITE].
+166	As shown in Table 4-c, [APA|MODEL]* consistently boosts the performance of all these methods.
+167	Larger ResNets.
+168	We further train deeper models like ResNet-101 and ResNet-152 on [ImageNet-LT|MODEL] and compare the [SE|MODEL] and [APA|MODEL]* attention methods.
+169	As Table 4-d shows, the [APA|MODEL]* module enlarges the performance of all models consistently for both frequent, common and rare classes.
+170	Especially, [APA|MODEL]* with ResNet101 promotes overall [accuracy|METRIC] by [2.1pp|VALUE], boosting the rare categories by a significant 4.5pp compared to SE-Resnet101.
+171	Ablation of [APA|MODEL]* components.
+172	[APA|MODEL]* uses Channel attention, [APA|MODEL], [Dropout|HPARAM_NAME] and Layer-Norm and we show their effects in Table 4-e.
+173	The plain [R50|MODEL], without channel attention, achieves [55.0%|VALUE] and [SE|MODEL] increases its performance by [1.0pp|VALUE].
+174	[APA|MODEL] increases the performance of the [SE|MODEL] baseline by another 1.0pp.
+175	[Dropout|HPARAM_NAME] increases the performance by 0.3pp and LayerNorm enhances the performance by an additional 0.1pp.
+176	In the Appendix, we show the full component ablation.
+177	Comparison of AGLU.
+178	In Table 4-f, we compare AGLU to other commonly used activations functions, using [APA|MODEL]* ResNet50 as backbone and switching the activation function of the intermediate layers.
+179	Our AGLU outperforms all the other methods and it is the best choice.
+180	As the results suggest in Table 5, the [SE-R50|MODEL] backbone increases the overall mask performance compared to plain GOL-R50 by [0.5pp|VALUE] but most improvement comes from the common and frequent categories while the rare categories are significantly reduced by [0.8pp|VALUE].
+181	In contrast, our [APA|MODEL]* with AGLU-R50 improves the performance by [0.9pp|VALUE] on average mask and bounding box [precision|METRIC], [1.0pp|VALUE] on APr, [0.7pp|VALUE] on APc and [0.9pp|VALUE] on APf compared to [SE-R50-GOL|MODEL].
+182	Compared to [GOL|MODEL] with [SE-R101|MODEL], [APA|MODEL]* with AGLU also improves the performance by [1.0pp|VALUE] on [AP|METRIC], [0.6pp|VALUE] on APr, [1.4pp|VALUE] on APc, [0.7pp|VALUE] on APf and 1.1pp on APb.
+183	This highlights that our [APA|MODEL]* and AGLU modules are robust for the rare classes and they outperform the previous SOTA in long-tailed instance segmentation.
+184	We use [APA|MODEL]* and [Imagenet-LT|MODEL] for our qualitative analysis.
+185	In Fig. 6-(a) we show that [APA|MODEL]* increases the variance of channel attention for the most semantic layer by [0.04|VALUE] compared to the baseline, making it diverse and informative for all channels.
+186	In Fig. 6-(b), we show that [APA|MODEL]* increases the entropy of the attention signal for the deeper layers by [0.4|VALUE]~0.6 compared to the baseline, showing that our module produces informative signals that effectively attend to the rare classes.
+187	In Fig.-c 6-top, we show that the baseline channel attention of the rare classes, produces all-pass filters in other words, attention signals that have small entropy, i.e., [E|HPARAM_NAME]=[0.018|HPARAM_VALUE] for the bee house and [E|HPARAM_NAME]=[0.098|HPARAM_VALUE] for the warthog respectively.
+188	This hinders rare class learning and it results in misclassification.
+189	In contrast, our method in Fig. 6-bottom produces informative channel attention signals that have larger entropy i.e. [E|HPARAM_NAME]=[0.46|HPARAM_VALUE] and [E|HPARAM_NAME]=[0.91|HPARAM_VALUE] for the bee house and warthog classes respectively, allowing the model to retrieve rare class features and to make correct predictions.
+190	Visualisations of the learned and λ parameters are provided in the Appendix.
+191	In this section, we comprehensively evaluate the generalisation ability of AGLU activation beyond long-tail learning.
+192	We test AGLU in balanced classification, object detection, large-scale supervised [pretraining|STAGE] and [finetuning|STAGE], Multi-modal LLMs, image generation with diffusion transformer and pure language models.
+193	In every subsection, we introduce the model architecture, training details, dataset and discuss the results.
+194	We perform experiments on [ImageNet1K|DATASET] [CITE], using [ResNets|MODEL] [CITE] and [ViT|MODEL] [CITE] models.
+195	We train Resnets with channel attention [CITE], and spatial attention [CITE] for [100|HPARAM_VALUE] [epochs|HPARAM_NAME] using [learning rate|HPARAM_NAME] [0.256|HPARAM_VALUE], [batch size|HPARAM_NAME] [256|HPARAM_VALUE], [weight decay|HPARAM_NAME] [6e-6|HPARAM_VALUE], mixup coefficient 0.2, [AutoAugment|MODEL] [CITE], training crop size 224 and random-resized-crops.
+196	We adopt [ViT-S|MODEL] and B variants using a convolutional patch embedding [CITE], layer-scale [CITE], cosine positional embeddings and average pooling instead of class token [CITE].
+197	We [train|STAGE] these models for [300|HPARAM_VALUE] [epochs|HPARAM_NAME] using [learning rate|HPARAM_NAME] [0.002|HPARAM_VALUE], [weight decay|HPARAM_NAME] [0.05|HPARAM_VALUE], mixup coefficient 0.2, cutmix coefficient 1.0, [batch size|HPARAM_NAME] [2048|HPARAM_VALUE], [RandAugment|MODEL] [CITE], repeated augmentations, color jittering, training crop size 192, random-resized-crops.
+198	For [ViT-B|MODEL], we add [stochastic depth|HPARAM_NAME] [CITE] [0.2|HPARAM_VALUE] to prevent overfitting.
+199	As Table 6-a shows, our method increases the [accuracy|METRIC] for [R50|METRIC], [SE-R50|MODEL] and CBAM-R50, by [0.6pp|VALUE], [1.2pp|VALUE] and 0.6pp respectively.
+200	Also, it increases [accuracy|METRIC] by [0.9pp|VALUE] on [SE-R101|MODEL] and [0.5pp|VALUE] on [SE-R152|MODEL] showing that AGLU is robust for any model size.
+201	In Table 6-b we show that AGLU has competitive performance for [ViT|MODEL] models, increasing by [0.2pp|VALUE] and 0.3pp the [ViT-S|MODEL] and [ViT-B|MODEL] models respectively.
+202	[Training|STAGE] on [ImageNet21K|MODEL].
+203	We test AGLU under large scale training by performing [ImageNet21k|MODEL] [pretraining|STAGE] and [finetuning|STAGE].
+204	For this experiment we use a [SE-ResNet50|MODEL] and a simple [ViT-B|MODEL] architecture that strictly follows [CITE].
+205	We [train|STAGE] these models using [batch size|HPARAM_NAME] [2048|HPARAM_VALUE], [learning rate|HPARAM_NAME] [0.004|HPARAM_VALUE], [Adam|OPTIMIZER] with [momentum|HPARAM_NAME] [CITE], [weight decay|HPARAM_NAME] [0.02|HPARAM_VALUE], mixup coefficient 0.2, training crop size 224, [RandAugment|MODEL] and random-resized-crop for [90|HPARAM_VALUE] [epochs|HPARAM_NAME].
+206	After [pretraining|STAGE], we perform [finetuning|STAGE] on 7 downstream tasks, including finegrained classification, scene classification and object classification, using the datasets in Table 7.
+207	In more detail, we [finetune|STAGE] the models for [50|HPARAM_VALUE] [epochs|HPARAM_NAME] with [learning rate|HPARAM_NAME] [0.04|HPARAM_VALUE], [SGD|OPTIMIZER], no [weight decay|HPARAM_NAME], [batch size|HPARAM_NAME] [512|HPARAM_VALUE], mixup coefficient 0.2, cutmix coefficient 1.0, [RandAugment|MODEL], color-jittering, label-smoothing 0.1, train-crop 224 and random-resized-crops.
+208	The results are shown in Table 8. Our activation significantly enhances the performance of [SE-ResNet50|MODEL] by [1.9pp|VALUE] macro-average.
+209	AGLU, also increases the performance of [VIT-B|MODEL] by [0.2pp|VALUE] macro average, showing that AGLU is a good activation function for both Transformer and CNN architectures.
+210	We perform experiments on [COCO|DATASET] [CITE], [Objects365v2|MODEL][CITE] and the recently proposed [V3Det|MODEL][CITE], which is a challenging large scale detection dataset with 13K classes and 243K images.
+211	We report APb and [APm|METRIC] for [COCO|DATASET] and APb for V3Det and Objects365v2, using primarily SE-ResNets backbones [pretrained|STAGE] on [ImageNet1K|DATASET].
+212	We use the mmdetection framework and [train|STAGE] all models using 2x schedule.
+213	In Table 9-a, we show that [APA*+AGLU|MODEL] increases the [COCO|DATASET] performance of SE-MaskRCNN-R50 by [0.7pp|VALUE] on [APb|METRIC] and [APm|METRIC].
+214	Also, it increases the performance of SE-MaskRCNN-R101 by [0.9pp|VALUE] on APb and [0.5pp|VALUE] on [APm|METRIC].
+215	As Table 9-b shows, [APA*+AGLU|MODEL] improves [APb|METRIC] by [1.1pp|VALUE] and [1.6pp|VALUE] on the vast [Objects365v2|DATASET] dataset using the SE-FasterRCNN-R50 and R101 models respectively.
+216	In Table 9-c, we show that [APA*+AGLU|MODEL] increase the performance of SE-FasterRCNN-R50 by [2.9pp|VALUE] and the performance of SE-Cascade-RCNN-R50 by [2.1pp|VALUE] on the challenging [V3Det|DATASET], which are significant increases considering that this dataset has 13K classes.
+217	We further test the performance of our proposed activation function in the visual instruction [finetuning|STAGE] task using vision-language models (VLMs), following the [LLAVA|MODEL] series paradigm [CITE].
+218	In more detail, we use an MLP with AGLU activation as a connector module and [pretrain|STAGE] two VLMs, including the [Qwen2|MODEL] [CITE] and [Deepstack|MODEL] [CITE] with the [SigLIP-so400M|MODEL] [CITE] vision encoder, using the [LLaVA-1.5-PT|MODEL] dataset that has 558k image-text pairs [CITE], keeping all parameters frozen except for the connector MLP.
+219	Next, we perform [instruction tuning|STAGE] and we fully [finetune|STAGE] the models using the OpenLLaVA-Next dataset [CITE].
+220	To evaluate the performance, we use the LMM-evaluation kit [CITE] that includes many vision-language benchmarks such as [MME|MODEL] [CITE], [AI2D|MODEL] [CITE], [DocVQA|MODEL] [CITE], [GQA|DATASET] [CITE], [MMB|MODEL] [CITE], [OCRB|MODEL] [CITE], [MMMU|MODEL] [CITE], [OKVQA|MODEL] [CITE], [POPE|MODEL] [CITE], [SQA|MODEL] [CITE], [TextVQA|MODEL] [CITE] and [VisWiz|MODEL] [CITE].
+221	As shown in Table 10, our AGLU connector increases the performance, in both [Qwen2-1.5B|MODEL], [Deepstack-7B|MODEL] and [Qwen2-7B|MODEL] models by [2.4pp|VALUE], 0.6pp and 0.9pp, respectively, on the macro average metric and achieves superior performance compared to open source models like [LLaVA-Next-7B|MODEL] [CITE] and proprietary models like [DeepSeek-Janus-Pro|MODEL] 7B.
+222	This indicates that AGLU is particularly useful in vision language training because its adaptive behaviour can bridge the domain gap between language and image distributions.
+223	We try our AGLU activation in the task of image generation.
+224	Specifically, we select [LightningDIT-XL|MODEL] [CITE], which is a strong transformer-based, latent diffusion model as our baseline, and we replace all its activation functions with AGLU, keeping any other training details and hyperparameters fixed.
+225	We [train|STAGE] the AGLU-LightiningDIT-XL model with [patch size|HPARAM_NAME] one, on the [Imagenet1k-256|MODEL] generation benchmark for [64|HPARAM_VALUE] [epochs|HPARAM_NAME] and evaluate the generation quality using the ADM evaluation suite [CITE].
+226	As Table 11 shows our activation function achieves good performance, decreasing the [FID|METRIC] score by [0.1|VALUE] and increasing the [Recall|METRIC] by [0.8pp|VALUE] compared to LightningDiT baseline.
+227	We perform a language next-token prediction experiment using [GPT2|MODEL] [CITE] and the [FineWeb-Edu|MODEL] [CITE] subset that contains 10 billion [GPT2|MODEL] tokens.
+228	The model implementation follows nanogpt by [CITE].
+229	We train four [GPT2|MODEL] models, [GPT2-small|MODEL] that has 124 million parameters, [GPT2-medium|MODEL] that has 350 million, GPT-large that has 774 million parameters and GPT-xl that has 1.5 billion parameters for 10 billion tokens, with a [batch size|HPARAM_NAME] of [0.5|HPARAM_VALUE] million tokens, [learning rate|HPARAM_NAME] [6e-4|HPARAM_VALUE] and [Adam|OPTIMIZER] optimizer with [momentum|HPARAM_NAME] [CITE].
+230	We test the model on the [HellaSwag|DATASET] benchmark [CITE] using zero-shot evaluation.
+231	To apply AGLU with [GPT2|MODEL], we simply replace all GELU activations with AGLU inside all MLP layers of the transformer.
+232	As the results suggest in Table XII, [AGLU|MODEL] increases the performance of [GPT2|MODEL] by [0.2pp|VALUE], 0.4pp, 0.3pp and 0.8pp on the [HellaSwag|DATASET] benchmark using [GPT2-small|MODEL], medium, large and xl respectively, and reduces the validation loss on the FineWeb-Edu by [0.01|VALUE] and 0.02 on [GPT2-medium|MODEL], and [GPT2-large|MODEL] and xl respectively showing that [AGLU|MODEL] is a good alternative for the next token prediction task, especially for deeper models.
+233	AGLU costs more computing resources compared to non-parametric activation functions because it requires training.
+234	The additional computation depends on the architecture, the optimizer and the size of the layer where AGLU is applied.
+235	In Table 13, we compare AGLU against the vanilla architecture for different models, in terms of the number of parameters, peak memory measured in MB, throughput measured in samples per second and FLOPS using [ImageNet1K|DATASET].
+236	AGLU requires 17% more memory, it has 3% smaller throughput and it has the same number of parameters and FLOPS in the [SE-ResNet50|MODEL] architecture.
+237	In the [ViT-B|MODEL] architecture, it lowers the throughput by [3%|VALUE] but keeps all other measures the same.
+238	The extra computing occurs mostly during [training|STAGE] and it depends on the network's architecture, i.e., if AGLU is applied after a small linear layer, then the training cost is low, however, if it is applied after a large layer, i.e. a large convolution layer, then the training cost is larger.
+239	We visualise the converged AGLU activation functions, i.e. the output AGLU(z,λ,)=y for the [ImageNet21K-ViT-B|MODEL] and [GPT|MODEL] models.
+240	To better understand their behaviour, we measure AGLU's expected output E[y], for random inputs z drawn from the Normal distribution.
+241	It is striking to notice that both the [ViT|MODEL] and [GPT2|MODEL], have the same activation patterns, i.e. the activation of the early layers is harder, i.e., more non-linear and it allows mostly positive inputs to pass whereas in the deeper layers it becomes smoother, i.e. more linear, allowing both positive and negative outputs to propagate.
+242	We hypothesize that, given the models' hierarchical feature extraction ability, the network distinguishes the early features easily and draw harder decision boundaries with the activation function, but as the layers grow deeper, the features become more abstract and the network distinguishes the features less easily and uses smoother decision boundaries.
+243	We have shown that the adaptive activation function is a solid alternative to standard activation functions such as RELU or GELU, for many vision tasks, especially for long-tailed tasks.
+244	Some of the biggest benefits are that, it is a generalisation of many common activation functions, it can be computed analytically and it is a easy to use.
+245	We believe that AGLU, can be particularly effective when applied to specialised modules such as in the VLM connector, or CNN detectors and is a good alternative for large scale [pretrained|STAGE] Transformer models, showing 0.3pp increase in [ViT|MODEL] and [GPT|MODEL] models for both classification and generation tasks.
+246	This is lower than the performance increase observed with CNNs, potentially because the transformer is a highly non-linear structure and already very expressive due to its attention mechanism.
+247	Regarding, the computational resources, AGLU is overall more expensive than non-adaptive functions but the computing cost is diminishing when AGLU is applied to small linear layers.
+248	Our work highlights the impact of the activation function inside the model's activations for balanced and imbalanced data distributions.
+249	We have empirically shown that the degree of data imbalance affects the logit distributions and the intermediate signals and we have shown that the commonly used Sigmoid activation function is unable to model the intermediate features.
+250	To this end, we have proposed an novel adaptive parametric activation that unifies most common activation functions under the same formula and we have tested it in several long-tail and balanced benchmarks showing great generalisation.

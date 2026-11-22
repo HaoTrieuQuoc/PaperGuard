@@ -1,0 +1,208 @@
+# dev paper 53: 978-3-031-72658-3_22 | Occluded Gait Recognition with Mixture of Experts: An Action Detection Perspective
+0	Extensive occlusions in real-world scenarios pose challenges to gait recognition due to missing and noisy information, as well as body misalignment in position and scale.
+1	We argue that rich dynamic contextual information within a gait sequence inherently possesses occlusion-solving traits:
+2	1) Adjacent frames with gait continuity allow holistic body regions to infer occluded body regions;
+3	2) [Gait|MODEL] cycles allow information integration between holistic actions and occluded actions.
+4	Therefore, we introduce an action detection perspective where a gait sequence is regarded as a composition of actions.
+5	To detect accurate actions under complex occlusion scenarios, we propose an Action Detection Based Mixture of Experts (GaitMoE), consisting of Mixture of Temporal Experts (MTE) and Mixture of Action Experts ([MAE|METRIC]).
+6	MTE adaptively constructs action anchors by temporal experts and [MAE|METRIC] adaptively constructs action proposals from action anchors by action experts.
+7	Especially, action detection as a proxy task with gait recognition is an end-to-end joint training only with ID labels.
+8	In addition, due to the lack of a unified occluded benchmark, we construct a pioneering Occluded Gait database ([OccGait|DATASET]), containing rich occlusion scenarios and annotations of occlusion types.
+9	Extensive experiments on [OccGait|DATASET], OccCASIA-B, Gait3D and GREW demonstrate the superior performance of GaitMoE.
+10	[OccGait|DATASET] is available at https://github.com/BNU-IVC/[OccGait|DATASET] .
+11	Occluded Gait Recognition Dynamic Contextual Information Action Detection Mixture of Experts
+12	[Gait|MODEL] recognition has attracted increasing attention and gained broad applications in crime prevention, forensic identification, and social security [CITE] due to its ability to accurately identify walking patterns of pedestrians from a distance in complex surveillance scenarios, , viewing angles, cloth-changing and illumination conditions [CITE].
+13	Applying upstream tasks such as tracking, segmentation, size normalization, and alignment to preprocess raw videos, the obtained gait representations (, silhouettes or skeletons) make existing methods [CITE] achieve accurate identification.
+14	However, current studies overlook occlusions largely existing in practical scenarios, , occluded by carrying, obstacles, the crowd, or moving out of camera view.
+15	As shown in Fig. 1(a), body regions occluded by obstacles or the crowd lead to missing and noisy information, while partial visual body regions with size normalization cause position and scale misalignment, which significantly degrading fine-grained feature matching [CITE].
+16	Direct solutions, , simply discarding or persisting occluded frames, do not adequately address occlusion issues since partially visual body regions in occluded frames may still contain key discriminative regions while allowing them to persist will cause erroneous feature extraction and matching.
+17	Therefore, occlusion issues have become one of the biggest bottlenecks in gait recognition.
+18	To address occlusion issues in gait recognition, we rethink the dynamic contextual information within a gait sequence:
+19	(i) Gait Continuity.
+20	Adjacent frames with continual motion enable body regions in holistic frames to infer the same body regions in occluded frames.
+21	As shown in Fig. 1(b), for the current frame missing lower body information, the preceding and subsequent holistic frames can still infer approximate motion in the occluded regions.
+22	(ii) Gait Cycle.
+23	As shown in Fig. 1(b), we regard the current misaligned frame and adjacent frames as an action.
+24	Combined with the gait cycle, , a gait sequence is formed by the repetition of a series of actions, to discover actions with similar cues, holistic and occluded actions can be integrated into a robust action.
+25	Driven by the above analysis, we introduce a new perspective for occluded gait recognition, "Action Detection".
+26	The paradigm of action detection aims to predict the action boundaries and categories from an untrimmed video, where predefined consecutive frames as action anchors represent potential actions and further action anchors with high actionness scores generate action proposals [CITE].
+27	Specific to gait recognition, we associate action anchors to represent adjacent frames with gait continuity and further consider the gait cycle to construct action proposals from similar action anchors.
+28	Therefore, a gait sequence can be regarded as a composition of actions.
+29	Considering a single model that struggles to capture holistic and diverse actions under complex occlusion scenarios, , the uncertainty of occluded body regions and duration, we propose an Action Detection Based Mixture of Experts (GaitMoE).
+30	Mixture of Experts (MoE) follows a divide-and-conquer philosophy, breaking down complex problems into simple sub-problems.
+31	Each sub-problem is handled by a dedicated expert, contributing collectively to solve the overall complexity.
+32	As shown in Fig. 2, each temporal expert focuses on the corresponding body region and temporal granularity, sliding at the entire gait sequence to construct action anchors.
+33	Subsequently, each action expert integrates similar action anchors with one action type, constructing action proposals.
+34	Finally, instead of localization and classification in action detection, action proposals are collectively as discriminative features for identification.
+35	Additionally, the absence of publicly available gait databases with quantifiable occlusion metrics poses an extreme challenge for occluded gait recognition.
+36	To this end, we establish a pioneering Occluded Gait database ([OccGait|DATASET]) with two characteristics:
+37	(i) Diverse Occlusion Scenarios.
+38	Each subject has 4 different types of occlusion situations, including None of Occlusion, Carrying Occlusion, Crowd Occlusion, and Static Occlusion.
+39	(ii) Explicit Occlusion Types.
+40	[OccGait|DATASET] provides explicit occlusion types for each gait sequence, which enables to qualify and quantify occlusion issues.
+41	Our main contributions can be summarized as follows: To address occlusion challenges, we introduce an action detection perspective where an Action Detection Based Mixture of Experts (GaitMoE) structures a gait sequence as a composition of action.
+42	To qualify and quantify occlusion issues, we build a novel Occluded Gait recognition benchmark ([OccGait|DATASET]), including diverse occlusion scenarios and explicit annotations of occlusion types.
+43	To evaluate effectiveness and robustness, extensive experimental results on [OccGait|DATASET], OccCASIA-B, Gait3D, and GREW demonstrate that our method significantly outperforms other state-of-the-art methods.
+44	Gait Recognition is mainly categorized into appearance-based and model-based approaches.
+45	Appearance-based methods [CITE] usually uses templates of compressing a sequence of gait silhouettes (, Gait Energy Image), set of frames and sequence of frames as inputs, extracting fine-grained features (, spatial-temporal and part-level representations).
+46	Model-based methods [CITE] explicitly model human body structure, , 2D or 3D skeletons and meshes.
+47	Additionally, some researches [CITE] take other data types as inputs, such as RGB frames, optical flow and point clouds.
+48	However, most of these methods usually neglect the fact that real-world scenarios introduce a significant amount of occlusion.
+49	We introduce occluded gait recognition from two aspects: (i) DataBases.
+50	For synthesis-based databases, Chen et al. [CITE] simulate occluded scenarios based on [CMU Mobo|MODEL] [CITE] through adding horizontal or vertical black bars.
+51	Uddin et al. [CITE] synthesize relative static and dynamic occlusions based on [OUMVLP|MODEL] [CITE] by a background rectangle mask in a fixed position or gradually changed position.
+52	Delgado-Escano et al. [CITE] generate crowd occlusions based on [CASIA-B|MODEL] [CITE] and [TUM-GAID|MODEL] [CITE] by augmenting persons in raw videos.
+53	Xu et al. [CITE] synthesize occluded scenarios by simulating cropping and size-normalized silhouettes.
+54	For real-world databases, Hofmann et al. [CITE] collect TUM-IITKGP, including static occlusions (, standing people, a backpack, gown and hands in pocket), dynamic occlusions (, two walking people).
+55	Chattopadhyay et al. [CITE] construct a frontal and occluded gait database by estimating Kinect depth.
+56	Li et al. [CITE] present an OG RGB+D dataset captured by Azure Kinect DK sensor, containing occlusions with carrying, clothing and the crowd.
+57	However, these databases have some limitations, , the single occlusion scenario, small occlusion regions, or not publicly available yet.
+58	(ii) Architectures.
+59	For reconstruction-based approaches, Xu et al. [CITE] re-normalize and register silhouettes from learned holistic information (, scales) before the following feature extraction and matching process.
+60	Xu et al. [CITE] estimate [SMPL|MODEL] with pose and shape features from RGB occluded videos.
+61	Uddin et al. [CITE] reconstruct a sequence from the occluded sequence by a conditional deep generative adversarial network.
+62	Peng et al. [CITE] register and recover occluded silhouettes with a self-supervised alignment module and temporal recovery transformer.
+63	Guo et al. [CITE] propose a Physics-Augmented Autoencoder (PAA) that generates physically intermediate representations through a graph-convolution-based encoder and a physics-based decoder, which enhances the ability to reconstruct input skeleton sequences even when partially occluded.
+64	For reconstruction-free approaches, Gupta et al. [CITE] propose a occlusion-aware module by synthetic occlusions to detect occlusion type information to guide gait recognition training.
+65	Zhu et al. [CITE] use [SMPLify-X|MODEL] that provides the body shape feature decoupled from its pose and strong prior, which enables to generate the complete shape even with mild occlusions.
+66	Mixture of Experts (MoE) is a sparsely-activated architecture where a router network output weights for aggregating multiple experts [CITE].
+67	The philosophy of divide and conquer allows MoE to reduce computational cost and increase model capacity, and it has been widely extended to [Vision Transformer|MODEL] [CITE].
+68	Each expert in MoE is dispatched with one sub-data (, image patches, data from one domain) and maintains specialization, which is named "Expert".
+69	This work extends MoE to detect fine-grained actions in occluded gait recognition and makes each expert concentrate on one representative action.
+70	GaitMoE mainly consists of Mixture of Temporal Experts (MTE) and Mixture of Action Experts ([MAE|METRIC]).
+71	We give a brief overview of the full process in Fig. 3.
+72	Although a gait sequence has filtered texture information and performed coarse-aligned registration, the complex occlusions in real scenarios cause the uncertainty of occluded body regions and duration.
+73	To this end, we adopt multi-scale mechanisms in temporal and channel dimensions to extract fine-grained features.
+74	Action Anchors.
+75	As we know, a gait sequence possesses continuity with significant mutual information between each frame and adjacent frames.
+76	For example, when we observe a person lifting their leg, it is likely to be followed by a swinging leg.
+77	Some existing approaches employ temporal modeling to capture such relationships, , 3D CNNs and LSTMs.
+78	However, uncertain and complex occlusions interfere with the dynamic information.
+79	To alleviate these issues, Fig. 4(a) shows that MTE predefines various sizes of temporal experts, which are dilated convolutions with different dilated ratios for corresponding channel segments.
+80	At each temporal position, each temporal expert independently constructs action anchors from adjacent temporal positions, which is why we name it "Temporal Expert".
+81	Considering adjacent occluded frames may introduce noise information to current holistic frames, MTE preserves partial channel segments for adaptively selecting clean regions.
+82	Let X RC × T × H × W denote frame-level features extracted from silhouettes by C2D Block, where C, T, H, W represent channel, consecutive T frames, height and width dimensions.
+83	The process of MTE is formulated as follows:
+84	where X i RC S × T × H × W, Y RC × T × H × W, S is the number of channel segments, K is the number of temporal experts, DC is dilated convolution, and i is the segment index.
+85	In our work, we set [S|HPARAM_NAME] =[8|HPARAM_VALUE], [K|HPARAM_NAME] =[4|HPARAM_VALUE], and DCi is 3D CNN with kernel size (3, 1, 1), stride (1, 1, 1), padding (i, 0, 0), and dilated ratio i.
+86	In addition, residual learning is embedded within MTE for easing training.
+87	Although action anchors contain rich dynamic information, they may have a large amount of redundant and invalid actions.
+88	Therefore, we adopt prototype-based architecture to adaptively select and integrate discriminative and similar action anchors as action proposals.
+89	Since a gait sequence can be regarded as the composition of actions, when the sequence is occluded resulting in many invalid actions, the action prototype needs to detect the most discriminative action type and aggregate this action type from occluded and holistic actions.
+90	In addition, GaitMoE adopts horizontal pooling (HP) for fine-grained part features P RC × T, and [MAE|METRIC] is independent for each part.
+91	Here, we omit the part index for simplicity.
+92	Action Proposals.
+93	To capture discriminative actions only with ID labels, [MAE|METRIC] shown in Fig. 4(b) predefines a set of learnable action prototypes where an action prototype adaptively learns a type of action for recognition, that is why we name it "Action Expert".
+94	For fine-grained action extraction, we dispatch each action expert to the corresponding channel segment (, action anchors), and action experts "watch" contextual action anchors in the entire temporal dimension for filtering action anchors with occlusions, and select and integrate similar action anchors as action proposals.
+95	Different to [MoEs|MODEL] [CITE] where the routers generally adopt Top-K selection and sparsely memorize information, recent MoE works has shown remarkable performance with a fixed hash router [CITE], or convolutional experts [CITE].
+96	In this work, we introduce a soft selection for balancing the training.
+97	Let A RC M × M represent M action experts with C M dimension, and we obtain action queries Q by identify mapping on A, action keys K and values V by different linear projections on P.
+98	Then, we dispatch each action query to the corresponding channel segment of K to evaluate action anchors by scores where the higher the score, the more reliable the action anchor, and vice versa.
+99	To make one action expert concentrate on one most representative action, we use the softmax function to calculate the scores within the corresponding channel segment of K and weighted sum operation with the corresponding channel segment of V as an action proposal.
+100	The formulation is as follows:
+101	where i is the channel segment index, i 1, 2,…, M, j is the action anchor index along the temporal dimension of the i segment, j 1, 2,…, T, W K, W V RC M × C M, Pi RT × C M.
+102	Q i, j, K i, j, V i, j [R1|METRIC] ×C M.
+103	Finally, we obtain F as one part feature by concatenating action proposals [ F 1, F 2,…, F M] along the channel dimension.
+104	F is fed into Separate FCs and BNNeck for identification.
+105	GaitMoE is an end-to-end joint learning framework only with ID labels, introducing action detection as a proxy task with gait recognition.
+106	The joint loss includes two types: [Triplet Loss|MODEL] [CITE] L tp and Cross Entropy Loss L ce, which constrains each part independently.
+107	This formulation is as follows:
+108	where the hyper-parameter β is for balancing the two terms.
+109	Due to the absence of a comprehensive gait database for quantitatively and qualitatively analyzing the impact of various occlusion types, we collect the Occluded Gait Database ([OccGait|DATASET]), including 101 subjects with 4 types of occluded scenarios, 8 camera views, and over 80k sequences.
+110	It is worth noting that we hope the [OccGait|DATASET] can serve as a starting point to promote robust gait recognition for practical applications, similar to the transition from the indoor databases, , [CASIA-X Series|MODEL] [CITE] and [OU-X Series|MODEL] [CITE] to the wild databases, , [Gait3D|MODEL] [CITE] and [GREW|MODEL] [CITE].
+111	The [OccGait|DATASET] is collected in an indoor gait recognition laboratory.
+112	During [OccGait|DATASET] collection, we obtain authorization from all subjects who are informed for academic data collection in advance.
+113	Privacy is also the highest priority in our research.
+114	As the left in Fig. 5(a), we place 3 cameras (Cam1 of 0°, Cam2 of 45°, Cam3 of 315°) with 1920 × 1080 resolution in the square area.
+115	During the data collection process, the subjects follow this walk route (, 1-2-3-4).
+116	We filter out data with overlapping camera views caused by the combination of 3 cameras and walking directions, and obtain gait sequences with 8 camera views on the right in Fig. 5(a).
+117	To qualify and quantify realistic and complex occluded scenarios, we set 4 types of occluded situations with diverse occlusions shown in Fig. 5(b), which are None of Occlusion (, Normal Walking as [NM|MODEL]), Carrying Occlusion ([CA|MODEL], 12), Crowd Occlusion ([CR|MODEL], 34), and Static Occlusion ([ST|MODEL], 56).
+118	All subjects walk the route four times for [NM|MODEL] and two times for [CA|MODEL], [CR|MODEL] and [ST|MODEL], respectively, which denotes NM01, NM02, NM03, NM04, CA01, CA02, CR01, CR02, ST01 and ST02.
+119	None of Occlusion.
+120	To simulate walking status in real scenarios, subjects in their clothing, walk with their walking speed.
+121	As shown in Fig. 5(a), there are no obstacles in this situation, and the full body of each subject is fully visible.
+122	Carrying Occlusion.
+123	As shown in Fig. 5(b)(12), we establish two common carrying scenarios for daily life: umbrellas and luggage.
+124	People with an umbrella on a rainy day partially obstruct the upper of the body, while luggage occludes both the torso and the lower of the body.
+125	Crowd Occlusion.
+126	[Gait|MODEL] recognition often requires retrieval in crowded scenes, and human body occlusion can lead to significant interference, such as occlusion of body edges and incorrect dynamic information, as shown in Fig. 5(b)(34).
+127	We design two types of crowd occlusion, the subject walking with another person in different directions (opposite and parallel), which results in partial occlusion of gait sequences at certain moments and complete occlusion of gait sequences at all times.
+128	Static Occlusion.
+129	[Gait|MODEL] recognition will be deployed in a wide range of scenarios, such as in squares, malls, and other locations with numerous static obstructions.
+130	Fig. 5(b)(5) demonstrates our placement of plants and chairs in the walking route.
+131	Fig. 5(b)(6) shows that the complex and irregular static obstructions hinder the lower body region.
+132	Data Pre-processing.
+133	We adopt [MaskFormer|MODEL] [CITE], a segmentation algorithm [pre-trained|STAGE] on large datasets (including numerous occluded scenarios), to extract silhouettes from the original RGB data as input.
+134	[OccGait|DATASET] is divided into training and testing sets.
+135	The 51 individuals with odd numbers as the training set while the remaining 50 with even numbers as the test set.
+136	Our gait evaluation follows the protocols of the previous gait evaluation [CITE].
+137	Given a query sequence, we measure its distance to each sequence in the gallery, retrieving the subject with the closest distance from the gallery.
+138	To quantify occluded gait analysis, we use the NM01 and NM02 of each subject in the testing set as the gallery, evaluating their Rank 1 performance under different occlusions and viewing angles.
+139	We first conduct extensive qualitative and quantitative occlusion analyses on [OccGait|DATASET] and [OccCASIA-B|MODEL] [CITE].
+140	Subsequently, we further validate the generalizability and practicality of our method on [Gait3D|MODEL] [CITE] and [GREW|MODEL] [CITE].
+141	[OccGait|DATASET] is for real-scenario occlusion evaluation built by this work.
+142	The details have been discussed in Section 4.
+143	OccCASIA-B is a synthetic occluded gait database [CITE] from CASIA-B and has similar basic statistics, containing 124 subjects, 3 different walking situations, , Walking in Normal ([NM|MODEL]), Walking with a Bag ([BG|METRIC]) and Walking with Different Clothes ([CL|METRIC]), [11|VALUE] camera views from uniform interval of 18° in [0°, 180°].
+144	To simulate occlusion situations, OccCASIA-B sets 4 types of occlusions: None Occlusion (NO), Crowd Occlusion (CO), Static Occlusion (SO) and Detect Occlusion (DO), which denotes a walking person without occlusions, occluded by another one in a crowded area, occluded by static occlusions, , benches, bicycles and fire hydrants, and losing body regions in the up, down, left, or right direction.
+145	The OccCASIA-B takes the first 74 subjects as the training set where each gait sequence with 0.6 of occlusion probability generates one of the 4 types of occluded scenarios.
+146	The remaining 50 subjects are used for occlusion evaluation.
+147	For each occlusion benchmark, except for the first 4 [NM|MODEL] sequences used as the holistic gallery set, the remaining sequences are generated with the corresponding occlusion scenario.
+148	Gait3D samples two segments of continuous two-hour video clips from each of seven-day raw videos in a supermarket, including complex covariates (, occlusions, view angles) for practical gait recognition.
+149	It contains 3000 subjects with 25309 sequences, taking 2000 subjects as the training dataset and 1000 subjects as the testing dataset.
+150	GREW is a large-scale wild gait database, containing 26345 subjects with 128671 sequences captured by 882 cameras.
+151	It provides 4 types of silhouettes, optical flow, and 2D/3D human poses.
+152	The benchmark takes 20000 subjects as the training dataset and 6000 subjects as the testing dataset, and each subject provides two sequences for the gallery set and two sequences for the probe set.
+153	We provide details about the training process.
+155	All datasets are resized to 64 × 44. In addition, we employ spatial alignment module [CITE] as pre-processing to re-align input silhouettes for [OccGait|DATASET] and OccCASIA-B. We adopt [batch size|HPARAM_NAME] [P, K] and the number of iterations, [8, 16], 40K for [OccGait|DATASET], OccCASIA-B, [32, 4], 60K for Gait3D, and [32, 4], 180K for GREW.
+156	We sample 30 frames of each gait sequence in the [training stage|STAGE] and all frames are used for [inference|STAGE].
+158	For [OccGait|DATASET] and OccCASIA-B, we stack three 2D convolution blocks as our Baseline with the number of channels (64, 128, 256).
+159	Each 2D convolution block is followed by an MTE.
+160	After Horizontal Pooling with the part parameter of [64|VALUE], we set individual [MAE|METRIC] for each part as in Fig. 4(b) and M is set to 16. For Gait3D and GREW, we replace our Baseline with [GaitBase-like|MODEL] architecture (4 residual blocks or 10 residual blocks) [CITE], setting channels to (64, 128, 256, 512).
+161	More Details are shown in Supplementary Materials.
+163	GaitMoE is an end-to-end joint training framework only with ID labels.
+164	We use the optimizer of [SGD|OPTIMIZER] with an [initial learning rate|HPARAM_NAME] of [0.1|HPARAM_VALUE], which is decreasing by a factor of [0.1|VALUE] per [10K, 20K, 30K], [10K, 20K, 30K], [20K, 40K, 50K], [80K, 120K, 150K] for [OccGait|DATASET], OccCASIA-B, Gait3D and GREW, respectively.
+165	For joint loss, we set [β|HPARAM_NAME]=[0.1|HPARAM_VALUE] for [OccGait|DATASET], OccCASIA-B, and [β|HPARAM_NAME]=[1.0|HPARAM_VALUE] for Gait3D and GREW.
+166	All the models are [trained|STAGE] on NVIDIA 8×3090 GPUs.
+167	To evaluate the effectiveness of GaitMoE, we first compare with other state-of-the-art methods on [OccGait|DATASET] and OccCASIA-B with controlled occlusions, and then further make comparisons on Gait3D and GREW with complex covariates (, uncertain occlusions).
+168	Comparison on [OccGait|DATASET].
+169	To qualitatively and quantitatively validate GaitMoE, we build the real-scenario gait database, [OccGait|DATASET], containing a wide range of occlusions and explicit annotations.
+170	Meanwhile, spatial and scale misalignment may occur in all occlusion scenarios.
+171	Tab. 1 shows that GaitMoE outperforms other state-of-the-art methods under all types of occlusions.
+172	Notably, [CR|MODEL] causes interference from other pedestrians to overshadow the main subject information at certain angles, causing the model to overly focus on the obstructer, not the target.
+173	However, the Average results still show SoTA in the main manuscript, which validates the occlusion-solving traits.
+174	Comparison on OccCASIA-B. Tab. 2 shows the overall results where set-based and temporal-based gait recognition methods (, [GaitSet|MODEL], [GaitPart|MODEL], [GaitGL|MODEL], [GaitBase|MODEL]) suffer from severe degradation under the occlusion scenario, comparing to their performances in their paper on holistic CASIA-B.
+175	Although [STOR|MODEL] with silhouette registration alleviates the misalignment issue, the complex walking patterns under occlusions make the feature extraction difficult.
+176	Our proposed method outperforms all methods by a large margin, especially in the extremely challenging cloth-changing ([CL|METRIC]) condition, , exceeds [GaitBase|MODEL] by [12.0%|VALUE] in NO, and 16.8% in DO.
+177	The experimental results demonstrate that GaitMoE effectively filters invalid occluded actions and extracts robust actions.
+178	Comparisons on Gait3D and GREW.
+179	We have validated the effectiveness of our method on the controlled occlusion environment (, OccCASIA-B and [OccGait|DATASET]).
+180	The large-scale wild gait databases also provide complex and uncertain occlusion scenarios.
+181	As shown in Tab. 3, GaitMoE-T (4 residual blocks) and GaitMoE-B (10 residual blocks) also achieve the highest performance among state-of-the-art methods, which further proves the generalizability and practicality of our method.
+182	In this section, we mainly qualitatively and quantitatively validate the MTE and [MAE|METRIC] in [OccGait|DATASET], OccCASIA-B and Gait3D.
+183	Besides, we provide the visualization of action detection on OccCASIA-B.
+184	The Effectiveness of MTE and [MAE|METRIC].
+185	Tab. 4 shows that each of MTE and [MAE|METRIC] can extract better dynamic information.
+186	Especially, the combination of MTE and [MAE|METRIC] , GaitMoE, achieves a significant increase over Baseline, which proves that our proposed method discovers the representative actions by first coarse action extraction (, action anchors), and then fine-grained action extraction (, action proposals).
+187	Besides, we select (8, 4) for ( S, K) on temporal experts since a smaller S or larger K degrades original information, and a larger S or smaller K restricts dynamic information.
+188	More Details are shown in Supplementary Materials.
+189	We also quantify the impact on the number of action experts.
+190	Tab. 5 illustrates that more experts may result in redundant actions, while fewer experts may not be able to capture the diverse actions.
+191	We select 16 as the parameter of GaitMoE.
+192	The Visualization of Action Composition.
+193	To better understand and interpret the action detection in gait recognition, we visualize the key module [MAE|METRIC] of action detection in Fig. 6, we select part index 60, action anchor with 2 dilated ratios and 6 action proposals as the example.
+194	MTE enables to infer the occluded region information by consecutive frames.
+195	For an example in E, the right occluded frame can hallucinate the missing region through the middle frame.
+196	[MAE|METRIC] enables to select and integrate the most discriminative similar action anchors from different gait cycles.
+197	For an example in F, although missing information occurs, [MAE|METRIC] combines multiple similar action anchors to further confirm this action type (, swinging legs), integrating occluded information.
+198	Trade-off between [Accuracy|METRIC] and Efficiency.
+199	As Fig. 7 shows, we compare all parameters of these models.
+200	For FLOPs, models input a 30-frame gait sequence without Separate FCs and BNNeck for significant comparisons.
+201	GaitMoE makes a trade-off and achieves SoTA without substantially increasing computational cost.
+202	In contrast, [DyGait|MODEL] demands significant computation due to 3D convolutions and [GaitBase|MODEL] offers better efficiency with 2D convolutions but lower [accuracy|METRIC].
+203	In this paper, we introduce an action detection perspective where a gait sequence is regarded as a composition of actions, allowing holistic body regions to infer occluded body regions and information integration between holistic and occluded actions.
+204	To detect accurate actions under complex occlusion scenarios, we propose an Action Detection Based Mixture of Experts (GaitMoE) to leverage dynamic contextual information , gait continuity and gait cycle, to construct action anchors and action proposals.
+205	To obtain qualitative and quantitative occlusion analysis, we propose a novel Occluded Gait Recognition benchmark ([OccGait|DATASET]) as a pioneering database with a wide range of occlusion scenarios and explicit annotations.
+206	Extensive experimental results have demonstrated that GaitMoE effectively captures accurate and robust actions for occluded gait recognition.
+207	In addition. we provide some limitations where the selection map of action anchors shown in Fig. 6 shows that some of the experts in GaitMoE present redundancy and similarity.
+208	We will explore the optimization and design for expert selection in the future.
+209	This work is jointly supported by National Natural Science Foundation of China (62276025, 62206022), Beijing Municipal Science & Technology Commission (Z231100007423015) and Shenzhen Technology Plan Program (KQTD20170331093217368).

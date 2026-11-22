@@ -1,0 +1,188 @@
+# dev paper 128: 978-3-031-73254-6_27 | TrackNeRF: Bundle Adjusting NeRF from Sparse and Noisy Views via Feature Tracks
+0	Neural radiance fields ([NeRFs|MODEL]) generally require many images with accurate poses for accurate novel view synthesis, which does not reflect realistic setups where views can be sparse and poses can be noisy.
+1	Previous solutions for learning [NeRFs|MODEL] with sparse views and noisy poses only consider local geometry consistency with pairs of views.
+2	Closely following bundle adjustment in Structure-from-Motion (SfM), we introduce [TrackNeRF|MODEL] for more globally consistent geometry reconstruction and more accurate pose optimization.
+3	[TrackNeRF|MODEL] introduces feature tracks, connected pixel trajectories across all visible views that correspond to the same 3D points.
+4	By enforcing reprojection consistency among feature tracks, [TrackNeRF|MODEL] encourages holistic 3D consistency explicitly.
+5	Through extensive experiments, [TrackNeRF|MODEL] sets a new benchmark in noisy and sparse view reconstruction.
+6	In particular, [TrackNeRF|MODEL] shows significant improvements over the state-of-the-art [BARF|MODEL] and [SPARF|MODEL] by ~[8|VALUE] and ~[1|VALUE] in terms of [PSNR|METRIC] on [DTU|DATASET] under various sparse and noisy view setups.
+7	The code is available at https://tracknerf.github.io/ .
+8	[NeRF|MODEL], Sparse views, Camera pose optimization
+9	The pursuit of reconstructing and creating immersive virtual environments, such as the metaverse, has accelerated significantly with the advent of 3D vision and AR/VR devices.
+10	Creating such realistic virtual environments typically requires intricate manual design by artists.
+11	Concurrently, the evolution of novel-view synthesis has been notably influenced by the emergence of [Neural Radiance Fields|MODEL] ([NeRFs|MODEL]) [CITE].
+12	[NeRFs|MODEL] have revolutionized this domain by parameterizing the volume of scenes through neural networks.
+13	They enable rendering novel views of a scene with unparalleled [precision|METRIC] and realism, thus emulating a virtual environment.
+14	This foundational shift towards leveraging neural networks lays the groundwork for the next generation of immersive digital experiences, driving forward the boundaries of what is possible in virtual world creation.
+15	[Neural Radiance Fields|MODEL] and their derivatives, including prominent methods like [InstantNGP|MODEL] [CITE] and [Plenoxels|MODEL] [CITE], along with recent advancements in [Gaussian Splatting|MODEL] [CITE], fundamentally rely on the availability of a substantial corpus of posed multiview images to attain photorealistic renderings.
+16	This assumption, however, starkly contrasts with the typical conditions encountered in real-world scenarios.
+17	In most cases, available visual data is comprised of sparse image collections or unposed videos with standard Structure-from-Motion (SfM) tools such as [COLMAP|MODEL] [CITE] employed to derive camera poses.
+18	Both scenarios inevitably result in estimations tarnished by noise and inaccuracies.
+19	This discrepancy between the ideal conditions presumed by [NeRF-based|MODEL] methodologies and the reality of data acquisition presents a significant challenge.
+20	Novel approaches that efficiently work with less-than-ideal datasets are necessary to ensure robust 3D reconstruction and rendering without the luxury of extensive posed imagery.
+21	Previous works [CITE] have attempted to address this more realistic setup.
+22	[BARF|MODEL] [CITE] first proposes adopting coarse-to-fine frequency encoding to ease [NeRF's|MODEL] backward optimization for pose estimation.
+23	However, [BARF|MODEL] does not perform de facto "bundle adjustment" since it does not use any multiview constraints.
+24	Other methods tackle noisy poses as well by assuming dense views [CITE] or address the few-view limitation by assuming perfect poses [CITE], but don't tackle both issues jointly.
+25	Recently, [SPARF|MODEL] [CITE] proposes to tackle sparse views and noisy poses simultaneously, achieving a remarkable milestone in the development of realistic setup novel views synthesis.
+26	However, [SPARF|MODEL] adopts two-view correspondence-based reprojection loss as the core of optimization without considering long-term consistency.
+27	To overcome the local consistency limitation of previous works, we propose [TrackNeRF|MODEL].
+28	[TrackNeRF|MODEL] is inspired by the fact that all views are taken from a single holistic 3D scene, thus the corresponding pixels from all sparse views rendered from [NeRF|MODEL] should ideally be back-projected to the same 3D landmark.
+29	Following this motivation, [TrackNeRF|MODEL] extracts feature tracks for optimization, connected pixel trajectories across all visible views corresponding to the same 3D points.
+30	[TrackNeRF|MODEL] enforces reprojection consistency among each track and thus introduces a holistic geometry consistency into [NeRF|MODEL].
+31	As a result, [TrackNeRF|MODEL] achieves the most robust and highest reconstruction fidelity with more precise camera poses among all sparse and noisy [NeRF|MODEL] solutions.
+32	Fig.? illustrates the difference between [TrackNeRF|MODEL] and the pioneering methods.
+34	We summarize our contributions as follows:
+35	(i) We introduce [TrackNeRF|MODEL], which utilizes feature tracks that closely follow the bundle adjustment literature.
+36	[TrackNeRF|MODEL] can reconstruct a more geometry-consistent volumetric representation and recover more accurate camera poses.
+37	(ii) Our [TrackNeRF|MODEL] achieves ~[1|VALUE] [PSNR|METRIC] boost against previous SOTA and halves pose errors on the challenging [DTU|DATASET] [CITE] dataset for all 3-view, 6-view, and 9-view setups with noisy poses.
+38	Under 3 views with ground truth poses, [TrackNeRF|MODEL] also outperforms SOTA diffusion and regularization-based methods.
+39	(iii) In practice, we demonstrate that [TrackNeRF|MODEL] can tolerate greater pose noise, perform faster pose optimization, and synthesize high-quality novel views aligned with correct and smooth depth.
+40	Multi-View Reconstruction.
+41	The multi-view 3D reconstruction field is dedicated to the restoration of a scene's three-dimensional structure from its two-dimensional RGB images, obtained from various camera perspectives [CITE].
+42	Historically, these approaches have focused on generating a point cloud representation of a scene's geometry through the utilization of SIFT-based point matching techniques [CITE].
+43	Advances in this domain have seen a shift towards the use of neural networks to improve feature extraction, as evidenced by several studies ( [CITE]).
+44	The introduction of [Neural Radiance Fields|MODEL] ([NeRF|MODEL]) [CITE] has marked a significant transition toward the volumetric radiance reconstruction of 3D spaces [CITE], facilitating the creation of photorealistic novel views [CITE].
+45	However, as a common constraint, all of these approaches assume sufficient overlapped views, typically around 100 images, with precise camera poses.
+46	In many real applications, the captured views are sparse and noisy, consisting of only two to four views with inaccurate poses.
+47	Our aim in this work is to robustly reconstruct 3D geometry from these sparse and noisy poses.
+48	Few-View Reconstruction.
+49	Further research has delved into optimizing [NeRF|MODEL] ( [CITE]) and [Gaussian Splatting|MODEL] ( [CITE]) for scenarios with limited shots and even single-shot contexts ( [PixelNeRF|MODEL] [CITE]), focusing on density fields without explicit 3D geometrical storage.
+50	[DS-NeRF|MODEL] [CITE] regulates the [NeRF|MODEL] rendering with monocular depth estimation, enhancing the quality and speed of few-view optimization.
+51	[SfMNeRF|MODEL] [CITE] optimizes the left-right reprojection loss in 3D and also applies the depth smoothness term.
+52	[FreeNeRF|MODEL] [CITE] regularizes the input frequency of the [NeRFs|MODEL] and the occluded regions to improve the performance at the few-views setup.
+53	The evolution of zero-shot single-view 3D reconstruction has been significantly propelled by advances in multi-modal diffusion models and zero-shot 3D synthesis technologies [CITE].
+54	Recently, [ReconFusion|MODEL] [CITE] and [Zero-MVS|MODEL] [CITE] utilized the 2D diffusion prior to greatly enhance the quality of novel view synthesis with very few views, achieving state-of-the-art in this domain.
+55	Our [TrackNeRF|MODEL] does not use any generative priors to enhance the sparse view reconstruction but rather relies on generic geometric cues and feature tracks from the same scene that are more generalizable and tackle both sparse and noisy poses.
+56	[NeRFs|MODEL] with no Pose Requirements.
+57	Many works [CITE] have tried to optimize [NeRF|MODEL] from noisy pose or without pose.
+58	[NeRF|MODEL]– [CITE] is a pioneering work to investigate fitting a [NeRF|MODEL] jointly with camera poses for novel view synthesis.
+59	[BARF|MODEL] [CITE] adds frequency modulation coordinate embedding in [NeRF|MODEL] to greatly enhance camera optimization in noisy pose cases.
+60	[SPARF|MODEL] [CITE] introduces a pairwise correspondence loss to the [NeRF|MODEL] formulation and shows great performance in the case of jointly noisy and sparse views, a combined setup that was not properly performed previously.
+61	Our [TrackNeRF|MODEL] is different because it assumes a global geometry loss that constrains all the cameras jointly based on the feature tracks.
+63	Given a set of sparse views and associated camera parameters, [NeRF|MODEL] [CITE] learns an implicit neural representation to represent the 3D scene.
+64	Let Ri SO(3) and ti R3 denote the rotation and translation of camera pose i, respectively.
+65	The camera-to-world transformation of the i-th camera is denoted as Pi = [Ri|ti] SE(3).
+66	To render a pixel p R2 from a given camera with pose Pi, [NeRF|MODEL] traces a ray from the projection of the camera center ti along the direction defined by di, p = Ri Ki-1p in the world coordinate system where K R3×3 is the camera's intrinsic matrix and p is homogeneous representation of p.
+67	We then discretely sample M points along the ray, bounded by the near and far planes, to predict the color Ii, p of a pixel from the radiance field as:
+68	where I is the RGB rendering function, {(cm, σm ) }m=1M are the color and volume density of sampled points predicted by a radiance field parameterized by θ.
+69	Let z(·) be the depth rendering functions and zm be the ray depth at sampled point m.
+70	We approximately estimate the depth of the scene perceived from p as,
+71	Photometric loss.
+72	[NeRF|MODEL] approaches [CITE] typically use a photometric loss to optimize radiance field parameters θ as well as camera poses P. Let Pi denote the pose estimate for the i-th training image.
+73	The photometric loss is defined as follows:
+74	where n is the number of training images.
+75	Different from these approaches, we propose a track reprojection loss that effectively reduces the negative effects of noisy camera poses on [NeRF|MODEL] results.
+76	Given the fact that all sparse views are shot from a single holistic 3D scene, corresponding points from all views rendered from the 3D model should ideally be projected back to the same 3D landmark.
+77	Unfortunately, even the most recent state-of-the-art methods [SPARF|MODEL] [CITE] and [CorresNeRF|MODEL] [CITE] only consider local matching consistency from a pair of renderings to train [NeRF|MODEL] from sparse and noisy views.
+78	These works fail to exploit holistic consistency across all views.
+79	Inspired by the bundle adjustment from [Structure-from-Motion|MODEL] [CITE], our work follows the track-wise objective of BA instead:
+80	where (ui,vj) is a correspondence inside feature track Tk between pixels ui and vj from views i and j respectively.
+81	The function h lifts a pixel onto its 3D location and projects it to a different view.
+82	Note that Tk considers correspondences between points across all visible views rather than pairs of views as in [CITE].
+83	This track-wise loss encourages all pixels in a feature track to correspond to the same 3D landmark and enforces holistic consistency.
+84	In our paper, we propose to jointly optimize the matching correspondence for the whole feature track that aligns with the concept of bundle adjustment (BA) in Eq. (4).
+85	This differs our work from [BARF|MODEL] [CITE], which only considers position encoding strategy without multiview correspondences and objective of BA.
+86	We elaborate on the formalization of this track-wise objective in the context of [NeRF|MODEL] and details of our method next.
+87	Track Extraction.
+88	Compared to [CITE], we extract tracks by chaining.
+89	Given a set of images {I} of size N and a feature matcher [CITE] F, we can extract feature correspondences for every image pair.
+90	If a correspondence (u,v) between Ii and Ij is found, and there is also a correspondence (v,q) between Ij and Ik, then it implies a transitive relationship that can be extended to form a continuous feature track.
+91	By connecting all such correspondences, we can get feature tracks {T}, with Tk = {u, v, q, ...} , where u,v,q are pixel coordinates from different images corresponding to the same 3D point.
+92	Note that although we are using a dense correspondence model [CITE], we adopt the term "feature" in our paper to align with the concept of "track".
+93	Track Keypoint Adjustment.
+94	Recent advances [CITE] in [SfM|MODEL] [CITE] have shown significant benefits by optimizing feature tracks before triangulation and bundle adjustment.
+95	To obtain more accurate feature tracks, for each track Tk, we adhere to [PixSfM|MODEL] [CITE] by doing track-wise keypoint adjustment to encourage multiview consistency:
+96	where F is the function that extracts pixel-wise features for keypoints, and wuivj is the matching confidence from our matcher [CITE].
+97	The objective of Eq. (5) will refine the location of matched keypoints by minimizing the difference of pixel-wise features through traceable numeric gradients.
+98	Since the refinement optimizes the feature-metric consistency inside the whole feature track, we obtain more accurate keypoints for the supervision of [NeRF|MODEL].
+99	Previous methods [CITE] only exploit optimizing [NeRF|MODEL] with pairwise correspondence from two views independently during each iteration.
+100	However, feature extractors [CITE] working on single view are easily perturbed by appearance variations [CITE] thus may introduce multiview inconsistency for matching and reconstruction [CITE].
+101	To alleviate this, we propose our track reprojection loss to enforce global geometric consistency for the radiance field, where multiview geometry constraints for the feature tracks are optimized simultaneously.
+102	The track projection loss is based on the principle of bundle adjustment in Eq. (4), , all correspondences in a feature track Tk should correspond to the same 3D landmark (see Fig. 1).
+103	In particular, let (ui,vj) be a pair of matching pixels between image Ii and Ij sampled from a feature track Tk, where vj is a pixel in Ij.
+104	For vi and its depth estimated by Eq. (2), we can obtain its corresponding 3D point in the world coordinate system using camera projection and camera-to-world transformation.
+105	We then reproject the corresponding 3D point of vj to the image plane of image Ii.
+106	Since (ui,vj) corresponds to the same 3D point in the world coordinate system, the reprojection of vj should overlap with pixel ui.
+107	Therefore, given the sampled feature track Tk optimized by Eq. (5) and consisting of all-to-all correspondences like (ui,vj), our track reprojection loss minimizes the overall distance between all such ui and the reprojection of vj inside Tk as follows:
+108	where ρ is the Huber loss function [CITE], π is the camera projection operator which maps a 3D point in the camera coordinate system to the image plane, π-1 is the backprojection operator which projects a pixel vj back to the camera coordinate system using the pixel's depth z(vj; θ, Pi) estimated by Eq. (2), and Pi-1 projects a 3D point in the world coordinate system to the camera coordinate system of image Ii.
+109	[NeRF|MODEL] [CITE] is trained only using photometric loss, so it suffers from poor geometry, especially in sparse view settings.
+110	As reported by previous methods [CITE], depth ambiguity results in many floaters in the trained [NeRF|MODEL] and significantly degrades the quality of novel view synthesis.
+111	To regularize the internal geometry of the radiance field, we also introduce a depth regularization loss to encourage depth gradients to align with rendered image gradients following the practice of monocular depth estimation [CITE]:
+112	where is the vector differential operator, D is the disparity map by taking the reciprocal of Eq. (2), I is the RGB image, and represents the sampled image patch for regularization.
+113	Combining the [L2|METRIC] photometric loss, the depth regularization loss, and the proposed track reprojection loss, we optimize our [TrackNeRF|MODEL] from sparse views with possibly noisy poses as follows:
+114	where λDepth and λ[Track|MODEL] are weighting factors of LDepth and LTrack, respectively.
+115	Datasets and Metrics.
+116	We extensively evaluate our proposed [TrackNeRF|MODEL] on [DTU|MODEL] [CITE] and [LLFF|DATASET] [CITE] datasets under various settings.
+117	[DTU|MODEL] is a challenging benchmark as there are usually wide baselines between different views.
+118	We follow the split of [PixelNeRF|MODEL] [CITE] to conduct our evaluation on the test split of 15 scenes, while we also report the results with masking background as done by [CITE].
+119	For the [LLFF|DATASET] dataset, we select every 8th image for [testing|STAGE] as [NeRF|MODEL] [CITE].
+120	Regarding the metrics, we adopt [PSNR|METRIC], [SSIM|METRIC] [CITE], and [LPIPS|METRIC] [CITE] following the community standard.
+121	Since ground truth depth maps are available on [DTU|MODEL], we also report the mean depth absolute error ([DE|METRIC]) like [SPARF|MODEL] [CITE].
+122	Implementation details.
+123	We follow the training strategy of [SPARF|MODEL] [CITE] for a fair comparison, where we jointly optimize [NeRF|MODEL] with poses at the [first stage|STAGE] and then only [finetune|STAGE] [NeRF|MODEL] at the [second stage|STAGE].
+124	We also utilize the same correspondence network, PDCNet++ [CITE], as [SPARF|MODEL] for fairness.
+125	We adopt 6-DoF camera pose representation in [CITE].
+126	We sample random rays for photometric loss, random feature tracks for track loss, and random pixel patches for depth loss.
+127	The depth regularization loss is only enabled in the [second stage|STAGE] after pose optimization.
+128	[DTU|MODEL] noisy 3 views.
+129	We keep the pose setting from previous methods [CITE] by adding 15% additive gaussian noise to the groundtruth camera poses.
+130	As shown in Tab. 1, [TrackNeRF|MODEL] achieves state-of-the-art performance across all the metrics.
+131	Specifically, for pose optimization, [TrackNeRF|MODEL] nearly halves both the rotation and translation errors.
+132	It also improves [PSNR|METRIC] by a remarkable margin of ~ [0.8|VALUE].
+133	[DTU|MODEL] noisy 6 views and 9 views.
+134	We extend similar settings to 6-view and 9-view cases, the results of which are presented in Tab. 1. Surprisingly, the biggest improvement is observed when there are moderate sparse views, where a [1.65|VALUE] boost on [PSNR|METRIC] and huge reduction of pose error can be observed in the 6-view case.
+135	We believe such improvements benefit from multiview consistency from longer feature tracks.
+136	When the views become denser, we can still achieve 1 [PSNR|METRIC] boost and smaller pose drift in the 9-view case.
+137	[DTU|MODEL] 3 views with ground-truth (GT) poses.
+138	Many approaches [CITE] assume precise GT camera poses available as the sparse view setup, although popular SfM methods like [COLMAP|MODEL] [CITE] often fail in sparse-view scenario [CITE].
+139	But we also compare our method with representative approaches using different backbone architecture and training settings, to show the effectiveness of our method even using GT poses.
+140	To realize this setup, we fix camera poses to be GT ones and [train|STAGE] the [NeRF|MODEL] with Eq. (8).
+141	As shown in Tab. 2, despite vanilla [NeRF|MODEL] being used, our method achieves the best performance in [PSNR|METRIC] and [SSIM|METRIC], compared with methods using vanilla [NeRF|MODEL] or more advanced [MipNeRF|MODEL].
+142	It is worth noting that our method also outperforms diffusion methods like [ReconFusion|MODEL] [CITE] and [ZeroNVS|MODEL] [CITE] [trained|STAGE] on large-scale scene data.
+143	These results show [TrackNeRF|MODEL] improves sparse view rendering quality besides camera pose optimization.
+144	[LLFF|DATASET] 3 views without pose.
+145	For the forward-facing dataset [LLFF|DATASET], we start optimization by identical camera poses.
+146	As we can see in Tab. 3, the improvement is not that many compared to [DTU|MODEL], with a slightly better performance on [PSNR|METRIC] over [SPARF|MODEL] [CITE].
+147	We think that the reason is that [LLFF|DATASET] is a simple dataset without large camera translation and rotation, and thereby the improvement from our feature track consistency and camera pose [accuracy|METRIC] are somehow saturated, as previous works [CITE] have shown pose recovery can be done solely from the photometric loss.
+148	Therefore, we conduct our ablation studies mainly on [DTU|MODEL] dataset in the following.
+150	We visualize the test view renderings from these two datasets to compare the quality of novel view synthesis in Fig. 2. For the [DTU|MODEL] dataset with large camera motions, [NeRF|MODEL] [CITE] completely fails while [BARF|MODEL] [CITE] cannot recover reasonable poses.
+151	On the contrary, [TrackNeRF|MODEL] can still preserve a sharp and high-quality layout compared to [SPARF|MODEL] and GT.
+152	Also, we can find clear geometry structure from the rendered depth maps, which indicates that the introduced track optimization effectively helps the radiance field to learn multiview geometry consistency.
+153	Moreover, the floaters and artifacts near the camera or background are also significantly reduced by the introduced depth smoothness loss in Eq. (7).
+154	For the forward-facing [LLFF|DATASET] dataset, [NeRF|MODEL] [CITE] is still struggling, while [BARF|MODEL] is unable to generate meaningful results.
+155	In contrast, [TrackNeRF|MODEL] clearly outperforms these methods in generating views with sharp details, especially in the regions we have highlighted.
+156	Starting from [BARF|MODEL] [CITE]'s coarse-2-fine encoding inherited by other methods [CITE], we ablate the effectiveness of the key components of our method in Tab. 4. The proposed feature track reprojection loss increases the performance significantly, especially on [DTU|MODEL] dataset, where the camera motion is large and sparse views are far away from each other with wide baselines.
+157	We achieve +[8|VALUE] [PSNR|METRIC] boost and also recover much more precise camera poses on [DTU|DATASET].
+158	Since [LLFF|DATASET] is a simple forward-facing scene without much camera motion, our improvement is not that much, which aligns with our visual comparison in Fig. 2. Notably, track keypoint adjustment and depth regularization introduced by us also improve the performance further.
+159	Advantage on tolerance of noise level.
+160	We follow [SPARF|MODEL]'s [CITE] settings to certify the robustness of [TrackNeRF|MODEL] on pose noise for fair comparison.
+161	As shown in Tab. 5, impressively, [TrackNeRF|MODEL] is able to converge under 35% of Gaussian noise.
+162	While [SPARF|MODEL][CITE] reports failure on 20% noise, [TrackNeRF|MODEL] shows stronger robustness to pose noise.
+163	As standard benchmarks always adopt 15% noise as the default scenario, our results show that exploring more challenging pose noise with wider baselines could be more interesting in future directions.
+164	Advantage on convergence speed.
+165	As shown in Fig. 8, [TrackNeRF|MODEL] ( purple curve ) clearly converge faster than [BARF|MODEL] and [SPARF|MODEL], especially under 6-view and 9-view settings, where we have longer feature tracks to guide the pose and underly geometry optimization.
+166	Note for a fair comparison, we force all three methods to sample the same number of rays during each batch.
+167	Due to the sparse view settings for [NeRF|MODEL] optimization, concerns may arise regarding the adequacy of feature tracks, both in terms of track number and track length.
+168	To address these potential concerns, we provide the track statistics as depicted in Fig. 5. Considering the most extreme [DTU|MODEL] 3-view case, without generality, [NeRF|MODEL] typically samples 2,048 rays per batch for an image with a typical resolution of (300,400).
+169	We find an average of ~ 20k tracks of length 3. Given these statistics, it is evident that the density of feature tracks is sufficient to facilitate robust [NeRF|MODEL] optimization without the risk of excessive sampling redundancy.
+170	This surfeit of feature tracks ensures that the optimization process is well-supported by adequate data, even in the most extreme sparse view conditions.
+171	A noteworthy scenario arises when only two views are available.
+172	Under these rather rare circumstances, our track loss reverts to an optimization based on pairwise correspondences.
+173	However, we demonstrate the superiority of our proposed track optimization approach, particularly within the context of a moderate sparse setting, such as the case with six noisy views in Tab. 1. Another limitation occurs when the matching network fails to get correct and sufficient correspondence as shown in Fig. 5, which is also shared by [CITE].
+174	We believe this can be addressed by leveraging more advanced feature matchers, which we leave for future exploration.
+175	We propose [TrackNeRF|MODEL] for novel view synthesis under sparse and noisy views.
+176	Our method introduces feature track optimization for joint learning of camera poses and neural radiance field.
+177	Our joint optmization seamlessly aligns with the objective of bundle adjustment (BA) that has been widely adopted in SfM as a golden practice for decades.
+178	[TrackNeRF|MODEL] can tolerate greater pose noise and converge faster, benefiting from global BA.
+179	We also show that [TrackNeRF|MODEL] can achieve higher rendering quality, restore more accurate poses, and even outperform advanced diffusion-based methods [trained|STAGE] on large-scale datasets.
+180	Overall, we show that multiview correspondence is critical in sparse view settings, especially with inaccurate or without poses.
+181	Moreover, our contribution is orthogonal to those learning-based methods and can be easily integrated into them without bells and whistles.
+182	We believe [TrackNeRF|MODEL] can inspire future interesting research and have further impacts on the community.
+183	Acknowledgement.
+184	The research reported in this publication was supported by funding from KAUST Center of Excellence on GenAI under award number 5940, as well as, the SDAIA-KAUST Center of Excellence in Data Science and Artificial Intelligence (SDAIA-KAUST AI).
+185	Part of the support is also coming from the KAUST Ibn Rushd Postdoc Fellowship program.
+186	[TrackNeRF|MODEL]: Bundle Adjusting [NeRF|MODEL] from Sparse and Noisy Views via Feature Tracks –- Supplementary Material –-
+187	In this appendix, we provide additional content to complement the main manuscript:
+188	Appendix ?: Additional results and experiments, including different experiment settings, components ablation, and detailed per-scene results.
+189	Appendix ?: Detailed discussion and comparisons to existing literature that we can't put in the main paper due to limited space.

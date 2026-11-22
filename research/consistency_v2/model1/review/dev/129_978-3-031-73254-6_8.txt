@@ -1,0 +1,110 @@
+# dev paper 129: 978-3-031-73254-6_8 | DreamDissector: Learning Disentangled Text-to-3D Generation from 2D Diffusion Priors
+0	Text-to-3D generation has recently seen significant progress.
+1	To enhance its practicality in real-world applications, it is crucial to generate multiple independent objects with interactions, similar to layer-compositing in 2D image editing.
+2	However, existing text-to-3D methods struggle with this task, as they are designed to generate either non-independent objects or independent objects lacking spatially plausible interactions.
+3	Addressing this, we propose [DreamDissector|MODEL], a text-to-3D method capable of generating multiple independent objects with interactions.
+4	[DreamDissector|MODEL] accepts a multi-object text-to-3D [NeRF|MODEL] as input and produces independent textured meshes.
+5	To achieve this, we introduce the Neural Category Field (NeCF) for disentangling the input [NeRF|MODEL].
+6	Additionally, we present the Category Score Distillation Sampling (CSDS), facilitated by a Deep Concept Mining (DCM) module, to tackle the concept gap issue in diffusion models.
+7	By leveraging NeCF and CSDS, we can effectively derive sub-NeRFs from the original scene.
+8	Further refinement enhances geometry and texture.
+9	Our experimental results validate the effectiveness of [DreamDissector|MODEL], providing users with novel means to control 3D synthesis at the object level and potentially opening avenues for various creative applications in the future.
+10	Text-to-3D Disentangled Generation Diffusion Prior
+11	Creating high-quality 3D content is crucial for enhancing the visual experience in movies, video games, and emerging augmented/virtual reality environments.
+12	With the advent of deep learning, numerous techniques for generating 3D content have been proposed [CITE].
+13	Despite this, the pace of progress in 3D content generation has been relatively slow compared to that of 2D image generation.
+14	Recently, text-to-image ([T2I|MODEL]) generation has seen remarkable progress [CITE], propelled by advances in diffusion models [CITE] and large-scale training data [CITE].
+15	Observing the success of [T2I|MODEL] models, researchers have begun adapting the knowledge from [T2I|MODEL] models for 3D generation.
+16	[Poole|MODEL] [CITE] introduced a method known as Score Distillation Sampling ([SDS|DATASET]), which optimizes a Neural Radiance Field ([NeRF|MODEL]) using the [T2I|MODEL] diffusion model for guidance, attracting significant interest in the 3D generation domain.
+17	Among these advancements, there has been research focused on enhancing the practicality of 2D content creation in real-world applications, such as layered image generation [CITE].
+18	Inspired by this, the concept of "layered" objects capable of interacting in a 3D space is an emerging area of interest for practical applications.
+19	Consider the task of building a 3D model where an astronaut is riding a kangaroo, as shown in Figure ?.
+20	The ability to individually manipulate each element, such as reorienting the kangaroo or modifying the kangaroo's texture without impacting the astronaut's model, offers significant convenience and flexibility, thereby greatly enhancing the creative workflow for human artists.
+21	To facilitate such precise editing, the objects should be independently represented, meaning they should have separate surface meshes at the object level.
+22	However, existing text-to-3D methods struggle to fulfill such a complex task as they are designed to generate either non-independent objects or an assembly of independent objects that lack spatially plausible interactions.
+23	[CompoNeRF|MODEL] [CITE] and [Comp3D|MODEL] [CITE] utilize a set of 3D bounding boxes as input conditions for score distillation sampling to generate multiple independent and composable [NeRFs|MODEL].
+24	Although the generated local [NeRFs|MODEL] can be composed into a global scene, the requirement for 3D input bounding boxes limits the objects to having only simple interactions, , a bed positioned next to a nightstand.
+25	Consequently, these methods struggle to generate objects with complex interactions, , an astronaut riding a kangaroo.
+26	To this end, we propose [DreamDissector|MODEL], a text-to-3D method that generates multiple independent objects with interactions.
+27	[DreamDissector|MODEL] begins with a text-to-3D [NeRF|MODEL] containing multiple interacting objects and produces several independent textured meshes, maintaining the interactions and overall appearance while improving geometries and textures.
+28	This process comprises two phases: disentanglement and refinement.
+29	Specifically, we introduce a novel Neural Category Field (NeCF) representation that learns a probability distribution for each point in space across all categories.
+30	This allows the original density field to be decomposed according to the distribution, enabling the input [NeRF|MODEL] to be disentangled into multiple independent sub-NeRFs for each category.
+31	For [training|STAGE] the disentanglement phase, we introduce a Category Score Distillation Sampling (CSDS) loss, which consists of a set of [SDS|DATASET] losses for the subjects depicted in the input [NeRF|MODEL].
+32	However, we observed that the CSDS with vanilla diffusion model is inadequate for addressing concept gaps –- discrepancies where the object generated from the complete text prompt and the category-specific text prompt occupy different areas in the [T2I|MODEL] diffusion model's latent space.
+33	This leads to mismatched disentanglement, as shown in Figure 2 left.
+34	To overcome these concept gaps, we leverage a technique called Deep Concept Mining (DCM), which personalizes the diffusion model by learning the profound concept portrayed by the input [NeRF|MODEL].
+35	This personalized diffusion model significantly enhances the disentanglement phase.
+36	Following disentanglement, we transform the sub-NeRFs into [DMTets|MODEL] [CITE] for further refinement, which not only corrects certain artifacts, resulting in improved geometry and texture, but also enables the export of multiple independent surface meshes.
+37	Finally, we demonstrate the practicality of [DreamDissector|MODEL] through a set of controllable editing applications.
+38	To summarize, our contributions are as follows:
+39	To the best of our knowledge, we are the first to address the problem of disentangling text-to-3D [NeRFs|MODEL].
+40	To address the problem, we introduce a novel framework named [DreamDissector|MODEL], including a novel Neural Category Field (NeCF) representation that can disentangle an input [NeRF|MODEL] into indepedent sub-NeRFs, a Deep Concept Mining (DCM) technique to facilitate the alignment between sub-NeRFs and concepts through personalizing a diffusion model, and a Category Score Distillation Sampling (CSDS) loss that harnesses DCM to enhance the NeCF learning.
+41	Experimental results demonstrate the effectiveness of [DreamDissector|MODEL], and additional controllable editing applications illustrate its practicality in real scenarios.
+42	3D Generative models.
+43	Notable advancements have been witnessed in 3D generative models in recent years.
+44	Among those advancements, various representations have been explored, including point clouds [CITE], 3D voxels [CITE], meshes [CITE], and implicit representations [CITE].
+45	However, a substantial performance gap exists between these 3D generative models and their 2D counterparts, primarily attributable to the lack of 3D training data.
+46	Despite several endeavors to develop 3D-aware generative models from 2D image collections, generating high-fidelity assets with 3D consistency and scalability is still challenging.
+47	Text-to-3D Generation.
+48	On the other hand, [T2I|MODEL] generation thrives on the huge amount of 2D image data.
+49	Therefore, researchers intuitively tried to make use of powerful [T2I|MODEL] models for later 3D generations.
+50	One of the representative methods is to use the [CLIP|MODEL] model [CITE], which can match input texts and rendered images better than any mechanisms before.
+51	Some early text-to-3D work directly employed [CLIP|MODEL] to supervise 3D features during generation, such as [CLIP-Mesh|MODEL] [CITE] and [Text2Mesh|MODEL] [CITE] focusing on mesh, and so on [CITE].
+52	Similar to [CLIP|MODEL], the Diffusion model [CITE] caught researchers' attention for its promising performance in [T2I|MODEL].
+53	[Poole|MODEL] [CITE] proposed a novel method of Score Distillation Sampling ([SDS|DATASET]) to optimize 3D models from their multiple views generated by a 2D diffusion model.
+54	Concurrently, [Wang|MODEL] [CITE] proposed a score jacobian chaining method to accomplish similar tasks.
+55	However, these methods still suffer from multi-view inconsistency problems.
+56	To improve the 3D synthesis performance, follow-up research can be roughly classified into several categories –- pursuing more effective expressions of [SDS|MODEL] [CITE], applying two-stage coarse-to-fine optimization [CITE], introducing more 3D priors or constructing 3D datasets [CITE], and utilizing the power of more models such as [CLIP|MODEL] [CITE] and LLMs [CITE].
+57	Multi-object 3D Generation.
+58	For multi-object text-to-3D generation, most methods model the objects in a scene collectively, as seen in [Text2NeRF|MODEL] [CITE], [Text2Room|MODEL] [CITE], and [SceneScape|MODEL] [CITE].
+59	Compared to earlier methods, these can create more photorealistic scenes with intricate geometry and textures.
+60	Although this reduces complexity in the design of modeling algorithms, treating multiple objects as a single undivided scene limits the ability to edit each object individually.
+61	Some recent work [CITE] has attempted to simultaneously generate multiple composable 3D objects.
+62	However, these methods require additional 3D bounding boxes as input to specify the objects' positions within a scene, which increases the user's workload.
+63	There are also some concurrent works addressing the similar problem [CITE].
+64	Neural Radiance Field ([NeRF|MODEL]) [CITE] is a representation proposed to synthesize the novel views of a 3D scene.
+65	[NeRF|MODEL] employs a multi-layer perception (MLP) to directly model the density σ and the color c at each point in a 3D space.
+66	Given a camera ray r(t) = o + td defined by origin o and the view direction d, the input points are sampled along the ray at different depth t, and the colors ci and densities σi are obtained by the MLP.
+67	Then, volume rendering is used to compute the final color of the pixels:
+68	where αi = (-j=1i-1σjδj) denotes the transmittance probability at i, and δi denotes the distance between consecutive samples.
+69	Score Distillation Sampling ([SDS|DATASET]) is the key to the success of [DreamFusion|MODEL] [CITE], which aims to distill the knowledge from a [pre-trained|STAGE] text-to-image diffusion-based generative model [CITE] to achieve text-to-3D generation.
+70	The diffusion model consists of a denoising function εφ(xt, y, t) [CITE] that predicts the sampled noise ε given the noisy image xt, the time step t, and text prompt embedding y.
+71	By feeding a set of rendered images of the [NeRF|MODEL] parameterized by θ to the frozen denoising function εφ(xt, y, t), the [NeRF|MODEL] is optimized towards the direction where the rendered images closer to the high probability density regions conditioned on the text embedding under the 2D diffusion prior.
+72	Specifically, the gradients of [SDS|DATASET] are estimated as follows,
+73	where w(t) is the weighting function controlling the strength of the [SDS|DATASET] guidance.
+74	[DreamDissector|MODEL] begins with a text-to-3D Neural Radiance Field ([NeRF|MODEL]).
+75	Its objective is to disentangle the generated 3D [NeRF|MODEL] into separate 3D assets according to the object categories that the [NeRF|MODEL] contains.
+76	To achieve this, we introduce a 3D representation called the Neural Category Field (NeCF).
+77	This is designed to disentangle the target [NeRF|MODEL] into multiple sub-NeRFs while maintaining the original appearance of each object.
+78	The NeCF is supervised by our newly introduced Category Score Distillation Sampling (CSDS), an approach that involves a series of Score Distillation Samplings ([SDS|DATASET]) conditioned on category-specific text prompts for the sub-NeRFs.
+79	Subsequently, the sub-NeRFs are transformed into [DMTets|MODEL] [CITE] for final geometry and texture refinement.
+80	Since DMTets can be readily converted into surface meshes, [DreamDissector|MODEL] ultimately produces independent surface meshes for each object with the preservation of the actions and interactions, thereby facilitating editing by human artists.
+81	An outline of our [DreamDissector|MODEL] framework is illustrated in Figure 1.
+82	To render each categorical object in the target [NeRF|MODEL], a straightforward solution is to introduce a sub-NeRF for each object, , a density field and a color field, respectively.
+83	Subsequently, each object can be rendered using its density and color field.
+84	The entire [NeRF|MODEL] can then be rendered by composing these density and color fields according to the principles of volume rendering [CITE]:
+85	where K denotes the number of categories.
+86	However, this approach requires training additional networks for density and color fields and needs a constraint loss to maintain the appearance consistency of the entire [NeRF|MODEL].
+87	To this end, we propose an alternate formulation for rendering each category object by de-composing the density field with a probability distribution, namely the category field.
+88	Specifically, the above density composition can be reformulated as follows,
+89	Note that a small number can be added to the density to avoid division by zero.
+90	Consequently, the σkσ can be regarded as a probability simplex [CITE] as it sums to one, and its elements are non-negative.
+91	Inspired by this, we leverage an MLP with the softmax function to model the probability simplex σkσ directly.
+92	Let pik represents the probability of the i-th point in the 3D space belongs to the k-th category:
+93	where T denotes the [temperature|HPARAM_NAME], which controls the sharpness of the probability distribution, f RK is the output of the category field network.
+94	With the category field, the color of the k-th category object can be rendered as follows,
+95	It can be observed that the density σ for each point is scaled by the category field pk.
+96	In other words, we can interpret pkσ as the density of the sub-NeRF for the k-th category object, , kpik = 1 and k(pikσ) = σ.
+97	Furthermore, the color field can be reused and frozen during [training|STAGE], simplifying the training process.
+98	Notably, the design of the NeCF has the following merits: (1) We only need to [train|STAGE] an additional category field network, which is more efficient than training additional density and color fields networks.
+99	(2) As the original density and color field networks are frozen during [training|STAGE], the re-composition of the sub-NeRFs exactly equals the original [NeRF|MODEL], preserving its original appearance.
+100	A naive approach.
+101	To [train|STAGE] the NeCF, one naive approach is to employ multiple [SDS|DATASET] losses to supervise the category field for each category.
+102	Specifically, for the object of the k-th category, the gradients of its [SDS|DATASET] loss can be formulated as,
+103	where yk denotes the text embedding for the k-th category.
+104	For example, given a [NeRF|MODEL] generated by the prompt: "a [v1] sitting on a [v2].", the text prompts for the category objects would be "a [v1]" and "a [v2]".
+105	This can be easily accomplished by human users or by modern LLMs.
+106	It is important to note that we do not require [SDS|DATASET] for the entire text prompts for [training|STAGE] NeCF, and all networks, except for the category field networks, are frozen.
+107	Concept Discrepancy in Diffusion Model.
+108	Although the naive approach can handle some simple cases, it fails to disentangle scenes with concept gaps from the text descriptions.

@@ -1,0 +1,121 @@
+# dev paper 134: 978-3-031-73636-0_13 | Self-supervised Shape Completion via Involution and Implicit Correspondences
+0	3D shape completion is traditionally solved using supervised training or by distribution learning on complete shape examples.
+1	Recently self-supervised learning approaches that do not require any complete 3D shape examples have gained more interests.
+2	In this paper, we propose a non-adversarial self-supervised approach for the shape completion task.
+3	Our first finding is that completion problems can be formulated as an involutory function trivially, which implies a special constraint on the completion function G, such that G ° G(X) = X. Our second constraint on self-supervised shape completion relies on the fact that shape completion becomes easier to solve with correspondences and similarly, completion can simplify the correspondences problem.
+4	We formulate a consistency measure in the canonical space in order to supervise the completion function.
+5	We efficiently optimize the completion and correspondence modules using "freeze and alternate" strategy.
+6	The overall approach performs well for rigid shapes in a category as well as dynamic non-rigid shapes.
+7	We ablate our design choices and compare our solution against state-of-the-art methods, showing remarkable [accuracy|METRIC] approaching supervised [accuracy|METRIC] in some cases.
+8	[Shape|DATASET] completion for partial shape scans of a category has only recently been tackled as a self-supervised learning task [CITE], among which some [CITE] use a training set of complete examples.
+9	Despite not having complete shape examples due to self-occlusions, human vision can reliably understand complete shapes of objects [CITE], possibly due to recognition and shape understanding.
+10	Our goal is to explore a similar ability of explicit low-level shape understanding in a neural network for shape completion.
+11	State-of-the-art approaches for shape completion either rely on full supervision [CITE] or on adversarial learning through unpaired examples of partial and complete shapes [CITE].
+12	The challenges of learning shape completion without complete examples are significant, as this requires a thorough exploration of the relationship between different 3D shapes within a given category.
+13	Recent work [CITE] explores the distribution of local surface patches in order to devise an adversarial learning problem without complete shape examples.
+14	Even more recently [CITE] explores local similarities between shape patches in order to devise self-supervised shape completion.
+15	We argue that local patch distributions may be insufficient for accurate completion and explore novel directions for the task.
+16	In this paper, we study the problem of self-supervised partial shape completion via correspondence estimation.
+17	Similar to the state-of-the-art methods [CITE], we perform completion of rigidly aligned partial shapes.
+18	In order to use correspondences for completion, we parameterize correspondences via a deformation warp from the input shape into a common template or canonical space [CITE].
+19	Such canonical pasteurization of shapes in a category allows shape reconstruction as a function of correspondences.
+20	We base the network architecture on the hypothesis that better completion can induce better correspondences and vice-versa.
+21	The quality of the correspondences in this case can be measured by the deformation consistency of many shapes onto the common template space [CITE].
+22	In other words, completion can be guided by the objective of having better consistency of shape deformations to a common space.
+23	We supervise the deformation warp using regularization and reconstruction [accuracy|METRIC] similar to [CITE].
+24	Our completion module uses a point generator (the completion function) and an upsampler [CITE].
+25	Moreover, we observe that completion functions, regardless of their domains, can be formulated to be an exact involution.
+26	An involution is a function which is an inverse of itself.
+27	In contrast to e.g., standard cyclic constraints, involutions are highly restrictive constraints but rarely applicable.
+28	Consequently, involution allows us to devise a strong self-supervised loss without using any external augmentation or external data prior.
+29	We propose representing both incomplete and complete shapes using [Implicit Neural Representation|MODEL] [CITE].
+30	As partial shapes are often non-watertight, we use an Unsigned Distance Field (UDF) representation [CITE].
+31	Despite the simple design, the joint optimization of completion and correspondence estimation is ill-posed.
+32	Taking inspiration from Generative Adversarial Networks (GANs), we opt for a batch-wise alternate optimization of the losses, where each iteration optimizes only one of the two sets of parameters for completion and correspondences, leading to the desired convergence.
+33	We evaluate and ablate our methodology using partial shapes of both synthetic data and real scans.
+34	Results show that our method performs superior to other self-supervised methods and the unpaired adversarial approaches.
+35	Overall, our main contributions can be summarized as: We propose to formulate the completion task as an involution, which implies a special property of the completion function G, such that G ° G(X') = X' where X' is the partial point set input.
+36	We supervise completion using the consistency of the canonical space, which is a proxy measure for correspondence quality.
+37	We supervise correspondences using the partial shape reconstruction loss and deformation regularizers.
+38	We show these losses are enough for the self-supervision of shape completion.
+39	We use a batch-wise training strategy to alternately optimize the completion module and the template-based INR module.
+40	We provide a partial shape UDF dataset that contains the dense partial surface and the UDF field for each instance.
+41	Supervised Shape Completion.
+42	[Shape|DATASET] completion is largely tackled as a supervised learning problem with paired data [CITE]. 3D-EPN [CITE] [trains|STAGE] an autoencoder to complete the shape in voxelized representation.
+43	[PatchComplete|MODEL] [CITE] uses the multi-resolution local patch prior and completes the SDF grid.
+44	[DiffComplete|MODEL] [CITE] learns a diffusion model conditioned on the incomplete shape and outputs the occupancy representation.
+45	In favor of fine-grained details, [CITE] adopt a coarse-to-fine strategy.
+46	They first generate the coarse points, and upsample them step by step.
+47	Additionally, the use of self-attention via transformers [CITE] show improved performance.
+48	[Snowflakenet|MODEL] [CITE] progressively upsamples points
+49	where the child points are recursively generated from parent points using a skip-transformer.
+50	[Recently|MODEL] [CITE] introduced the patch seeds and an upsample transformer for better local details.
+51	Unpaired Shape Completion.
+52	Although supervised approaches show their strong capability in shape completion, they are limited by the availability of paired data, for example in real scans.
+53	Such paired data may not be available in all categories.
+54	Consequently, many works take advantage of unpaired examples of complete and partial shapes. [cGan|MODEL] [CITE] first proposes to use the unpaired data to achieve shape completion through adversarial loss.
+55	However, it needs to first train two auto-encoders with the complete shape examples and partial shapes respectively.
+56	The follow-up work [CITE] created a variational autoencoder to learn multiple shapes with one partial input.
+57	Later many works [CITE] have designed the partial-to-full latent code transformation using the adversarial loss.
+58	[ShapeInversion|MODEL] [CITE] proposes GAN inversion to learn the shape removal to go from full shape to partial shape with a [pre-trained|STAGE] GAN from the full shape.
+59	The latest [DDIT|MODEL] [CITE] pre-[trains|STAGE] a deep implicit template that holds the deformation from various shapes to the template shape.
+60	Later the shapes are completed by deforming the template with the latent code conditioned on the partial shapes.
+61	[SCoDA|MODEL] [CITE] at the same time, solves the domain gap between synthetic data completion and real data by transferring knowledge with the cross-domain feature fusion method.
+62	Self-supervised Shape Completion.
+63	There exist very few truly self-supervised shape completion approaches.
+64	They do so using the local patch or local shape priors [CITE].
+65	[CITE] uses test-time optimization to directly learn contextual information from the known regions to complete a shape based on the neural tangent kernel.
+66	[CITE] on the other hand, takes advantage of the poses from multi-views to integrate the complete point cloud.
+67	[CITE] generates patches of the partial point cloud in order to achieve both shape augmentation and region-aware regularization.
+68	[CITE] develop an adversarial framework by using a discriminator network to reject incomplete shapes via a loss function that separately assesses local sub-regions of the generated example and accepts only regions with sufficiently high point count in a voxelized representation.
+69	On the other hand, we solve the task of shape completion by observing similarities between completed shapes in a category.
+70	Similar to [DDIT|MODEL] [CITE], but without a [pre-trained|STAGE] template shape, our method learns to generate a consistent template space gradually from only the partial inputs and generates the dense meshes.
+71	In this section, we outline our architectural design for self-supervised shape completion and correspondences.
+72	We illustrate the architecture in Figure 1.
+73	The method consists of two modules, the completion module and the template-based INR module.
+74	The completion module consists of a completion function (or a generator) G and an umsampler function U. We first generate the missing part using G and get the detailed shape after the upsampler U. Later we feed all points to the template based INR T in order to obtain the completed shape implicit field.
+75	The two modules are supervising each other during [training|STAGE].
+76	During the [inference|STAGE], we obtain the final completed shape using Marching Cubes (MC) [CITE] on the final implicit field.
+77	Next, we describe each module in necessary details.
+78	In contrast to unsupervised shape correspondences, where multiple paradigms exist for solving the problem (including ones with template-based [INR|MODEL] [CITE]), self-supervised shape completion is rather ill-posed and has a very few classes of solutions.
+79	Furthermore, we want to devise a completion module that does not need full shape examples.
+80	Nonetheless, we re-purpose the completion module proposed in [Snowflakenet|MODEL] [CITE] to predict sample points on the missing parts of the shape guided by self-supervised losses that will be described in Section 4.
+81	Formally, let X' denote the set of points on the partial shape X'.
+82	Then the completion function G takes as input X' and outputs the set of points Y which contain missing points, i.e., G(X') = Y. The concatenation of the points Y and the initial points X' thus provides the complete coarse shape points Xc.
+83	As we will see further on, this definition of the completion function provides a natural self-supervision loss.
+84	The architecture of the completion function G consists of an encoder E providing a single feature vector and a decoder G resulting in the missing points.
+85	θG denotes the network parameters of the completion function.
+86	Our completion module has an additional purpose: the encoder also provides a latent code describing the given set of points.
+87	Mathematically,
+88	The latent codes provide additional context for the modules in the forward path.
+89	The upsampler U obtains finer shape by increasing the number of points by splitting each parent point into multiple child points.
+90	We refer the reader to [CITE] for detailed model architecture.
+91	Thus, the upsampler consists of the encoder E and the upsampler decoder U to get the detailed shape.
+92	Here, X denotes the final set of points from the completion module.
+93	U is the decoder that provides child points from Xc guided by the shape code c extracted from the encoder E (see in Eq. (2)). θU represents the network parameters of the upsampler.
+94	The upsampled points further provide better latent code to condition the warp function D in the template-based INR module T.
+95	As partial shapes cannot be represented using the Signed Distance Fields (SDF), we sample them using the Unsigned Distance Fields (UDF).
+96	Instead of directly fitting an INR on the partial shape similar to [CITE], we use template-based [INR|MODEL] [CITE] as it encodes the shape correspondences in a category.
+97	At any point xR3 that is around the shape surface, the INR can be written as:
+98	We collectively denote the network parameters as θT for the Template INR T. Essentially, the warp D transforms an input point x near the shape surface to a consistent template space before passing it to the INR decoder T. Thus, D(x;cX) is a function of a point in space conditioned on the latent code of the shape instance cX extracted with the encoder E. Finally d denotes the UDF distance for the point x to its closest surface point.
+99	State-of-the-art methods [train|STAGE] the template-based INR with complete shape instances of a category, using the reconstruction loss on the output of T. In such cases, Eq. (4) can lead to a consistent template space, which thus results in valid correspondences across the input shapes [CITE].
+100	In case of only partial shape examples, the warp D cannot deform to a consistent template.
+101	Therefore, we provide the completed (although naturally with errors) points X to the warp D. In the next section, we describe the training of the completion (θG), upsampler (θU) and the template-based INR (θT) parameters.
+102	The self-supervised training of the completion module and the template-based INR module on incomplete shapes form the core of our approach.
+103	We introduce the proposed constraints and describe their use in [training|STAGE] as follows.
+104	The definition of the completion function G(X')=Y means that any partial shape points X' as input results in the missing points Y. Conversely, if Y is used as the initial points, by definition, the completion function G(Y) should result in the points X'.
+105	Thus, the completion function G by definition is an exact involution.
+106	Consequently, the ideal completion function must satisfy the following constraint:
+107	Although Eq. (5) is defined for shape completion, it is straight-forward to note that Eq. (5) is true for any local representation of X' (, point clouds, pixels, voxels in contrast to non-local SDF or UDF).
+108	We represent point sets as matrices for implementation, but in fact Eq. (5) are equalities of sets.
+109	Thus we use the following loss on G:
+110	Here Chamfer(.) is the operator for the bi-directional [Chamfer distance|METRIC].
+111	Eq. (6) is the self-loss of the completion function, derived from its definition.
+112	Note that the identity function and G(X) = 1/X are trivial solutions for involution.
+113	However, using further constraints, specifically, the template shape consistency loss, we guide the optimization away from the trivial solutions.
+114	Nonetheless, the involution restrains the function G to be a completion function.
+115	Involution and the cyclic constraints.
+116	Cyclic constraints [CITE] in computer vision problems have been known for their efficacy as well as elegance.
+117	They are also associated to a fundamental conservation principle in Kirchoff's second (voltage) law [CITE] and in transport or graph flow problems [CITE].
+118	A cyclic constraint is defined by two different transformations/functions f,g such that g ° f (x) = x.
+119	Thus, the involution constraint in Eq. (5) is a special cyclic constraint with g = f, which is a stricter condition.

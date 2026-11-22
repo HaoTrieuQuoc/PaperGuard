@@ -1,0 +1,235 @@
+# dev paper 39: 978-3-031-72646-0_5 | OGNI-DC: Robust Depth Completion with Optimization-Guided Neural Iterations
+0	Depth completion is the task of generating a dense depth map given an image and a sparse depth map as inputs.
+1	It has important applications in various downstream tasks.
+2	In this paper, we present [OGNI-DC|MODEL], a novel framework for depth completion.
+3	The key to our method is "Optimization-Guided Neural Iterations" (OGNI).
+4	It consists of a recurrent unit that refines a depth gradient field and a differentiable depth integrator that integrates the depth gradients into a depth map.
+5	[OGNI-DC|MODEL] exhibits strong generalization, outperforming baselines by a large margin on unseen datasets and across various sparsity levels.
+6	Moreover, [OGNI-DC|MODEL] has high [accuracy|METRIC], achieving state-of-the-art performance on the [NYUv2|DATASET] and the [KITTI|DATASET] benchmarks.
+7	Code is available at [URL] .
+8	Depth completion is the task of predicting a pixel-wise depth map from a single RGB image and known sparse depth.
+9	The sparse depth can come from depth sensors such as [Lidar|MODEL] [CITE] and structured light [CITE], or multiview systems such as SLAM or [Structure-from-Motion|MODEL] [CITE].
+10	Depth completion has important applications such as autonomous driving [CITE], robotics [CITE], and augmented reality [CITE]. =-1
+11	For a depth completion system to be maximally useful, it needs to be not only accurate but also robust, meaning that it continues to perform well even with large distribution shifts in input, such as the type of scenes and the sparsity patterns of known depth.
+12	Such robustness is desirable because it allows a single system to perform well across a wide range of conditions.
+13	However, achieving both [accuracy|METRIC] and robustness at the same time remains challenging.
+14	Early works [CITE] on depth completion formulate it as an optimization problem with hand-crafted energy terms.
+15	Specifically, [Zhang|MODEL] [CITE] propose to solve a global optimization problem, where the depth needs to agree with the sparse observations at valid locations while being constrained by surface normals and local smoothness.
+16	While optimization-based approaches exhibit strong cross-dataset generalization, they are not accurate enough.
+17	More recent methods are based on deep learning [CITE] and usually directly regress depth values with deep neural networks.
+18	Such methods achieve impressive [accuracy|METRIC] on benchmarks such as [NYUv2|DATASET] [CITE] and [KITTI|DATASET] [CITE] when [trained|STAGE] with data of the same domain.
+19	However, the models are not robust to shifts in scene distributions or sparsity patterns of known depth, and often fail catastrophically when tested on new datasets, especially those with different depth ranges or sparsity levels [CITE].
+20	In this paper, we propose a novel depth completion method, [OGNI-DC|MODEL], which achieves both the superior [accuracy|METRIC] of deep neural networks and the robustness of optimization-based approaches.
+21	The core of our method is "Optimization-Guided Neural Iterations" (OGNI); it consists of a recurrent network that iteratively refines a field of depth gradients (, depth differences between neighboring pixels) and a novel Differentiable Depth Integrator (DDI) that integrates the depth gradients into a dense depth map.
+22	In [OGNI-DC|MODEL], refinement and integration are tightly coupled, meaning that the neural refinement of the depth gradients depends on the current depth integration result, and depth integration is guided by the neural refinement.
+23	DDI is the key to our design.
+24	DDI integrates the depth gradients into a depth map while satisfying the boundary conditions set by the sparse depth observations.
+25	DDI is differentiable, meaning that the errors on the predicted depth map can be back-propagated to the depth gradients, making the full pipeline end-to-end trainable.
+26	DDI improves robustness by exploiting the fact that depth can be recovered from depth gradients and known sparse depth through optimization.
+27	Such optimization explicitly constrains the depth to be consistent with the sparse depth, and thus enables the model to easily adapt to varying patterns of sparse depth observations without retraining.
+28	In addition, unlike metric depth prediction which usually requires reasoning on the entire image, depth gradients can often be inferred from a local window and are thus easier to predict.
+29	An easier learning task leads to better generalization given the same amount of training data. =-1
+30	Another important design is recurrent refinement through a convolutional gated recurrent unit (ConvGRU).
+31	We feed the integration result from the previous step back to the ConvGRU, which then refines the depth gradients.
+32	The recurrent refinement makes the network aware of the consequences of its depth gradients outputs and thus provides stronger guidance and regularization.
+33	The design of [OGNI-DC|MODEL] is substantially different from the previous deep-learning-based depth completion methods.
+34	First, instead of directly predicting depth, [OGNI-DC|MODEL] predicts depth gradients, which is equally expressive but easier to learn.
+35	Second, the constraints on depth from the sparse depth observations are explicitly enforced, rather than from a brittle, learned identity mapping [CITE].
+36	The high-level idea of [OGNI-DC|MODEL] draws inspiration from previous works that use coupled optimization and iterative refinement, such as [DROID-SLAM|MODEL] [CITE] and [DPVO|MODEL] [CITE].
+37	However, prior works were limited to multiview tasks, and we are the first to apply it to a single-view task.
+38	Therefore, our designs of the optimization layer are completely different: our optimization enforces constraints on depth and depth gradients from a single image, whereas prior works enforce constraints on depth and pixel correspondences across multiple views.
+39	To prove the effectiveness of our system, we conduct extensive experiments on common benchmarks.
+40	We evaluate the model's [accuracy|METRIC] under both the zero-shot generalization setting on the [DADD|MODEL] [CITE] and the [VOID|DATASET] [CITE] datasets, as well as the in-domain setting on the [NYUv2|DATASET] [CITE] and the [KITTI|DATASET] [CITE] datasets.
+41	[OGNI-DC|MODEL] exhibits strong generalization.
+42	When [trained|STAGE] on [NYUv2|DATASET] [CITE] and tested on [VOID|DATASET][CITE], our model reduces [MAE|METRIC] by [35.5%|VALUE] compared to prior works.
+43	Similarly, when [trained|STAGE] on [KITTI|DATASET] [CITE] alone, our model reduces [RMSE|METRIC] by [25.0%|VALUE] on [DDAD|DATASET] [CITE] from the best previous model [trained|STAGE] on the same data.
+44	[OGNI-DC|MODEL] is also robust to the density changes of the sparse depth observations.
+45	On [NYUv2|DATASET] [CITE], our one single model works the best across a wide density range of 50~20000 points.
+46	On [KITTI|DATASET] [CITE], our model [trained|STAGE] with 64 Lidar scanning lines outperforms previous methods by a large margin when tested with 8~[32|VALUE] lines, reducing [MAE|METRIC] by [25.5%|VALUE] on the 16-Lines input.
+47	Finally, [OGNI-DC|MODEL] achieves state-of-the-art in-domain [accuracy|METRIC].
+48	It achieves the best performance on the [NYUv2|DATASET] [CITE] benchmark, improving [RMSE|METRIC] from [0.089m|VALUE] to [0.087m|VALUE].
+49	On the [KITTI|DATASET] [CITE] online benchmark, [OGNI-DC|MODEL] outperforms all previous methods on the [MAE|METRIC], iRMSE, and iMAE metrics when [trained|STAGE] with an L1 loss.
+50	[Deep|MODEL] learning-based methods have achieved impressive [accuracy|METRIC] for depth completion.
+51	Early works directly predict depth values from image and sparse depth inputs [CITE].
+52	These methods are feed-forward and have difficulties in reasoning long-range depth dependencies because of the limited receptive field.
+53	To mitigate this issue, more recent works [CITE] propose a series of Spatial Propagation Networks (SPNs).
+54	SPNs iteratively update the regressed depth map based on the predictions of each pixel and its neighbors.
+55	Specifically, [NLSPN|MODEL] [CITE] predicts a non-local neighborhood by utilizing deformable convolutions.
+56	[DySPN|MODEL] [CITE] predicts different propagation weights for each iteration and achieves better performance with fewer iterations and neighbors.
+57	[BEV@DC|MODEL] [CITE] uses 3D SPN on the unprotected Lidar point cloud at [training|STAGE] time to regularize the solution space.
+58	Although SPN-based method and [OGNI-DC|MODEL] both involve iterative updates, they are significantly different: the SPN-based method predicts depth values and propagation guidance only once, and uses SPN to propagate depth predictions without explicit constraints around observed locations.
+59	In contrast, our method predicts depth gradients iteratively based on current depth, and explicitly enforces the observation constraints through optimization.
+60	A recent work [LRRU|MODEL] [CITE] generates an initial dense depth map with handcrafted heuristics instead of neural networks, and propagates the depth values iteratively through spatially-variant kernels.
+61	While both [LRRU|MODEL] and our method avoid direct depth regression, we are different in: 1) [LRRU|MODEL] is an SPN variant that directly propagates depth values, while our recurrent unit performs updates on the depth gradients and is coupled with DDI to produce depth outputs. 2) The updates in [LRRU|MODEL] are coarse-to-fine instead of recurrent, only being applied once at each resolution, whereas our recurrent update can be unrolled arbitrary times at the same resolution.
+62	Several works focus on generalization.
+63	[SpAgNet|MODEL] [CITE] merges the sparse observations into the multi-resolution depth maps predicted by a network and can deal with extremely sparse inputs.
+64	Concurrent work [SparseDC|MODEL] [CITE] designs an enhanced backbone and an uncertainty-based fusion module to make the network robust to depth density changes.
+65	[VPP4DC|MODEL] [CITE] repurposes a stereo matching network for depth completion by projecting random patterns onto a virtual neighboring view, and achieves decent zero-shot performance on the [DDAD|MODEL] [CITE] and the [VOID|DATASET] [CITE] datasets.
+66	The generalization of all these methods comes with a cost of [accuracy|METRIC], as none of these works achieves comparable performance on [NYUv2|DATASET] [CITE] or [KITTI|DATASET] [CITE] as ours.
+67	Furthermore, some methods focus on cross-dataset generalization, while others focus on cross-density generalization, but none of these methods achieve satisfactory results in both scenarios.
+68	Some prior works propose to solve 3D vision tasks with constraints from local properties, such as surface normals [CITE], occlusion boundaries [CITE], and principle directions [CITE].
+69	Such local properties are easier to learn and generalize better to unseen domains, compared to global properties such as depth [CITE].
+70	Here we mainly introduce prior works on monocular depth estimation, as it is the most closely related task.
+71	[Long|MODEL] [CITE] employs the depth-normal constraints by sampling reliable planar regions in the pixel space.
+72	[DeepLiDAR|MODEL] [CITE] predicts surface normals as an intermediate representation and converts it to depth with a neural network.
+73	Compared to them, [OGNI-DC|MODEL] predicts depth gradients instead of normals, as depth gradients are defined everywhere and are capable of reconstructing scenes with many thin structures such as trees and fences, whereas surface normals are not defined on occlusion boundaries.
+74	While depth gradients have been used in previous works as a loss term [CITE], we are the first to directly predict depth gradients from the network.=-1
+75	Some previous methods solve geometry reconstruction problems with iterative updates [CITE].
+76	Among them, GeoNet++ [CITE] iteratively refines normal-from-depth and depth-from-normal.
+77	[IronDepth|MODEL] [CITE] proposes depth propagation candidates based on local planes defined by the normals.
+78	[NDDepth|MODEL] [CITE] performs contrastive iterative updates on the two depth maps directly predicted and computed from normals.
+79	Compared to ours, none of the iterative units of these methods involve an optimization-based layer, and cannot be easily extended to the depth completion task.
+80	Several works utilize optimization-inspired designs to solve various computer vision tasks [CITE].
+81	Specifically, [VA-DepthNet|MODEL] [CITE] solves an integration problem in the feature space at 1/16 resolution.
+82	Compared to them, our DDI layer solves an optimization problem at a larger scale directly in the depth space.
+83	Some other methods employ coupled iterative refinement and differentiable optimization [CITE].
+84	[DROID-SLAM|MODEL] [CITE] iteratively updates the optical flow, and uses a Dense Bundle Adjustment (DBA) layer to optimize camera poses and depths.
+85	Compared to DROID-SLAM, the nature of the tasks and the designs of our differentiable optimization layers are different.
+86	The DBA layer solves a non-linear optimization problem and performs only two Gauss-Newton steps at each iteration.
+87	Our DDI layer solves a linear least-squares problem and finds the global minimum through the conjugate gradient method [CITE].
+88	This difference is non-trivial and poses additional challenges in the backward pass. =-1
+89	In this section, we describe our depth completion pipeline.
+90	Our model takes an RGB image I R3 × H × W, a sparse depth observation map O R+H × W, and a mask M {0,1}H × W as input, where Mi,j = 1 if and only if there is a valid observation at location (i,j).
+91	Our model outputs a dense depth map D R+H × W.
+92	Our pipeline is illustrated in Figure 1. There are three main components, , a backbone for feature extraction, a coupled ConvGRU and DDI for intermediate depth maps prediction, and an up-sample and enhancement layer that produces the final depth map.
+93	We describe each component below in this section, and leave the details of DDI to 4.
+94	We use a deep neural network as the backbone to extract features.
+95	The input to the backbone is the concatenation of the RGB image I and the sparse observations O. The backbone outputs features at two resolutions: 1/4 resolution for intermediate depth predictions and full resolution for final depth enhancement:
+96	We use [CompletionFormer|MODEL] [CITE] as our backbone for its state-of-the-art performance.
+97	We take the decoder features at the full and 1/4 resolution as outputs.
+98	We predict T intermediate depth maps in an iterative manner, where T is the total number of steps.
+99	In the t-th step, we first predict the depth gradients Gt R2 × H4 × W4, and then convert Gt into an intermediate depth D14t R+H4 × W4 with DDI (see 4).
+100	We describe the details of the two modules below.
+101	Depth Gradients Prediction.
+102	This module performs iterative updates on the depth gradients map through a convolutional gated recurrent unit (ConvGRU) [CITE].
+103	For each step, it predicts a refinement Δ G which is applied to the current depth gradients: Gt = Δ G + Gt-1 .
+104	This module takes as input the backbone features, the hidden state, the predicted depth gradients, and the predicted intermediate depth map from the previous step.
+105	It outputs a depth gradients refinement map and an updated hidden state:
+106	We initialize G0 as an all 0 tensor, and h0 from a 2-layers CNN.
+107	D14t-1 and Gt-1 are encoded by a 2-layers CNN before feeding into the GRU.
+108	The network architecture of ConvGRU is adopted from [RAFT|MODEL] [CITE].
+109	Gradients Integration.
+110	We use DDI (see 4) to integrate the depth gradients and the down-sampled observations into an intermediate depth map:
+111	where O14 and M14 are obtained by performing an average-pooling on valid pixels from the observation O and the mask M respectively.
+112	All computations are done at 1/4 resolution.
+113	The intermediate depth prediction involves iterative refinements and differentiable integrations, which put a heavy burden on computation and memory when running at full resolution.
+114	Therefore, 1/4 resolution is a good balance between performance and computational cost.
+115	Figure 2 illustrates the iterative refinement process.
+116	We up-sample the intermediate depth map D14t into a full resolution depth map Dupt.
+117	We use the convex up-sampling [CITE], where we predict a mask of shape (H/4) × (W/4) × (4 × 4 × 9).
+118	Each value in Dupt is calculated as the convex combination of the values of its 3 × 3 neighbors in D14t.
+119	Finally, we use a spatial propagation network (SPN) to enhance the up-sampled depth map and get the final prediction Dt: Dt = SPN(Dtup, Ffull).
+120	SPN helps our model retain high-resolution details, especially at object boundaries.
+121	We use [DySPN|MODEL] [CITE] in our implementation, but our model can also work well with other SPNs or even without an SPN, because DDI plays the role of propagating the sparse depth information globally.
+122	At [training|STAGE] time, we up-sample and enhance all intermediate depth maps for supervision.
+123	At [test time|STAGE], we only up-sample and enhance the last prediction.
+124	We supervise the final outputs {D1, … ,DT} at all iterations.
+125	We also supervise the up-sampled depth maps {Dup1, … ,DupT} and the depth gradients {G1, … ,GT}.
+126	Given a ground-truth depth map D, we compute the ground-truth depth gradients G by down-sampling D and taking its finite difference.
+127	We supervise D and Dup with a combination of an L1 and an [L2|METRIC] loss, and G with an L1 loss.
+128	We use a loss decay [γ|HPARAM_NAME]=[0.9|HPARAM_VALUE] and [λ|HPARAM_NAME]=[1.0|HPARAM_VALUE] in all experiments:
+129	In this section, we introduce our differentiable depth integrator (DDI), which converts the predicted depth gradients and the given sparse observations into a depth map.
+130	We define DDI as a function:
+131	Let H × W be the depth map resolution.
+132	G = { Gx, Gy } R2× H × W is the predicted depth gradients along the x and y directions.
+133	O R+H × W is the sparse depth observations and M {0,1}H × W is its corresponding mask.
+134	D R+H × W is the predicted depth map.
+135	DDI is the key to achieving strong generalization and high [accuracy|METRIC], as it explicitly enforces the predicted depth map to be consistent with the sparse observations, introducing a strong inductive bias to the network.
+136	Moreover, DDI is differentiable, allowing us to [train|STAGE] the network end-to-end.
+137	Optimization Problem Definition.
+138	DDI solves a 2D numerical integration problem, integrating depth gradients into depth with boundary conditions set by the sparse observations.
+139	We formulate depth integration as a linear least squares problem with two energy terms:
+140	where EG(·) corresponds to the gradient conditions, EO(·) corresponds to the observation conditions, and α is a hyperparameter balancing the relative impact of the two terms.
+141	The performance of [OGNI-DC|MODEL] is not sensitive to α and we use [α|HPARAM_NAME]=[5.0|HPARAM_VALUE] for all experiments.
+142	EG(·) encourages the finite differences between neighboring pixels in D to be close to the predicted depth gradients G:
+143	EO(·) encourages the predicted depth values to be consistent with the sparse observations at valid locations:
+144	We model the observation conditions as energy terms rather than hard constraints for two reasons. 1) The optimization problem with soft constraints can be solved more efficiently. 2) The sparse observations can contain noise, such as the bleeding artifacts caused by blended foreground and background depth in [KITTI|DATASET] [CITE].
+145	We solve this problem by predicting a confidence map for the sparse depth input, which allows DDI to ignore noisy sparse depth values.
+146	We omit it here for brevity.
+147	Please refer to the Appendix for details.
+148	Conjugate Gradient Solver.
+149	We rewrite (7) in the matrix form of linear least squares:
+150	where Δx is the finite difference operator in the x direction, , (Δx ° D)i,j = Di,j - Di-1,j, and Δy is defined accordingly.
+151	The bar (·) over a matrix or an operator means the flattened version of it.
+152	(10) has the closed-form solution of D = (A A)-1A b.
+153	However, solving D by directly computing (A A)-1 is intractable for high-resolution images, as A A is a giant matrix with shape HW × HW.
+154	Therefore, we use the conjugate gradient method [CITE] to solve it efficiently.
+155	Note that neither A nor A A needs to be explicitly stored, as we only need to implement its matrix multiplication with a vector.
+156	All operations are implemented in PyTorch [CITE] and naturally support GPU acceleration.
+158	To make DDI differentiable, we have to compute the Jacobian matrix D / G. One option is to trace through the whole conjugate gradient process in the forward pass.
+159	However, the memory cost is intractable as the number of conjugate gradient steps is large.
+160	Instead, we compute D / G by the chain rule:
+161	where I is the identity matrix.
+162	Note again we do not have to explicitly compute or store D / b, as we only need its matrix multiplication with a vector.
+163	This can be done effectively using the same conjugate gradient solver as in the forward pass.
+164	Details can be found in the Appendix.
+165	Initialization from Previous Solution.
+166	Since we solve the optimization problem multiple times in each forward and backward pass, each time with slightly refined depth gradients, the solution from the previous round can be used as an initial guess to accelerate convergence.
+167	This reduces the overall DDI latency by up to 62.1%.
+168	Please see Table 5 for detailed analysis of speed.
+169	We implement [OGNI-DC|MODEL] in PyTorch [CITE].
+170	We use the [AdamW|OPTIMIZER] [CITE] optimizer with an [initial learning rate|HPARAM_NAME] of [0.001|HPARAM_VALUE]. We use 5 GRU iterations for all experiments.
+171	On [NYUv2|DATASET] [CITE], we [train|STAGE] the model on a single RTX 3090 GPU for [36|HPARAM_VALUE] [epochs|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [12|HPARAM_VALUE], which takes about 3 days.
+172	On [KITTI|DATASET] [CITE], we [train|STAGE] the model on 8×L40 GPUs for [100|HPARAM_VALUE] [epochs|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [40|HPARAM_VALUE], which takes about 1 week.
+173	Following previous works [CITE], we average the predictions for the original and the horizontal-flipped inputs only for the [KITTI|DATASET] online submissions.
+174	Inspired by previous works [CITE], to make the backbone more robust to depth density changes, we use a simple random masking technique on the sparse depth input: at [training|STAGE] time, we randomly drop 0~ 100 % observed depth values for 50 % training samples, and keep the other 50 % untouched.
+175	We evaluate our method on 4 commonly used datasets.
+176	To provide good coverage of both indoor and outdoor scenes, we use [NYUv2|DATASET] [CITE] and [VOID|DATASET] [CITE] for room environments, and [KITTI|DATASET] [CITE] and [DDAD|MODEL] [CITE] for autonomous driving environments.
+177	Detailed descriptions of the datasets' statistics, split, and pre-processing can be found in the Appendix.
+178	Evaluation Metrics.
+179	We evaluate under the standard metrics: Root [Mean Squared Error|METRIC] ([RMSE|METRIC]), [Mean Absolute Error|METRIC] ([MAE|METRIC]), Root [Mean Squared Error|METRIC] of Inverse Depth (iRMSE), [Mean Absolute Error|METRIC] of Inverse Depth (iMAE), and Mean Absolute Relative Error (REL).
+180	Definitions can be found in [CITE].
+181	The generalization to unseen environments is critical to the users of the depth completion systems.
+182	Following [VPP4DC|MODEL] [CITE], we test the zero-shot generalization of our model in both indoor and outdoor environments.
+183	We train models on [NYUv2|DATASET] [CITE] and [KITTI|DATASET] [CITE] and test them on [VOID|DATASET] [CITE] and [DDAD|MODEL] [CITE], respectively.
+184	We compare against state-of-the-art baselines, including 3 models with the best in-domain performance [CITE], and [VPP4DC|MODEL] [CITE] specially designed for cross-dataset generalization.
+185	Results are shown in Table 1. [OGNI-DC|MODEL] outperforms baselines by a large margin on all metrics.
+186	On the most challenging [VOID150|DATASET] [CITE] benchmark (about [0.05%|VALUE] depth coverage), [OGNI-DC|MODEL] improves [MAE|METRIC] by [34.2%|VALUE] (from [0.397|VALUE] to [0.261|VALUE]) compared to the best-performing prior work [VPP4DC|MODEL] [CITE].
+187	On [DDAD|DATASET] [CITE], [OGNI-DC|MODEL] improves [RMSE|METRIC] by [25.0%|VALUE] (from [9.164|VALUE] to [6.876|VALUE]) compared to [LRRU|MODEL] [CITE].
+188	We visualize the depth predictions of different methods in Figure 3. Compared to baselines, our method generates sharp and accurate results on [DDAD|MODEL] [CITE] and at all sparsity levels on [VOID|DATASET] [CITE].
+189	Robustness to different sparsity levels is also important for downstream applications.
+190	Previous works [CITE] retrain different models at different sparsity levels.
+191	We find this setting impractical, as the depth density cannot be known a priori in real testing environments.
+192	For example, when the sparse observations come from a SLAM system [CITE], the sparsity level can vary drastically from frame to frame as various numbers of key points are being tracked.
+193	Therefore, we want one model to perform well across all sparsity levels.
+194	We adopt the experiment setup from [SpAgNet|MODEL] [CITE], where all models are trained under the standard setting (500 points on [NYUv2|DATASET] [CITE], 64-Lines Lidar on [KITTI|DATASET] [CITE]), and tested with different sparsity levels.
+195	We compare against several baselines, including [SpAgNet|MODEL] [CITE] which is specialized for sparsity generalization.
+196	We build two stronger baselines, where we retrain the [NLSPN|MODEL] [CITE] and [CFormer|MODEL] [CITE] with the same random masking we use, which we denote as "X+Mask".
+197	On [KITTI|DATASET] [CITE], we sub-sample the Lidar points following [CITE] to 32, 16, and 8 lines.
+198	On [NYUv2|DATASET] [CITE], we test across a wide range of 5~20000 randomly sampled sparse points.
+199	Results are shown in Table 2 and Table 3.
+200	On [KITTI|DATASET] [CITE], [OGNI-DC|MODEL] achives comparable performance as baselines on 64-Lines input and outperforms baselines by a large margin on sparser inputs, reducing [MAE|METRIC] by [25.5%|VALUE] compared to [SpAgNet|MODEL] [CITE] ([451.9|VALUE] versus [606.9|VALUE]) on 16-Lines input.
+201	On [NYUv2|DATASET] [CITE], our method works better than baselines under almost all sparsity levels.
+202	Interestingly, our method can also work well with more than 500 points, although it has never seen these cases during [training|STAGE].
+203	The generalization of [CFormer|MODEL] [CITE] and [NLSPN|MODEL] [CITE] improves with random masking, but is still worse than ours.
+204	Under the extremely sparse case (5 points), our method still works better than [NLSPN|MODEL] [CITE] and [CFormer|MODEL] [CITE], but slightly worse than [SpAgNet|MODEL] [CITE].
+205	That's probably because the estimation errors on depth gradients can accumulate in the integration process in large regions without any depth observations.
+206	However, we don't find this to be a significant limitation of our system, since these cases are very unlikely in real-world scenarios (, [ORB-SLAM|MODEL] [CITE] cannot add new key-frames when it tracks fewer than 50 key-points).
+207	We compare the in-domain performance of [OGNI-DC|MODEL] with other state-of-the-art methods on the standard [NYUv2|DATASET] [CITE] and [KITTI|DATASET] [CITE] benchmarks.
+208	Quantitative results are shown in Table 4. On the [NYUv2|DATASET] [CITE] dataset, our model achieves [RMSE|METRIC] of [0.087|VALUE] and [REL|METRIC] of [0.011|VALUE], the best among all previous methods.
+209	On the [KITTI|DATASET] [CITE] dataset, following [CFormer|MODEL] [CITE], we train two models, one with only L1 loss and the other with combined L1+L2 loss.
+210	Our model [trained|STAGE] with L1 loss archives the state-of-the-art [MAE|METRIC] of [182.29|VALUE], [iRMSE|METRIC] of [1.81|VALUE], and [iMAE|METRIC] of [0.79|VALUE]. Our model [trained|STAGE] with combined L1+L2 loss achieves a better [RMSE|METRIC] of [708.38|VALUE], which is close to the prior best-performing model.
+211	Note that in Table 4 we disable masking to achieve the best in-domain performance and for a fair comparison with previous methods.
+212	The difference caused by masking is marginal: our model with masking still archives the state-of-the-art performance on the [NYUv2|DATASET] [CITE] with [RMSE|METRIC]=[0.089|VALUE] (see Table 3, [500|VALUE] samples).
+213	Qualitative comparisons on the [KITTI|DATASET] [CITE] test split are shown in Figure 4. Our method can reconstruct the thin telephone pole, on which both baselines fail.
+214	To study the effects of the key designs in [OGNI-DC|MODEL], we conduct ablation studies on the [NYUv2|DATASET] [CITE] and the [KITTI|DATASET] [CITE] validation set.
+215	On [KITTI|DATASET], following [CFormer|MODEL] [CITE], we train models on 10,000 images.
+216	Results are shown in Table 5.
+218	Our model works significantly better than this baseline, improving the [RMSE|METRIC] from [123.6mm|VALUE] to [112.2mm|VALUE] on [NYU|DATASET].
+219	Our model requires slightly more computation than the baseline: the [FPS|METRIC] drops by [38%|VALUE] and the [memory usage|METRIC] increases by [10%|VALUE].
+220	We believe our model's state-of-the-art [accuracy|METRIC] and generalization is worth this trade-off in computation.
+222	We [train|STAGE] a model without DDI, where the ConvGRU directly generates updates on the depth map.
+223	Comparing ([No DDI|MODEL]) to ours, DDI significantly improves [MAE|METRIC] from [44.9mm|VALUE] to [38.0mm|VALUE] on [NYU|DATASET].
+224	We also examine the convergence speed of DDI using different initialization strategies.
+225	Our init. from current solution (4) effectively reduce the DDI latency by [62.1%|VALUE] and 56.3% compared to init. from zeros and using the heuristic-based pre-filled depth as in [LRRU|MODEL] [CITE].
+226	Iterative Refinement.
+227	To prove the effectiveness of iterative refinement, we unroll the ConvGRU for 1~7 times.
+228	On [NYU|DATASET], [5 iterations|MODEL] improve [MAE|METRIC] from [39.9mm|VALUE] to [38.0mm|VALUE] compared to [1 iteration|MODEL].
+229	Unrolling [7|HPARAM_VALUE] [iterations|HPARAM_NAME] provides no further improvements.
+230	Therefore, we use [5|HPARAM_VALUE] [iterations|HPARAM_NAME] as a balance between performance and speed.
+231	See Figure 2 for qualitative effect of the iterative refinement.
+232	ConvGRU To show the advantage of ConvGRU over other iterative designs, we compare against [ConvRNN|MODEL] and a ConvGRU without weighting tying among iterations (Cascaded).
+233	ConvGRU has higher capacity with the gated mechanism and therefore achieves better performance than [ConvRNN|MODEL].
+234	Ours achieves similar performance with fewer parameters compared to Cascaded.
+235	This work was primarily supported by the Intelligence Advanced Research Projects Activity (IARPA) via Department of Interior/ Interior Business Center (DOI/IBC) contract number 140D0423C0075. The U.S. Government is authorized to reproduce and distribute reprints for Governmental purposes notwithstanding any copyright annotation thereon.
+236	Disclaimer: The views and conclusions contained herein are those of the authors and should not be interpreted as necessarily representing the official policies or endorsements, either expressed or implied, of IARPA, DOI/IBC, or the U.S. Government.

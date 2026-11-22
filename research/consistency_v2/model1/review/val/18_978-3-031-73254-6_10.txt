@@ -1,0 +1,187 @@
+# val paper 18: 978-3-031-73254-6_10 | Prioritized Semantic Learning for Zero-shot Instance Navigation
+0	We study zero-shot instance navigation, in which the agent navigates to a specific object without using object annotations for [training|STAGE].
+1	Previous object navigation approaches apply the image-goal navigation ([ImageNav|MODEL]) task (go to the location of an image) for [pretraining|STAGE], and transfer the agent to achieve object goals using a vision-language model.
+2	However, these approaches lead to issues of semantic neglect, where the model fails to learn meaningful semantic alignments.
+3	In this paper, we propose a [Prioritized Semantic Learning|MODEL] ([PSL|MODEL]) method to improve the semantic understanding ability of navigation agents.
+4	Specifically, a semantic-enhanced [PSL|MODEL] agent is proposed and a prioritized semantic training strategy is introduced to select goal images that exhibit clear semantic supervision and relax the reward function from strict exact view matching.
+5	At [inference|STAGE] time, a semantic expansion [inference|STAGE] scheme is designed to preserve the same granularity level of the goal-semantic as training.
+6	Furthermore, for the popular HM3D environment, we present an Instance Navigation ([InstanceNav|DATASET]) task that requires going to a specific object instance with detailed descriptions, as opposed to the Object Navigation (ObjectNav) task where the goal is defined merely by the object category.
+7	Our [PSL|MODEL] agent outperforms the previous state-of-the-art by [66%|VALUE] on zero-shot [ObjectNav|DATASET] in terms of [success rate|METRIC] and is also superior on the new [InstanceNav|DATASET] task.
+8	Code will be released at [URL] .
+9	Zero-Shot Instance Navigation Zero-Shot Object Navigation Image Goal Navigation [Prioritized Semantic Learning|MODEL]
+10	Visual navigation is a fundamental skill for embodied agents to travel efficiently in complex 3D environments [CITE].
+11	Among different kinds of visual navigation tasks, Zero-shot Object Navigation ([ZSON|MODEL]) is a promising task and paves the way for developing a general embodied agent [CITE], since it requires zero scene object annotations for [training|STAGE].
+12	However, the criteria of the current [ZSON|MODEL] task is to evaluate whether the agent can go to the object that matches solely the given category, which remains a considerable gap from real-life applications that require the identification of a specific object.
+13	Therefore, we propose to extend [ZSON|MODEL] to Zero-shot Instance Navigation (ZSIN) task in the HM3D environment [CITE], which requires the agent to go to a unique object instance given detailed text descriptions.
+14	Both the [ZSON|MODEL] and ZSIN tasks are very challenging due to the zero-shot constraint, in which the category information of goal objects is not feasible during [training|STAGE].
+15	To achieve zero-shot visual navigation, pioneering works [CITE] turn to [pre-trained|STAGE] vision-language models such as [CLIP|MODEL] [CITE] for its zero-shot capability and propose to [train|STAGE] the agent on Image-goal Navigation ([ImageNav|MODEL]) pretext task that requires the agent to go to a randomly sampled goal image [CITE].
+16	To be specific, using the [CLIP|MODEL] vision encoder to obtain a semantic goal from the goal image for [training|STAGE], the [ZSON|MODEL] agent [CITE] can be transferred to ObjectNav by switching the semantic goal into the [CLIP|MODEL] text embedding.
+17	Although the [ZSON|MODEL] agent demonstrates solid navigation capabilities, we argue that it lacks strong semantic perception abilities.
+18	To investigate how the agent architecture affects its semantic perception ability and navigation capacity, we conduct pilot studies on four different agent architectures and the results are presented in Fig. 1. We intriguingly find a Semantic-Non-dominant (SN) agent, with Canny operator and learnable [ResNet50|MODEL] [CITE] encoders to obtain observation and goal embeddings, is able to achieve a competitive [success rate|METRIC] on the [ImageNav|DATASET] task as the [ZSON|MODEL] agent ( see Fig. 1 (a)).
+19	In contrast, the Semantic-Dominant (SD) agent with two fixed [CLIP|MODEL] vision encoders gets the worst results.
+20	Therefore, we conclude that the [ImageNav|MODEL] [pre-training|STAGE] task does not necessarily require the agent to perceive semantic information.
+21	In this sense, the [ZSON|MODEL] agent with only a learnable observation encoder may possess inferior semantic perception ability, limiting the performance on navigation tasks that heavily rely on finding semantic clues.
+22	Therefore, how to effectively improve the semantic perception ability of the navigation agent in the zero-shot setting remains an important but unresolved issue.
+23	In this paper, we propose a [Prioritized Semantic Learning|MODEL] ([PSL|MODEL]) method to improve the semantic perception and understanding ability of the navigation agent.
+24	Our [PSL|MODEL] approach is comprised of three parts: a [PSL|MODEL] agent architecture, a prioritized semantic training strategy, and a semantic expansion [inference|STAGE] scheme.
+25	First, we equip the agent with an additional [CLIP|MODEL] vision encoder to encodes the semantics in the observation.
+26	Subsequently, a Semantic Perception Module (SPM) is proposed to comprehend the semantic differences between the observation and goal images.
+27	Second, we take advantage of the entropy-minimization technique to select goal images with clear semantic supervision.
+28	Moreover, we relax the reward function to focus more on semantic correspondence rather than strict geometric matching Third, considering that the proposed SPM learns to comprehend the semantic differences of image embeddings during [training|STAGE], we develop a semantic expansion [inference|STAGE] scheme that retrieves image embeddings using text queries.
+29	The retrieved image embeddings expand the text embeddings with rich visual priors, facilitating more precise indications.
+30	Without bells and whistles, the proposed [PSL|MODEL] method achieves state-of-the-art performance on both widely-evaluated ObjectNav and our extended [InstanceNav|DATASET] benchmarks.
+31	For example, in the [ObjectNav|DATASET] task, [PSL|MODEL] outperforms the [ZSON|MODEL] baseline [CITE] and the [ESC|MODEL] method [CITE] that uses large-language models by [16.9%|VALUE] and [3.2%|VALUE] [success rate|METRIC], respectively.
+32	Furthermore, we verify the proposed [PSL|MODEL] agent has a stronger semantic perception ability by visualizing the semantic similarities between the agent's last observation and the goal images in Fig. 1 (c).
+33	Our main contributions are summarized as follows: We investigate the semantic perception ability of different navigation agent architectures and reveal that the commonly-used [ImageNav|MODEL] [pre-training|STAGE] task does not necessarily require the agent to learn semantic information.
+34	We propose a prioritized semantic learning method that includes a strong agent architecture, a novel training strategy and an effective [inference|STAGE] scheme to improve the agents' semantic perception ability in zero-shot object/instance navigation tasks.
+35	Extensive experiments and sufficient ablation studies on both ObjectNav and [InstanceNav|DATASET] benchmarks demonstrate the superior performance of the proposed [PSL|MODEL] method over the state-of-the-art.
+36	Visual navigation is a fundamental and crucial task for robots to perform various embodied tasks [CITE].
+37	In visual navigation tasks, the agent receives a geometry [CITE] or semantic [CITE] goal and an RGB observation from the camera attached to the agent, and then makes efforts to navigate to this goal according to the observation in each time step.
+38	These tasks can be divided into different categories, including point-goal navigation [CITE], object-goal navigation [CITE], image-goal navigation [CITE], and vision-language navigation [CITE], etc. Taking image-goal navigation [CITE] as an example, the agent needs to explore the environment, locate the target object specified by the image, and navigate to its proximity.
+39	A common trail for these visual navigation tasks is to [train|STAGE] the agent in the simulator [CITE] with photo-realistic environments [CITE] and physical engine, and provide the agent with the goal indication as well as its corresponding trajectory annotation.
+40	Since labeling objects in the 3D scenes is labor expensive, recent works [CITE] have explored how to design an object-goal navigation agent without human annotations.
+41	These methods are easy to scale up [CITE] and show potential to solve the open set challenge [CITE] in locating objects.
+42	In this work, we focus on a more challenging task of visual navigation, zero-shot instance navigation, in which the agent is required to navigate to an object specified by detailed descriptions, for example, an instance image [CITE] or text.
+43	Vision-language models (VLM) provide mutual understanding for both vision and language modalities [CITE] and thereby naturally serve as a fundamental bedrock for vision navigation.
+44	To build a visual navigation agent, two lines of work are widely employed, namely, representation-based and module-based methods.
+45	Representation-based methods [CITE] aim to co-embed the image and text into a common semantic space.
+46	[CLIP|MODEL] [CITE] and [ALIGN|MODEL] [CITE] apply contrastive loss to [train|STAGE] the image and text encoders on large-scale pair-wise image text datasets.
+47	[ALBEF|MODEL] [CITE] further proposes to leverage a [momentum|HPARAM_NAME] distillation mechanism that alleviates the weak correlation between noisy image text pairs to improve multimodal semantic learning.
+48	As for the module-based methods [CITE], they aim to learn a strong multimodal reasoner to simultaneously comprehend vision-language modalities and produce text responses, which are commonly used as the navigation controller [CITE].
+49	Early works such as [VisualBERT|MODEL] [CITE] apply mask language loss on both image patches and word embeddings to [pre-train|STAGE] a multimodal reasoning model.
+50	To incorporate the strong reasoning ability of large language models, recent works like [BLIP-2|MODEL] [CITE], [LLaMA-Adapter|MODEL] [CITE] and [LLaVA|MODEL] [CITE] perform visual [instruction tuning|STAGE] on [pretrained|STAGE] large language models.
+51	However, using these module-based vision language models is compute-intensive, making them unsuitable for real-life robotic scenarios that require nearly real-time response.
+52	In this paper, we construct the navigation agent using the representation-based VLM and aim to improve the semantic perception ability of the agent.
+53	[ImageNav|MODEL] is an important [pre-training|STAGE] task to achieve Zero-Shot Instance Navigation (ZSIN) as it provides supervision signals to navigate in 3D environments with visual observation and a semantic indication [CITE].
+54	However, we argue that the [ImageNav|MODEL] task can be solved without semantic clues, resulting in a sub-optimal [pre-training|STAGE] objective.
+55	To verify this, we conduct a preliminary experiment on the [HM3D ImageNav|DATASET] dataset that is used to [train|STAGE] a zero-shot object navigation agent in previous literature [CITE].
+56	We set up four different agents, namely the Layout-Only (LO) agent, Semantic-Only (SO) agent, [ZSON|MODEL] agent, and our [PSL|MODEL] agent.
+57	Among them, the Semantic-Only agent is equipped with two frozen [CLIP ResNet-50|MODEL] encoders to obtain semantic-level observations and goals.
+58	The Layout-Only agent is adopted with two trainable [ResNet-50|MODEL] encoders and we remove the semantic information in both observation and goal images by using a Sobel operator to calculate gradient images, which leave only layout information like contours and edges (see Fig. 1 for more details).
+59	Results in Fig. 1 (a) show that the agent does not necessarily need to learn semantic information to arrive at an image goal, merely relying on the layout information to perform view matching can obtain a high [success rate|METRIC].
+60	We follow [ZSON|MODEL] [CITE] to adopt image-goal navigation [pre-training|STAGE] and perform the zero-shot evaluation on downstream tasks.
+61	During [pre-training|STAGE], the image-goal navigation ([ImageNav|MODEL]) objective provides supervision signals to update the agent.
+62	Specifically, for each episode with a randomly sampled start point and goal point, the agent is asked to navigate to the goal destination according to a goal image.
+63	Empowered by the cross-modal alignment ability of Vision-and-Language models (i.e., [CLIP|MODEL] [CITE]), we can evaluate the trained agent on the object-goal navigation (ObjectNav) dataset by replacing the image embeddings with text embeddings.
+64	We propose a [Prioritized Semantic Learning|MODEL] ([PSL|MODEL]) agent that emphasizes the reasoning of the semantics differences in the goal and observation.
+65	The key components of [PSL|MODEL] agent include observation and goal encoders, a semantic perception module module and a recurrent policy network.
+66	Following the [ZSON|MODEL] baseline, given the observation image IO and the goal image IG, we apply a learnable [ResNet50|MODEL] encoder and a fixed [CLIP|MODEL] encoder to obtain the observation embedding zO and the goal embedding zG, respectively.
+67	Since with only a trainable [ResNet50|MODEL] as the observation encoder may not effectively learn the semantic information, we additionally leverage a frozen [CLIP|MODEL] encoder to extract semantic-level observation zS.
+68	Note that the [ResNet50|MODEL] are initialized from the one [pre-trained|STAGE] by [OVRL|MODEL] [CITE].
+69	We then introduce the semantic perception module, an MLP layer that encodes the semantic correspondence between zG and zS into a low-dimension feature.
+70	Specifically, it takes both zG RC1 and zS RC1 as input and produce semantic perception embedding zSP RC2, where C2 < 2× C1. The semantic perception module reduces the feature dimension, serving as a bottleneck to condense the critical semantic correspondence in both the goal image and observation image.
+71	Based on the semantic perception embedding zSP and the observation embedding zO , we [train|STAGE] a navigation policy πθ using reinforcement learning (RL):
+72	where st is the embedding of the agent's current state, which is then used to predict an action distribution among six action categories, including MOVE_FORWARD, TURN_LEFT, TURN_RIGHT, STOP, LOOK_UP and LOOK_DOWN. ht-1 denotes hidden state of the recurrent layers in policy πθ from the previous step.
+73	Following previous methods [CITE], we adopt an actor-critic network to predict state value ct and action at using st and [train|STAGE] it end-to-end using [PPO|MODEL] [CITE].
+74	More details can be found in the Appendix.
+75	Previous literature [CITE] has pointed out that a large portion of image goals in the [ImageNav|MODEL] task lead to ambiguity (e.g. looking at walls).
+76	We provide statistical analysis on the distribution of [ImageNav|MODEL] goal images to support this speculation (see Fig. II in Appendix).
+77	In particular, We select 6 object categories that widely exist in HM3D scenes, as well as two additional categories "wall" and "room" to represent images with ambiguous semantic content.
+78	Then we use [CLIP|MODEL] to perform zero-shot classification on all goal images by selecting the category with maximum image-text similarity.
+79	As presented in previous literature, in the original [HM3D ImageNav|DATASET] dataset, most of the goal images cannot be categorized as common object categories; instead, they are classified as meaningless indications (i.e., "wall" and "room").
+80	We believe that the unreasonable distribution of goal images aggravates the semantic neglect issue.
+81	To alleviate the semantic neglect issue, we propose an entropy-based goal view selection method to ensure a dominant object exists in the goal images.
+82	Specifically, we randomly select a base orientation at the goal point and rotate the agent for Ω times uniformly to render images in different view angles.
+83	Then we obtain image embeddings { vω ω Ω} using [CLIP|MODEL] [CITE] vision encoder and calculate the similarity between image embeddings with all text embeddings of the candidate object categories.
+84	We follow the standard setting of Object-Goal navigation approaches [CITE] to use 6 common objects C in the 3D simulator and compute query vectors { qc c C} using [CLIP|MODEL] text embedding.
+85	The objective is to select a goal view ω* that minimizes the entropy of probability distribution among all object categories:
+86	where pc=softmax(g( vw, qc)) is the class probability w.r.t. cth object category, g( a, b) = τ · aT ba 2 b 2 is the scaled cosine similarity function and τ is the [temperature|HPARAM_NAME].
+87	As shown in Fig. II in the Appendix, the goal images with ambiguous semantics are significantly reduced.
+88	Additionally, image distribution among all object categories becomes more balanced.
+89	Choosing goal views with rich semantic content enables the agent to focus on meaningful regions in the goal images.
+90	However, the [ImageNav|MODEL] reward [CITE] still motivates the agent to strive for an exact match between the goal image and the observation image.
+91	We tackle this challenge by introducing a perspective reward relaxation technique that cancels exact matching.
+92	Specifically, we augment the goal view selection process by rendering additional circles of images around the agent at different pitch angles.
+93	As illustrated in Fig. 3, we then perform goal view selection among all rendered views that vary in pitch and yaw angles.
+94	Furthermore, we rewrite the reward function of [PPO|MODEL] training by relaxing the perspective matching requirement:
+95	which is comprised of four parts.
+96	First, a success reward [γsuc|HPARAM_NAME]=[5|HPARAM_VALUE] is given when distance to goal metric dt is smaller then threshold εd.
+97	Second, an angle success reward is given when the agent reaches the goal location and faces the goal orientation, where extractY( at) means the component of quaternion at rotating around the Y axis.
+98	We only encourage the agent to head to the target in the x-z plane while ignoring its pitch heading.
+99	Third, a dense reward compose of reduced distance rd and angle ra to the target at time step t.
+100	Last, a delay penalty γdelay is to encourage efficiency.
+101	In the [inference|STAGE] stage, the agent receives a series of text descriptions of the target object.
+102	Existing methods directly replace the image-goal embedding with the text-goal embedding of the input text description to perform zero-shot evaluation.
+103	However, the granularity gap [CITE] between image and text embeddings could considerably impair the evaluation performance [CITE].
+104	Since it is non-trivial to obtain text annotations for all goal images (28.8M) during [training|STAGE],
+105	we opt to enrich the text goal with fine-grained visual features to reduce the gap between image-goal [pre-training|STAGE] and text-goal evaluation.
+106	We name this method semantic expansion [inference|STAGE].
+107	During [training|STAGE], we maintain a support set V={ vRd vi ≠ vj, g( vi, vj) < λ } without using any category information.
+108	As we expect the selected embeddings to be as dissimilar as possible from the ones already in the set, we set a threshold [λ|HPARAM_NAME]=[0.8|HPARAM_VALUE] to filter representative image embeddings, resulting in around 0.1M vectors.
+109	These embeddings approximate the distribution of goal images, and they encode rich information from a variety of object instances, regarding their detailed attributes (e.g., color, shape, texture, and material).
+110	During [inference|STAGE], given a language description of the target object, we leverage the [CLIP|MODEL] text encoder to produce a feature zT.
+111	Then we query a goal embedding using the retrieval operation:
+112	We perform a weighted sum based on the similarity score to avoid inferior performance produced by the nearest neighbor querying [CITE].
+113	In this section, we first compare the proposed [PSL|MODEL] agent with previous zero-shot methods in the ObjectNav task that target finding arbitrary object instances of the same category, and then investigate how it performs when instructed to navigate to a specific object in the [InstanceNav|DATASET] task.
+114	We also conduct extensive ablation experiments to study the effectiveness of different modules in our method empirically.
+115	During [pre-training|STAGE], we utilize the 7,200,000 episodes generated by [ZSON|MODEL] [CITE] from [HM3D|MODEL] [CITE].
+116	We randomly select 4 goal images for each episode from 10 candidates with minimal entropy in Eqn.
+118	For ObjectNav evaluation, we adopt the habitat2022 challenge dataset with 2000 episodes and 6 object categories.
+119	For [InstanceNav|DATASET], we first evaluate the agent on [IIN|DATASET] dataset [CITE], an image-goal track with 795 unique instances in 1000 test episodes, and then extend it to the text-goal setting.
+120	The agent is tested on 20 scenes excluded from the 800 training scenes.
+121	We follow the configuration in [CITE] with an agent height of 0.88m, radius of 0.18m, and a single 640×480 RGB sensor with a 79° horizontal field-of-view (HFOV) placed 0.88m from the ground.
+122	For [InstanceNav|DATASET], in the image-goal setting, the agent receives a goal image captured in a random camera configuration that does not match the agent's own.
+123	In the text-goal setting, the agent receives text description of both intrinsic and extrinsic attributes (e.g., "Find a double bed and its material is a beige bamboo frame.
+124	There are only two objects around the bed: a table and a window.").
+125	For ObjectNav, the agent receives the category text as instruction like "Find a bed".
+126	We evaluate the agent's performance by two metrics: [Success Rate|METRIC] ([SR|METRIC]) and [Success Rate|METRIC] Weighted by Path Length ([SPL|METRIC]).
+127	An episode is marked as a success if the agent navigates to the goal object and executes the STOP action within 0.1m to any viewpoints of the goal object.
+128	The [SR|METRIC] metric is the average number of success indicators among all episodes.
+129	The [SPL|METRIC] metric is defined as 1Ni=1NSRili*max(li,li*), where li denotes to the agent's path length and li* denotes to the ground-truth path length.
+130	We report the average number over three runs with different random seeds.
+131	In Table 1, we report the zero-shot evaluation results on the HM3D ObjectNav task.
+132	Our [PSL|MODEL] agent outperforms the [ZSON|MODEL] baseline [CITE] by [16.9%|VALUE] in [SR|METRIC] ([42.4%|VALUE] vs. [25.5%|VALUE]), thanks to our training strategy and [inference|STAGE] scheme design.
+133	More importantly, our method exceeds the LLM-based methods in the first time.
+134	Compared to the [PixelNav|MODEL] method [CITE] that learns to navigate to a point deduced by a powerful multi-modal LLM [CITE], our [PSL|MODEL] agent achieves +[4.5%|VALUE] improvement in [SR|METRIC].
+135	Furthermore, taking into account mapping-based methods that perform LLM-guided frontier-based exploration [CITE], we see +[6.0%|VALUE] improvements against [L3MVN|MODEL] [CITE] and +[3.2%|VALUE] against [ESC|MODEL] [CITE].
+136	Our method shows great potential to be applied in the real environment as it does not require accurate GPS coordinates to build a map.
+137	Besides, our LLM-free architecture is more efficient.
+138	The ObjectNav task assigns multiple available destinations for each episode.
+139	It is not sure whether the agent can distinguish object instances.
+140	In comparison, we extend the zero-shot object navigation task to the zero-shot instance navigation in the widely-used HM3D environment, as illustrated in Fig. 4. In this task, the agent receives a textual description of the targeted instance or an instance image as the goal.
+141	It needs to understand the detailed attributes of an object instance and navigate to an exact location.
+142	Previous works on the instance-level object navigation task focus on discrete graph-based environments [CITE] and are limited by complicated human annotation process [CITE].
+143	In this work, instead, we utilize the recent success of the Generative Vision-and-Language Models (GVLMs) [CITE] to automatically build the open-vocabulary text-goal setting for the [InstanceNav|DATASET] task on the popular HM3D environment.
+144	Specifically, we randomly select a goal view for each validation episode to render an image of the goal object in the Instance Image Navigation ([IIN|DATASET]) dataset [CITE].
+145	Each episode in the [IIN|DATASET] dataset corresponds to a unique goal object instance.
+146	To specify each object instance, we follow a previous attempt [CITE] to separate text descriptions into two aspects: Intrinsic Attributes and Extrinsic Attributes.
+147	Intrinsic attributes cover inherent characteristics of the object, such as shape, color, and material.
+148	Extrinsic attributes describe the environment surrounding the object, which is used to determine instances with similar intrinsic attributes.
+149	We instruct a GVLM model (i.e., [CogVLM|MODEL] [CITE]) to generate both types of attributes according to the instance image with a hand-crafted prompt (See Sec. A in the Appendix for details).
+150	The original ground truth trajectories are preserved to construct the additional [InstanceNav|DATASET] test set.
+151	In total, the test set of the text-goal setting comprises 1,000 episodes featuring 795 unique objects across 36 scenes.
+152	To demonstrate our [PSL|MODEL] agent's ability to understand complicated text descriptions and navigate to specified instances, we compare it with state-of-the-art zero-shot object-goal navigation methods under the text-goal setting of the [InstanceNav|DATASET] task.
+153	In Table 2, we find that most of the existing zero-shot object navigation methods struggle in this task, including both map-based methods [CoW|MODEL] [CITE] ([1.8%|VALUE] in [SR|METRIC]) and LLM-based method [ESC|MODEL] [CITE] ([6.5%|VALUE]).
+154	All these methods perform inferior to the methods that receive semantic goals (i.e., ours and [ZSON|MODEL]), indicating the effectiveness of end-to-end approaches that are [pre-trained|STAGE] on large-scale unlabeled data in this task.
+155	Similar to our approach, we also transfer a well-trained [ImageNav|MODEL] method ([OVRL|MODEL] [CITE]) to perform the text-goal evaluation using our semantic expansion [inference|STAGE] scheme.
+156	We find that though good at the [ImageNav|MODEL] task, the [OVRL|MODEL] model performs poorly when given retrieved image goals, indicating that the learnable goal encoder and observation encoder failed to encode semantic-level information for the [InstanceNav|DATASET] task.
+157	In comparison, our [PSL|MODEL] further brings a significant improvement over the [ZSON|MODEL] baseline (+[5.9%|VALUE] in [SR|METRIC]).
+158	We then compare our [PSL|MODEL] agent with other methods under the original Image-goal setting[CITE].
+159	The agent is tasked to navigate to an object instance specified by an image.
+160	This task is different from the [ImageNav|MODEL] task since the goal images are shot from perspectives with different camera configurations, including different pitch angles and HFOV.
+161	Existing state-of-the-art methods for this task heavily rely on supervision signals from scene object annotations and labeled viewpoints.
+162	For a fair comparison, we mainly focus on the performance of zero-shot approaches.
+163	Results in Table 3 show that our method brings significant improvements on state-of-the-art image-goal navigation methods ([+13.1%|VALUE] compared to [FGPrompt|MODEL] [CITE] and +8.4% compared to [ZSON|MODEL] [CITE]).
+164	Meanwhile, we significantly reduce the gap with the supervised methods like [OVRL-V2|MODEL] in terms of [SPL|METRIC] ([11.4%|VALUE] vs. [11.8%|VALUE]), even though we use a much smaller vision backbone ([ResNet-50|MODEL] vs. [ViT-Base|MODEL]).
+165	We first conduct ablation studies under the image-goal setting of the [InstanceNav|DATASET] task.
+166	We start from the [ZSON|MODEL] [CITE] baseline, with a fixed [CLIP|MODEL] goal encoder and a learnable [ResNet-50|MODEL] observation encoder.
+167	Then we apply the entropy-minimized goal view selection algorithm to select meaningful goal images during [pre-training|STAGE] data pre-processing.
+168	In Table 4, this modification brings +[2.1%|VALUE] improvement in [success rate|METRIC].
+169	We then add the perspective reward relaxation technique, which enhances goal orientation with an alternative pitch angle.
+170	This approach aims to prevent the agent from being immersed in exactly matching the goal view and observations, neglecting the semantic correlation between them.
+171	However, we discovered that with the vanilla model design, the augmented image goal confuses the agent and decreases the [navigation success rate|METRIC] (from [12.7%|VALUE] to [10.8%|VALUE]).
+172	We argue that this phenomenon is due to the inferior agent design that neglects to reason semantic differences in the goal images and observation images.
+173	Incorporating with the [PSL|MODEL] agent alleviates this issue.
+174	We found that it boosts the navigation [success rate|METRIC] by [+3.8%|VALUE] with the goal view selection approach, but more impressively, it cooperates well with the perspective relaxation mechanism and contributes a lot to the improvement (+[9.3%|VALUE] in [SR|METRIC] and +[4.2%|VALUE] in [SPL|METRIC]).
+175	To alleviate the granularity inconsistency issue of text and image embeddings during [testing|STAGE], we propose a semantic expansion [inference|STAGE] scheme for our [PSL|MODEL] agent.
+176	We perform elaborate ablation studies under the text-goal setting to investigate its effectiveness.
+177	We compare two different implementations of support set in the semantic expansion [inference|STAGE] scheme, including collecting goal images from the image-goal navigation dataset, which refers to the [ImageNav|MODEL] support set; and from the instance image navigation dataset, namely the [IIN|DATASET] support set.
+178	In Table 5, we start with ablating the detailed configurations of the retrieval module and have two main findings: 1) using the support set images from the limited categories of objects as the dataset defined yields inferior results ([11.1%|VALUE] in [SR|METRIC]).
+179	Instead, the diversity of the [ImageNav|MODEL] support set brings +1.3% improvements. 2) directly replacing the image features with text queries performs poorly ([6.6%|VALUE] in [SR|METRIC]) due to the modality gap [CITE].
+180	Retrieving image features to augment the text queries yields better goal embeddings that share the same level of semantic granularity as training, thus significantly improving the [navigation success rate|METRIC] by +[9.9%|VALUE].
+181	We present [PSL|MODEL], a zero-shot approach for instance navigation.
+182	[PSL|MODEL] is built upon the open-vocabulary and cross-modal ability of [CLIP|MODEL], and targets addressing the limited semantic perceiving ability of existing methods.
+183	Our method is composed of three different parts, including a [PSL|MODEL] agent with a semantic perception module module to reason the semantic differences between the observation and goal, a prioritized semantic training strategy with clear semantic supervision to [train|STAGE] the [PSL|MODEL] agent, and a semantic expansion [inference|STAGE] scheme to maintain the granularity of the goal-semantic.
+184	We investigate how this agent acts when instructed to navigate to a specific object by extending the zero-shot object navigation task to a zero-shot instance navigation task.
+185	We find that most existing methods struggle in this task, while our [PSL|MODEL] agent outperforms other approaches.
+186	This work was supported by the Meituan Academy of Robotics Shenzhen, the Guangzhou Municipal Science and Technology Project (No. 2024A03J0619) and the National Natural Science Foundation of China (No. 62306257).

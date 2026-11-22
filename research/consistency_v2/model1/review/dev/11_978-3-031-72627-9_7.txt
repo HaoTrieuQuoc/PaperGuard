@@ -1,0 +1,215 @@
+# dev paper 11: 978-3-031-72627-9_7 | SemGrasp: Semantic Grasp Generation via Language Aligned Discretization
+0	Generating natural human grasps necessitates consideration of not just object geometry but also semantic information.
+1	Solely depending on object shape for grasp generation confines the applications of prior methods in downstream tasks.
+2	This paper presents a novel semantic-based grasp generation method, termed [SemGrasp|MODEL], which generates a static human grasp pose by incorporating semantic information into the grasp representation.
+3	We introduce a discrete representation that aligns the grasp space with semantic space, enabling the generation of grasp postures in accordance with language instructions.
+4	A Multimodal Large Language Model (MLLM) is subsequently [fine-tuned|STAGE], integrating object, grasp, and language within a unified semantic space.
+5	To facilitate the training of [SemGrasp|MODEL], we have compiled a large-scale, grasp-text-aligned dataset named [CapGrasp|DATASET], featuring about 260k detailed captions and 50k diverse grasps.
+6	Experimental findings demonstrate that [SemGrasp|MODEL] efficiently generates natural human grasps in alignment with linguistic intentions.
+7	Our code, models, and dataset are available publicly at: [URL] .
+8	Semantic Grasp Generation Discrete representation MLLM
+9	In applications such as AR/VR and embodied robotics, the ability to generate human-like grasps for a given object is of substantial value.
+10	The goal of grasping extends beyond simple object lifting; it involves alignment with human intent and preparation for subsequent manipulation tasks, such as avoiding hot water in a mug or preparing to open a bottle cap (Figure 1 left).
+11	Hence, relying solely on the geometric information of objects is inadequate.
+12	Combining the semantic information of the object with the description of intent enables the generation of more natural and logical grasps.
+13	Typical grasp representations in previous grasp generation methods exhibit constraints in embedding semantic information.
+14	For example, methods that depict grasps through robotic hand poses [CITE], MANO model [CITE] based poses [CITE], contact regions [CITE], and implicit forms [CITE].
+15	Attempts to generate dexterous grasps based on semantic cues, such as those by [CITE], rely on coarse affordance vectors for conditional generation or directly use vision-language models [CITE] to filter sampled grasps.
+16	Nevertheless, integrating detailed semantic information or language descriptions into the grasp generation process remains challenging.
+17	When humans plan a grasping posture, they initially determine the grasp's general orientation, guided by the object's category and the semantics of the instruction.
+18	Subsequently, the specific manner of grasping is decided, influenced by both the manipulation intent and the object's shape.
+19	Finally, the refinement of the grasp pose is conducted, taking into account the object's detailed geometry and the hand-object contact state to ensure physical plausibility.
+20	Therefore, it is crucial to design a grasp representation that explicitly incorporates these three steps while implicitly embedding semantic information.
+21	In this paper, we introduce a novel grasp generation method, termed [SemGrasp|MODEL], that incorporates semantic information into the generation process.
+22	This approach, inspired by human grasp planning, divides the grasp representation into three interrelated components: 1) orientation, influenced by the intent and the object's function; 2) manner, specifying the grasp taxonomy required for interaction; and 3) refinement, detailing the hand pose adjustments necessary for physical plausibility.
+23	Given that language is inherently discrete, we naturally extend this discreteness to other modalities to synchronize with the semantic space, similar to other multimodal studies [CITE].
+24	Furthermore, human grasp poses can be categorized into 33 discrete types according to the [Grasp Taxonomy|MODEL] [CITE].
+25	By combining object shape and manipulation intent, a human grasp can be derived by adjusting these foundational types.
+26	Consequently, we employ a vector quantized variational autoencoder ([VQ-VAE|MODEL]) [CITE] to discretize the grasp components into tokens.
+27	This approach not only augments the alignment of grasp-language within the semantic space but also offers significant benefits: 1) it enhances grasp generation's controllability and interpretability through explicit token representation; 2) it markedly reduces the dimensionality of the grasp space, simplifying the learning process of this representation.
+28	The [VQ-VAE|MODEL] operates as an encoder-decoder structure, taking the object's point cloud as conditional input, whereby the encoder encodes the grasp into three tokens via a codebook lookup, and the decoder reconstructs these tokens back into the original grasp.
+29	To align the discrete grasp representation of [SemGrasp|MODEL] with semantic space more effectively, we leverage a multimodal large language model (MLLM).
+30	Inspired by the structure of [LLaVA|MODEL] [CITE], our MLLM takes the discretized grasp tokens, the object features obtained via [PointBERT|MODEL] [CITE], and the language description as the input.
+31	Following many MLLM works [CITE], our model is trained in two [training stages|STAGE]: 1) multimodal alignment, wherein the MLLM is trained to predict grasp tokens based on object features and language descriptions, thereby mapping these modalities in a unified space; and 2) [instruction tuning|STAGE], where the MLLM is [fine-tuned|STAGE] to enhance grasp generation for more complex outputs.
+32	Currently, well-aligned language-grasp datasets are scarce.
+33	The annotations in [CITE] cover only simple intentions.
+34	To train [SemGrasp|MODEL], we collect [CapGrasp|DATASET], extending existing hand-object interaction datasets in three ways: 1) Low-level annotations, identifying contact states, such as which fingers touch the object and which parts of the object are being grasped.
+35	These details are deduced from the positions of hand and object. 2) High-level annotations, encompass manipulation intent and grasp force, for instance, `tightly touch the bottle cap to unscrew it'.
+36	Utilizing low-level information, we generate these grasp-related descriptions with [GPT-4|METRIC] [CITE]. 3) Conversational annotations: Employing [GPT-4|METRIC] and [GPT-4v|MODEL] [CITE], we construct grasp-language mixed conversations based on dataset images or rendered visuals.
+37	These dialogues include both low and high-level information and infer grasp details from the images.
+38	We train [SemGrasp|MODEL] using [CapGrasp|DATASET].
+39	Experiments demonstrate that our method well generate the corresponding grasp pose across multiple metrics.
+40	We also verify our method's potential value in AR/VR and embodied robotics applications.
+41	In summary, our contributions are threefold: 1) We propose [SemGrasp|MODEL], an innovative grasp generation method integrating semantic information. 2) We introduce a novel grasp discrete representation, efficiently and effectively expressing grasp postures and supporting the task of grasp description through language alignment. 3) We compile [CapGrasp dataset|MODEL].
+42	To the best of our knowledge, it is the first dataset of semantic grasps that encompass low-level, high-level, and conversational annotations.
+43	Grasp Generation Grasp generation remains a fundamental task with wide applications in robotics [CITE].
+44	Recently, the generation of human-like grasps has attracted increasing attention.
+45	Unlike the 6DoF (degrees of freedom) parallel-jaw grippers commonly used in robotics [CITE], the higher freedom in human fingers significantly complicates grasp generation.
+46	[ObMan|MODEL] [CITE] leverages GraspIt!
+47	[CITE] for synthesizing grasps, while [CITE] optimize grasp based on force closure.
+48	Methods such as [CITE] validate their techniques in physical simulations.
+49	Data-driven approaches [CITE] employ end-to-end generative models like cVAE [CITE] or GAN [CITE].
+50	Given the high degrees of freedom in the MANO model [CITE], most of these works implement post-processing to enhance contact consistency and physical plausibility.
+51	However, these methods solely emphasize geometric information of objects or incorporate basic intent features [CITE].
+52	In contrast, our [SemGrasp|MODEL] integrates semantic aspects of grasping, facilitating the direct generation of grasp postures that correspond with language descriptions.
+53	Hand-Object Interaction Datasets Understanding hand-object interaction is pivotal in AR/VR, animation, and embodied AI.
+54	Existing datasets primarily concentrate on hand-object pose estimation or reconstruction.
+55	These datasets are either synthesized through rendering techniques [CITE] or compiled by annotating real-world data [CITE].
+56	Some studies delve into the semantics of grasping.
+57	For instance, [CITE] introduces `touch codes' to depict contact states between fingers and object parts.
+58	[CITE] offers annotations of grasping intent and object segmentation based on affordances.
+59	[CITE] segments object point clouds according to grasping semantics.
+60	Nonetheless, these datasets typically provide only basic semantic categorizations.
+61	Our [CapGrasp|DATASET], in contrast, delivers comprehensive annotations of hand-object interaction, encompassing detailed low-level contact state information, high-level grasp-related descriptions, and conversational annotations.
+62	Multimodel Large Language Models The development and application of Large Language Models (LLMs) have surged in recent years.
+63	Leading commercial models like [GPT-4|METRIC] [CITE] and open-source counterparts such as [Llama|MODEL] [CITE] and [Vicuna|MODEL] [CITE] demonstrate exceptional language understanding and generation capabilities.
+64	There's an increasing trend of integrating LLMs into multimodal tasks, including image [CITE], video [CITE], 3D [CITE], and human posture and motion tasks [CITE].
+65	For example, [CITE] uses a vision encoder to extract image features and aligns these with the language space using projection layers.
+66	[CITE] interprets motion sequences as a series of tokens, and fine-tunes the T5 model [CITE] with [LoRA|MODEL] [CITE] to facilitate various tasks like motion generation and captioning.
+67	Our work focuses on [fine-tuning|STAGE] a model based on [Vicuna|MODEL] [CITE] for tasks related to grasp generation, harnessing LLMs' power to interpret and generate complex hand-object interactions.
+68	Given a specific object O, represented as a point cloud, our goal is to align the human grasp G with the associated language description L, facilitating the task of semantic grasp generation.
+69	To this end, we introduce a novel grasp generation methodology, termed [SemGrasp|MODEL], which fundamentally comprises two principal components: grasp discretization ([3.2|VALUE]) and a grasp-aware language model ([3.3|VALUE]).
+70	The initial phase involves the tokenization of the grasp into three interrelated tokens by [training|STAGE] a [VQ-VAE|MODEL] [CITE].
+71	As shown in Figure 1 right, after the tokenizer is trained, the [VQ-VAE|MODEL] is frozen, enabling the projection of > tokens from the codebook onto grasp configurations.
+72	Subsequently, as illustrated in Figure 2, the grasp-aware language model is designed to reconcile the discrete grasp representations with the linguistic domain, trained specifically to generate corresponding > tokens.
+73	These resultant > tokens can then be reverted to the original grasp pose through the [VQ-VAE|MODEL] decoder.
+74	The training of the grasp-aware language model is conducted utilizing our dataset, [CapGrasp|DATASET], which builds upon existing dataset of hand-object interactions [CITE], augmented through automated expansions ([3.4|VALUE]).
+75	Consistent with prior studies [CITE], we define the grasp G = (T, θ, β) within the canonical space of the object.
+76	Here, T R4× 4 represents the homogeneous transformation matrix, indicating the global rotation and translation of the hand relative to the object's central coordinate system.
+77	The parameters θ R15× 3 and β [R10|METRIC] denote the local hand pose and shape parameters, respectively.
+78	The hand vertices H R778 × 3 are computed using a differentiable layer, specifically the MANO M model [CITE], where H = M(G) = M(T, θ, β).
+79	In this work, to more effectively illustrate the human grasp process and align it with the semantic space, we discretize the grasp G into three components <o, m, r>, representing the orientation, manner, and refinement token, respectively, where o, m, r N. We employ a hierarchical [VQ-VAE|MODEL] [CITE], encompassing the trainable codebooks Bi, encoders Ei, and decoders Di, where i {1, 2, 3}, to quantize the grasp vector into meaningful integers and subsequently reconstruct the original grasp vector from the quantized tokens (Figure 3).
+80	The encoders progressively map the hand's representation into the latent space, capturing grasp information from low to high levels.
+81	This structured approach enables the simulation of the grasping process through conditional probabilities: 1) The hand's global information T is captured with the orientation token <o>, where T = D1(o, O). 2) The local hand pose θ, β is encapsulated by the manner token <m>, conditioned on <o>, with θ, β = D2(o, m, O). 3) For the [fine-tuning|STAGE] process, the delta parameters ΔT, Δθ, Δβ are represented by the refinement token <r>, conditioned on <o, m>, where ΔT, Δθ, Δβ = D3(o, m, r, O).
+82	The final grasp is reconstructed as G = (ΔT · T, Δθ + θ, Δβ + β).
+83	The hat symbol · denotes the reconstructed values.
+84	Specifically, the codebook B = {bk}k=1K, with each bk RdB, where dB represents the dimension of the [VQ-VAE|MODEL] latent space and K the number of codebook entries.
+85	For each input vector z, the encoder E maps it to the latent space using the mapping network NE and finds the nearest codebook entry bz: z = E(z) = argmink NE(z) - bk2, where z {1,2,…, K}.
+86	The decoder D then reconstructs the original vector z with the mapping network ND: z = D(z) = ND(bz).
+87	The [VQ-VAE|MODEL] is trained to minimize the reconstruction loss Lrec, the embedding loss Lemb, and the commitment loss Lcom:
+88	where sg[·] denotes the stop-gradient operation.
+89	Building upon the grasp discrete representation, we design a grasp-aware language model aimed at facilitating semantic grasp generation tasks.
+90	As depicted in Figure 4, our model is trained to align three distinct modalities: the human grasp G, object points O, and the language description L.
+91	Grasp Modal After we [train|STAGE] the [VQ-VAE|MODEL], this module is frozen.
+92	We take the encoders E as the grasp tokenizer that transfers the grasp G into the > token which contains three components: <o, m, r>.
+93	To distinct the grasp token from the language, we add special tokens > and > to the start and end of the grasp, respectively.
+94	The grasp token, as generated by the MLLM model, can be converted back to the human grasp utilizing the [VQ-VAE|MODEL] decoders D.
+95	Object Modal We employ [PointBERT|MODEL] [CITE] to extract the object features fO from the point cloud O, where O RN × 3 and fO RM × dO.
+96	Here, N denotes the number of points, M the count of point features, and dO the dimension of the object feature space.
+97	Notably, PointBERT requires the normalization of object sizes, a factor crucial for grasp generation.
+98	Thus, we incorporate the object size as a distinct token > within the MLLM inputs.
+99	Subsequently, object features are projected into a unified space alongside the grasp token via a linear projection layer PO.
+100	Similar to the grasp token, special tokens > and > are affixed to the object feature sequence, delineating its start and end.
+101	The projected object features are treated as the system message of the [GPT|MODEL]'s style conversational prompt.
+102	Language Modal Our language model undergoes [fine-tuning|STAGE] based on the Vicuna-7B checkpoint [CITE], with a tailored prompt designed to direct the completion of specified tasks (detailed further in Appx).
+103	Textual content is tokenized into 32K word pieces employing the SentencePiece methodology [CITE].
+104	[Training|STAGE] Our model architecture, akin to [LLaVA|MODEL] [CITE], aligns all modalities through projection or embedding layers into a unified semantic space, yielding X = {xi}[Ti|HPARAM_NAME]=[1|HPARAM_VALUE] RTdL, where dL signifies the semantic space dimensionality.
+105	An autoregressive language model is then trained to optimize the likelihood of the next tokens, predicated on preceding ones p(X | X) = i p(xi | x<i, x), terminating with the end-of-sentence token </s>.
+106	The primary objective is to diminish the negative log-likelihood loss LNLL:
+107	[Utilizing LoRA|MODEL] [CITE], we [finetune|STAGE] the MLLM model, adjusting approximately 0.4B parameters within the linear layers.
+108	This process unfolds in two phases: 1) multimodal alignment, wherein the MLLM is trained to predict the grasp tokens based on object features and language descriptions, thereby consolidating these modalities within a unified framework.
+109	During this phase, the object feature projection layer PO is updated.
+110	The embedding layer of the MLLM is also refined to accommodate the newly introduced special tokens; and 2) [instruction tuning|STAGE], throughout which the MLLM undergoes further refinement for grasp generation task combined with language outputs, with the projection layer being frozen to ensure training stability.
+111	Currently, there exists no dataset with well-aligned grasp language annotations that would enable us to train [SemGrasp|MODEL] for supporting grasp generation tasks and the downstream applications.
+112	Considering the prohibitive costs and labor-intensive nature of manual semantic annotation, we design an automatic annotation methodology based on [GPT-4|METRIC] to augment existing hand-object interaction datasets.
+113	Our dataset, [CapGrasp|DATASET], encompasses low-level, high-level, and conversational annotations.
+114	Low-level Annotations Low-level annotations refer to the contact relationships between each finger and various parts of the object.
+115	According to the [Grasp Taxonomy|MODEL] [CITE], we can deduce the grasp type and intent from these low-level annotations.
+116	For instance, if the thumb and index finger are in contact with a screw, it is inferred that the grasp type is a `pinch' and the intent is to `screw/unscrew'.
+117	The OakInk dataset provides annotations for objects' CAD models, hand vertices, and object part segmentation.
+118	Utilizing this information, we calculate the contact states when the distance between hand vertices and the object's part segmentation points is less than a threshold of 3mm.
+119	High-level Annotations High-level intent is annotated from two perspectives: 1) based on low-level contact information.
+120	Given this information (i.e., the finger and object part contact), we employ [GPT-4|METRIC] to infer the grasping intent.
+121	For example, if all fingers are grasping the handle of a mug, [GPT-4|METRIC] can deduce that it is a firm grasp with possible intents such as `make a toast' or `avoid hot beverage'. 2) Based on images or rendered views.
+122	Since the OakInk dataset includes a subset of real captured images (i.e., OakInk-image), we manually select representative frames that are clear, unobstructed, and with explicit intent.
+123	We leverage [GPT-4v|MODEL], a commercial visual-language model, to infer high-level information such as manipulation intent and grasp force.
+124	For grasps in OakInk without matching images (i.e., OakInk-shape), we render the image using the [Blender|DATASET] renderer with realistic hand textures [CITE].
+125	The details of the prompt are elaborated in Appx.
+126	Conversational Annotations With the aforementioned low-level and high-level annotations, we construct conversations using the [GPT-4|METRIC] model.
+127	We ask [GPT-4|METRIC] to generate various conversational templates from different perspectives, including detailed hand-object contact information, manipulation intent, grasp force, and type.
+128	These dialogues must be consistent with the grasp and ensure logical plausibility.
+129	The prompts that guide the [GPT-4|METRIC] model are detailed in Appx.
+130	Considering the hallucination problem of [GPT-4|METRIC], to ensure the quality of our [CapGrasp|DATASET], we manually review these annotations to filter out intents that defy common sense and conversations that lack logical coherence.
+131	Statistically, our dataset includes approximately 1.8k object models from OakInk, about 50,000 hand-object grasp pairs.
+132	For each pair, we offer on average 5 detailed captions and conversational annotations.
+133	Our methodology, [SemGrasp|MODEL], incorporates two principal components: the grasp discrete representation and the grasp-aware language model.
+134	We assess the reconstruction [accuracy|METRIC] of [VQ-VAE|MODEL] to demonstrate the validity of our grasp discretization approach.
+135	Additionally, we evaluate the performance of grasp generation by our MLLM.
+136	Comparative and ablation studies underscore the effectiveness of our methodology.
+137	Aspect of Physical Plausibility To evaluate the physical plausibility of the predicted grasp pose G, we employ several metrics: 1) Mean Per-Vertex Position Error ([MPVPE|METRIC], in mm) calculates the average [L2|METRIC] distance per vertex between the predicted hand mesh H and the ground truth H, when available. 2) Penetration Depth ([PD|METRIC], in cm) measures the maximum penetration depth of hand vertices into the object, indicating surface penetration. 3) Solid Intersection Volume ([SIV|METRIC], in cm3) quantifies the volumetric intersection by voxelizing the object mesh and calculating the volume within the hand surface. 4) Simulation Displacement (SD, in cm) tests grasp stability in [PyBullet|MODEL] [CITE], measuring the object's center displacement under steady hand conditions and gravity [CITE].
+138	These metrics gauge both the quality of grasp generation and the [accuracy|METRIC] of our grasp discrete representation.
+139	Aspect of Semantic Consistency Semantic consistency is evaluated by examining the quality of grasp generation: 1) [GPT-4|METRIC] assisted evaluation.
+140	For generated grasps G, we first render the hand-object interaction following the same pipeline as in 3.4. Then, we use [GPT-4v|MODEL] to score the semantic consistency of the grasp images based on input captions.
+141	Scores range from 0 to 100, with higher scores indicating better consistency.
+142	The prompts used in [GPT-4|METRIC] assisted evaluation are listed in Appx. 2) P-FID calculates the Fréchet Inception Distance between the point clouds of the H and H, using the [pre-trained|STAGE] feature extractor from [CITE]. 3) Perceptual Score ([PS|METRIC]) assesses the naturalness of grasps and semantic consistency, with 5 volunteers rating the generated grasps on a 5-point Likert scale.
+143	The final score is the mean Likert score.
+144	The [VQ-VAE|MODEL]'s codebook B consists of [K|HPARAM_NAME] = [512|HPARAM_VALUE] entries, each dimensioned at dB = 256. We employ [PointBERT|MODEL] [CITE] as the point cloud feature extractor in the [VQ-VAE|MODEL] encoder E for both hand vertices H and object vertices O. Similar to [CITE], PointBERT is [pretrained|STAGE] using the ULIP-2 method [CITE] for enhanced geometry-language alignment.
+145	The predicted rotation from the [VQ-VAE|MODEL] decoders D uses a 6D representation [CITE], subsequently converted to the axis-angle representation for further computation.
+146	For the MLLM, we utilize [Llama|MODEL] structure [CITE] as the model backbone, [finetuning|STAGE] based on the Vicuna-7B checkpoint [CITE].
+147	To extract object feature fO, we reuse PointBERT from the [VQ-VAE|MODEL] and freeze its parameters. fO includes [M|HPARAM_NAME] = [513|HPARAM_VALUE] embeddings, each of dimension dO = 384. The object projection layer PO projects fO to the language space dimension of 4096. We configure the [LoRA|MODEL] module [CITE] with a rank setting of [r|HPARAM_NAME] = [64|HPARAM_VALUE], resulting in approximately 6% parameters being [finetuned|STAGE].
+148	The [learning rate|HPARAM_NAME] is set to [5e-4|HPARAM_VALUE] and 3e-5 for the multimodal alignment stage and [instruction tuning|STAGE] stage, respectively, with a [cosine|HPARAM_VALUE] annealing [learning rate|HPARAM_NAME] scheduler for [training|STAGE] stability.
+149	The [batch size|HPARAM_NAME] is [128|HPARAM_VALUE], and the MLLM is trained over [20|HPARAM_VALUE] [epochs|HPARAM_NAME] on 4 A100 GPUs with 80GB of memory each.
+150	Discrete [VQ-VAE|MODEL] Grasp Representation Given the discretization of grasps, three primary concerns arise: 1) Does discretization compromise reconstruction [accuracy|METRIC]? 2) Does it affect the physical plausibility of the interaction?, and 3) Does it have the capability to embed semantic information?
+151	To answer the first two questions, we compare our method with two state-of-the-art methods, [GrabNet|MODEL] [CITE] and [Jiang|MODEL] [CITE], on a reconstruction task.
+152	Both methods are based on cVAEs [CITE] for grasp generation.
+153	[GrabNet|MODEL] employs RefineNet to refine the interaction in an end-to-end iterative manner, whereas [Jiang|MODEL] utilize test time adaptation (TTA) to optimize hand-object contact.
+154	Our method leverages a refinement token to adjust the hand pose in an end-to-end manner.
+155	Compared to configurations without the refinement token, our approach with the refinement token exhibits superior performance, achieving a [26%|VALUE] improvement in [MPVPE|METRIC] and a [9%|VALUE] improvement in [SIV|METRIC].
+156	Considering the TTA, an optimization-based approach, can precisely improve hand-object interaction, we also report our method's performance with TTA in Table 1 for a fair comparison, which attains current SOTA results in [PD|METRIC] and [SIV|METRIC].
+157	The results demonstrate that our discrete grasp representation method can accurately depict hand poses and specifically ensure the physical plausibility of interactions.
+158	Compared to previous SOTA methods, our method is competitive and exhibits advantages in certain metrics.
+159	To explore whether our discrete representation method can encode semantic information, we conduct a controllable generation task.
+160	For [GrabNet|MODEL], the cVAE-based method, we directly fix the sampling vector z = 0, enforcing the model to generate similar grasps.
+161	For our method, we assign the same const value to the <o, m> tokens.
+162	As depicted in Figure 7, take the specific category of mugs as an example, although the shape of the mug varies, our generated grasps maintain consistency in orientation and manner, showing the semantic consistency of our method.
+163	In contrast, we find that [GrabNet|MODEL]'s prediction results are not interpretable.
+164	Language Guided Grasp Generation We need to validate that MLLM can control grasp generation G based on textual input L. To the best of our knowledge, there are no existing works directly comparable to ours.
+165	Therefore, leveraging our discrete representation, we construct a straightforward baseline that treats this task as a classification problem.
+166	We [finetune|STAGE] the official [BERT|MODEL] model [CITE] to embed the language description in conjunction with the object feature.
+167	Subsequently, we deploy three distinct classification heads to predict the <o, m, r> tokens.
+168	We [train|STAGE] this modified [BERT|MODEL] with our [CapGrasp|DATASET] following the same settings in [SemGrasp|MODEL].
+169	These predicted tokens are then decoded into the final grasp pose as in our [SemGrasp|MODEL].
+170	The outcomes of this experimental setup are documented in Table 2. From the results, we observe that our MLLM outperforms the baseline in both the physical plausibility and semantic consistency metrics.
+171	Showing that simply treating the task as a classification problem is not sufficient to generate grasp pose that aligns with the language description.
+172	On one hand, benefitted from the [pretrained|STAGE] LLM, our [SemGrasp|MODEL] can well understand the language instructions.
+173	On the other hand, the discrete representation is interpretable, making the MLLM more controllable.
+174	We demonstrate the qualitative results of our [SemGrasp|MODEL] in Figure 7.
+175	Ablation on Discrete Representation We conduct ablation studies to examine the design of our tokenization approach.
+176	As outlined in 3.2, we utilize three tokens—orientation, manner, and refinement—to represent > as <o, m, r>.
+177	In our evaluation, detailed in Table 3, we explore different token configurations: 1) Single Token: Compressing G into a single codebook significantly degrades reconstruction [accuracy|METRIC]. 2) Two Tokens: This setup differs from the w/o refinement token setting in Table 1, as here we [train|STAGE] the representation with only two tokens from scratch. 3) and 4) Multiple refinement Tokens: Iteratively predicting <r> and adjusting the hand pose step by step demonstrates that performance deteriorates when the number of <r> exceeds one.
+178	Moreover, we empirically find that predicting more tokens increases the complexity of MLLM training. 5) Single [VQ-VAE|MODEL]: We [train|STAGE] a single [VQ-VAE|MODEL] to predict three grasp tokens simultaneously with a shared codebook.
+179	A single network struggles to encapsulate the intricate grasp representation. 6) w/o semantic.
+180	In this setting, we still use the hierarchical [VQ-VAE|MODEL] to predict three tokens, but we do not assign semantic meaning to the tokens.
+181	This setup results in decreased performance.
+182	Ablation on [VQ-VAE|MODEL] settings Our investigation into the configurations of [VQ-VAE|MODEL] focuses on two aspects: 1) Codebook B Setting: The size of trainable parameters in the codebook has a significant impact on network performance, leading to either non-convergence or underfitting (see Table 4). 2) Training Strategy: [VQ-VAE|MODEL] often suffers from codebook collapse.
+183	While methods like exponential moving average (EMA) and codebook reset (Reset) are used to mitigate this (as in [CITE]), we find that these strategies weaken the representation effectiveness in the grasp representation task.
+184	Thus, we opt not to use the EMA strategy and allow each entry to be reset only once during [training|STAGE].
+185	Ablation on MLLM settings We conduct ablation studies on the MLLM configurations as presented in Table 5: 1) [Pretrained|STAGE] LLM: The comparison between [Llama-7B|MODEL] [CITE] and Vicuna-7B models shows Vicuna-7B as more aligned with our grasp generation needs, offering better task suitability. 2) Object size token >.
+186	Contrary to the original ULIP's size normalization of the object point cloud, our findings highlight the significance of object size for grasp generation tasks. 3) [Training Stages|STAGE]: Comparing the MLLM trained in a two-stage process with a single-stage approach shows that the former not only enhances effectiveness but also stabilizes the training process. 4) and 5) [LoRA rank|HPARAM_NAME]: We explore the impact of the [LoRA rank|HPARAM_NAME] on the MLLM.
+187	We experimentally find that rank 64 is the optimal choice for our task.
+188	To demonstrate the real-world applicability of the grasps generated by [SemGrasp|MODEL], we conducted two case studies in the fields of AR/VR and robotics to show that combined with the RL-based policies, our method can synthesize dynamic grasp motions.
+189	In the context of AR/VR, producing grasps that align with user intent and facilitate natural object manipulation is essential.
+190	We evaluated the practicality of grasps generated by [SemGrasp|MODEL] using the D-grasp method [CITE] within the [RaiSim|MODEL] [CITE] simulated environment.
+191	D-grasp, which is based on a reinforcement learning (RL) approach, focuses on creating dynamic human grasps.
+192	It calculates the next grasp action from a static reference grasp G, the target object position TO, and the current state, including the hand and object's pose and velocity, using a policy π [trained|STAGE] with the [PPO|MODEL] [CITE] algorithm.
+193	For our experiments, [SemGrasp|MODEL] generates the reference pose G for a specified object O and language instruction L. We utilize the publicly available D-grasp checkpoints to synthesize dynamic grasps.
+194	The object is targeted to lift 10 cm upwards along the gravitational direction.
+195	We maintain the hand shape parameter β at 0, consistent with D-grasp.
+196	This process is illustrated in Figure 10.
+197	Our method's efficacy is further validated in embodied robotics.
+198	Following the UniDexGrasp methodology [CITE], which entails static reference grasp generation and goal-conditioned grasp execution, our experiments focus on the latter phase to assess the performance of [SemGrasp-generated|MODEL] grasps.
+199	We retarget our generated grasp G to the [ShadowHand|MODEL] S [CITE] and evaluate the grasp within the IsaacGym simulation[CITE].
+200	Initially, [SemGrasp|MODEL] produces the reference grasp pose G. We then establish a pipeline to adapt G for the [ShadowHand|MODEL] model GS, beginning with aligning finger keypoints between the MANO and [ShadowHand|MODEL] models.
+201	Given the significant differences in degrees of freedom (DoF) and morphology between the two models, we implement a fitting-based optimization approach to refine the ShadowHand-object interaction.
+202	After optimizing GS, we apply the off-the-shelf UniDexGrasp's [pretrained|STAGE] policy to execute the dynamic grasp sequence.
+203	Details on our fitting pipeline and the integration of GS with UniDexGrasp are further elaborated in the Appx.
+204	Figure 10 showcases the process of grasping and lifting as generated by UniDexGrasp.
+205	We introduce [SemGrasp|MODEL], an approach aimed at generating semantic grasps from language instructions.
+206	We propose a novel grasp representation that emulates the natural human grasping process.
+207	The discretized representation is both interpretable and controllable, making it ideal for semantic space alignment.
+208	Leveraging this representation, we deploy MLLM to generate grasps from language instructions.
+209	Tailored for this task, we also present [CapGrasp|DATASET], a comprehensive dataset containing grasp-text-aligned annotations.
+210	As we explore potential applications in AR/VR and embodied robotics, we are hopeful that [SemGrasp|MODEL] will contribute to advancements in generating more human-like, semantically coherent grasps in various contexts.
+211	Limitations Despite [SemGrasp|MODEL] demonstrating the capability to generate static single-hand grasps from semantic cues and dynamic grasps through RL integration, exploration remains in two directions: two-hand manipulation and end-to-end semantic grasp motion synthesis.
+212	The former requires addressing both hands' cooperation, and the latter, the continuity of motion, both contingent on the availability of extensive, high-quality motion capture or synthesis data for [training|STAGE].
+213	Tackling these challenges promises to advance embodied grasping, pushing toward more sophisticated and realistic manipulation.

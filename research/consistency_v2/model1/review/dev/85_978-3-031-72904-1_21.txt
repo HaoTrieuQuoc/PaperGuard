@@ -1,0 +1,212 @@
+# dev paper 85: 978-3-031-72904-1_21 | Concise Plane Arrangements for Low-Poly Surface and Volume Modelling
+0	Plane arrangements are a useful tool for surface and volume modelling.
+1	However, their main drawback is poor scalability.
+2	We introduce two key novelties that enable the construction of plane arrangements for complex objects and entire scenes: (i) an ordering scheme for the plane insertion and (ii) the direct use of input points during arrangement construction.
+3	Both ingredients reduce the number of unwanted splits, resulting in improved scalability of the construction mechanism by up to two orders of magnitude compared to existing algorithms.
+4	We further introduce a remeshing and simplification technique that allows us to extract low-polygon surface meshes and lightweight convex decompositions of volumes from the arrangement.
+5	We show that our approach leads to state-of-the-art results for the aforementioned tasks by comparing it to learning-based and traditional approaches on various different datasets.
+6	Our implementation is available at [URL] . plane arrangement low-poly reconstruction
+7	Explicit 3D mesh representations such as tetrahedralisations or triangle surface meshes allow for a good approximation of freeform geometry using atomic parts of surface and volume.
+8	However, for storing, analysing or manipulating 3D data, these dense representations introduce a computational burden by describing even simple shapes with many redundant elements.
+9	Lightweight polygon surface meshes composed of few polygons or volume meshes composed of few convex polyhedra can facilitate the handling of the underlying 3D data.
+10	However, the reconstruction of such low-poly meshes from raw data measurements is still a challenging task.
+11	To this end, we present a scalable plane arrangement method for low-poly surface and volume modelling from point clouds.
+12	Plane arrangement methods [CITE] use planar shapes detected from data measurements and arrange them to form a polyhedral decomposition, a partition of a 3D domain by polyhedra.
+13	Subsequently, a concise mesh can be extracted from the partition by selecting a subset of the polygonal facets or polyhedral cells.
+14	This strategy is particularly interesting as (i) it can be used for both surface and volume modelling, (ii) it offers a good robustness to imperfect data and (iii) it comes with desirable geometric guarantees such as watertightness and orientability of the surface and convexity of the polyhedral cells.
+15	The main shortcoming of plane arrangement methods is their poor scalability.
+16	The exhaustive plane arrangement iteratively slices the 3D domain with detected planes which leads to a time complexity of
+17	O(n3), with n being the number of input planes [CITE].
+18	The adaptive arrangement uses convex planar polygons [CITE] or axis-aligned bounding boxes [CITE] instead of infinite planes, which drastically reduces the number of intersection computations and the complexity of the resulting arrangement.
+19	However, in practice, none of the existing mechanisms can process more than 1000 planar primitives without parallelisation schemes.
+20	The key contribution of our work is an efficient mechanism for constructing more concise arrangements in less time than existing methods.
+21	We directly exploit input points to avoid unnecessary splitting operations and replace intersection tests between polyhedral cells and polygons with simply point-plane orientation tests.
+22	We then carefully order the plane insertion operations to further lower the computational complexity of the algorithm.
+23	We also introduce a remeshing and simplification strategy that reduces the number of extracted polygonal surface facets or the number of extracted convex polyhedra from the arrangement.
+24	The combination of these ingredients allows us to produce concise representations of complex objects and entire scenes from several thousand input planar shapes (cf. Fig. [fig:teaser]fig:teaser).
+25	We empirically demonstrate the effectiveness of our algorithm by comparing to previous plane arrangement, mesh simplification and mesh decomposition methods on various datasets.
+26	Our review of related work covers algorithms for concise surface reconstruction, convex decomposition of 3D shapes and construction of plane arrangements.
+27	One common way for reconstructing a concise surface mesh from data measurements consists in generating a dense triangle mesh from point clouds or multiview stereo images before reducing its number of triangle facets.
+28	While the first step relies upon a vast literature [CITE] and recent advances on [NeRF|MODEL], mesh simplification is mainly based on a few geometry processing algorithms that iteratively collapse edges [CITE] or group triangle facets into planar clusters before remeshing [CITE].
+29	These algorithms are fast and scalable, but deliver triangle meshes that usually fail to preserve the structure of objects.
+30	In contrast, plane assembly methods detect planar shapes from point clouds [CITE] and assemble them to form a polygonal surface mesh.
+31	Assembling can be done by considering the dual of an adjacency graph between planar shapes.
+32	However, the construction of such a graph is unlikely to be consistent and requires to be interactively completed [CITE].
+33	More robust assembly approaches rather decompose the 3D space into polyhedral cells with splitting operations induced by the planar shapes.
+34	The polygonal surface mesh is then extracted by a binary labelling of cells [CITE] or facets [CITE] from the decomposition.
+35	The construction of such plane arrangements has a high algorithmic complexity and no existing mechanism can process more than 1000 planar shapes without block decomposition schemes that introduce border artefacts.
+36	Our work follows an arrangement approach, but with an efficient construction mechanism which is able to handle up to two orders of magnitude more planar shapes.
+37	The trivial way to construct a plane arrangement is to iteratively slice the 3D domain with the supporting plane of each detected planar shape [CITE].
+38	Such an exhaustive plane arrangement mechanism typically produces dense plane arrangements as even supporting planes of spatially distant polygons are likely to intersect.
+39	The exhaustive construction becomes intractable with only a few hundred shapes [CITE].
+40	To improve on complexity and performance, the slicing operations can be restricted to the polyhedral cells that include the associated planar shape only [CITE].
+41	This condition can be relaxed by initially dilating the polygon enclosing the shape [CITE] or by testing inclusion from the bounding box of cells [CITE].
+42	In such an adaptive plane arrangement, the ordering in which input shapes are processed impacts both the quality of the output decomposition and the performance of its construction.
+43	However, ordering schemes proposed in the literature remain simple and application-driven, large [CITE] or vertical [CITE] shapes first.
+44	The kinetic mechanism [KSR|MODEL] [CITE] does not perform slicing operations on polyhedral cells in an iterative manner.
+45	Instead, it grows 2D polygons at a constant speed until they collide and form polyhedral cells.
+46	KSR produces a concise decomposition without proximity rules, but the collisions are costly to simulate.
+47	Our method follows an adaptive plane arrangement construction but with an efficient ordering scheme and the exploitation of raw measurements to significantly gain in performance and compactness.
+48	Exact convex decompositions of 3D shapes typically produce a prohibitively large number of convex cells (in short, convexes) [CITE], while approximate convex decompositions offer a trade-off between the fidelity to the input shape and the number of convexes from the decomposition [CITE].
+49	Traditionally, axis-aligned split planes are used to partition the input shape into convex, or nearly convex parts [CITE].
+50	The decompositions are refined and simplified by moving cutting planes and grouping cells [CITE].
+51	In our approach, we use cutting planes detected on the object surface instead, to achieve a high fidelity to the input shape.
+52	Furthermore, we efficiently group cells of our plane arrangement to produce a decomposition with low complexity.
+53	Some recent neural network based methods also produce decompositions from other types of primitives such as cubes and cylinders [CITE] or permit convexes of the decomposition to overlap [CITE].
+54	However, non-convex and overlapping decompositions are not desirable for applications such as collision detection or point localisation [CITE].
+55	Moreover, most neural network based methods can only process small objects with simple geometries.
+56	In contrast, our method produces convex decompositions from complex objects and scenes.
+57	Our approach takes a point cloud representing a 3D object or scene as input (Fig. [subfig:pipelinea]subfig:pipelinea) and returns either a concise, watertight and intersection-free polygon surface mesh (Fig. [subfig:pipelined]subfig:pipelined) or a concise volume mesh composed of convex polyhedra (Fig. [subfig:pipelinee]subfig:pipelinee).
+58	First, we detect planar primitives defined as the association of supporting planes P and a subset of input points, called inliers, to which supporting planes are fitted (Fig. [subfig:pipelineb]subfig:pipelineb).
+59	We can use any standard plane detection method for this step [CITE].
+60	We then construct a concise polyhedral decomposition from the planes and their corresponding inlier points (Fig. [subfig:pipelinec]subfig:pipelinec).
+61	Finally, we extract the outer boundaries of the observed object by labelling each polyhedral cell of the decomposition as inside or outside the surface.
+62	For this step, we can use a proxy surface, from a [Screened Poisson|MODEL] [CITE] reconstruction of the input point cloud, a normal-based approach [CITE] or a deep occupancy field [CITE].
+63	We then apply a remeshing and simplification strategy to group facets (Fig. [subfig:pipelinef]subfig:pipelinef) and cells (Fig. [subfig:pipelineg]subfig:pipelineg) into larger components.
+64	In the following, we explain the adaptive plane arrangement, on which our algorithm is based, and present our key contributions.
+65	The adaptive construction mechanism first introduced by Murali & [Funkhouser|MODEL] [CITE] converts a set of unoriented and disconnected polygons into a polyhedral decomposition, composed of a set of polyhedral cells C and a set of polygonal facets F. The input polygons are typically computed as the 2D convex hulls of inlier points projected onto their associated supporting planes.
+66	The algorithm starts by initializing the polyhedral decomposition to the 3D domain, to a padded bounding box of the input polygons.
+67	Then, it performs a series of splitting operations on the polyhedral
+68	decomposition, in which the polyhedral cells containing a polygon, or a part of it, are cut by the supporting plane of the polygon.
+69	The order in which polygons are processed is determined a priori and stored in a priority queue.
+70	In the inset below, the commonly used order, larger polygons
+71	first, split the domain by the blue-then-green-then-orange polygon (represented by the line segments), leading to a decomposition with five polyhedral cells at the end.
+72	A tree structure, typically a bsp-tree, is used to track the splitting operations during the process.
+73	In such a tree (denoted by T), the root node T0 corresponds to the 3D domain.
+74	The path from the root to a tree node Ti stores the splitting operations required to form the polyhedral cell ci.
+75	At the end of the process, the leaves of the tree correspond to the polyhedral cells of the output decomposition.
+76	An undirected graph G, updated in tandem to the tree, is also used to store the adjacency between polyhedral cells.
+77	In the various versions of the adaptive plane arrangement [CITE], the priority queue is computed at initialization using considerations on the area or orientation of the input polygons.
+78	Unfortunately, such an ordering scheme is too simple to produce polyhedral partitions in a stable and efficient manner.
+79	We tackle this problem with a dynamic ordering scheme
+80	that seeks a decomposition with a low number of polyhedra, or equivalently a bsp-tree with a low number of leaves.
+81	Instead of a priority queue that sorts the input polygons, we use a function that selects the next splitting operation, a pair of one plane and one polyhedral cell, to be processed given the current state of the partition.
+82	It relies upon two key ideas: a splitting operation that creates a polyhedral cell that cannot be split anymore, must take priority, splitting operations that create two cells containing each an as high and identical as possible number of polygons must be favored over other splits.
+83	The intuition behind (i) is that turning nodes into leaves in the bsp-tree as soon as possible reduces the growth of the tree, whereas (ii) aims to reduce the number of intersection computations and balances the number of polygons in the cells of the decomposition to reduce the algorithmic complexity over the 3D domain.
+84	In the inset, continuing with the same polygon layout as in the previous example, we first split the domain along the orange polygon, the only one respecting condition (i) at initialisation, then by the blue, then green polygon, also validating this condition.
+85	The BSP-tree is simpler and the decomposition has only four cells at the end.
+86	Frequent intersection tests between polyhedra and planar primitives are necessary to identify the cells to split.
+87	These tests constitute a computational bottleneck in the various versions of the mechanism, even with approximation by bounding boxes [CITE].
+88	We address this issue by replacing intersection tests by a simple distribution of the inlier points in the bsp-tree.
+89	The idea is that the assignment of inlier points to the nodes of the
+90	bsp-tree will easily provide their relative positioning to the cutting planes.
+91	We rely on a hierarchical clustering of the inlier points based on simple point-plane orientation tests for reassigning the inlier points after a splitting operation.
+92	This strategy leads to a strong reduction of the computational burden and directly exploits the [precision|METRIC] of input points.
+93	This is particularly beneficial when planar shapes are concave or contain holes, as illustrated in the top decomposition of the inset.
+94	An arrangement strategy using only planes [CITE] or convex polygons [CITE] cannot avoid the creation of the meaningless center cell in the bottom decomposition.
+95	We start by initialising the root node of a BSP-tree with a dilated bounding box of all inlier points.
+96	The root node is then associated with all inlier points and their corresponding supporting planes.
+97	We now iterate over the leaves of the tree and check if all inlier points associated with the current node can be located on the same side of a supporting plane inside the cell.
+98	If we find such a plane, we split the cell along it.
+99	Otherwise, for each supporting plane p we compute the sets of inlier groups Lp and Rp that lie fully left and right of p.
+100	We then select the split that maximizes the product |Lp| |Rp|, we cut the current cell with the supporting plane that splits the inlier sets as equally as possible, while intersecting as few other polygons as possible.
+101	Finally, we reassign the inlier points and their associated supporting planes to the two new child nodes.
+102	When there are no more polyhedra containing points, no points associated with the leaves of the tree, the splitting operations stop.
+103	For surface modelling, we extract a watertight and intersection-free mesh with convex polygonal facets from the decomposition (Fig. [subfig:pipelined]subfig:pipelined).
+104	We then collect clusters of coplanar facets and extract the boundary edges, the edges that only occur once per cluster.
+105	For each cluster, we find all cycles in the set of boundary edges [CITE].
+106	In case of multiple cycles for which one cycle is contained in another, a facet with holes, we apply a 2D Delaunay triangulation constrained by the boundary edges (Fig. [subfig:pipelinef]subfig:pipelinef).
+107	For volume modelling, the convex cells of the reconstructed mesh can be merged into fewer, larger convex cells.
+109	the orange and green cell can be merged, to produce a more concise decomposition with the same geometry.
+110	While our ordering strategy aims to reduce such unwanted splits, they cannot fully be avoided due to multiple interactions of planes for complex geometries.
+111	We can exploit the properties of the BSP-tree in which each parent node corresponds to the union of its two children.
+112	Starting from the leave nodes, we recursively replace two siblings by their parent cell if they lie on the same side of the surface.
+113	This allows us to reduce the number of cells in the decomposition by around 25% without any geometrical computations.
+114	Once all same-sided siblings are processed, the decomposition can still include pairs of same-sided adjacent cells a,b whose union is equivalent to the convex hull of their union conv(a b).
+115	We recursively test this condition for all pairs of adjacent cells of the mesh, given by the adjacency graph G, by comparing the sum of the volumes of the two cells with the volume of the convex hull of their union [CITE].
+116	We replace adjacent cells a and b with their convex hull conv(a b), if
+117	where Vx is the volume of cell x and τ a positive parameter. τ determines how much we allow the volume of the new cell conv(a b) to differ from the combined volumes of a and b.
+118	If [τ|HPARAM_NAME] = [0|HPARAM_VALUE] the geometry stays unaltered and the decomposition is guaranteed to be intersection free (Fig. [subfig:pipelinee]subfig:pipelinee).
+119	Relaxing τ allows to alter the geometry and the cells in the decomposition to potentially overlap (Fig. [subfig:pipelineg]subfig:pipelineg).
+120	In the inset, we could then simplify further by replacing the orange, green and yellow cell with the convex hull of their union.
+121	In this section, we first compare the efficacy and efficiency of our plane arrangement against existing construction mechanisms and conduct an ablation study.
+122	We then evaluate the competitiveness of our general pipeline on surface and volume modelling tasks.
+123	We compare to the state-of-the-art for each task and use the experimental protocol
+124	provided by the authors of the corresponding methods.
+125	We compare our plane arrangement against several baselines on the Thingi10k [CITE] dataset.
+126	(i) We compare to an exhaustive arrangement which we implement by intersecting all detected input planes.
+127	(ii) We compare to an adaptive arrangement, which we implement following ideas of the building reconstruction pipeline [P2P|MODEL] [CITE].
+128	See the supplementary material for a detailed comparison of our implementation to the one of [P2P|MODEL].
+129	(iii) We compare to a kinetic plane arrangement (KSR) for which we use the implementation provided by the authors.
+130	We construct arrangements with the four different mechanisms, occupancy-label the cells of the arrangement with the normal-based method of KSR and extract polygonal surface meshes from the interface of adjacet inside/outside cells.
+131	We use 1000 non-degenerate models randomly chosen from Thingi10k.
+132	We sample 200k points on each model and detect planar shapes [CITE] using a fitting tolerance parameter fixed to 0.8% of the models' bounding box diagonal.
+133	We input the same plane configurations to all four different construction mechanisms.
+134	Because the construction mechanisms do not scale equally, we split the dataset into three groups: simple, for models approximated by less than 100 planar shapes, moderate, if between 100 and 250, and complex for models with more than 250 detected planes.
+135	We evaluate (i) the complexity of the arrangement with the number of polyhedral cells |C| and the complexity of the surface with the number of polygonal surface facets |FS|, (ii) the [accuracy|METRIC] of the extracted surface with the symmetric Chamfer (CD) and Hausdorff (HD) distances between ground truth and reconstructed surface and (iii) the performance of mechanisms with the construction time and memory peak.
+136	Table [tab:partition]tab:partition presents the quantitative results.
+137	For simple models, our algorithm offers the best complexity with more than two times less cells compared to the second best and one order magnitude less on complex ones.
+138	Fig. [fig:thingi]fig:thingi illustrates this complexity gap on a simple model.
+139	The significant gain in complexity is not done at the expense of the quality of the reconstructed meshes as both the Hausdorff and Chamfer distances remain competitive with a lower number of polygonal facets.
+140	The exhaustive method, which performs on simple models only, offers the best [accuracy|METRIC], but produces overly complex meshes.
+141	KSR and Adaptive exhibit a similar [accuracy|METRIC] to our method, but with a higher number of polygonal facets.
+142	Our method is also faster, especially on complex models.
+143	Both performance and complexity gains originate from the combination of our ordering scheme, the use of the inlier points that accurately describe the input data, and our remeshing strategy.
+144	We further evaluated the scalability of plane arrangements by generating configurations of planar shapes at six levels of complexity, ranging from 40 to 10k planar shapes, from six different real-world scans.
+145	Graphs presented in Fig. [fig:runtime]fig:runtime compare processing time and peak memory as a function of the number of input planar shapes for the different construction mechanisms.
+146	Our algorithm offers the best performances and the best stability at the different levels of complexity.
+147	The gap is particularly large for configurations with a high number of planes.
+148	Only the kinetic algorithm exhibits a lower memory peak for configurations with no more than 250 planes.
+149	Table [tab:ablation]tab:ablation shows the impact of our design choices on the various evaluation metrics.
+150	We first examine the impact of our ordering scheme.
+151	The basic area-based sorting scheme leads to a much more complex decomposition, a less accurate surface and almost 2× longer runtime.
+152	Removing the priority condition (i) leads to a decomposition with more cells.
+153	The cells of the decomposition have less facets on average, which leads to a slightly faster runtime.
+154	However, condition (i) also seeks to better recover the general shape of an object by first inserting all planes that lie on the convex hull.
+155	Consequently, removing condition (i) leads to a worse Hausdorff distance.
+156	Table [tab:ablation]tab:ablation also shows the benefits of using inliers points for the intersection tests.
+157	We can reduce the complexity and construction time of the decomposition, but strongly degrade the quality of the reconstructed mesh by using only the vertices of 2D convex hulls of inlier points projected onto their supporting plane.
+158	A relevant alternative is to use 1M points uniformly sampled on the convex polygons, but this produces a more complex decomposition than our vanilla implementation.
+159	Finally, the surface remeshing only impacts the complexity of the reconstructed mesh.
+160	Removing the cell simplification (with [τ|HPARAM_NAME] = [0|HPARAM_VALUE]) impacts the complexity of the decomposition and leads to a higher runtime due to a longer surface extraction.
+161	Besides the reconstruction of low-poly meshes directly from point clouds, another relevant application of our pipeline is the simplification of dense, high-poly surfaces into low-poly ones.
+162	We compare our method to rlpm [CITE].
+163	RLMP simplifies dense surface meshes by computing an offset surface of the input and iteratively simplifying this offset.
+164	The method establishes itself as state-of-the-art in low-poly mesh generation by comparing to over ten other low-poly meshing algorithms.
+165	We compare our method to RLMP on the dataset provided by the authors, a subset of 100 models from [Thingi10k|MODEL] [CITE].
+166	We exclude 45 models that have a non-orientable surface, because orientability is a requirement for the inside/outside labelling in the surface extraction step of our pipeline.
+167	We sample 2M points per model and use the same plane detection parameters as in the previous experiment.
+168	Because RLPM produces triangle meshes and our method produces polygon meshes we triangulate our output and perform edge collapse based on [QEM|MODEL] [CITE] to produce models with the same number of triangles as the ones of RLPM.
+169	We call this variant OursTri.
+170	Note that, the authors of RLPM also experiment with replacing parts of their pipeline with QEM in their paper, which leads to worse results.
+171	Fig. [fig:robust]fig:robust shows quantitative and qualitative results of the output meshes.
+172	Our method produces polygon meshes with a similar number of polygons (Ours) and triangles (OursTri) than RLMP, but with a much better [accuracy|METRIC] while also exhibiting a shorter runtime.
+173	The remeshing and decimation operations of RLPM progressively degrade the [accuracy|METRIC] on small details.
+174	In contrast, planar shapes that capture such details allow a more precise, yet concise approximation of the local geometry and facilitate the preservation of details.
+175	Another relevant application of our pipeline is the decomposition of volumes into a low number of intersection-free convexes.
+176	We compare our pipeline with the specialized method [CoACD|MODEL] [CITE] on 50 challenging objects and scenes from Thingiverse.
+177	We use the implementation provided by the authors.
+178	CoACD cuts an input solid mesh with equally spaced axis-alligned planes to produce a polyhedral cell decomposition.
+179	The cells are then merged into larger cells using a multi-step tree search.
+180	Cells that border the exterior are replaced by their convex hull.
+181	[CoACD|MODEL] [CITE] also provides a way to tune the fidelity and complexity of the decomposition.
+182	To compare our volume decompositions with the ones of CoACD we sample the input mesh with 2M points and produce plane configurations with different complexities by varying the fitting tolerance and the minimal number of inliers per plane.
+183	We show complexity / [accuracy|METRIC] curves for our and CoACD's decompositions in Fig. [fig:coacd]fig:coacd.
+184	To produce decompositions with a small number of cells (|CV| < 400) our pipeline relies on a low number of input planes which are sometimes not sufficient to approximate the input well.
+185	CoACD directly relies on the input mesh and thus exhibits a higher volumetric intersection over union.
+186	However, this comes at the cost of a much higher number of convex cell facets (see Fig. [subfig:coacdb]subfig:coacdb).
+187	For more complex and less approximate decompositions (|CV| > 500) our method is both more accurate and more concise.
+188	This is also exemplified in Fig. [subfig:coacdc]subfig:coacdc, where the top row shows two decompositions with different complexity of the Droid model and the bottom row a decomposition of the Temple model.
+189	Because our method uses cutting planes that are detected on the surface of the input, the cells of our decomposition represent the geometry much better.
+190	See for example the gun of the Droid or the stairs in the close up of the Temple.
+191	A variant of the convex decomposition problem is to relax the non-overlapping constraint between convexes.
+192	To address this task, we set the merge threshold τ of (1) to a strictly positive number, which allows us to merge neighboring cells, and extract a decomposition at any desired number of convexes.
+193	We compare our method to [BSP-Net|MODEL] [CITE] on the test sets of all 13 categories of [ShapeNet|DATASET], 8762 models in total, provided by the authors of BSP-Net.
+194	BSP-Net is a neural network based approach that learns to fit planes to input observations and assemble the planes into a set of overlapping convex polytopes.
+195	We use the auto-encoder variant of the network with weights trained (provided by the authors) on all 13 categories of [ShapeNet|DATASET].
+196	The network inputs a voxel-grid of 643 occupancy values per model, while we run our method on 100k points sampled on the models' surface.
+197	To find the best trade-off between complexity and [accuracy|METRIC] of the produced models we operate a small grid search on the [ShapeNet|DATASET] train set to determine the merge threshold τ and the two parameters of the planar shape detection.
+198	Alternatively, we could also merge neighboring cells until our models have the same number of convexes as the models produced by BSP-Net.
+199	However, we find that BSP-Net often does not output a suitable number of convexes to accurately describe a models geometry.
+200	We use the evaluation pipeline provided by the authors of BSP-Net to compute the squared [Chamfer distance|METRIC] (CD2) and normal consistency ([NC|METRIC]).
+201	Note that, the pipeline computes these metrics only for surface points by using the occupancy of input voxels to determine whether a point lies inside a shape or on its surface.
+202	Fig. [fig:bspnet]fig:bspnet shows that our method offers both better [accuracy|METRIC] and complexity than BSP-Net.
+203	The two visual results illustrate this quality difference with convexes capturing more details and more meaningful components of the models.
+204	Our method manages to capture thin components with single convexes whereas BSP-Net tends to regroup them into large convexes that strongly overlap.
+205	Note that the same set of parameters found by grid searching generalises well to various shapes with different feature sizes.
+206	We propose a scalable method for converting point clouds into concise plane arrangements.
+207	We construct our plane arrangement using (i) a specific ordering of splitting operations, (ii) input points for fast intersection queries and (iii) BSP-tree properties for simplifying the arrangement.
+208	These steps significantly reduce the computational complexity of the construction algorithm while producing concise and meaningful arrangements.
+209	We also introduce methods to extract lightweight polygonal surface and volume meshes composed of a low number of convexes from plane arrangements.
+210	We demonstrated the efficiency, scalability and competitiveness of our algorithm on different low-poly mesh reconstruction problems against the best methods in the field.
+211	In future work, we will investigate how to jointly detect and arrange planes from 3D data measurements.

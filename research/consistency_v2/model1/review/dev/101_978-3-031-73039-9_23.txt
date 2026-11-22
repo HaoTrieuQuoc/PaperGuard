@@ -1,0 +1,180 @@
+# dev paper 101: 978-3-031-73039-9_23 | Accepted to 2024 European Conference on Computer Vision Asynchronous Bioplausible Neuron for SNN for Event Vision
+0	Spiking Neural Networks (SNNs) offer a biologically inspired approach to computer vision that can lead to more efficient processing of visual data with reduced energy consumption.
+1	However, maintaining homeostasis within SNNs is challenging, as it requires continuous adjustment of neural responses to preserve equilibrium and optimal processing efficiency amidst diverse and often unpredictable input signals.
+2	In response to these challenges, we propose the Asynchronous Bioplausible Neuron ([ABN|MODEL]), a dynamic spike firing mechanism that offers a simple yet potent auto-adjustment to variations in input signals.
+3	Its parameters, Membrane Gradient (MG), Threshold Retrospective Gradient (TRG), and Spike Efficiency (SE), make it stand out for its easy implementation, significant effectiveness, and proven reduction in power consumption, a key innovation demonstrated in our experiments.
+4	Comprehensive evaluation across various datasets demonstrates [ABN|MODEL]'s enhanced performance in image classification and segmentation, maintenance of neural equilibrium, and energy efficiency.
+5	Computer vision has experienced significant success over the last years due to the advancement of Artificial Neural Networks such as Convolutions Neural Networks (CNNs [CITE] and [Vision Transformers|MODEL] [CITE].
+6	Recently, the attraction of Spiking Neural Networks (SNNs) has been growing, due to their potential in real-time sensory processing, closer imitation of biological brain functionalities, and low power consumption.
+7	The advent of event-based cameras further accelerates this evolution, offering a promising path to harness the strengths of SNNs and address the challenges faced by traditional vision systems [CITE].
+8	This combination paves the way for more energy-efficient and adaptive solutions in computer vision [CITE].
+9	SNNs' performance benefits from homeostasis, i.e. maintaining a stable neuron activity level, neither spiking too often nor staying too quiet [CITE].
+10	To achieve this, standard methods adjust parameters like fixed firing thresholds or synaptic weights.
+11	These strategies require [fine-tuning|STAGE], and may not be versatile across network architectures.
+12	The fixed thresholds in spiking neurons, as shown in Fig. 1, can be sensitive to initial conditions, leading networks to be overly active or dormant.
+13	The inflexibility in adapting to varying inputs makes neurons either too sensitive or unresponsive, affecting negatively the performance.
+14	It also compromises energy efficiency, with either high power usage from excessive firing or missed data from sparse firing.
+15	To address the above challenges, we introduce the Asynchronous Bioplausible Neuron ([ABN|MODEL]) function, which can be incorporated into the two most prominent bioplausible neuron models: the Spike Response Model ([SRM|METRIC]) [CITE] and the Leaky Integrate-and-Fire ([LIF|METRIC]) model [CITE].
+16	[ABN|MODEL] is comprised of three novel elements MG, TRG, and SE.
+17	In the MG component, we are the first to propose calculating gradients to quantify the movement of membrane potential, akin to the `rate of membrane potential change' observed in biological neurons, which reflects how neurons dynamically adjust their potential in response to inputs [CITE].
+18	This provides the direction of the movement necessary to maintain the neuron's output firing.
+19	In TRG, we are the first to implement inertia in threshold movement using a sliding window to control bursts of spikes, offering network-independent threshold control.
+20	This mirrors the `adaptive threshold' or `activity-dependent threshold modulation' observed in biological neurons, where firing thresholds adapt based on historical activity to maintain stability [CITE].
+21	Although the principle of the SE element is adopted from existing literature, we are the first to implement it using a sliding window mechanism and asynchronous event data, relating it to `neuronal efficiency' or `firing efficiency,' which measures how effectively a neuron converts electrical inputs into action potentials, a crucial factor in preventing response saturation [CITE].
+22	We validate the effectiveness of our approach using two SNNs for object segmentation and image classification tasks under both normal and various degraded conditions, such as low light, high occlusion, etc. Further, our method is tested on six different datasets: [N-MNIST|MODEL] [CITE], [ESD-1|DATASET], [ESD-2|DATASET] [CITE], [DVS128-Gesture|MODEL] [CITE], [N-ImageNet|MODEL] [CITE] and [CIFAR-10 DVS|DATASET] [CITE] to demonstrate its general applicability.
+23	Additionally, we conducted an extensive study of the homeostasis (i.e. stability test of neuron firing), an ablation study to understand the impact of elements of the proposed function, and compared the power consumption with state-of-the-art methods.
+24	The remainder of this paper is structured as follows: Section 2 discusses related work, Section 3 details the proposed methodology, Section 4 presents experimental results, and Section 5 concludes and discusses future research.
+25	The exploration of SNNs for object segmentation and image classification has ignited widespread interest in the field, as the SNNs replicate the biological neuronal system to provide efficient and effective solutions for this task.
+26	Initial works in object segmentation leaned on feed-forward [SNN|MODEL] architectures, utilizing the spike-timing-dependent plasticity (STDP) learning rule for unsupervised learning of features [CITE].
+27	The Backpropagation Through Time (BPTT) method introduced in [CITE] for [training|STAGE] SNNs, offers a more structured and supervised learning approach that significantly enhances feature extraction and classification [accuracy|METRIC], yet it is limited by its high computational complexity, substantial memory requirements, susceptibility to vanishing and exploding gradients, challenges in capturing long-term dependencies, and inefficiency in real-time learning applications.
+28	The introduction of Convolutional Spiking Neural Networks (CSNNs) marked a significant development in image classification.
+29	By incorporating convolutional layers into the network, these models could better handle the spatial complexities inherent in images, significantly enhancing segmentation performance.
+30	Concurrently, they maintained the temporal dynamics native to SNNs, enabling efficient processing of streaming data [CITE].
+31	Recently, there has been a surge in the application of recurrent spiking neural networks (RSNNs) to image classification.
+32	These networks leverage feedback connections, enhancing the network's ability to capture temporal dependencies in the data.
+33	Furthermore, their capacity to retain information over extended periods makes them particularly suited to segmentation tasks involving sequential or video data [CITE].
+34	The memory-based methods such as those utilizing LSTM and RNN principles, highlighted by [CITE] and [CITE], offer advancements yet face limitations due to their application across entire networks, constraining individual neuron-based threshold modeling.
+35	Similarly, Spiking Neural Networks (SNNs) have been applied to tasks like segmentation and object detection with promising results as demonstrated by [CITE] and [CITE]; however, these models often draw from Artificial Neural Network (ANN) principles, potentially veering away from the bio-plausibility sought to closely mimic biological brain functions.
+36	These developments underscore the challenges in achieving nuanced modeling and bio-inspired design within neural network research, highlighting the need for approaches that balance technical efficacy with the intricacies of biological mechanisms.
+37	Generative networks [CITE] in event-based vision struggle due to the asynchronous and unpredictable nature of the data, leading to performance issues in scenarios with sporadic events.
+38	This challenge highlights the complexity of creating bio-plausible models that maintain stability and [accuracy|METRIC] in the face of such data variability.
+39	Research on SNNs has delved deeply into dynamic thresholding methods to bolster adaptability.
+40	For instance, while predictive coding emphasizes anticipating input patterns, it overlooks the spike timing significance, an aspect STDP-based adjustments address [CITE], [CITE].
+41	The holistic approach of network activity regulation contrasts with the inherent refractory period modulation, focusing on preventing rapid neuron firing [CITE].
+42	Furthermore, spiking models like [SRM|METRIC] and [LIF|METRIC] have advanced neuron dynamics representations [CITE].
+43	However, gaps remain, especially in dynamic threshold modulation.
+44	[CITE] introduced a method utilizing a scaling factor to adjust the threshold in response to increased input.
+45	Yet, since it was tailored specifically for incremental spike membrane potential, it faltered when faced with variations in membrane decays.
+46	On the other hand, [CITE] adopted exponential functions to dictate decay.
+47	This approach, however, resulted in fluctuating thresholding levels, failing to ensure a smooth threshold curve.
+48	Meanwhile, [CITE] ventured into a firing counter-based threshold adjustment.
+49	While innovative, it necessitated meticulous [fine-tuning|STAGE] and exhaustive experimentation, leaving the determination of an optimal count mired in ambiguity.
+50	Previous research [CITE] may not addressed all the dynamics in the input signal, especially in highly complex event-based vision signals.
+51	In the event-based vision, SNNs face unique challenges: Neurons within the same layer exhibit varying event counts; some neurons experience more events than others.
+52	Consequently, applying uniformly the [BDETT|MODEL] method [CITE], which utilizes average membrane potential of the neurons in a layer to predict the threshold of all the neurons in that layer, fails to reflect the individual dynamics of each neuron.
+53	This paper addresses notable research gaps.
+54	No prior studies have demonstrated that a bioinspired dynamic threshold can stabilize spike firing in semantic segmentation tasks.
+55	Additionally, these studies typically employ simplistic datasets such as [NMNIST|MODEL] [CITE] and rarely evaluate system robustness under challenging conditions like motion blur or low light, vital for assessing the system's homeostasis [CITE].
+56	Event-based vision cameras are designed to register variations in logarithmic light intensities by recording individual pixel-level changes, referred to as events.
+57	These events formulate a continuous asynchronous event stream, which can be mathematically articulated as a series of ordered tuples.
+58	A tuple corresponds to an event i and includes its spatial coordinates (xi, yi) in the image frame, timestamps ti, and polarity value zi [CITE]:
+59	The [LIF|METRIC] model, as shown in Fig. 1, is characterized by its linear integration of inputs until a threshold (t) is reached, causing its firing [CITE].
+60	Mathematically, the sub-threshold dynamics of the membrane potential V(t) of an [LIF|METRIC] neuron can be described by the following differential equation:
+61	where τm is the membrane time constant that dictates the speed at which the neuron responds to inputs, EL is the leak potential or resting potential representing the equilibrium potential of the neuron in the absence of any input, Rm is the membrane resistance, and I(t) represents the total synaptic input to the neuron that might come from other neurons or external sources.
+62	When the membrane potential V(t) reaches the threshold (t), the neuron emits a spike and then resets its potential to a reset value Vreset , typically below (t).
+63	Additionally, after spiking, the neuron enters a refractory period for a duration Tref during which it cannot fire again.
+64	The "leaky" aspect of the [LIF|METRIC] model comes from the term (V(t) - EL) in the differential equation.
+65	This term ensures that in the absence of any input, the neuron's potential will gradually revert to the leak potential EL .
+66	In the [SRM|METRIC] [CITE], incoming spike trains si(t) are initially transformed into a spike response signal by convolving them with a spike response kernel (·) , denoted as ( ∗ si)(t) .
+67	Subsequently, this spike response signal is scaled by a synaptic weight wi .
+68	The depolarization process involves summing up these scaled spike response signals across all incoming spikes, mathematically represented as i wi ( ∗ si)(t) .
+69	The [SRM|METRIC] also incorporates a mechanism for hyperpolarization when a spike s(t) is triggered, characterized by a refractory potential ( ∗ s)(t) , where (·) serves as the refractory kernel.
+70	This dual-component approach enables [SRM|METRIC] to capture both excitatory and inhibitory dynamics in neuronal spike activity.
+71	Traditionally, rate coding and temporal coding [CITE], [CITE] are the popular methods to convert frames, from a traditional CMOS, into spiking trains.
+72	In this study, similar to [CITE], each event is treated as a spike to avoid the conversation of the input signal into a spike train.
+73	This approach essentially uses a form of temporal coding, because the information is conveyed through the timing of the spikes.
+74	We have chosen to drop the polarity aspect of the events due to its high sensitivity, which can introduce noise and complicate the signal processing.
+75	Mathematically, E(t) is the event stream, e = (x, y, t) is an individual event with coordinates x, y and timestamp t, and Si(t) is the spike [train|STAGE] for the i-th neuron:
+76	Here, δ(t - et) is the Dirac delta function, which represents a "spike" at time t.
+77	The proposed [ABN|MODEL] is a weighted combination of the novel Membrane Gradient (MG), Threshold Retrospective Gradient (TRG), and Spike Efficiency (SE) for threshold adjustment, uniquely tailored for each neuron.
+78	This individualization is crucial as each neuron receives a unique frequency of events, necessitating adaptation to input variations and ensuring the maintenance of firing stability, irrespective of the layer.
+79	Crucially, [ABN|MODEL]'s design embodies simplicity and functions as a lightweight adjustment, seamlessly integrating into existing frameworks without the need for complex modifications.
+80	The details of each component are discussed in the subsequent subsections below.
+81	The mathematical equation of the [ABN|MODEL] is:
+82	The equation models the dynamic adjustment of the neuron's firing threshold at the next time step t+1 based on various factors.
+83	In this equation, (t) is the existing threshold at time t , and k1, k2, k3 are weights that determine the relative influence of each term.
+84	The term k1 · MGi increases the threshold when the membrane potential is rapidly changing, preventing the neuron from firing too easily.
+85	Conversely, the term -k2 · TRGi decreases the threshold if there has been a historical trend of rapid threshold increases.
+86	Lastly, the term k3 · SEi takes into account the neuron's recent spiking activity.
+87	Specifically, if the neuron is overly active, this term will make it more difficult for the neuron to fire in the future, thereby ensuring efficiency.
+88	Overall, this equation encapsulates a multi-faceted approach to dynamically adapting the neuron's firing threshold.
+89	The rate of change of the membrane potential is a critical parameter for predicting a dynamic threshold in SNNs.
+90	It serves as an indicator of the neuron's responsiveness to incoming spikes and plays an essential role in governing the neuron's firing behavior.
+91	Positive correlations between dynamic thresholds and membrane potentials have been observed in several areas of diverse biological nervous systems.
+92	In [CITE], the average membrane potential is correlated with an average threshold to predict the dynamic threshold.
+93	Instead, in this work we correlate the rate of change of membrane potential with a threshold.
+94	A high rate of change often signifies that the neuron is receiving a burst of spikes, necessitating a higher threshold to maintain neuronal homeostasis.
+95	Conversely, a lower rate of change could indicate that the neuron is less active, allowing for a lower dynamic threshold to be sensitive to sparse inputs.
+96	Incorporating the rate of change of the membrane potential into the calculation of a dynamic threshold ensures that the SNNs can adapt to varying synaptic activities, thereby emulating the adaptability and energy efficiency observed in biological neurons.
+97	The [BDETT|MODEL] method presented in [CITE] calculates the dynamic threshold using the average of membrane potentials and thresholds.
+98	In a layer with varied neuronal activity, not all neurons are always active.
+99	Including inactive neurons in this calculation can pull the average value lower.
+100	Applying this reduced average threshold to highly active neurons may result in excessive spiking, leading to overly aggressive neuronal activity.
+101	In contrast, in this work, we adopt the neuron-specific derivative term, denoted as η · dvi(t)dt, which captures the rate of change of membrane potential of neuron i at time t, denoted by vi(t).
+102	To numerically compute the derivative, a finite difference approximation is employed.
+103	This involves the subtraction of the membrane potential at the previous timestep from the current potential, followed by division by the timestep size [Δ t|HPARAM_NAME].
+104	The scaling factor η, which is set to a value less than 1, reduces the rate of change to ensure that the rate of change of the threshold remains less than the rate of change of the potential.
+105	The explicit equation for the derivative term is given as:
+106	Biological systems exhibit a negative correlation with the preceding rate of depolarization, which indicates the excitatory status.
+107	We propose considering a historical rate of change for the threshold (t).
+108	This is because focusing solely on the preceding rate of depolarization as implemented in [CITE] is insufficient and can result in an unstable or overly sensitive dynamic threshold.
+109	This approach lacks memory, reacting too quickly to transient changes without considering longer-term neuronal activity patterns.
+110	Consequently, this can result in excessive threshold fluctuations and potentially amplify noise, undermining network stability and reliability.
+111	Therefore, we take into account the average of the historical rate of change of the dynamic threshold.
+112	Utilizing the historical rate of change of the dynamic threshold to calculate the current threshold can provide the neuron with inertia or memory of its past states.
+113	This can be useful in situations where the neuron should react not only based on the current state but also considering its past behavior.
+114	In discrete terms, if (t) is the threshold at time t , then the rate of change at t is:
+115	The historical rate of change is an average of these rates over a recent window of time, N time steps:
+116	In order to ensure that the older rates influence the current threshold less within the sliding window, a decay factor α, ( 0 < α < 1 ), is used:
+117	with values closer to 0 suppressing more the older rates.
+118	In summary, leveraging the historical rate of change of the dynamic threshold has introduced a form of temporal inertia to the neuron, creating a relationship to patterns in input data over time.
+119	Importantly, it is especially useful in scenarios where temporal patterns are crucial.
+120	The ratio of spike output Cout to spike input Cin can serve as a crucial metric for determining the dynamic threshold in SNNs.
+121	Intuitively, this ratio indicates how efficiently a neuron converts incoming spikes into outgoing spikes.
+122	A high SE suggests that the neuron is highly responsive to incoming activity, and could therefore benefit from a high dynamic threshold to maintain energy efficiency and reduce the likelihood of over-saturation.
+123	Conversely, a low SE implies that the neuron is less responsive, possibly requiring to lower a dynamic threshold to avoid unnecessary firing and thereby preserve neuronal and computational resources.
+124	This ratio is mathematically represented as:
+125	When using a sliding window method, we only consider N previous time steps to calculate Cin and Cout .
+126	This allows the threshold to adapt quickly to recent changes in spike rates.
+127	Incorporating SE into the dynamic threshold calculation enables the [SNN|MODEL] to adjust its sensitivity according to the context of incoming activity.
+128	This inclusion ensures a more nuanced and adaptive network behaviuor, aligning closely with biological plausibility while maintaining computational efficiency.
+129	It allows the network to operate in a balanced regime, irrespective of the incoming spike rates, ensuring robust and stable performance across different input conditions.
+130	This adaptive mechanism is invaluable, especially when individual neurons within a network necessitate autonomous regulation of their activity, contingent on their functional significance or the unique input patterns they discern.
+131	We assess the effectiveness of the proposed [ABN|MODEL] in two Computer Vision tasks: Image Classification for the [N-MNIST|MODEL] [CITE], [CIFAR10-DVS|DATASET] [CITE], [N-ImageNet|MODEL] [CITE], DVS128 gesture recognition [CITE] datasets, and Object Semantic Segmentation for the [ESD-1|DATASET] [CITE] and [ESD-2|DATASET] [CITE] datasets.
+132	The details of the datasets are explained in supplementary section B. The [Spiking MLP|MODEL] employs [Spatio-Temporal Backpropagation|MODEL] [CITE] for [training|STAGE], allowing the network to consider both spatial and temporal information during the learning process.
+133	Although the input to the first layer should be a spike train, we can directly use asynchronous event-based vision data without requiring specific conversion.
+134	The initialization of network parameters, such as weights and thresholds, is crucial for stabilizing the network's firing activities.
+135	We adopt the initialization strategy as discussed in [CITE].
+136	To make a fair comparison with [CITE], we have used a similar experimental configuration.
+137	The model was [trained|STAGE] on a GPU PC featuring 128GB of memory, an Intel Xeon W-2155 Processor, and NVIDIA Quadro RTX 8000 48GB graphics cards, housed in a Lenovo ThinkStation P520. While this is essential for assessing the efficacy of the proposed method, implementing it directly on neuromorphic hardware may require additional engineering efforts, which are beyond the scope of this work.
+138	Custom code was written to develop the [LIF|METRIC] and [SRM|METRIC] within this framework.
+139	Synaptic weights are initialized randomly, and a decay constant, τ1, is set to 0.1 ms.
+140	The weights for constants k1, k2, and k3 are experimentally selected as 0.25, 0.50, and 0.25, respectively (see supplementary document).
+141	The evaluation of our [ABN|MODEL] method's generalization capabilities, across diverse datasets and neuron models is shown in Table ? and ?.
+142	Performance on the classification datasets was evaluated using classification [accuracy|METRIC] and on the object segmentation using event [accuracy|METRIC].
+143	The metrics are detailed in the supplementary document section C. On the [N-MNIST|DATASET] dataset, [ABN|MODEL] achieved the highest [classification accuracy|METRIC] ([99.23%|VALUE] with [SRM|METRIC] and [99.48%|VALUE] with [LIF|METRIC]), surpassing other methods like [BDETT|MODEL] and [DT1|MODEL]. In the [ESD-1|DATASET] and [ESD-2|DATASET] datasets, designed for robotic grasping tasks, [ABN|MODEL] again outperformed others, showing particularly strong performance in the [ESD-2|DATASET] dataset with unknown objects ([56.23%|VALUE] with [SRM|METRIC] and [58.04%|VALUE] with [LIF|METRIC]).
+144	For the [DVS128 Gesture|DATASET], [CIFAR10-DVS|DATASET] and [N-ImageNet|DATASET] datasets, [ABN|MODEL] recorded the highest scores [95.64%|VALUE], [93.5%|VALUE] and [56.73%|VALUE] with [SRM|METRIC] and in [LIF|METRIC] [98.74%|VALUE], [94.74%|VALUE] and [57.04%|VALUE] , indicating its robustness and effectiveness.
+145	This comprehensive performance underscores the superior adaptability and effectiveness of the [ABN|MODEL] method across a variety of datasets and computer vision tasks.
+146	We conducted an experiment focused on evaluating the segmentation performance of various state-of-the-art methods, and compared them to our proposed [ABN|MODEL], under conditions of degraded inputs.
+147	This experiment was essential to mirror real-world scenarios affected by factors like low light, occlusion, variations in speed and distance from the object, and the direction of camera motion.
+148	These factors significantly impact the quality of input, making it crucial to determine the robustness of the proposed method in less-than-ideal conditions.
+149	Utilizing the [ESD-1|DATASET] dataset, we measured the event [accuracy|METRIC] to gauge the performance.
+150	The results across various conditions, as depicted in Table 3, consistently show that the [ABN|MODEL] method outperforms all other [SNN|MODEL] methods in all tested scenarios.
+151	Clearly, the superior ability of [ABN|MODEL] to maintain high segmentation [accuracy|METRIC] despite the challenging input conditions, confirms its efficacy and potential for real-world applications.
+152	Homeostasis in SNNs is crucial as it reflects the network's ability to maintain stable internal conditions despite external environmental variations.
+153	It is an important indicator of the network's reliability and efficiency, especially when dynamic input is considered.
+154	In an experimental setup across all variations of the [ESD-1|DATASET] dataset, various statistical indicators were used to quantify the homeostasis of the host SNNs.
+155	Specifically, for a fair comparison with [CITE] we employed FRm, FRm_std, and FRs_std metrics, representing the average neuron firing rate over all trials, the mean of standard deviations of neuron firing rates over individual trials, and the variability of these standard deviations, respectively.
+156	Our proposed [ABN|MODEL] model demonstrates significantly lower values across all three metrics and all conditions.
+157	These results suggest a stable and well-regulated network, highlighting the [ABN|MODEL] model's capacity for homeostasis.
+158	Table 5 presents an analysis of power consumption, comparing CNN, SotA SNNs and the [ABN|MODEL] using the DVS128 gesture recognition dataset.
+159	As proposed in [CITE], [MAC|METRIC] (Multiply-Accumulate operations) and AC (Accumulate Count) were used to estimate power consumption.
+160	A detailed description of power consumption calculations is provided in the supplementary document.
+161	[CNN models|MODEL] such as [CITE] and [CITE], show a higher [power consumption|METRIC] of [0.541W|VALUE] and [1.56W|VALUE], respectively, despite their zero AC.
+162	In contrast, using [SNN models|MODEL] leads to significantly lower [power usage|METRIC], with hybrid and [SNN models|MODEL] [CITE] consuming [0.404W|VALUE] and [0.053W|VALUE], respectively.
+163	[BDETT|MODEL]'s [SNN|MODEL] model [CITE] further reduces this [consumption|METRIC] to [0.046W|VALUE].
+164	Notably, our proposed [SNN|MODEL] model outperforms these by achieving the lowest [power consumption|METRIC] of just [0.038W|VALUE], even with a higher AC of 105, underscoring the efficiency of our model in terms of energy usage compared to both CNNs and other SNNs.
+165	This paper introduces the Asynchronous Bioplausible Neuron ([ABN|MODEL]) within a spiking multi-layer perceptron (MLP).
+166	This innovative spiking neuron incorporates a dynamic threshold based on Membrane Gradient (MG) for Spike Frequency Adaptation, Threshold Retrospective Gradient (TRG) for Burst Suppression, Spike Efficiency (SE) for Homeostasis.
+167	The spiking MLP, which utilizes STDP, serves as the architecture for implementing the proposed neuron.
+168	A methodology for object segmentation and image classification that employs a dynamic vision sensor and the [ABN|MODEL] is also proposed.
+169	Remarkably, this system can directly process asynchronous, event-based vision signals without requiring any preprocessing.
+170	Its performance was rigorously evaluated on both conventional datasets (N-MNIST, DVS128 Gesture, N-ImageNet and [CIFAR10-DVS|DATASET]) and specialized robotic grasping datasets ([ESD-1|DATASET], [ESD-2|DATASET]).
+171	The method achieved state-of-the-art performance in terms of classification [accuracy|METRIC] and event-wise [accuracy|METRIC] across different degraded signal conditions.
+172	Additionally, our approach has demonstrated excellent homeostatic properties, maintaining stable neuronal firing rates under challenging conditions such as occlusions, low light levels, the presence of small or rapidly moving objects, and linear motion.
+173	Notably, it also exhibited the lowest power consumption among the models evaluated.
+174	Our model effectively emulates certain biological neuron behaviours, but it does not fully capture all human neuron characteristics, highlighting an area for enhancement to improve biological authenticity.
+175	Future work could explore advanced dynamic threshold functions incorporating elements like dynamic refractory periods and network activity.
+176	Additionally, current neuromorphic hardware architectures are primarily restricted to Leaky Integrate-and-Fire ([LIF|METRIC]) and Spike Response Model ([SRM|METRIC]) configurations, which precludes the direct deployment of our algorithm on hardware directly.
+177	Addressing this limitation remains a pivotal area for future research to ensure robust real-world applicability.
+178	This work was supported by Kingston University, the Advanced Research and Innovation Center (ARIC), which is jointly funded by Khalifa University of Science and Technology, STRATA Manufacturing PJSC (a Mubadala company) and Sandooq Al Watan under Grant SWARD-S22-015. In addition, the authors would like to extend their appreciation to Ipsotek, an Eviden Company, for their generous support and valuable contributions to the research project.

@@ -1,0 +1,217 @@
+# dev paper 57: 978-3-031-72664-4_12 | HAT: History-Augmented Anchor Transformer for Online Temporal Action Localization
+0	Online video understanding often relies on individual frames, leading to frame-by-frame predictions.
+1	Recent advancements such as Online Temporal Action Localization ([OnTAL|MODEL]), extend this approach to instance-level predictions.
+2	However, existing methods mainly focus on short-term context, neglecting historical information.
+3	To address this, we introduce the History-Augmented Anchor Transformer ([HAT|MODEL]) Framework for [OnTAL|MODEL].
+4	By integrating historical context, our framework enhances the synergy between long-term and short-term information, improving the quality of anchor features crucial for classification and localization.
+5	We evaluate our model on both procedural egocentric (PREGO) datasets ([EGTEA|DATASET] and EPIC) and standard non-PREGO [OnTAL|MODEL] datasets ([THUMOS|MODEL] and [MUSES|DATASET]).
+6	Results show that our model outperforms state-of-the-art approaches significantly on PREGO datasets and achieves comparable or slightly superior performance on non-PREGO datasets, underscoring the importance of leveraging long-term history, especially in procedural and egocentric action scenarios.
+7	Code is available at: [URL] .
+8	Online Video Understanding Temporal Action Localization Egocentric Vision Temporal Transformers
+9	In today's digital era, the surge in video content has spurred the demand for innovative solutions to process lengthy, unedited videos.
+10	Transformers have become instrumental to understand complex video sequences, particularly in Temporal Action Localization (TAL) [CITE], which aims to identify and classify actions within videos, marking their start and end times.
+11	Online Action Detection (OAD) identifies ongoing actions in real-time video frames, while Online Detection of Action Start (ODAS) focuses on quickly pinpointing action beginnings, enabling prompt responses.
+12	However, both tasks operate at the frame level, lacking contextual understanding at the instance level, limiting their broader applicability.
+13	To address this, a new instance-level task, Online Temporal Action Localization (On-TAL) [CITE], has been introduced.
+14	On-TAL, unlike traditional offline TAL, operates online without access to future frames and prohibits alterations to previously generated action proposals, allowing only real-time post-processing.
+15	Despite its potential, traditional On-TAL methodologies, which focus on aggregating per-frame action predictions into action instances, encounter challenges in [accuracy|METRIC] due to issues like tick, fragmentation, and merging of action instances.
+16	To address these, the Online Anchor Transformer ([OAT|MODEL]) [CITE] was introduced, using a Transformer architecture with instance-level supervision.
+17	However, [OAT|MODEL]'s reliance on short-term analysis within a sliding window neglects the potential benefits of incorporating long-term historical context, which is crucial for accurately predicting complex action sequences.
+18	While there have been attempts to incorporate historical data in other areas of online action understanding, such as Online Action Detection (OAD)[CITE], the fusion of historical context with [OnTAL|MODEL], particularly with anchor-based Transformer models, remains largely unexplored.
+19	Therefore, this paper aims to bridge this gap by integrating historical context into the [OnTAL|MODEL] framework, proposing a novel framework named History-Augmented Anchor Transformer ([HAT|MODEL]).
+20	Figure 1 illustrates the overarching structure of our proposed framework in comparison to earlier methods.
+21	The main contributions of our paper include:
+22	The first long-term historical context supported anchor-based transformer, tailored for [OnTAL|MODEL] task, which efficiently processes extensive historical data and integrates it into the anchor-level feature, enhancing the model's understanding and contextual relevance.
+23	A novel history refinement strategy that leverages action anticipation guidance and aligns it with the current temporal context to improve prediction [accuracy|METRIC] and relevance.
+24	A gradient-guided adaptive focal loss function to address the class-imbalance problem effectively, applicable to both foreground versus background and among different foreground classes.
+25	A comprehensive evaluation across datasets, showcasing state-of-the-art performance on both procedural egocentric (PREGO) datasets ([EGTEA|DATASET] and EPIC-Kitchen-100) and standard non-PREGO [OnTAL|MODEL] benchmark datasets ([THUMOS'14|MODEL] and [MUSES|DATASET]).
+26	Our method particularly stands out in procedural tasks and egocentric datasets due to its advanced understanding of action dependencies and its ability to disregard irrelevant past frames.
+27	TAL detects actions within videos by identifying their start and end points and categorizing them.
+28	Initially, researchers used sliding window methods [CITE].
+29	Recent studies have expanded the scope of video context analysis, including the use of graph networks [CITE], temporal multi-scale networks [CITE], multi-scale representation with local self-attention [CITE], learning based on action sensitivity [CITE], exploring connections among action proposals [CITE], incorporating overall video context [CITE], and utilizing two-stage long-memory transformers [CITE].
+30	End-to-end training methods [CITE] are also gaining interest as an alternative approach in TAL.
+31	De Geest et al. [CITE] pioneered the Online Action Detection (OAD) task, focusing on per-frame action classification in streaming video.
+32	Various methods, including reinforcement learning [CITE], future anticipation [CITE], GRU-based networks [CITE], minimal [RNNs|MODEL] [CITE], and transformer-based approaches [CITE], have been utilized for this task.
+33	Recent trends favor transformer-based methodologies to leverage historical context for [OAD|MODEL] [CITE].
+34	Shou et al. [CITE] introduced Online Detection of Action Start (ODAS), focusing on identifying action start frames in streaming video.
+35	Gao et al. [CITE] enhanced ODAS with a two-stage approach and policy gradient learning.
+36	Online Temporal Action Localization (On-TAL) emphasizes online detection of action instances, initially proposed by Kang et al. [CITE].
+37	Methods like context-aware actionness grouping (CAG) [CITE], [SimOn|MODEL] [CITE], [2PESNet|MODEL] [CITE], and [OAT|MODEL] model [CITE] address this task by analyzing streaming videos to generate instance-level action proposals, similar to TAL outputs.
+38	In online action understanding tasks like OAD, integrating historical context with present information is beneficial.
+39	Studies like [JOADAA|MODEL] [CITE] use a transformer encoder to process past information and merge it with current features.
+40	[LSTR|MODEL] [CITE] employs transformer decoders for a two-stage compression process to handle extensive historical data efficiently.
+41	[GateHUB|MODEL] [CITE] and [MAT|MODEL] [CITE] implement one-stage history compression methods, with GateHUB incorporating a gating mechanism to calibrate attentions and suppress irrelevant frames and backgrounds.
+42	Existing research has explored using long-term historical data in OAD, but similar methods for [OnTAL|MODEL] tasks are lacking.
+43	To address this, we propose integrating long-term historical context into [OnTAL|MODEL] frameworks.
+44	However, directly applying techniques from OAD to [OnTAL|MODEL] is suboptimal due to task differences: OAD predicts actions at the frame level, while [OnTAL|MODEL] identifies discrete action instances.
+45	Thus, we propose a novel history processing and integration method tailored for [OnTAL|MODEL].
+46	Our approach compresses long-term historical data efficiently while retaining crucial information for understanding actions at the instance level.
+47	In this study, we tackle the Online Temporal Action Localization (On-TAL) problem [CITE], where the task is to identify and classify action instances within an untrimmed video stream, V = {vi}i=1T, consisting of T frames, alongside its corresponding K label sets, = {k}k=1K = {(sk, ek, ck)}k=1K, where sk, ek, and ck denote the start time, end time, and action category of the kth action instance, respectively.
+48	The inherent online constraint of On-TAL stipulates that at any given timestamp t (1 ≤ t ≤ T), only the partial video V1:t = {vi}i=1t is observable, necessitating the generation of action proposals immediately upon detection of action ends, with the ultimate goal of sequentially recovering .
+49	This paradigm imposes a stringent condition that once an action proposal is generated, it cannot be subsequently revised or removed.
+50	Figure 2 illustrates the architecture of the proposed History-Augmented Anchor Transformer ([HAT|MODEL]) framework.
+51	Its history module handles long-term context using a compressor.
+52	The compressed history is passed to an action anticipation head, which utilizes window-level supervision for current action anticipation to calibrate the compressor.
+53	Simultaneously, the compressed historical data is processed through future-driven history refinement to ensure alignment with the current context.
+54	The history-augmented anchor module processes short-term window features, utilizing a transformer encoder to capture temporal context and a transformer decoder to generate anchor features.
+55	These features, enhanced with the history information, are the augmented anchor features used in the prediction module.
+56	This module contains a classifier and a regressor to generate action proposals for anchors, followed by an online post-processing step to eliminate redundant proposals.
+57	A detailed description is given next, with additional information in the appendix A.
+58	Each input video segment undergoes an initial transformation into a frame-level encoded representation using a [pre-trained|STAGE] feature encoder (e.g., [I3D|MODEL][CITE], [SlowFast|MODEL][CITE]).
+59	At a given time point t, these vectors are mapped into a D-dimensional feature space via a linear projection layer, represented as F = { fi }i=t-Lq+1t , where Lq is the total length of the input queue.
+60	The feature F is further divided into two distinct subsets to capture different temporal contexts: the long-term history, denoted as H = { PE(fi) }i=t-Lq+1t-Ls , and the short-term temporal window, denoted as S = { PE(fi) }i=t-Ls+1t , where PE is the positional encoding function, Ls and Lh= Lq - Ls are the lengths of the short-term and long-term history windows, respectively.
+61	The long-term component, H RLh × D, is processed further in the history module, while the short-term segment, S RLs × D , is utilized within the anchor module to produce anchor features.
+62	The purpose of the future-supervised history module is to compress the long-term historical data (H) to enhance processing efficiency while preserving vital historical information.
+63	This module further refines the compressed data by incorporating weak anticipatory supervision of actions and alignment with future contexts.
+64	The methodology is detailed next.
+65	History Compressor.
+66	The long-term history Lh can be significantly long.
+67	Utilizing self-attention mechanisms to encapsulate historical temporal information is computationally intensive as the complexity scales quadratically with Lh.
+68	Moreover, integrating this information with anchor features further increases computational demands.
+69	Inspired by prior work [CITE], we introduce a history compression strategy to mitigate these challenges.
+70	This method employs a standard transformer decoder integrated with a learnable historical token, Qhist, of size Lcomp, where Lcomp << Lh.
+71	The compression is done through transformer decoder blocks performing the following operations:
+72	where the decoder d integrates multi-head self-attention (SelfAttn), multi-head cross-attention (CrossAttn), layer normalization (Norm), and a feed-forward network ([FFN|MODEL]).
+73	For this compression operation, we set the query tokens Q=Qhist, with the learnable history token, and the input token X = H, with the initial history feature.
+74	The architecture incorporates [Nc|METRIC] identical decoder blocks, to generate the compressed history, Hcomp = dNc ° … ° d1 (Qhist, H) RLcomp × D .
+75	Action Anticipation Head.
+76	To enhance the efficacy of the history compression, it is crucial to retain information from frames that play a significant role in predicting ongoing action instances.
+77	In this light, we introduce an innovative concept: the action anticipation head, which processes the compressed history and predicts actions within the current sliding window S (considered as future actions by the history encoder).
+78	Our method prioritizes prediction at the window level, rather than at the frame-wise or anchor-level, thereby providing weak supervision through forward anticipation.
+79	This novel approach enables the history compressor to calibrate its attention by predicting future actions, allocating increased attention to frames that are pivotal in predicting action instances while diminishing emphasis on less relevant frames.
+80	In our architecture, the condensed historical feature Hcomp RLcomp × D is fed into the action anticipation head to predict forthcoming actions.
+81	The anticipation mechanism is built around a simple neural network structure.
+82	Initially, a linear layer reduces the feature dimension from D to D4 .
+83	Subsequently, the features are flattened to prepare them for sequential processing.
+84	Finally, two densely connected layers are employed, with the first utilizing the ReLU activation function and the last utilizing the sigmoid function.
+85	This architecture results in the generation of predicted action probabilities within the current sliding window S , denoted as a [0, 1]1 × C , where C is the number of action classes.
+86	Future-Driven History Refinement.
+87	The objective of the future-driven history refinement module is to enhance the intermediate history feature by aligning it with the short-term temporal context, thereby making it more pertinent in understanding current action instances.
+88	Its core is built around a transformer decoder (Equation (1)) that takes two inputs: the compressed history (Hcomp) and the short-term temporal features (Senc).
+89	This process is executed through a series of transformations with Nr blocks, depicted as H'comp = dNr ° … ° d1 (Hcomp, Senc) RLcomp × D .
+90	The cross-attention mechanism in the transformer decoder uses the current short-term context to calibrate the attention weights, ensuring that historical features relevant to the current context are emphasized, while others are de-emphasized.
+91	Additionally, to ensure the preservation of the intermediate historical context, we add this refined feature back to the initial compressed history and then apply normalization, resulting in the final refined history, Href = Norm(H'comp + Hcomp) .
+92	This method allows us to enhance historical data with short-term context while retaining the intermediate historical information.
+93	In our framework, we follow the approach used in [OAT|MODEL] [CITE] to generate anchor features.
+94	It involves two main stages.
+95	First, a transformer encoder, composed of Ne sequential blocks, is utilized to convert local attributes into a temporal contextual feature, Senc RLs × D, which is then supplied to a transformer decoder.
+96	This decoder also receives as input a learnable anchor query Qanc RM × D, where M is the number of pre-defined anchors.
+97	As data progresses through its Nd blocks, the decoder produces the anchor feature A RM × D, where each of these M feature vectors represents a pre-defined anchor.
+98	In this module, we augment the initial anchor features by integrating them with refined historical data, thereby providing a more comprehensive context.
+99	To combine two sets of features, rather than using standard approaches such as concatenation and average pooling, we explore more capable techniques employing attention mechanisms.
+100	Specifically, cross-attention stands out as a better way to integrate features from different domains, particularly when integrating past context with the current [CITE].
+101	Here, we utilize a standard Transformer Decoder, consisting of Na decoder blocks (represented by d in equation (1)), to handle the initial anchor feature, A, and the refined historical context, Href, obtained from our history module.
+102	Additionally, we add the enhanced anchor feature with the original anchor feature and apply normalization to derive the final anchor feature representation Afinal RM × D .
+103	This approach ensures that the model retains original anchor information while augmenting it with historical context.
+104	The resulting final anchor feature is subsequently used in both classification and regression tasks to generate action proposals for the pre-defined anchors.
+105	In our framework, we adopt the prediction module and online post-processing techniques as outlined in our baseline work [CITE].
+106	The prediction module consists of an action classifier and a boundary regressor.
+107	Both components use the same processed anchor feature representation A for their input.
+108	The function of the action classifier is to identify the specific action (or background) taking place within a given anchor segment.
+109	Conversely, the regressor is designed to compute two key measurements: the offset between the end of the target action and the anchor segment's end, and the ratio of the duration of the target action to the total duration of the anchor segment.
+110	In each frame, multiple action proposals are generated and filtered using Non-Maximum Suppression (NMS).
+111	The probabilities of the selected proposals are then queued and inputted into the Online Suppression Network (OSN), which determines their inclusion in the final instance set, .
+112	OSN functions as a substitute for the traditional offline NMS method, adhering to online constraints.
+113	[Adaptive Focal Loss|MODEL].
+114	In the video action understanding datasets, a common issue is the imbalance between action samples and background samples, with the latter dominating.
+115	Chen et. al. [CITE] proposed a modified focal loss to solve this imbalance by assigning varying levels of emphasis to different instances based on their classification confidence.
+116	Specifically, it differentiates between hard-to-classify action instances and background instances by applying distinct focal factors, thereby addressing the imbalance between action and background classes.
+117	However, this approach does not address the potential imbalance among foreground action classes.
+118	In response, inspired by equalized focal loss used in object detection tasks [CITE], we introduce a new loss function for [OnTAL|MODEL], named [Adaptive Focal Loss|MODEL] (AFL).
+119	This new loss function dynamically adjusts the focal factor for each action class during [training|STAGE], informed by the gradients, to better manage class imbalance across the foreground action categories.
+120	The [Adaptive Focal Loss|MODEL] is formulated as follows:
+121	where pi is the predicted probability for the ith anchor, yi is the corresponding ground truth label, and λj is the class-specific focal factor for the jth action category.
+122	This class-specific focal factor, λj , is defined as λj = λb for j=C (background), and λj =λb + λjf for foreground classes, where λb is the base focal factor, and λjf = s(1 - rj) is an adaptive component for the foreground classes, with rj being the ratio of accumulated gradients for positive versus negative samples for the j-th category.
+123	The scaling factor s adjusts the influence of λjf .
+124	The value of rj approaches 1 for categories with less imbalance, thereby reducing the additional focal impact, and approaches 0 for categories with greater imbalance, thereby increasing the additional focal impact.
+125	Further details on this loss are available in the appendix A.3.
+127	In the [training phase|STAGE], we compute the training objective similarly to the established baseline [CITE], with the exception that we apply our newly introduced adaptive focal loss (AFL) for classification tasks.
+128	To determine the overall loss for the framework, we utilize the AFL to compute the classification loss, Lc, alongside the regression losses for offset, Lo, and length adjustment, Ll, which are both calculated using L1 loss.
+129	Moreover, for the action anticipation head, we introduce an additional classification loss using AFL, denoted as La.
+130	Consequently, the overall loss is formulated as L = α Lc + β (Lo + Ll) + γ La, where α, β, and γ represent the weighted coefficients assigned to the classification, regression, and action anticipation losses, respectively.
+131	The training and evaluation procedures are carried out in a manner similar to the baseline, with the key difference being that during [inference|STAGE], the output from the action anticipation head is disregarded since it serves solely as a training enhancement.
+132	Commonly used datasets like [THUMOS|MODEL] and [MUSES|DATASET] lack action variety within each video, limiting their effectiveness in [testing|STAGE] [OnTAL|MODEL] models.
+133	To overcome this shortfall, we incorporate two egocentric procedural action datasets, [EGTEA|DATASET] and EPIC-Kitchen-100 ([EK100|MODEL]) to our testing.
+134	These datasets provide longer videos, a broader range of action categories, and a higher frequency of different actions per video.
+135	Importantly, the procedural nature of these actions ensures they are contextually linked to previous ones, offering a solid basis for evaluating the [OnTAL|MODEL] models' ability to integrate historical context.
+136	Additionally, the unique egocentric viewpoint leads to situations where actions occur outside the camera's view or are obscured by the user's hand, requiring the model to deduce actions based on temporal relationships.
+137	These characteristics make [EGTEA|DATASET] and [EK100|MODEL] perfect for a more comprehensive and realistic evaluation of model performance in dynamic, real-life environments.
+138	Thus, we focus on [EGTEA|DATASET] and [EK100|MODEL] for validating our proposed framework, while also presenting results for [THUMOS|MODEL] and [MUSES|DATASET].
+139	[EGTEA|DATASET] [CITE] includes 28 hours of egocentric video content, comprising 86 sessions from 32 subjects performing kitchen tasks.
+140	It features 22 different action classes, with an average of 180 action instances and 15.6 action classes per video.
+141	[EPIC-Kitchen|MODEL] [CITE] is one of the largest egocentric datasets available, containing 100 hours of video from 700 sessions.
+142	These videos capture various cooking activities in different kitchens, with an average of 121.5 action instances and 14.5 action classes per video.
+143	[THUMOS|MODEL]’14 [CITE] consists of 200 training videos and 213 test videos, covering 20 action classes related to sports.
+144	These are untrimmed videos with an average of 15.5 action instances and only 1.2 action classes per video.
+145	[MUSES|DATASET] [CITE] comprises 3,697 videos, amounting to a total of 716 hours, and featuring 25 action classes.
+146	These videos are taken from TV and movie dramas, with an average of 8.5 action instances and 3.3 action classes per video.
+147	In our initial extraction of video features for [EGTEA|DATASET], we use the I3D model [pre-trained|STAGE] on the [Kinetics|DATASET] dataset[CITE].
+148	The video frames were processed at their original frame rate of [24|VALUE] [FPS|METRIC] and a stride of [12|VALUE], yielding two feature vectors per second.
+149	For the [EPIC-Kitchens|DATASET] dataset, we adopted SlowFast features in line with the settings utilized by state-of-the-art TAL literature.
+150	For the [THUMOS|MODEL]’14 dataset, we used the two-stream TSN approach [CITE], which was [trained|STAGE] on the [Kinetics|DATASET] dataset, following the methodology of prior research.
+151	Lastly, for the [MUSES|DATASET] dataset, we used the I3D feature extractor again, aligning with the standards established by previous studies on [MUSES|DATASET].
+152	In our framework configuration, we utilize a transformer with [D|HPARAM_NAME] = [1024|HPARAM_VALUE] feature dimensions.
+153	In our architecture, transformer decoders have [Nc|METRIC] = [Nd|HPARAM_NAME] = [Na|HPARAM_NAME] = [5|HPARAM_VALUE] blocks with 4 heads each, except the future-driven refinement decoder with [Nr|HPARAM_NAME] = [2|HPARAM_VALUE] blocks with 4 heads each.
+154	The transformer encoder has [Ne|HPARAM_NAME] = [3|HPARAM_VALUE] blocks with 8 heads.
+155	Regarding dataset-specific parameters, for the [EGTEA|DATASET] and [EPIC-Kitchens|DATASET] datasets, we set the history length [Lh|HPARAM_NAME] = [48|HPARAM_VALUE] and the short-term window length [Ls|HPARAM_NAME] = [16|HPARAM_VALUE], which respectively correspond to 24 seconds of historical data and 8 seconds of short-term data.
+156	Additionally, we employ [M|HPARAM_NAME]=[6|HPARAM_VALUE] anchor sizes: 2, 4, 6, 8, 12, 16. For the [THUMOS|MODEL]’14 dataset, the history and short-term lengths are set to [Lh|HPARAM_NAME] = [256|HPARAM_VALUE] and [Ls|HPARAM_NAME] = [64|HPARAM_VALUE], with [M|HPARAM_NAME]=[6|HPARAM_VALUE] anchor sizes of 4, 8, 16, 32, 48, 64. For the [MUSES|DATASET] dataset, we set [Lh|HPARAM_NAME] = [300|HPARAM_VALUE], [Ls|HPARAM_NAME] = [150|HPARAM_VALUE], and use [M|HPARAM_NAME]=[7|HPARAM_VALUE] anchor sizes: 4, 9, 18, 37, 75, 112, 150. In the adaptive focal loss function, we define the parameters as follows: [λb|HPARAM_NAME] = [0.025|HPARAM_VALUE] and s = 0.05. Additionally, the weighted coefficients for the final loss are specified as α = [β|HPARAM_NAME] = [1|HPARAM_VALUE] and [γ|HPARAM_NAME] = [0.2|HPARAM_VALUE]. For other hyperparameters and the training of both the main and suppression networks, we adhere to the settings specified in [OAT|MODEL] [CITE].
+157	Additionally, our model operates under the online execution setting as mentioned in [CITE], achieving an [inference|STAGE] speed of [147|VALUE] [FPS|METRIC] on an Nvidia GeForce RTX [4090|VALUE] GPU.
+158	Since [OnTAL|MODEL] is a relatively new and less investigated area, there are only a few existing models available for comparison.
+159	Our model is primarily evaluated against the current leading [OnTAL|MODEL] model, [OAT|MODEL].
+160	Additionally, we have included the performance metrics of other available models for comparison, as reported in the existing literature.
+161	In Table 1, we present the performance of our model on the Procedural Egocentric (PREGO) datasets, specifically the [EGTEA|DATASET] and EPIC-KITCHENS datasets.
+162	Our findings indicate a notable improvement over the current state-of-the-art [OnTAL|MODEL] model, [OAT|MODEL].
+163	This enhancement underlines the effectiveness of our proposed history integration technique in understanding procedural and egocentric instance-level actions.
+164	The results convincingly demonstrate that our model holds a significant advantage in handling PREGO scenarios.
+165	On the other hand, Table 2 shows our model's performance on non-PREGO datasets, namely [THUMOS|MODEL] and [MUSES|DATASET].
+166	Here, our model displays performance levels that are comparable to, or in some instances slightly superior to, existing models (with some exceptions).
+167	These results suggest that while our model is still effective in non-PREGO contexts, the impact of historical information is more pronounced and beneficial in PREGO situations.
+168	This distinction underscores the specialized advantage of our model in scenarios requiring nuanced, instance-level action understanding within procedural and egocentric contexts.
+169	In addition to standard quantitative evaluation methods, we conducted a manual qualitative analysis to determine the effectiveness of our proposed [HAT|MODEL] model.
+170	Figure 3(a) presents a case from the procedural egocentric (PREGO) dataset [EGTEA|DATASET].
+171	Here, it is evident that the baseline model predicted a significantly higher number of false positives and missed action instances, failing to capture the broader context that our model provides.
+172	In Figure 3(b), we examine an example from the non-PREGO dataset [THUMOS|MODEL].
+173	In this scenario, the performance of the baseline and our model are nearly identical, with our model showing slight improvements in certain aspects.
+174	This qualitative assessment corroborates the findings from our previous quantitative analysis.
+175	In this section, we delve into the intricacies of the model by conducting ablation studies on the [EGTEA|DATASET] dataset (split-1).
+176	These studies are designed to assess the effectiveness of various components within the proposed framework.
+177	In this experiment, we evaluated the effectiveness of the Future-Supervised History Module ([FSHM|MODEL]) by sequentially eliminating its components and observing the effects on performance across various tIOU thresholds.
+178	The experimental results are summarized in Table 3.
+179	Removing the action anticipation head (`w/o AH'), which leaves only the history compressor and future-driven history refinement active, results in a notable performance decline across most tIOU thresholds.
+180	This indicates the critical role of the action anticipation head in calibrating the attention mechanism of the history compressor.
+181	In the scenario `w/o FDHR,' where the Future-Driven History Refinement component is omitted, there is a less severe performance decline, showing that while important, FDHR's impact is slightly less than that of the action anticipation head.
+182	When both the action anticipation head and the future-driven history refinement are removed (`w/o AH & FDHR'), leaving only the history compressor, there is an even more noticeable performance decrease, though still not as drastic as removing the entire module.
+183	Finally, completely eliminating the [FSHM|MODEL] (`w/o [FSHM|MODEL]') leads to a significant drop in performance across all tIOU thresholds, typically by about 2-3%, which underlines the effectiveness of the proposed future-supervised history component in our framework.
+184	We conducted an analysis to assess the effectiveness of our history module compared to other state-of-the-art (SOTA) history processing methods.
+185	Since this is the first-ever exploration of historical context processing specifically for [OnTAL|MODEL], and no prior methods have been designed for [OnTAL|MODEL], we opted to compare it with two
+186	SOTA history modules developed for OAD tasks: GateHUB and [LSTR|MODEL].
+187	Table 4 presents a comparison of our proposed future-supervised history module against alternative methods for processing historical data.
+188	Unlike the history module in [LSTR|MODEL], which employs a two-stage history compression method, our approach utilizes a single-stage compression combined with an action anticipation head and future-driven history refinement.
+189	The results indicate that our method performs better in the specific context of the [OnTAL|MODEL] task.
+190	In GateHUB's history module, a one-stage history compression method is utilized, similar to ours, but it incorporates a gating mechanism to adjust the focus during the compression process, aiming to filter out irrelevant and background frames.
+191	However, our results demonstrate the superior performance of our approach, highlighting the effectiveness of our action anticipation guided attention calibration compared to their gating mechanism, especially within the context of the PREGO [OnTAL|MODEL] task.
+192	Consequently, we can assert that our future-supervised history module is more effective for [OnTAL|MODEL] applications than other SOTA history processing methods designed for OAD.
+193	In Table 5, we compare our introduced adaptive focal loss function with traditional cross-entropy, standard focal loss (with a constant focal factor for all classes), and the background suppression focal (BSF) loss as utilized in GateHub (with distinct fixed focal factors for foreground and background).
+194	Our findings show that cross-entropy, regular focal loss, and BSF loss all result in lower [mAP|METRIC] across various tIOUs when compared to our adaptive focal loss function.
+195	This underscores the effectiveness of applying adaptive focusing factors to the foreground classes based on the gradient
+196	ratio of positive-to-negative samples during [training|STAGE], in addition to applying a distinct focal factor for the background class.
+197	This approach effectively addresses the issue of class imbalance between foreground and background, as well as among the foreground classes themselves.
+198	Whereas the BSF loss previously addressed only the foreground-background class imbalance through two separate focusing factors, it failed to address the imbalance among the foreground classes.
+199	The superior performance of our adaptive focal loss demonstrates its capacity to more effectively focus on the less confident, imbalanced classes during [training|STAGE], leading to improved outcomes.
+200	To assess the effectiveness of our future-supervised history module beyond quantitative metrics, we conducted a qualitative analysis by examining the attention weights.
+201	This evaluation aims to determine if the history compressor within the module can successfully downplay irrelevant frames while highlighting those crucial to the current action.
+202	A representative example in Figure 4 demonstrates this by showcasing the subject performing a "cutting" action on a tomato.
+203	In this context, we divided the historical frames into two groups: those receiving higher attention than the median, and those receiving lower.
+204	The frames receiving more focus depict pertinent activities such as "taking" the tomato from the freezer, "taking" a knife, "putting" the tomato on a plate and the initial "cutting" action, illustrating the compressor’s ability to highlight relevant action-related history.
+205	Conversely, the less emphasized frames mostly include irrelevant egocentric movements and unrelated background details, underscoring the module's capability to filter out irrelevant information to the ongoing action.
+206	In conclusion, we present a novel approach to Online Temporal Action Localization ([OnTAL|MODEL]) by introducing a History-Augmented Anchor Transformer, which innovatively combines long-term historical information with anchor-level features.
+207	We designed a unique history processing method, incorporating action anticipation-guided history compression and future context-driven alignment, to enhance instance-level action prediction performance.
+208	Additionally, We introduced an adaptive focal loss function that addresses the class imbalance issue between foreground and background, as well as among different foreground classes.
+209	Our comprehensive analysis across four datasets demonstrates the effectiveness of our approach on the [OnTAL|MODEL] task, particularly highlighting the influence of our history processing and integration in procedural egocentric (PREGO) contexts.
+210	Our framework, while capable of utilizing long-term history, is restricted by a fixed history length.
+211	This creates a challenge as determining the optimal length for this history involves extensive manual adjustments.
+212	Furthermore, different instances within the same use case may require varying lengths of history—one may need a shorter span, while another may require a longer one.
+213	Although our system can filter out irrelevant information and focus on pertinent details within this fixed span, it lacks the ability to dynamically modify the history span.
+214	It would be ideal if the history component could automatically adjust its length to capture the long-term history and allocate attention to specific frames as needed, similar to the adaptive attention span techniques used in language models [CITE].
+215	This adjustment would not only enable more effective long-term context capture but also reduce overall computational demands.
+216	This work is supported by the U.S. National Science Foundation (NSF) Grants No. FW-HTF-2128743, IIS-2302838, IIS-1814631, and CNS-2038493, ONR grant N00014-21-1-2431 from [NCI|MODEL], and U.S. Department of Homeland Security grant 22STESE00001-03-02. The views and conclusions contained in this document are those of the authors and should not be interpreted as necessarily representing the official policies, either expressed or implied, of the U.S. Department of Homeland Security, the NSF and the ONR.

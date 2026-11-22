@@ -1,0 +1,207 @@
+# test paper 11: 978-3-031-72658-3_15 | Unsupervised Exposure Correction
+0	Current exposure correction methods have three challenges, labor-intensive paired data annotation, limited generalizability, and performance degradation in low-level computer vision tasks.
+1	In this work, we introduce an innovative Unsupervised Exposure Correction ([UEC|MODEL]) method that eliminates the need for manual annotations, offers improved generalizability, and enhances performance in low-level downstream tasks.
+2	Our model is [trained|STAGE] using freely available paired data from an emulated Image Signal Processing (ISP) pipeline.
+3	This approach does not need expensive manual annotations, thereby minimizing individual style biases from the annotation and consequently improving its generalizability.
+4	Furthermore, we present a large-scale Radiometry Correction Dataset, specifically designed to emphasize exposure variations, to facilitate unsupervised learning.
+5	In addition, we develop a transformation function that preserves image details and outperforms state-of-the-art supervised methods[CITE], while utilizing only 0.01% of their parameters.
+6	Our work further investigates the broader impact of exposure correction on downstream tasks, including edge detection, demonstrating its effectiveness in mitigating the adverse effects of poor exposure on low-level features.
+7	The source code and dataset are publicly available at [URL] .
+8	Exposure correction Unsupervised learning
+9	Exposure, a pivotal factor in photography, significantly impacts image quality by influencing visual clarity.
+10	In radiometry, the exposure is defined as scene irradiance, the amount of light that reaches the image sensor.
+11	This can be controlled by exposure value (EV), which combines essential factors such as aperture, shutter speed, and ISO settings.
+12	Despite advancements in Image Signal Processor (ISP), which facilitate automatic EV adjustments during image capture, challenges persist under non-ideal lighting conditions.
+13	As a result, post-processing of sRGB images remains crucial.
+14	The advent of deep learning has spurred extensive research in this field, with numerous studies proposing models for exposure correction [CITE], demonstrating significant achievements.
+15	Nevertheless, these methods still face three challenges.
+16	(1) A primary challenge arises from the dependence on the paired data, where the ground truth is from proficient photographers.
+17	This process is inherently complex and labor-intensive, as it involves detailed editing and refinement of each image, demanding more manual work than just labeling as in classification tasks.
+18	(2) Previous methods often suffer from limited generalizability.
+19	To be specific, (a) as noted, the efficiency of manual adjustments is low, resulting in small datasets available in academia.
+20	(b) the manual adjustments inevitably introduce different stylistic biases.
+21	Personal preferences vary significantly between individuals, suggesting that such ground truths are intrinsically noisy.
+22	(3) Previous methodologies have predominantly focused on generating aesthetically pleasing images.
+23	However, they often yield images with notable degradations in low-level features.
+24	Such degradations render these images less suitable for various downstream computer vision tasks, like edge detection and segmentation, where preserving these features is important.
+25	Inspired by Afifi et al.'s work of exposure dataset [CITE], we realize that acquiring paired data does not necessarily require extensive manual intervention.
+26	They apply an emulated Image Signal Processing (ISP) pipeline on RAW data, thereby creating multi-exposure sequences, as shown in Fig. 5. The work [CITE] learns the mapping from the inputs (Fig. 5) to the ground truth (ExpertC in Fig. 5), which is a typical supervised learning.
+27	However, this approach introduces ambiguities due to inconsistencies in the ground truths, e.g. five experts in Fig. 5. Unlike existing supervised learning methods [CITE], in this work, we introduce an innovative Unsupervised Exposure Correction ([UEC|MODEL]) method.
+28	(1) To achieve this, we creatively ask the images in the same multi-exposure sequence, which can be generated freely, to mutually serve as a ground truth for learning exposure adjustments across a diverse range.
+29	Specifically, we simply generate multi-exposure sequences and EV labels via an emulated ISP pipeline.
+30	In this way, we do not need the expensive manual annotations to generate ground truth.
+31	(2) The existing methods have inconsistent ground truth which might have different standards on colors, leading to degraded performance.
+32	In contrast, in our [UEC|MODEL] method, the images in multi-exposure sequence do not have such "standards" because they mutually work as the ground truth.
+33	(3) We employ a pixel-wise exposure transformation in sRGB color space for preserving visual details as shown in Fig. 5 which greatly outperforms the SOTA method in Fig. 5.
+34	This detail-preserving property is crucial for downstream computer vision tasks that rely on low-level features, such as edge detection and segmentation.
+35	To further facilitate the analysis without individual stylistic biases in exposure correction, we contribute a new dataset, Radiometry Correction Dataset, that is large and encompasses broad exposures.
+36	This dataset maintains a consistent style with only radiometry variations.
+37	Our contributions can be summarized as follows: (1) By modeling radiometry, we introduce an innovative unsupervised learning methodology that fundamentally addresses the problem of expensive annotations.
+38	To our knowledge, this is the first unsupervised learning solution for exposure correction, which achieves competitive performance as SOTA supervised models[CITE] with only 0.01% of their parameters, and minimizes individual stylistic biases.
+39	(2) We propose a pixel-wise exposure transformation that can well preserve the details of images and flexibly accept different resolutions of input images.
+40	By this way, the enhanced images can improve the performance of many downstream tasks, e.g. edge detection.
+41	(3) We contribute a new dataset focusing on radiometry for better generalizability.
+42	Input images of this dataset are synthesized from ground truth data, ensuring a uniform style across the dataset.
+43	Exposure correction has evolved from traditional techniques to modern deep learning methods.
+44	Traditional methods, like histogram equalization [CITE], and Retinex-based algorithms [CITE], laid the groundwork.
+45	Recent deep learning studies, including Ren et al. [CITE], Zhang et al. [CITE], Guo et al. [CITE], and Loh et al. [CITE], focus on low-light enhancement.
+46	However, these methods exposed a gap in addressing both underexposed and overexposed images.
+47	Afifi et al. [CITE] introduced a dataset featuring varying exposure attributes, enabling comprehensive methodologies.
+48	Exposure correction methods fall into two categories: image-to-image translation and color transformation.
+49	Image-to-image translation aims to create dense translations between input and output pairs, leveraging deep learning as seen in works by Eyiokur et al. [CITE], Afifi et al. [CITE], and others [CITE].
+50	Color transformation methods, on the other hand, predict mapping curve parameters to enhance images, employing techniques like quadratic transforms [CITE], local affine transforms [CITE], curve-based transforms [CITE], filters [CITE], lookup tables [CITE], and MLP models [CITE].
+51	These techniques define specific functions or models for the enhancement process, offering diverse tools for image exposure challenges.
+52	Traditionally, exposure correction learns a mapping from one input image I1 with one (usually weaker) exposure to another image I2 with a different (usually stronger and better) exposure.
+53	To learn this mapping, conventionally, people manually generate the well-exposed image I2 as the ground-truth of the existing I1, which is quite expensive and is hard to scale up.
+54	To address this, we creatively propose a way to exploit the information from the freely generated multi-exposure sequence from RAW data.
+55	In the same sequence, the images with different exposures can mutually work as the ground-truth to learn the mapping for exposure adjustment.
+56	In Sec. 3.1, we formulate our Unsupervised Exposure Correction ([UEC|MODEL]).
+57	Then, the neural architectures in Sec. 3.2 and loss functions in Sec. 3.3 are introduced to achieve [UEC|MODEL].
+58	Following that, Sec. 3.4 outlines the testing methodology.
+59	Moreover, we propose our Radiometry Correction Dataset where the paired images are freely generated from RAW data in Sec. 4.
+60	The emulated ISP enables us to generate extensive multi-exposure sequences.
+61	To make full use of the large data, we introduce a task with self-supervision.
+62	A reference image guides exposure adjustments, serving as the calibration target, while a transformation curve shifts the exposure level.
+63	This method involves varying the exposure over a wide range, rather than directly aligning it to an optimal value, thereby categorizing it as a specific form of style transfer.
+64	We initiate the process by employing a style encoder to extract the exposure feature from the image, denoted as E = e(I) .
+65	Diverging from conventional style transfer methods, which typically rely on a one-hot vector as a prior [CITE] or leverage features refined through triplet loss [CITE], we have developed an alternative optimization approach that better accommodates exposure dynamics.
+66	We discovered a sequential relationship within varying exposure images, allowing us to order them by their exposures.
+67	Consequently, to quantify the difference between any two images, we can employ a single scalar.
+68	Then, we can perform the style transformation from Δ E:
+69	Having established the transformation function, , we now focus on developing optimization strategies.
+70	We identify two principles to guide the optimization process.
+71	Consider a scenario where we sample two images, I1 and I2, from the same sequence I, leading to the equation I'1 = I2. We call this "Restoration Supervision", which can train f(·) under the restoration guidance of I2, as illustrated in Fig. 8.
+72	However, it is important to note that both I1 and I2 originate from the same sequence I. For the real task, we need to handle image pairs from different scenes.
+73	Since our method learn from data which varies solely in exposure, the trained f(·) can only modify exposures.
+74	Moreover, we calculate the exposure difference in a latent space, not in pixel space, which omits low-level features.
+75	This approach enables the difference function d(·, ·) to adapt images from different scenes to a certain degree.
+76	Therefore, when we select reference images from a different sequence, the alterations remain confined to exposure adjustment, even though the Δ E computed may not precisely indicating the optimal exposure variation.
+77	In order to compute this value accurately, we proceed to [train|STAGE] the network with images from different scenes.
+78	However, comparing exposures in images from different scenes poses a challenge.
+79	Instead of directly contrasting the input and output images, we compare two outputs from the same input, ensuring scene consistency and enabling pixel-to-pixel optimization.
+80	Notably, if an over-exposed image is selected as a reference, the resulting image will be brighter; conversely, choosing an under-exposed image as a reference will lead to a darker result.
+81	Therefore, by selecting reference images with varying EVs, we can create a bright-dark image pair.
+82	We call this "Monopoly Principle" to indicate that the output's brightness should be monopoly with the exposure of reference image.
+83	We select two reference images, J1 and J2, from a sequence J, distinct from I, where we sample input images I1. We assume the EV of J1 exceeds that of J2, which means every pixel value of J1 should be equal or over that of J2. This condition can be expressed as:
+84	Employing J1 and J2 as reference images, we apply d(·, ·) and f(·) to the same image I1, resulting in two transformed images, I'J1 and I'J2, respectively.
+85	In this case, I'J1 is expected to exhibit a brighter appearance compared to I'J2. This can be described as
+86	Combine Eq. ((3)) and Eq. ((4)), we can get
+87	As demonstrated in Fig. 8, this learning criterion enables the network to align exposures across diverse scenes, thereby enhancing the applicability of our method in real-world situations.
+88	We design a transformation to adjust exposures, which can be optimized by two principles.
+89	Firstly, we select images from a single multi-exposure sequence, establishing a baseline for exposure manipulation.
+90	Secondly, we aim to adapt to varied scenes.
+91	This involves selecting two reference images from different exposures, but differing from the sequence where we sample the input image.
+92	By preserving the relative brightness in the outputs, we facilitate exposure style transformations across different scenes.
+93	We concurrently [train|STAGE] the network towards using two specific loss functions for each goal.
+94	We have introduced three crucial functions: (1) e(·) for the extraction of exposure-related features, (2) d(·, ·) for the computation of exposure difference between two images in a latent space, and (3) f(·) for the exposure correction of images given the exposure difference.
+95	Our [UEC|MODEL] network is structured around these functions, as illustrated in the overview shown in Fig. 13. Specifically, our [UEC|MODEL] framework incorporates three distinct neural networks: (1) Exposure Feature Encoder, detailed in Fig. 13; (2) Parameter Predictor based on the difference, detailed in Fig. 13; and (3) Exposure Corrector, detailed in Fig. 13.
+96	Firstly, a decoder comprises two convolutional layers followed by a global pooling layer, producing a 96D feature representation through the combination of maximum, average, and standard deviation across channels.
+97	These statistical metrics links to global attributes of images, e.g., contrast, histogram distribution.
+98	Secondly, Parameter Predictor evaluates the exposure difference between image pairs, and then computes the parameter λ for exposure correction.
+99	Thirdly, the exposure correction is modeled as an interpolation of direct scaling and a non-linear adjustment through a network:
+100	where λ modulates the transformed between the original input image Iin and its corresponding output Iout. h(·) is the non-linear transformation function implemented by 1 × 1 convolution layers.
+101	This iterative process is repeated three times to enhance the correction effectiveness.
+102	For more details, please refer to supplementary material.
+103	We jointly [train|STAGE] the Exposure Feature Encoder, Parameter Predictor, and Exposure Corrector in an end-to-end fashion.
+104	We employ three types of losses and compute their weighted sum as the final loss.
+105	Based on the Restoration Supervision discussed in Sec. 3.1, when we sample the input and reference from the same multi-exposure sequence, the synthesized exposure-adjusted image should be identical to the reference image.
+106	This is illustrated with I1 and I2 in Fig. 8. We utilize the [L2|METRIC] loss for the restoration:
+107	Here, C, H, and W denote the image's channels, height, and width, respectively.
+108	Iout is the neural network output, and Iref the reference image.
+109	Based on the Monopoly Principle discussed in Sec. 3.1, when we sample the two references from the same multi-exposure sequence, which is different from the input's sampling source, the relative brightness relation should also be transferred to the output image pair.
+110	This is shown with I'J1 and I'J2 in Fig. 8. We utilize the ReLU function for the monopoly loss:
+111	In this equation, Iout1 and Iout2 represent the neural network outputs corresponding to the references Iref1 and Iref2, respectively.
+112	It is important to note that the EV of Iref1 is greater than that of Iref2. The ReLU function ensures that the loss calculation emphasizes the positive differences, aligning with the expected brightness relation between the two outputs.
+113	For the preservation of semantics, we use total variation loss[CITE], a proven regularization technique to maintain spatial coherence and semantic integrity.
+114	This approach smooths transitions between adjacent pixels:
+115	Here, (·) denotes the gradient operator, computing the image's spatial derivative.
+116	The final loss function is expressed as:
+117	where α1, α2, and α3 are the balancing weights.
+118	Since our framework (Exposure Feature Encoder, Parameter Predictor, Exposure Corrector) works in an end-to-end way, the total loss function, Eq. ((10)), is added on the end of exposure corrector to update the weights of all the modules during [training|STAGE].
+119	We have outlined the training procedure for our [UEC|MODEL] model, which employs reference images of diverse quality to address the full spectrum of exposure adjustments.
+120	For the [testing phase|STAGE], it is crucial to identify the optimal value for the final calibration.
+121	The testing [inference|STAGE] largely replicates the training process as depicted in Fig. 13, with the primary distinction being the use of a single reference image for all testing inputs.
+122	Specifically, we hard code the exposure features derived from this image across all test cases.
+123	The efficiency of this method is underscored by its minimal data requirements.
+124	Mastering exposure adjustments is complex, but identifying an image's optimal exposure level is considerably more straightforward.
+125	Our approach emphasizes radiometry to ensure consistency, which differs from colorimetry, thereby minimizing the data needed to such an extent that a single ground truth image is sufficient.
+126	After training, the [UEC|MODEL] model is adept at generating a sequence of images with varying exposures for any given input.
+127	The goal during [testing|STAGE] is to select the most suitable image from this sequence.
+128	To enhance efficiency, our method bypasses the need to generate and then choose from multiple exposures, instead directly yielding the image with the best exposure.
+129	In Sec. 1, we have explored the benefits of disentanglement in radiometry adjustment for enhancing the generalizability of exposure correction.
+130	For this purpose, a specialized dataset is essential.
+131	Hence, we developed Radiometry Correction Dataset using [MIT-Adobe FiveK Dataset|MODEL] [CITE], which includes 5,000 RAW photographs and their expertly modified sRGB images.
+132	These adjustments were performed by five specialists who worked directly with the RAW images.
+133	Drawing from their expertise, we adopted a reverse engineering approach to generate ill-exposed images.
+134	This process entails adjusting the exposure of the reference images to generate synthetic versions that are either underexposed or overexposed, while while freezing other post-processing ISP procedures to keep the individual style constant.
+135	Following the established convention, we selected the versions edited by ExpertC as our reference images.
+136	Based on this, we adjusted the exposures relative to the original images, spanning -2EV, -1EV, 0EV, +1EV, +2EV, and +3EV.
+137	Considering that input images are often underexposed, this range ensures a balanced exposure spectrum in relation to the reference images.
+138	Fig. 14 provides a comparison between Afifi's [MSEC Dataset|MODEL] [CITE] and our Radiometry Correction Dataset.
+139	Evidently, in this example, the ground exhibits a blue hue as ExpertC's individual style.
+140	For additional comparisons, please consult the supplementary material.
+141	The prevailing benchmark primarily utilizes the MSEC Dataset from the study by Afifi et al. [CITE].
+142	To mitigate bias stemming from individual styles on colorimetry, we introduce our Radiometry Correction Dataset.
+143	Both datasets are employed for [training|STAGE] and testing various methods.
+144	To assess the models' generalizability, we conduct [training|STAGE] on the Exposure Dataset and perform testing on [LOL|DATASET] dataset [CITE], which is specifically designed for low-light image enhancement.
+145	The weights in Eq. ((10)) are empirically set α1 = [α2|HPARAM_NAME] = [1|HPARAM_VALUE] and [α3|HPARAM_NAME] = [0.1|HPARAM_VALUE]. We use only one well-exposed reference image during [testing|STAGE].
+146	We select the second image from left to right in Fig. 23 as our reference in our evaluations.
+147	More details are described in our supplementary material.
+148	In Sec. 1, we highlighted the importance of evaluating exposure correction in terms of both overall aesthetics and low-level features.
+149	To assess overall aesthetics, we compare the output to the ground truth images using metrics such as [PSNR|METRIC] and [SSIM|METRIC] [CITE].
+150	For low-level feature evaluation, we analyze the output through edge detection and make comparisons using [PSNR|METRIC] and [F1|METRIC] scores, applying a threshold based on median pixel values.
+151	We compare our results with the ground truth, as presented in Tab. 1a.
+152	Even though our Unsupervised Exposure Correction ([UEC|MODEL]) model has not been [trained|STAGE] on manually calibrated data and our adjustments are confined to radiometry, the proficiency of our [UEC|MODEL] model remains competitive when compared to supervised SOTA models like [ECM|MODEL] [CITE] and Afifi et al. [CITE].
+153	In Fig. 20, we present a comparison of test images using various methods, including our approach, ground truth images, and results from supervised models.
+154	Our method demonstrates competitive performance in radiometry correction, matching the SOTA supervised techniques.
+155	Furthermore, in Fig. 5 and Fig. 19, we compare our [UEC|MODEL] method with [ECM|MODEL] [CITE].
+156	In Fig. 5, it is important to note that the ground truth colorimetry, as determined by five experts, exhibits variability, indicating that learning from human-adjusted images may introduce biases reflective of their individual styles.
+157	In Fig. 19, the [ECM|MODEL]’s results[CITE] (Fig. 19) manifest a color cast in the background, where the background turns green.
+158	Our method addresses this issue by applying radiometry correction.
+159	Furthermore, to highlight the superior detail resolution achieved by our [UEC|MODEL] method, we have magnified a segment of the image located in the upper left corner.
+160	Further comparisons are elaborated in the supplementary material.
+161	To assess the models' generalizability, we utilized [pretrained|STAGE] models and evaluated their performance on [LOL|DATASET] dataset [CITE].
+162	[LOL|DATASET] dataset comprises 485 pairs of training images, with each pair featuring one low-light image and one corresponding normal-light image.
+163	For our assessment, we exclusively employed the training image pairs from [LOL|DATASET] dataset to serve as our evaluation set.
+164	For evaluation, we selected one ground truth image from MSEC Dataset to serve as our reference image.
+165	As illustrated in Tab. 1b, while the performance of supervised models significantly decreases, our results demonstrate stability and outperform [ECM|MODEL] [CITE].
+166	It is noteworthy that [ECM|MODEL] [CITE], when [trained|STAGE] on our Radiometry Correction Dataset, displayed superior generalizability compared to its performance on MSEC Dataset.
+167	The visualization in Fig. 21 reveals that our approach ensures better color consistency without stylistic biases.
+168	These results underscores the robustness of radiometry correction.
+169	To solely assess radiometric performance, we trained and evaluated exposure correction methods using our Radiometry Correction Dataset.
+170	We benchmarked our [UEC|MODEL] method against the SOTA supervised model, [ECM|MODEL] [CITE].
+171	Both methods demonstrated similar performance in terms of [PSNR|METRIC]; however, our [UEC|MODEL] method significantly outperformed in terms of [SSIM|METRIC].
+172	The results are detailed in Tab. 2a.
+173	To ensure an fair comparison, we utilized the official implementations and adhered to the default hyperparameter configurations.
+174	Compared to traditional supervised methods that learn the mapping from a poorly exposed image to a well-exposed one, our method can adjust the exposure within a certain range.
+175	To demonstrate the effectiveness of our method at varying exposure levels, we generate images with different exposures by controlling the exposure of the reference image.
+176	The results are shown in Tab. 3. Our method performs better on the MSEC dataset compared to our dataset.
+177	This discrepancy might be attributed to the wider range of exposure values in our dataset, which varies from -2EV to +3EV, presenting a greater challenge.
+178	In contrast, the MSEC dataset has a narrower exposure range of -1.5EV to +1.5EV.
+179	In our dataset, underexposure and overexposure lead to a loss of texture, making it difficult to achieve satisfactory results solely by adjusting brightness.
+180	Additionally, in our dataset, darker images yield better results, possibly because they are closer to completely black, making conversion easier.
+181	However, overexposed images are not entirely white.
+182	The large exposure range from underexposure to overexposure further increases the challenge.
+183	We provide the visualized results in our supplementary material.
+184	Exposure correction not only enhances image aesthetics but also supports downstream tasks in computer vision.
+185	Since many algorithms rely on images with standard exposure, variations in real-world exposure can challenge their effectiveness.
+186	By improving visibility and detail clarity, exposure correction enhances image features crucial for accurate object recognition.
+187	However, it is important to maintain feature integrity to avoid compromising details with artifacts.
+188	To assess its effect on crucial features, we focused on edge detection—a task highly sensitive to exposure changes—using the LDC network [CITE] as a benchmark to compare performance across different exposures.
+189	Using Radiometry Correction Dataset, we compared [ECM|MODEL]'s [CITE] method against our [UEC|MODEL] approach.
+190	The findings, detailed in Tab. 2b and illustrated in Fig. 22, highlight [ECM|MODEL]'s underperformance, even below that of unmodified inputs.
+191	This shortfall is attributed to [ECM|MODEL]'s tendency to lose fine details, negating the benefits of exposure correction.
+192	Conversely, our [UEC|MODEL] method outperforms, demonstrated by higher [PSNR|METRIC] values indicating superior image quality.
+193	Notably, our unsupervised approach excels in adapting to varied exposures for diverse computer vision tasks, requiring only the preservation of RAW files during data collection.
+194	Fig. 23 demonstrates the impact of utilizing different reference images on the outcomes of our [UEC|MODEL] model.
+195	Notably, the results show minor variations within a certain range, while maintaining their overall performance.
+196	This observation emphasizes the [UEC|MODEL] model's robust generalizability, its proficiency in extracting exposure features from diverse images, and its competence in achieving exposure alignment across a range of scenes.
+197	Our approach achieves comparable performance to [ECM|MODEL] [CITE] with only 0.01% of their parameters.
+198	It supports real-time operation at 4K resolution, processing high-definition images directly and avoiding low-level feature loss from downsampling.
+199	As shown in Tab. 4, our method is 4.85 times faster on GPU and 23.41 times faster on CPU compared to [ECM|MODEL] [CITE].
+200	Additional results can be found in the supplementary material.
+201	In this study, we introduce an unsupervised methodology for correcting exposure, overcoming three primary limitations observed in prior methods: the dependence on labor-intensive paired datasets, constrained generalizability, and the deterioration of low-level features.
+202	To address these issues, our approach unfolds in three stages.
+203	Initially, we establish an unsupervised learning framework grounded in the inherent principles of exposure, thereby obviating the requirement for ground truth data.
+204	Subsequently, we eschew the traditional reliance on ground truth, which often incorporates subjective stylistic biases, and instead, draw insights from a diverse array of images differing solely in their radiometric properties.
+205	Finally, we employ color transformation techniques to maintain the intrinsic pixel relationships, effectively preserving low-level features and enhancing the robustness of our method.

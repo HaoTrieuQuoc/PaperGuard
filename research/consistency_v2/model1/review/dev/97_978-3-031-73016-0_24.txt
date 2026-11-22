@@ -1,0 +1,129 @@
+# dev paper 97: 978-3-031-73016-0_24 | Fast Context-Based Low-Light Image Enhancement via Neural Implicit Representations
+0	Current deep learning-based low-light image enhancement methods often struggle with high-resolution images, and fail to meet the practical demands of visual perception across diverse and unseen scenarios.
+1	In this paper, we introduce a novel approach termed CoLIE, which redefines the enhancement process through mapping the 2D coordinates of an underexposed image to its illumination component, conditioned on local context.
+2	We propose a reconstruction of enhanced-light images within the HSV space utilizing an implicit neural function combined with an embedded guided filter, thereby significantly reducing computational overhead.
+3	Moreover, we introduce a single image-based training loss function to enhance the model's adaptability to various scenes, further enhancing its practical applicability.
+4	Through rigorous evaluations, we analyze the properties of our proposed framework, demonstrating its superiority in both image quality and scene adaptability.
+5	Furthermore, our evaluation extends to applications in downstream tasks within low-light scenarios, underscoring the practical utility of CoLIE.
+6	The source code is available at https://github.com/ctom2/colie .
+7	Low-light image Illumination estimation Neural implicit representation
+8	Images captured under low-light conditions frequently contain substantial dark areas alongside regions that are overly exposed, resulting in the distortion of visual content.
+9	This degradation not only makes certain parts of the image imperceivable to human observers but also detrimentally impacts the efficacy of computer vision algorithms [CITE].
+10	The task of Low-Light Image Enhancement (LLIE) has emerged as a prominent area of focus within the field.
+11	Besides early methods such as histogram equalization [CITE], subsequent approaches based on the [Retinex|MODEL] theory [CITE] and convolutional neural network-based techniques (CNNs) for illumination estimation and deep low-light image representation have garnered considerable attention [CITE].
+12	[Deep|MODEL] learning algorithms mostly aim to achieve image quality through supervised learning to learn direct mapping between paired low-light and normal-light images [CITE], while unsupervised methods rely only on [training|STAGE] with low-light images [CITE].
+13	Nevertheless, convolutional processing is typically constrained by its inductive biases [CITE].
+14	Fully convolutional networks rely exclusively on local information, which hampers their ability to tackle large dark areas effectively.
+15	Therefore, CNN-based methods lack sensitivity in capturing precise representations required for accurate low-light image enhancement.
+16	In this paper, we present a novel approach for enhancing low-light images by leveraging the neural implicit representation (NIR) of illumination, inferred directly from single input images.
+17	Unlike conventional methods that aim to learn direct mappings between RGB color spaces, our proposed method encodes spatial coordinates to generate corresponding image representations in HSV space.
+18	Inspired by recent advancements in implicit function modelling for tasks such as 3D shape reconstruction [CITE] and image processing [CITE], we use a network as an implicit function to map 2D image coordinates to the illumination field conditioned on original image values.
+19	The estimated illumination field is then used to enhance the low-light image according to principles of [Retinex|MODEL] theory[CITE].
+20	This innovative approach allows for zero-shot network training, removing the reliance on paired images or specific training sets of low-light images.
+21	Consequently, our approach offers enhanced flexibility, circumventing issues related to domain gaps and the need for retraining under varying under-exposure levels.
+22	Our method has the potential to significantly advance low-light image enhancement techniques, offering a promising avenue for real-world applications in computer vision.
+23	The contributions of this paper are as follows: We present a novel formulation of the low-light image enhancement challenge by mapping 2D image coordinates to the illumination component using a network as the neural implicit function, conditioned on the original image intensity values in a zero-shot setting.
+24	This novel approach circumvents the need for prior training, thus mitigating domain gap concerns.
+25	We incorporate guided filtering into our framework, significantly reducing computational overhead for image restoration.
+26	This integration ensures that the runtime remains largely unaffected by increases in the input image size, thereby maintaining efficiency without compromising performance.
+27	We conducted extensive evaluations of our method across three diverse datasets containing natural images as well as microscopy images.
+28	The consistent and superior performance across these varied datasets underscores the robustness and versatility of our approach, showcasing its effectiveness in enhancing low-light images in both general and specialized imaging contexts.
+29	Conventional LLIE methods often rely on the [Retinex|MODEL] theory [CITE], which formulates image formation as a multiplication of two key elements: illumination and reflectance (Equation (1)).
+30	Some approaches adopt a variational framework to estimate reflectance and illumination, and subsequently refining illumination to enhance the input image [CITE].
+31	Other methods utilize the Maximum-a-Posteriori ([MAP|METRIC]) framework to restore low-light images by imposing priors on reflectance and illumination components [CITE], such as total variation or structure-aware regularization.
+32	However, the drawback of these methods is their reliance on assumed priors, controlled by numerous parameters.
+33	Consequently, this can lead to distorted colors or inadequate balance between heavily over- and under-exposed regions, limiting their practical applicability in real-world scenarios.
+34	The advancement of LLIE has been significantly driven by the use of CNNs [CITE], improving the restoration [accuracy|METRIC].
+35	While some approaches incorporate the [Retinex|MODEL] theory into their models [CITE], others opt for directly predicting enhanced images from low-light inputs through supervised learning strategies [CITE].
+36	However, the required paired training data for these supervised approaches are often difficult to obtain in practice [CITE].
+37	Recent methods have sought to train restoration models exclusively on low-light images to address this limitation.
+38	For instance, [ZeroDCE|MODEL] [CITE] utilizes a deep network to establish image-specific curve estimations.
+39	Liu et al. [CITE] introduced a Retinex-based unrolling framework employing architecture search, while Ma et al. [CITE] proposed a self-calibrating module for image brightening through cascaded illumination learning.
+40	Additionally, Fu et al. [CITE] presented an approach leveraging adaptive priors learned from pairs of low-light images to assist the [Retinex|MODEL] decomposition.
+41	Despite being framed as zero-reference and self-supervised methods, they still depend on prior [training|STAGE] on low-light images, making them less stable and challenging to use in real-world scenarios where the level of under-exposure may not align with that of the training data.
+42	Furthermore, the CNNs in these methods are highly computationally demanding, especially when dealing with high-resolution images.
+43	Although neural implicit representations (NIR) haven been adapted for a variety of image processing tasks, such as super-resolution [CITE], image warping into continuous shapes [CITE], tomographic reconstruction [CITE], their application in low-light image enhancement (LLIE) is relatively unexplored.
+44	Closest to our proposed approach is NeRCo introduced by Yang et al. [CITE], which uses a neural representation module to normalize the degradation condition of the input low-light image before enhancing it with a ResNet-based module.
+45	Our proposed approach significantly diverges from NeRCo, which uses NIR merely as a pre-processing step, relying on conventional CNNs for the enhancement.
+46	In contrast, our method leverages NIR directly to extract the illumination component, utilizing it to enhance the low-light image according to the [Retinex|MODEL] theory.
+47	The [Retinex|MODEL] theory [CITE] establishes a foundational connection between the visual observation of images captured under low-light conditions, denoted as y, and their corresponding high-quality representations under ideal lighting conditions, represented as z.
+48	This connection is tied to the concept of an illumination component, denoted by x, which indicates local light intensities in the image, thus yielding the observed low-light image as follows,
+49	Within the domain of low-light image enhancement, the illumination component x assumes a central role, wielding significant influence over the overall perceived visual quality, and therefore the accurate estimation and manipulation of this illumination component is crucial to effectively enhance low-light images while simultaneously preserving essential details and mitigating the presence of undesirable artifacts.
+50	We introduce a mapping Mθ with parameters θ that aims to learn the illumination component to enhance the low-light image as follows,
+51	This process is inspired by the consensus that the illumination and low-light observation are similar, and there exists a linear connection in most areas.
+52	By learning the residual with function fθ(·), we reduce the computational difficulty and improve the stability and robustness for exposure control.
+53	Unlike the recent work [CITE], we deliberately departure from RGB image representations yCRH× W where C{R,G,B} in favor of the Hue-Saturation-Value (HSV) cylindrical coordinate system, yCRH× W where C{H,S,V}.
+54	This choice is motivated by the inherent advantages of HSV in disentangling color and brightness components, and thereby allowing for improved manipulation capabilities within low-light representations.
+55	A plausible conjecture within our framework is that the Hue and Saturation components exhibit a degree of similarity between corresponding regions within both the low-light and enhanced images, as seen in Fig. 12. Therefore, our proposed mapping is done directly on the Value component (brightness) of the HSV image representation,
+56	The culmination of our image enhancement process involves the combination of the original Hue and Saturation components alongside the enhanced Value component, resulting in composite representation z{yH,yS,zV}, which integrates the color attributes extracted from the input image and refined brightness.
+57	We construct a model, represented by fθ, aimed at extracting the illumination component x by employing a parameterized MLP to embed the input image.
+58	Differing from prior approaches that establish mappings between color spaces (e.g., from RGB to RGB), we reframe the problem as a mapping from 2D coordinates to the elements of the Value component, conditioned on the original Value component,
+59	where pi=(ai,bi) are the coordinates of the Value component elements, and ri is the corresponding pixel intensity.
+60	The conditioning is done based on a window of elements of the original Value component with a size W× W centered around the pixel indexed by pi, specifically,
+61	We depart from conventional neural implicit representation functions by introducing a novel incorporation of local context information as input.
+62	This is motivated by the intention to provide richer information about the input data, thus enhancing the quality of output representations.
+63	By integrating local context alongside the coordinates, our model gains a more comprehensive understanding of the spatial relationships and contextual connections within the scene.
+64	This strategy enables our network to capture intricate details and nuanced variations, resulting in more informative and robust output representations.
+65	Similarly to [CITE], we build the MLP structure with [SIREN|MODEL] layers [CITE], where the pixel coordinates pi and the context-window values N(pi) are separated into two branches and then concatenated into a single output branch.
+66	We use 256 channels for the hidden layers and the output of the two input branches is reduced in half before being concatenated and passed to the output layers.
+67	Considering the inaccuracy of existing paired training data and the necessity of model retraining for each image domain and degree of under-exposure, we propose a no-reference learning to mitigate those concerns.
+68	We define the total loss as
+69	where Lf,Ls,Lexp and Lspa represent fidelity, smoothness, exposure and sparsity loss, respectively, and α,β,γ,δ are loss balancing parameters.
+70	We use the mean squared error ([MSE|METRIC]) for the fidelity loss Lf to maintain pixel-level consistency between the estimated illuminates component and the low-light observation.
+71	The smoothness, which is one of the defining factors of the illumination field according to the [Retinex|MODEL] theory, and is a broad consensus in this task, is enforced by the total variation (TV) as follows,
+72	where i and j represent the vertical and horizontal gradient operations, respectively.
+73	To restrain issues stemming from under- and over-exposed areas, we regulate the intensity levels within the illumination field.
+74	We control the distance between the gamma-controlled region and the optimally-intense threshold denoted as L. In our experimental setting, unless explicitly stated otherwise, we set L as 0.5 to achieve most visually pleasing results based on our empirical evidence (see Section 5).
+75	The loss function Lexp can be expressed as follows,
+76	where N represents the number of non-overlapping local regions, and T denotes the average intensity value of a given local region within the illumination field.
+77	In order to preserve the fidelity of low-light areas and mitigate the risk of over-exposure in dim regions, we introduce a sparsity term into the loss function.
+78	This sparsity loss penalizes high-intensity values, thus promoting a more balanced illumination across the image.
+79	where M denotes the total number of pixels in the image.
+80	By incorporating the sparsity loss term, we encourage the preservation of dark regions while discouraging the occurrence of excessively bright areas, thereby enhancing the overall fidelity of the reconstructed image.
+81	To address the computational demands inherent in handling (ultra) high-definition images, we process the image in its low-resolution representation yLR to obtain zLR, and then adopt the guided filter [CITE] to restore the original resolution.
+82	This strategic utilization of guided filtering not only mitigates computational costs and scalability challenges but also ensures the preservation of image fidelity throughout the upscaling process.
+83	During [training|STAGE], we use the [Adam|OPTIMIZER] optimizer [CITE] with parameters [β1|HPARAM_NAME]=[0.9|HPARAM_VALUE] and [β2|HPARAM_NAME]=[0.999|HPARAM_VALUE]. The [learning rate|HPARAM_NAME] was set to [10|HPARAM_VALUE]-5 to initialize the [training|STAGE] for [100|HPARAM_VALUE] [epochs|HPARAM_NAME].
+84	The regularisation parameters were set as [α|HPARAM_NAME]=[1|HPARAM_VALUE], [β|HPARAM_NAME]=[20|HPARAM_VALUE], [γ|HPARAM_NAME]=[8|HPARAM_VALUE], [δ|HPARAM_NAME]=[5|HPARAM_VALUE], and the size of the context window was set to 7× 7. Both input branches for the context window and coordinates comprised two layers each, with their outputs passed to two separate output layers for the final prediction.
+85	Prior to training, the input images were downscaled to the resolution of 256 × 256 pixels to enhance processing speed.
+86	After training, the outputs were upscaled using the guided filter [CITE] to restore the original dimensions of the image.
+87	To utilize the context window even for pixels located at the border of the image, we employ reflection padding to extend the image.
+88	We include 10 state-of-the-art (SOTA) methods with different [pretrained|STAGE] weights (16 models in total) in our benchmarking study and performance evaluation.
+89	The methods cover various approaches, including supervised methods such as [DeepLPF|MODEL] [CITE], [HWMNet|MODEL] [CITE], [RetinexNet|MODEL] [CITE], Zhao et al. [CITE], unsupervised methods like [ZeroDCE|MODEL] [CITE], [EnGAN|MODEL] [CITE], [RUAS|MODEL] [CITE], [SCI|MODEL] [CITE], [PairLIE|MODEL] [CITE], and one optimization-based method, [LIME|MODEL] [CITE].
+90	The methods have been [trained|STAGE] with diverse paired and unpaired low-light images including the [MIT|DATASET] [CITE], [LOL|MODEL] [CITE], [LOL-v2|MODEL] [CITE], [SICE|MODEL] [CITE], [LSRW|MODEL] [CITE] and [DarkFace|DATASET] [CITE] datasets.
+91	For quantitative benchmarking with two full-reference metrics, [SSIM|METRIC] and [PSNR|METRIC], we use the testing set of the [UHD-LL|DATASET] dataset [CITE] and randomly select 200 images from the [MIT|DATASET] [CITE] dataset.
+92	For qualitative analysis and downstream task evaluation, we use the [DarkFace|DATASET] dataset [CITE].
+93	We conduct a reference-based quantitative analysis between our approach and the SOTA on the [UHD-LL|DATASET] and [MIT|DATASET] datasets, as presented in Tables 1 and 2, respectively.
+94	Our method demonstrates competitive performance, achieving the highest [PSNR|METRIC] score on the [UHD-LL|DATASET] dataset.
+95	Furthermore, our method surpasses the performance of the compared methods on the [MIT|DATASET] dataset, showcasing its effectiveness in enhancing low-light images.
+96	Additionally, we provide a qualitative comparison using images from the [MIT|DATASET] and [DarkFace|DATASET] datasets in Figures 23 and 36, respectively.
+97	Our proposed method exhibits superior performance by preserving the original colors of the image while efficiently enhancing the under-exposed regions.
+98	We also include quantitative no-reference evaluation of the enhancement measured by the entropy using the [EMEE|METRIC] metric [CITE] in Table 3 given a random subset of 100 images from the [DarkFace|DATASET] dataset.
+99	To assess the effectiveness of our method, we utilized [Grounding DINO|MODEL] [CITE] to detect individuals in images, utilizing the term "person" as the detection prompt.
+100	Our evaluation reveals that images enhanced by CoLIE exhibit heightened detection efficacy, resulting in an increased number of correctly detected objects as shown in Fig. 47. This indicates the enhanced performance of the detection model when integrating our method into image pre-processing pipelines.
+101	We explore the impact of different context window sizes on the output of the model and show the results in Fig. 53. It is evident that the model with a small window size of only one pixel encounters difficulties in accurately capturing image fidelity, especially in severely under-exposed regions.
+102	However, as the window size increases, the model captures more contextual information, resulting in finer, smoother, and more representative results.
+103	Moreover, the disparity in illumination strength between well-lit and dim regions becomes more pronounced with larger window sizes.
+104	The brightness level of the enhanced low-light image is primarily controlled by the parameter L within the exposure term Lexp of the loss function.
+105	Lower values of this parameter force the model to refine the illumination field more intensely, resulting in increased brightness and enhanced visibility of objects within the image.
+106	However, if the parameter is set too low, it may lead to over-exposure of the image, revealing noisy structures or introducing unnatural visual characteristics.
+107	Conversely, maintaining the parameter at high values can diminish the enhancement effect, retaining illumination levels similar to those of the input image.
+108	We present the results corresponding to various values of the parameter L in Fig. 59.
+109	We present the quantitative results of our proposed approach applied to the [MIT|DATASET] dataset based on various combinations of losses in Table 4. Notably, our results demonstrate a substantial impact when the term enforcing sparsity, denoted as Lspa, is excluded.
+110	This particular term plays a critical role in ensuring that the enhanced images avoid over-exposure, thereby preserving high perceptual quality.
+111	On the contrary, the influence of the term Lexp, which regulates the level of brightness enhancement in the image, is less pronounced in quantitative evaluations.
+112	However, its inclusion remains important for maintaining image quality, particularly in low-light scenarios, as depicted in Fig. 59. Lastly, the omission of the illumination smoothness loss Ls disrupts the correlations among neighboring regions, thereby violating the assumptions of the [Retinex|MODEL] theory and consequently leading to a decline in performance.
+113	Optical microscopy data, especially fluorescence imaging, is often severely affected by shading or vignetting, as detailed by [Goldman|MODEL] [CITE].
+114	This issue is typically manifested as an attenuation of brightness intensity from the center of the optical axis to the edges.
+115	This not only degrades the visual quality of the image but, more critically, distorts the quantification of fluorescence intensities that are indicative of biological or molecular properties.
+116	While the existing microscopy intensity correction methodologies [CITE] predominantly hinges on utilizing a series of images with a consistent illumination profile, their applicability to individual images remains limited.
+117	In this context, we apply our proposed CoLIE to a singular fluorescence image.
+118	Our findings underscore a significant enhancement in image intensity, with a pronounced improvement observable at the peripheries where shading effects are most acute (see Fig. 60).
+119	While our proposed method exhibits superior performance compared to previous approaches, it is important to note that there remain some open challenges it does not entirely address.
+120	Our method primarily targets the enhancement of the Value component within the HSV image representation.
+121	However, this focus introduces a vulnerability to noise, as each component of the HSV representation can be affected differently (see Fig. 12).
+122	While our approach effectively improves the overall quality of images by manipulating the Value component, it does not fully mitigate noise interference originating from variations in the Hue and Saturation components.
+123	In this paper, we introduce CoLIE, a novel zero-shot low-light image enhancement model utilizing a neural implicit representation function (NIR).
+124	Our approach focuses on restoring the illumination component in accordance with the [Retinex|MODEL] theory, aiming to enhance image quality and perceptual fidelity.
+125	Particularly, we integrate information from both image coordinates and input pixel values, beyond conventional NIR methods.
+126	Experimental results demonstrate superior performance on real-world night and under-exposed images, supported by both quantitative metrics and qualitative evaluations.
+127	Tomáš Chobola is supported by the Helmholtz Association under the joint research school "Munich School for Data Science - MUDS".

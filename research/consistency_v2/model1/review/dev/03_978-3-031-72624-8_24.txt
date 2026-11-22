@@ -1,0 +1,195 @@
+# dev paper 3: 978-3-031-72624-8_24 | FisherRF: Active View Selection and Mapping with Radiance Fields using Fisher Information
+0	This study addresses the challenging problem of active view selection and uncertainty quantification within the domain of Radiance Fields.
+1	Neural Radiance Fields ([NeRF|MODEL]) have greatly advanced image rendering and reconstruction, but the cost of acquiring images poses the need to select the most informative viewpoints efficiently.
+2	Existing approaches depend on modifying the model architecture or hypothetical perturbation field to indirectly approximate the model uncertainty.
+3	However, selecting views from indirect approximation does not guarantee optimal information gain for the model.
+4	By leveraging Fisher Information, we directly quantify observed information on the parameters of Radiance Fields and select candidate views by maximizing the Expected Information Gain (EIG).
+5	Our method achieves state-of-the-art results on multiple tasks, including view selection, active mapping, and uncertainty quantification, demonstrating its potential to advance the field of Radiance Fields.
+6	Neural Radiance Fields brought back image rendering and reconstruction from multiple views to the center of attention in the field of computer vision.
+7	Novel volumetric representations of radiance fields and differentiable volumetric rendering enabled unprecedented advances in image-based rendering of complex scenes both in terms of perceptual quality and speed.
+8	Neural Radiance Fields ([NeRF|MODEL]) have recently garnered significant attention in the field of Computer Vision and have seen enhancements for faster rendering and training, larger-scale reconstruction, dynamic modeling, and generative capabilities.
+9	Recently, 3D Gaussian Splatting [CITE] has demonstrated distinct advantages in real-time rendering and explicit point-based parameterizations without neural representations.
+10	However, to achieve satisfactory rendering quality, numerous viewpoints are required to [train|STAGE] a radiance field, especially in large-scale scenarios.
+11	It is crucial to establish a criterion for selecting information-maximizing views before obtaining image observations at those locations.
+12	Quantifying the observed information of a [Radiance Field|MODEL] model is challenging, given that [Radiance Field|MODEL] models are typically regression-based and scene-specific.
+13	The challenge intensifies when we aim to leverage quantified observed information for active view selection and mapping, especially when the selection candidates are only SE(3) camera poses for acquiring new observations, a.k.a capturing new images.
+14	Previous approaches select viewpoints by quantifying the uncertainty in Radiance Fields.
+15	They can be broadly categorized into two groups: variational white-box models and black-box models.
+16	[White-box|MODEL] models integrate conventional [NeRF|MODEL] architectures with [Bayesian|MODEL] models, such as reparameterization [CITE] and [Normalizing Flows|MODEL] [CITE].
+17	Black-box methods, on the other hand, do not modify the existing model architecture but seek to quantify predictive uncertainty by examining the distribution of predicted outcomes [CITE].
+18	[White-box|MODEL] models depend on specific model architectures and are often characterized by slower training times due to the challenges associated with probabilistic learning.
+19	Conversely, existing black-box models either focus solely on studying the uncertainty on [NeRF-style|MODEL] query points through network prediction [CITE] or hypothetical perturbation field [CITE], or rely on Monte Carlo sampling techniques [CITE] to quantify the uncertainty at the candidate views.
+20	In this study, our primary objective is to quantify the observed information of a [Radiance Field|MODEL] model and utilize it to select the optimal view with the highest information gain for downstream tasks, Fig. 1. To achieve this, we propose using Fisher Information, which represents the expectation of observation information.
+21	This quantity is directly linked to the second-order derivatives or Hessian matrix of the loss function involved in optimizing [Radiance Field|MODEL] models.
+22	Importantly, the Hessian of the objective function in volumetric rendering is independent of ground truth data or the actual image measurement.
+23	This property allows us to compute the information gain between the training dataset and the candidate viewpoint pool using only the camera parameters of the candidate views.
+24	This capability facilitates an efficient next-best-view selection algorithm.
+25	In addition to the formulation of Information Gain, the Hessian of the loss function has an intuitive interpretation: the perturbation at flat minima of the loss function.
+26	From an intuitive standpoint, one can perceive the Fisher Information matrix as a metric of the curvature of the log-likelihood function at specific parameter instantiations denoted as w*.
+27	Lower Fisher Information suggests that the log-likelihood function exhibits a flatter profile around w*, implying that the loss is less prone to changes when w* is perturbed.
+28	The flat minimum interpretation has attracted substantial attention and research within various domains of machine learning [CITE].
+29	Moreover, as we have estimated the Fisher information for the model's parameters, which correspond to specific 3D locations in recent [Radiance Field|MODEL] models such as 3D Gaussian Splatting [CITE] and [Plenoxels|MODEL] [CITE], we can derive pixel-wise uncertainty in the model's predictions by examing the Fisher Information on parameters that contribute to the prediction for each pixel.
+30	We implement the computation of Fisher Information on top of two types of [Radiance Field|MODEL] models: point-based 3D Gaussian Splatting [CITE] and [Plenoxels|MODEL] [CITE].
+31	In 3D Gaussian Splatting, we compute the Hessians of the parameters on each 3D Gaussian with respect to the negative log-likelihood.
+32	As Fisher Information is additive, we further extend our view selection algorithm into batch selection and path selection, which are closer to real-world applications.
+33	To make the computation of information gain tractable, we use an approximation of the decrease in entropy by its upper bound, which is the trace of the product of the Hessian of the candidate view times the Hessian with respect to all previous views.
+34	These matrices are highly sparse due to the disentangling of scene parameters with respect to disparate rays.
+35	The sparsity allows us a computation of the matrix trace above that is as cost-effective as back-propagation, enabling us to evaluate views at 70 fps when we use 3D Gaussian Splatting.
+36	We carried out extensive evaluations in different benchmarks, including active view selection, active mapping, and uncertainty quantification.
+37	The quantitative and qualitative results unequivocally demonstrate that our approach surpasses previous methods and heuristic baseline by a significant margin.
+38	To summarize, our main contributions are as follows: A novel formulation to quantify the observed information and Information Gain for Radiance Fields.
+39	An effective and efficient view selection method exploiting the sparse structure of the scene rendering problem.
+40	An efficient pixel-wise uncertainty quantification and visualization method for 3D Gaussian Splatting.
+41	Extensive comparative study showing that our method outperforms existing active approaches on view selection, active mapping, and uncertainty quantification.
+42	Active Learning and Radiance Fields are prosperous research fields with various research directions.
+43	In this section, we limit our literature review to works that directly relate to our tasks.
+44	We refer the readers to literature reviews if they are interested in [Radiance Fields|MODEL] [CITE] or [Deep Active Learning|MODEL] [CITE].
+45	Besides, Fisher Information has been extensively studied in deep active learning [CITE].
+46	Notably, [Kirsch|MODEL] [CITE] unified existing works in active learning for deep learning problems from the perspective of Fisher Information, which shares many insights with our method.
+47	In the Neural Radiance Fields, [Lee|MODEL] [CITE], [Yan|MODEL] [CITE] and [Zhan|MODEL] [CITE] attempted to quantify the uncertainty in a scene by the distribution of densities on a casted ray.
+48	[Shen|MODEL] [CITE] designed [Bayesian|MODEL] models by re-parametrizing the [NeRF|MODEL] model.
+49	However, they only tackled the predictive uncertainty of the model that did not relate to the observed information of the parameters.
+50	[Sunderhauf|MODEL] [CITE] propose an additional uncertainty measure in uncharted regions, determined by the ray termination probability on the learned geometry.
+51	Regarding concurrent work, [Goli|MODEL] [CITE] introduces a hypothetical perturbation field and interpolates uncertainty over [NeRF-style|MODEL] query points for uncertainty quantification and [NeRF|MODEL] clean-up task.
+52	The perturbation field with respect to query points is also not compatible with recent radiance field models like 3D Gaussian Splatting [CITE], which do not take query points as inputs.
+53	Besides, their algorithm is not designed for an active learning problem since selecting candidates with the largest per-pixel uncertainty may not be optimal, as the information gain for the model parameters is not concerned.
+54	In contrast, we focus on active learning problems.
+55	We derive our theory from the expected information gain for the model and compute the Hessian for the model parameters, allowing us to apply our algorithm to recent advancements in radiance fields such as 3D Gaussian splatting.
+56	Our paper focuses on active view selection and mapping based on our novel expected information gain objective.
+57	Moreover, their implementation relies on multiple function calls to PyTorch backward engine whereas our efficient CUDA implementation for the diagonal Hessian computation consumes much less time (11.3 ms ± 33.3 μs v.s. 1.1 s ± 2.5 ms).
+58	To the best of our knowledge, we are the first method that quantifies the uncertainty directly on model parameters for Radience Fields, thanks to the powerful framework of 3D Gaussian and our efficient formulation.
+59	Although the next best view selection problem was extensively studied before radiance fields gained popularity, there has not been much literature on active "training" view selection for volumetric rendering.
+60	[Jin|MODEL] [CITE] [trains|STAGE] a neural network to predict per-pixel uncertainty for view selection.
+61	However, their method requires an image capture as the input of the network, which is closer to dataset subsampling rather than active learning.
+62	[ActiveNeRF|MODEL] [CITE] studied the next best view selection by directly adding variances as the output of the vanilla [NeRF|MODEL], and it is the closest approach to the view selection problem we are working on.
+63	In a larger scope, [Active Perception|MODEL] [CITE] has been studied along with the advancement of robotics and computer vision.
+64	Traditionally, frontier-based approach [CITE] and Rapidly exploring Random Tree (RRT) [CITE] are the most representative and have been extended and enhanced for different data representations [CITE] and complex conditions [CITE].
+65	For the larger scope of Active Simultaneous Localization and Mapping (SLAM), please refer to literature reviews [CITE].
+66	In recent years, [Guedon|MODEL] [CITE] attempted to improve the coverage for mapping systems using point cloud representation with neural networks.
+67	[Dhami|MODEL] [CITE] studied the next best view selection in view planning by first completing the point cloud from partial observation.
+68	[Georgakis|MODEL] [CITE] measured uncertainty through deep ensemble.
+69	[Chaplot|MODEL] [CITE] and [Ramakrishnan|MODEL] [CITE] developed active exploration methods with deep reinforcement learning.
+70	The mapping system that uses implicit feild [CITE] espeically 3D [Gaussians|MODEL] [CITE] as representation has been widely studied.
+71	This presents the need for active mapping algorithms that could maximize the mapping efficiency in an embodied robot system.
+72	Similar to [ActiveNeRF|MODEL] [CITE], [Ran|MODEL] [CITE] performed trajectory planning for object-centric autonomous reconstruction systems by predicting variance as an extra output of the network.
+73	[Yan|MODEL] [CITE] discussed the intuition of flat minimum and quantified the predictive uncertainty of neural mapping models through the lens of loss landscape.
+74	However, they only approximate the uncertainty of the variances from the output of neighboring points.
+75	Our method directly quantifies the observed information of the parameters by computing the Hessian matrix of the log-likelihood function of the model's objective.
+76	Besides, we introduce the Expected Information Gain for mapping systems from the first principle as a complementary method to previous heuristics.
+77	In this section, we first introduce how we use Fisher Information in Sec. 3.1. By leveraging Fisher Information, we demonstrate how to select the next best view and next best batch of views in Sec. 3.2 and Sec. 3.3. We then extend our method to large-scale scenes with active mapping.
+78	Finally, we showcase that our method could quantify the pixel-wise uncertainties in Sec. 3.5.
+79	Fisher Information is a measurement of information that an observation ( x, y) carries about the unknown parameters w that model p( y| x; w).
+80	In the problem of novel view synthesis, ( x, y) are the camera pose x and image observation y at pose x, respectively, whereas w are the parameters of the radiance field.
+81	The objective of neural rendering is equivalent to minimizing the negative log likelihood (NLL) between rendered images and ground truth images on the holdout set, which inherently represents the quality of scene reconstruction
+82	where f( x, w) is our rendering model.
+83	Under regularity conditions [CITE], the Fisher Information of the model p( y| x; w) is the Hessian of the log-likelihood function with respect to the model parameters w:
+84	where H"[ y| x, w] is the Hessian matrix of Eq. ((1)).
+85	In the active view selection problem, we start with a training set Dtrain and have an initial estimation of parameters w* using Dtrain.
+86	The aim is to select the next best view that maximizes the [Information Gain|MODEL] [CITE] between candidates views xacqi Dpool and Dtrain, where Dpool is the pool of candidate views:
+87	where H[·] is the entropy [CITE].
+88	When the log-likelihood has the form of Eq. ((1)), in our case, the rendering error, the difference of the entropies in the R.H.S. of Eq. ((3)) can be approximated as [CITE]:
+89	As Fisher Information is additive, H"[ w*| Dtrain]-1 can be computed by summing the Hessians of model parameters across all different views in {Dtrain} before inverting.
+90	We can choose the next best view xacqi by optimizing
+91	The Hessian H"[ y| x, w*] of our model can be computed as:
+92	where H"[ y| x, w*] in our case is equal to the covariance of the RGB measurement that we set equal to one.
+93	Hence, the Hessian matrix can be computed just from the Jacobian matrix of f( x, w)
+94	We can optimize the objective in Eq. ((5)) without knowing the ground truth of candidate views { yacqi}, which was expected since the Fisher Information never depends on the observations themselves.
+95	The Hessian in ((7)) has only a limited number of off-diagonal elements because each pixel is considered independent in - p( y| x, w).
+96	Furthermore, recent [NeRF|MODEL] models [CITE] typically employ structured local parameters that each parameter only contributes to the radiance and density of a limited spatial region for faster convergence and rendering.
+97	Therefore, only parameters that contribute to the color of the pixels would share non-zero values in the Hessian matrix H"[ y| x, w*].
+98	However, the number of optimizable parameters is typically more than 200 million, which means it is impossible to compute without sparsification or approximation.
+99	In practice, we apply Laplace approximation [CITE] that approximates the Hessian matrix with its diagonal values plus a log-prior regularizer λ I
+100	Selecting multiple views to capture new images is useful for its possible applications, such as view planning and scene reconstruction.
+101	If we simply use Eq. ((5)) to select a batch of acquisition samples { xacqi}, we could possibly select very similar views inside the acquisition set { xacqi} as we do not consider the mutual information between our selections.
+102	However, we would face a combinatorial explosion if we directly attempt to maximize the expected information gain between training and acquisition samples and simultaneously minimize the mutual information across acquisition samples.
+103	Therefore, we employ a greedy optimization algorithm as illustrated in Alg. ?, which is 1e-approximate in [Fisher Information|MODEL] [CITE].
+104	When [batch size|HPARAM_NAME] B is [1|HPARAM_VALUE], our algorithm is equivalent to Eq. ((5)).
+105	Please note that we focus on batch active view selection instead of dataset subsampling as it is more related to real-world scenarios where we wish to plan a trajectory for an agent to acquire more training views.
+106	Batch Active Views Selection { H"[ w*| xacqi]}, H"[ w*| Dtrain], number of views to select B Selected Views SB
+107	S0 ← H0 ← H"[ w*| Dtrain]
+108	b ← 1 B i ← arg maxxacqi Dpool] Sb-1 tr( H"[ yacqi | xacqi, w*] Hb-1-1) Sb ← Sb-1 { i } Hb ← Hb-1 + H"[ yacqi | xacqi, w*]
+109	With the batch selection algorithm discussed in Sec. 3.3, our method can be extended as an active mapping algorithm.
+110	By maximizing the EIG from candidate trajectories {Pj}, we can determine the most informative path for exploration:
+111	We build our active mapping system on top of existing passive mapping architecture [SplaTAM|MODEL] [CITE] that uses 3D Gaussians as basic data representation.
+112	We employ frontier-based exploration [CITE] to propose path candidates and sample cameras along the path concerning the mobility of the agent.
+113	The pipeline is illustrated in Fig. 2. Our path selection algorithm is compatible with other active mapping systems and can be used as an extension to select the most informative path.
+114	Previously, we discussed quantifying the Information Gain for any camera views.
+115	Our model can also be adapted to obtain pixel-wise uncertainties.
+116	As we have discussed in Sec. 3.2, we can approximate the uncertainty on each parameter with the diagonal elements of the hessian matrix H"[ yacqi | xacqi, w*].
+117	In recent [Radiance Field|MODEL] models [CITE], the parameters directly correspond to a spatial location in the scene.
+118	Therefore, we can compute the uncertainty in our rendered pixels by examining the diagonal Hessians along the casted ray for volumetric rendering
+119	where Gn is the submatrix of H"[ w*| Dtrain] containing the rows and columns that correspond to parameters at location n.
+120	Please note that this is a relative uncertainty derived from the observed information on the model parameters, which does not involve metric scales.
+121	If we wish to estimate absolute uncertainties on predictions like depth maps, we need to denormalize the uncertainty in each term by its depth dn.
+122	In this Section, we present the empirical evaluation of our approach.
+123	The running time analysis for our customized CUDA kernel and other implementation details can be found in the supplementary.
+124	We first focus on the experiments of active view selection and compare our method quantitatively and qualitatively against the previous method (Subsection 4.1).
+125	We further present our results on active mapping (Subsection 4.2).
+126	Finally, we present more results of our method on uncertainty quantification results (Subsection 4.3).
+127	We conducted extensive experiments on view selections to demonstrate that our expected information gain could help the model find the next best views.
+128	Here, we first introduce the dataset we use and detailed experimental settings.
+129	Then, we compare our method with random baselines and previous state-of-the-art [ActiveNeRF|MODEL] [CITE] quantitatively and qualitatively.
+130	Our approach is extensively evaluated on two common benchmark datasets: [Blender Dataset|MODEL] [CITE] and the challenging real-world [Mip-NeRF360|DATASET] dataset [CITE].
+131	The Blender dataset comprises eight synthetic objects with intricate geometry and realistic non-Lambertian materials.
+132	Each scene in this dataset includes 100 training and 200 test views, all with a resolution of 800×800. Our method uses the 100 training views as a candidate pool to select training views, and we evaluate all the models on the full 200-view test set.
+133	We use the default training configuration as in 3D Gaussian and [Plenoxels|MODEL] for this dataset.
+134	[Mip-NeRF360|DATASET] [CITE] is a real-world 360° dataset captured for nine different scenes.
+135	It has been widely used as a quality benchmark for novel view synthesis models [CITE].
+136	We [train|STAGE] our models at the resolution of 1066×1600 following 3D Gaussian Splatting [CITE].
+137	Our evaluations utilize image quality metrics such as peak signal-to-noise ratio ([PSNR|METRIC]) and structural similarity index ([SSIM|METRIC]) [CITE].
+138	Additionally, we incorporate [LPIPS|METRIC] [CITE], which provides a more accurate reflection of human perception.
+139	We quantitatively and qualitatively compare our method against the current state-the-art [ActiveNeRF|MODEL] [CITE] and random selection baseline.
+140	To make a fair comparison with [ActiveNeRF|MODEL] [CITE], We re-implemented a similar variance estimation algorithm in 3D Gaussian Splatting and [Plenoxels|MODEL] in CUDA.
+141	We assign each 3D Gaussian (or grid cell in [Plenoxels|MODEL]) a variance parameter and use volumetric rendering to render a variance map.
+142	The supplementary materials provide more details about our re-implementation.
+143	To show the difference between EIG and uncertainty, we adapt the uncertainty estimation method [BayesRays|MODEL] [CITE] into the view selection algorithm by directly using the rendered uncertainty value on each candidate view as a metric for view selection.
+144	We experiment with our model with 3D Gaussian Splatting backend on both the next view selection and the next batch of view selections across both the Blender and Mip360 Dataset.
+145	Each model is initialized with the same random seed and was [trained|STAGE] on the same four uniform views.
+146	Each model is [trained|STAGE] for [30,000|HPARAM_VALUE] [iterations|HPARAM_NAME] following the default configurations of 3D Gaussian Splatting [CITE].
+147	Similar to the training program of Gaussian Splatting, we reset the opacity every time we select new views to avoid degeneration of the training procedure.
+148	All the external settings in the experiment are kept the same except for the view selection algorithms.
+149	Similarly, we also showcase the implementations of our active view selection algorithm on [Plenoxels|MODEL] in the Blender Dataset.
+150	The experimental settings for initial views and view selection schedules are the same, except view selection was made every four epochs.
+151	Sequential Active View Selection: 1 new view is selected every [100|HPARAM_VALUE] [epochs|HPARAM_NAME] till the model has 20 training views.
+152	Batch Active View Selection: 4 new views are selected every [300|HPARAM_VALUE] [epochs|HPARAM_NAME] till the model has 20 training views.
+153	The quantitative results of active view selections can be found in Table. 1, Table. 2 and Table. 4. As can be seen, our method achieved better results across different metrics and datasets.
+154	We also compare our method qualitatively on the Blender and [Mip-NeRF360|DATASET] datasets in Fig. 3 and Fig. 4. Our method demonstrates superior results in both single-view selection and batch-view selection.
+155	Moreover, our method achieved better performance improvements compared to the random backbone compared to [BayesRays|MODEL].
+156	This further renders the importance of using EIG rather than uncertainty as the metric for view selection.
+157	Furthermore, we experimented with our model with the challenging ten-view selection task on the Blender Dataset.
+158	Each model is initialized with the same random seed and two uniform initial views.
+159	Each new view is added after every [100|HPARAM_VALUE] [epochs|HPARAM_NAME] till the model has ten training views.
+160	The quantitative and qualitative results are in Table. 3 and Fig. 4. Again, our method selects necessary views given the extremely limited observations and preserves fine details of reconstructed objects.
+161	We experimented with our active mapping system on room-scale scene dataset [Matterport3D|MODEL] [CITE] and [Gibson|MODEL] [CITE] through the [Habitat Simulator|MODEL] [CITE].
+162	Our active mapping system takes posed RGB-D images as input and uses the same configurations for the simulator as previous approaches [CITE].
+163	We turn our 3D Gaussian representation into a point cloud using only the mean μ R3 of each 3D Gaussian as the previous evaluation benchmark is designed for point cloud or 3D mesh.
+164	We use the following evaluation metric to evaluate the quality of our active mapping system.
+166	The completeness metric quantifies the completeness of the active exploration algorithm in 3D space by computing the per-point nearest distance between points sampled from the ground truth mesh and the final reconstruction of the scene.
+167	We calculate both the percentage of points within a 5cm threshold (Comp.
+168	(%)) and the average nearest distance (Comp.
+170	[PSNR|METRIC] & Depth [MAE|METRIC] We uniformly sample [1000|VALUE] navigable poses in the scene and render color and depth images at the sampled poses and compute average [PSNR|METRIC] and Mean Absolute Error ([MAE|MODEL]) for rendered color and depth images, respectively.
+171	We compare with previous state-of-the-art in Table. 5 and Figure. 5. Our active mapping system outperformed previous methods by a large margin on both geometry and rendering quality.
+172	Notably, we are the first active mapping system to capture fine-grained details and high-quality textures, thanks to our view selection objectives, which aim to improve rendering quality when measuring the EIG.
+173	In Figure 5, we demonstrate the qualitative comparison between our method and [Active-INR|MODEL] [CITE].
+174	In Table 5, our method outperforms Active-INR by a large margin in Comp. metric, showing the superiority of the active mapping algorithm.
+175	To compare the rendering quality with previous methods, we [train|STAGE] a 3D Gaussian Splatting model using the trajectory from [UPEN|MODEL] [CITE] and [Active-INR|MODEL] [CITE] and evaluate the render quality at the same holdout set.
+176	The result is summarized in Table ?.
+177	Our method efficiently selects the most informative path and outperforms other methods when using the same backbone model.
+178	We also notice that [UPEN|MODEL] is worse than Active Neural Mapping in Table 5 but better than the other in ? when evaluated using the 3D Gaussian Splatting model.
+179	We ascribe this gap in [UPEN|MODEL] to the difference in the scene representations and the evaluation protocol.
+180	As discussed in Sec. 3.5, our model can be extended to compute pixel-wise uncertainties on training views.
+181	Following previous methods on uncertainty estimation [CITE], we evaluate our method on the Light Field (LF) Dataset [CITE] using the Area Under Sparsification Error (AUSE) metric.
+182	The pixels are filtered twice, once using the absolute error with ground truth depth and once using the uncertainty.
+183	The difference in the mean absolute error on the remaining pixels between the two sparsification processes produces two different error curvatures, where the area between those two curvatures is the AUSE, which evaluates the correlation between uncertainties and the predicted error.
+184	A low AUSE indicates our model is confident in the correctly estimated depths and could predict a high uncertainty in the regions where we are likely to have larger errors.
+185	As seen in Table 7 and Fig. 6, our model exhibited a better correlation between our uncertainty estimation and depth error than the previous state-of-the-art [CF-NeRF|MODEL] [CITE].
+186	More quantitative results and visualizations on uncertainty estimation can be found in our supplementary materials.
+187	We presented [FisherRF|MODEL], a novel method for active view selection, active mapping, and uncertainty quantification in Radiance Fields.
+188	Leveraging Fisher Information, our method provides an efficient and effective means to quantify the observed information of [Radiance Field|MODEL] models.
+189	The flexibility of our approach allows it to be applied to various model parametrizations, including 3D Gaussian Splatting and [Plenoxels|MODEL].
+190	Our extensive evaluation of active view selection, active mapping, and uncertainty quantification has consistently shown superior performance compared to existing methods and heuristic baselines.
+191	These results highlight the potential of our approach to significantly enhance the quality and efficiency of image rendering and reconstruction tasks with limited viewpoints.
+192	However, our method is limited to static scenes in a confined scenario.
+193	Reconstructing dynamically changing the [Radiance Field|MODEL] and quantifying its Fisher Information is still an open problem.
+194	More work could be done to overcome the limitations and extend the proposed method to more challenging settings.
+195	The authors gratefully appreciate support through the following grants: NSF FRR 2220868, NSF IIS-RI 2212433, NSF TRIPODS 1934960, NSF CPS 2038873. The authors thank Pratik Chaudhari for the insightful discussion and Yinshuang Xu for proofreading the drafts.

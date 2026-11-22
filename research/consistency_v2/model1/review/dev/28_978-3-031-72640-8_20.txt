@@ -1,0 +1,202 @@
+# dev paper 28: 978-3-031-72640-8_20 | Memory-Efficient Fine-Tuning for Quantized Diffusion Model
+0	The emergence of billion-parameter diffusion models such as Stable [Diffusion|MODEL] XL, [Imagen|MODEL], and DALL-E 3 has significantly propelled the domain of generative AI.
+1	However, their large-scale architecture presents challenges in [fine-tuning|STAGE] and deployment due to high resource demands and slow [inference|STAGE] speed.
+2	This paper explores the relatively unexplored yet promising realm of [fine-tuning|STAGE] quantized diffusion models.
+3	Our analysis revealed that the baseline neglects the distinct patterns in model weights and the different roles throughout time steps when [finetuning|STAGE] the diffusion model.
+4	To address these limitations, we introduce a novel memory-efficient [fine-tuning|STAGE] method specifically designed for quantized diffusion models, dubbed [TuneQDM|MODEL].
+5	Our approach introduces quantization scales as separable functions to consider inter-channel weight patterns.
+6	Then, it optimizes these scales in a timestep-specific manner for effective reflection of the role of each time step.
+7	[TuneQDM|MODEL] achieves performance on par with its full-[precision|METRIC] counterpart while simultaneously offering significant memory efficiency.
+8	Experimental results demonstrate that our method consistently outperforms the baseline in both single-/multi-subject generations, exhibiting high subject fidelity and prompt fidelity comparable to the full [precision|METRIC] model.
+9	Quantization [Diffusion|MODEL] Model Transfer Learning
+10	[Diffusion|MODEL] models have been a de facto standard in generative models, especially in image synthesis [CITE].
+11	They are widely used in various applications, such as image super-resolution [CITE], inpainting [CITE], and text-to-image generation [CITE].
+12	However, their slow generation process and high memory and computational requirements pose significant challenges for practical use.
+13	With the emergence of billion-parameter diffusion models such as Stable [Diffusion|MODEL] XL [CITE], [Imagen|MODEL] [CITE], and [DALL-E 3|MODEL] [CITE], the issues of slow [inference|STAGE] and computational load are becoming more pronounced.
+14	Recent studies have focused on model quantization to address these concerns.
+15	[Quantization|MODEL] [CITE] is a key model compression technique that uses lower-bit representations (e.g., 4-bit, 8-bit) for model parameters, thus drastically improving computational and memory efficiency.
+16	Notably, [PTQ4DM|MODEL] [CITE] has achieved 8-bit quantization in diffusion models by constructing a timestep-aware calibration dataset and [Q-Diffusion|MODEL] [CITE] has accomplished both 8-bit and 4-bit quantization by separating the shortcut layer through activation analysis.
+17	Given the growing role of diffusion models as vision foundation models, the direct [fine-tuning|STAGE] of quantized diffusion models for specific applications is an unexplored yet highly impactful research direction.
+18	This approach is inspired by recent developments in the large language model (LLM), where techniques like Alpha Tuning, PreQuant, and [PEQA|MODEL] [CITE] have been investigated for [fine-tuning|STAGE] quantized LLMs.
+19	Building on the success of the LLM community, we developed a baseline for [fine-tuning|STAGE] quantized diffusion models.
+20	Leveraging publicly available quantized checkpoints from [Q-Diffusion|MODEL], we [trained|STAGE] the model using the PEQA methodology, commonly used for [fine-tuning|STAGE] quantized LLMs.
+21	For [fine-tuning|STAGE] diffusion models, we utilized the common diffusion personalization technique, [DreamBooth|MODEL].
+22	Combining these three cutting-edge methods, we established a baseline and observed its performance trend.
+23	As seen in Fig. 1, the baseline model produced unsatisfactory results in terms of either fidelity or quality.
+24	The generated results either fail to reflect the concept of text prompt (e.g., ocean) or personalized categories denoted by an identifier token [V].
+25	Moreover, image quality degraded with more training iterations.
+26	To understand the performance limitations, we first [fine-tune|STAGE] the model and compare the weight update patterns before and after quantization.
+27	Interestingly, the distinct inter-channel patterns appear in the change ratio map between the full-[precision|METRIC] (fp) weight matrix and its [fine-tuned|STAGE] version.
+28	Fig. 2 illustrates the ratio map, highlighting the changes made by [fine-tuning|STAGE].
+29	Ideally, the ratio map from the full-[precision|METRIC] model should be the target.
+30	However, after quantization, these maps are clearly different from those of the full-[precision|METRIC] model.
+31	Inter-channel patterns disappear in the baseline because the scale parameters, the only parameter trainable in the baseline, vary only within the channel.
+32	As observed in Fig. 2, the fp model shows distinct inter-channel patterns in weight change ratio while the baseline fails to capture these weight updates effectively.
+33	Secondly, we focus on timestep-aware [training|STAGE] for [fine-tuning|STAGE] quantized diffusion models.
+34	Previous studies [CITE] discuss the significant role of timesteps in diffusion training.
+35	It is known that during the denoising step of diffusion models, intervals affecting content features differ from those affecting coarse features or noise-cleaning.
+36	Therefore, we designed a method to separate the timesteps and assign different roles to each timestep during [fine-tuning|STAGE].
+37	To address these challenges, we propose a novel method for [fine-tuning|STAGE] quantized diffusion models called [TuneQDM|MODEL].
+38	Our method tackles the aforementioned issues by (1) decomposing the quantization scales as separable functions to consider inter-channel weight patterns and (2) [fine-tuning|STAGE] these scales timestep-wisely to reflect the role of the timestep.
+39	[TuneQDM|MODEL] improves personalization performance while preserving the memory and computational efficiency of quantized diffusion models.
+40	We evaluated our method on personalization ( single-/multi-subject generation) and unconditional generation.
+41	The results demonstrate that our [fine-tuned|STAGE] model can generate images at a level comparable to full [precision|METRIC] [fine-tuning|STAGE] on both personalization and unconditional generation.
+42	Compared to the baseline, [TuneQDM|MODEL] addresses issues such as degradation of text prompt and subject fidelity.
+43	Particularly, even when [fine-tuning|STAGE] the 4-bit ( 8× compressed) model, we achieved performance levels similar to those of the full [precision|METRIC] model.
+44	In summary, our contributions are as follows: (1) We established a strong baseline by combining existing state-of-the-art methods, identifying limitations, and observing performance trends.
+45	(2) We introduced a novel memory-efficient [fine-tuning|STAGE] method for quantized diffusion models named [TuneQDM|MODEL].
+46	By introducing a multi-channel-wise scale update, we addressed the issue of inter-channel patterns during weight updates.
+47	Additionally, by [fine-tuning|STAGE] independent scale parameters for each timestep interval, we enabled the quantized diffusion model to effectively reflect the role of each timestep interval.
+48	(3) [TuneQDM|MODEL] achieves both parameter efficiency and a substantial reduction in memory footprint during [fine-tuning|STAGE].
+49	Experimental results demonstrate that our method consistently outperforms the baseline in the single-/multi-subject generation, achieving high subject fidelity and prompt fidelity comparable to the full [precision|METRIC] model.
+50	Quantization reduces model complexity and enhances speed by representing model weights with fewer bits.
+51	The two main approaches in quantization are Quantization Aware Training (QAT, integrated during [training|STAGE])[CITE], and Post-Training Quantization (PTQ, applied after model training)[CITE].
+52	Quantizing diffusion models tends to align well with [PTQ|MODEL][CITE] because diffusion models often serve as foundation models [pre-trained|STAGE] on extensive datasets, and retraining the entire model involves high computational overheads.
+53	[PTQ4DM|MODEL] [CITE] constructed a calibration dataset by considering the multi-step process of the diffusion model, and [Q-Diffusion|MODEL] [CITE] proposed a quantization method that takes into account the shortcut connections in the [UNet|MODEL].
+54	[PTQD|MODEL] [CITE] decomposed the quantization noise and corrected it.
+55	However, research on [fine-tuning|STAGE] quantized diffusion models for downstream tasks has not yet been conducted, and we are the first to [fine-tune|STAGE] the quantized diffusion model for the downstream task.
+56	Text-to-image (T2I)[CITE] generation has garnered significant attention for its ability to produce diverse and realistic images in response to textual prompts.
+57	While large models [trained|STAGE] on extensive text and image-paired datasets excel in general tasks, they often face difficulties in generating highly personalized or novel images aligned with specific user concepts.
+58	Personalization emerges as a prominent downstream task for general diffusion models, aiming to tailor the models to individual preferences or user-defined concepts for image generation.
+59	The users provide several image examples representing the personal concept, while additional scene components, such as backgrounds or attributes, are defined through textual prompts.
+60	[Textual Inversion|MODEL][CITE] proposed an optimization approach for word embeddings that effectively represents a given image.
+61	Meanwhile, [DreamBooth|MODEL] [CITE] employs the strategy of [fine-tuning|STAGE] a [pre-trained|STAGE] model to generate images with a novel perspective of the input target.
+62	Custom [Diffusion|MODEL][CITE] introduces the [fine-tuning|STAGE] of only the key and value components of the cross-attention layer, enabling multi-subject image generation.
+63	[Fine-tuning|STAGE] enables [pretrained|STAGE] models to be adapted to specific tasks.
+64	However, full model [fine-tuning|STAGE] requires significant computational resources.
+65	As an alternative to full [fine-tuning|STAGE], parameter-efficient [fine-tuning|STAGE] methods have been proposed, where most of the model's parameters are frozen, and only a subset is updated.
+66	Adapter modules[CITE] suggest inserting task-specific parameters within [pretrained|STAGE] model layers.
+67	[LoRA|MODEL][CITE] represents the gap between fully [fine-tuned|STAGE] weights and [pretrained|STAGE] weights as low-rank matrices, allowing the addition of trainable weights for task adaptation while preserving the [pre-trained|STAGE] weights.
+68	However, parameter-efficient [fine-tuning|STAGE] methods still struggle to handle a vast number of parameters and are less suitable for scenarios requiring smaller model sizes, such as low-power mobile devices[CITE].
+69	Recently, methods for [fine-tuning|STAGE] quantized models have been proposed.
+70	In the field of LLMs, [QLoRA|MODEL][CITE] proposed a low-rank adaptor applicable to quantized LLMs, while [PEQA|MODEL][CITE] suggested updating scale parameters while freezing quantized weights.
+71	[Prequant|MODEL][CITE] and [OWQ|MODEL][CITE] performed task-agnostic quantization followed by tuning a small subset of weights.
+72	Our method applies this concept to [fine-tuning|STAGE] diffusion models and demonstrates its effectiveness in personalization and unconditional generation.
+73	The recent success of large-scale foundation models has led to their widespread adoption in numerous downstream tasks.
+74	In the field of computer vision, the diffusion model has emerged as a representative foundation model and is popularly used in various fields such as personalized generation, 3D generation combined with [NeRF|MODEL][CITE], and improving discriminative model training, leveraging models like Stable [Diffusion|MODEL][CITE] or [Imagen|MODEL][CITE].
+75	As foundation models expand exponentially in scale over time, it has led to a growing interest in [fine-tuning|STAGE] reduced (a.k.a., quantized) foundation models for specific downstream tasks.
+76	This concept has been actively explored in the natural language processing field using LLMs.
+77	In this study, we are the first to apply the same philosophy to the vision foundation model, the diffusion model.
+78	We specifically introduce a new problem of directly applying quantized diffusion models to a key downstream task–personalization.
+79	Advantages of [fine-tuning|STAGE] quantized diffusion model.
+80	[Diffusion|MODEL] models have increasingly utilized larger UNets to improve image quality.
+81	For example, the Stable [Diffusion|MODEL] model has expanded to [2.6|VALUE] billion parameters in its [SDXL|MODEL] variant.
+82	Similarly, Imagen's model has grown to 3 billion, while DALL-E 2 has escalated to 5.5 billion parameters.
+83	This upward trend in the sizes of foundation models raises concerns about the efficiency of deploying and utilizing [pretrained|STAGE] diffusion models.
+84	To align with this trend, we introduce the concept of [fine-tuning|STAGE] quantized diffusion models.
+85	As described in Fig 3, directly [fine-tuning|STAGE] quantized diffusion models for downstream tasks offers several advantages.
+86	First, quantized checkpoints require significantly less memory storage, DRAM, and fewer trainable parameters than their full-[precision|METRIC] weights.
+87	Besides, we store only the scale parameters per dataset (~ 3MB) and reuse the quantized checkpoint across different datasets.
+88	This approach eliminates the need for separate quantization processes (, PTQ) for each dataset and task, which is particularly time-consuming for diffusion models.
+89	Finally, the computational costs for deployment are substantially reduced compared to their full-[precision|METRIC] counterparts.
+90	In this section, we propose a memory-efficient [fine-tuning|STAGE] method using quantized diffusion models.
+91	We first provide a brief overview of uniform quantization and introduce the baseline using the PEQA technique.
+92	Then, we analyze the challenges of the baseline method and propose our solutions.
+93	Finally, we introduce [TuneQDM|MODEL].
+94	Post-training quantization is the prevalent method to quantize the model weights with low [precision|METRIC].
+95	In this paper, we utilize the hardware-friendly quantization method, uniform quantization.
+96	For a given full-[precision|METRIC] model's weight matrix Wf, the quantization and de-quantization operation can be expressed as:
+97	where Wq and Wf represent the quantized weight indices and de-quantized weight matrix, respectively.
+98	Here, s, z, and b are per-channel scaling factors, zero points, and number of bits, respectively.
+99	The function round(·) and clamp(·, a, b) are used for rounding and clamping within the range [a,b].
+100	We have constructed a baseline by applying PEQA, a method for [fine-tuning|STAGE] quantized LLMs, to quantized diffusion models.
+101	PEQA involves freezing the weight integers in the quantized [pretrained|STAGE] model and updating only the quantization scale for [fine-tuning|STAGE].
+102	Through PEQA, the [fine-tuned|STAGE] weight Wtuned can be expressed as follows:
+103	Here, only s is trainable, while the other parameters remain frozen.
+104	The weight indices, scale, and zero-point parameters are initialized using the quantized diffusion model checkpoint (, [Q-Diffusion|MODEL]).
+105	Limitation of baseline.
+106	During our experiments with the baseline, we identified two key issues in the [fine-tuning|STAGE] process of the quantized model: (P1) Weight update across channels: As depicted in Fig. 2, weight updates during the [fine-tuning|STAGE] should occur independently of the channels.
+107	However, in the baseline approach, only the intra-channel-wise scale parameters are updated, restricting changes in the inter-channel components of the weight matrix.
+108	This limitation is observed consistently in both linear and conv2d layers.
+109	(P2) Limited capacity to learn denoising timestep variability: The role of the [UNet|MODEL] architecture in the diffusion model varies depending on the denoising timestep.
+110	However, we found that the baseline's capacity to learn these variations is limited.
+111	Even with extended training iterations, the output images that are not exactly the same with target images.
+112	There are often some quality degradation or difference in details.
+113	To address the aforementioned issue (P1), we propose the multi-channel-wise scale update method.
+114	Given the quantized weight Wq Rn × m (for conv2d layers, Wq Rn × m × k × k), and the intra per-channel quantization scale sout Rm, we define the inter per-channel quantization scale sin Rn.
+115	Subsequently, while freezing the quantized integer values Wq, we only [fine-tune|STAGE] sin and sout.
+116	The [fine-tuned|STAGE] weights Wtuned for downstream task are expressed as:
+117	Here, Δ sin Rn and Δ sout Rm represent the gradient updates generated during [fine-tuning|STAGE] for the downstream task. * indicates the frozen parameters.
+118	The multi-channel-wise scale update is a memory-efficient [fine-tuning|STAGE] method directly applicable to quantized diffusion models.
+119	It requires only (m+n) trainable parameters, as opposed to the full weight matrix Wf, making it parameter-efficient.
+120	Moreover, as Wq and z remain fixed, adjusting only (sout + Δ sout) and (sin + Δ sin) values allows for easy application to other downstream tasks, facilitating task switching.
+121	While the baseline represents a specific case with all elements of sin being 1 and frozen, our method can be considered as a generalized approach.
+122	The overall process of the multi-channel-wise scale update is illustrated in Fig 4.
+123	To address the issue (P2), we propose a timestep-aware scale update strategy.
+124	[P2weighting|MODEL][CITE] elucidates the varied contributions of training timesteps to image generation.
+125	Similarly, e-Diffi[CITE] and [MEME|MODEL][CITE] enhance text-to-image generation performance by employing multi-expert models that adapt based on the training timesteps.
+126	Inspired by the above-mentioned approaches, we independently [fine-tune|STAGE] quantization scales for each timestep to update multi-experts.
+127	Assuming we propose n experts, we uniformly divide the timestep interval into n segments.
+128	For each segment, we clone and update quantization scales separately.
+129	After training, we obtain n optimized quantization scales Si for each timestep interval Ii:
+130	where T is the total denoising steps.
+131	Our approach is much more memory-efficient compared to conventional methods that train full models to create multi-experts because we only update scale parameters.
+132	During [inference|STAGE], the quantized integer values remain fixed, and only the scale parameters switch according to each timestep.
+133	[TuneQDM|MODEL] pipeline Quantized model weight set {Wq(l)}l=1L, Number of layer L Quantization parameter set {(s, z)l}l=1L Number of expert N and number of denoising step T Training dataset {(x,c,t)}m=1M, x, c, t are the noisy image, condition timestep, repectively.
+134	[l|HPARAM_NAME] = [1|HPARAM_VALUE] : L n = 1 : N Initialize intra-channel scale sintra ~ N(1, 0.01)
+135	Freeze Wq and set only s and sintra are trainable
+136	training epoch (x,c,t) in train dataset Expert index i t*NT Update i-th expert s and sintra for each layer l.
+137	[Fine-tuned|STAGE] inter/intra-channel scale parameters {(s, sintra)l}l=1L
+138	We propose [TuneQDM|MODEL], a novel [fine-tuning|STAGE] method for quantized diffusion models.
+139	The overall pipeline is outlined in Algorithm ?.
+140	This method supports the previously introduced multi-channel-wise scale update and timestep-aware scale update strategies.
+141	Firstly, we initialize the weights and quantization parameters using the quantized diffusion checkpoint and initialize the multi-channel-wise scales.
+142	Then, we [fine-tune|STAGE] the quantized model with the downstream task's loss function.
+143	If the timestep-aware scale update strategy is employed, additional training is conducted according to the timestep interval.
+144	This systematic approach integrates key strategies such as multi-channel-wise scale update and timestep-aware scale update to optimize model performance for downstream tasks.
+145	In this section, we evaluate the performance of the [TuneQDM|MODEL] across various tasks (, single-, multi-subject and unconditional generation.
+146	Unless specified otherwise, we utilize the DDIM sampler with [η|HPARAM_NAME]=[0|HPARAM_VALUE] and [50|HPARAM_VALUE] [steps|HPARAM_NAME] for single-subject generation, and [100|HPARAM_VALUE] [steps|HPARAM_NAME] for multi-subject and unconditional generation.
+147	Implementation details can be found in the supplementary material.
+148	Comparison on single-subject generation.
+149	Table 1 and Fig. 5 show the quantitative and qualitative comparison between our [TuneQDM|MODEL], fp and the baseline models.
+150	For quantitative evaluation, we assess both image and prompt fidelity.
+151	[Image|MODEL] fidelity is measured using the [CLIP|MODEL] [CITE], and [DINO|MODEL] [CITE] image similarity.
+152	Prompt fidelity is evaluated using the [CLIP|MODEL] text-to-image similarity.
+153	In the 8-bit setting, the difference between [TuneQDM|MODEL] and the baseline model is minimal.
+154	However, in the 4-bit setting, [TuneQDM|MODEL] outperforms the baseline model in subject fidelity while maintaining a similar level of prompt fidelity.
+155	Specifically, we highlight that, as mentioned in previous studies [CITE], DINO-I better reflects prompt fidelity.
+156	This can be more clearly observed through qualitative comparison.
+157	As shown in Fig. 5, [TuneQDM|MODEL] consistently outperforms the baseline by generating images that more accurately reflect both subject features and prompts.
+158	In the 4-bit setting, [TuneQDM|MODEL] significantly performs better in accurately representing subject features compared to the baseline (row 1, 3, 4).
+159	In row 2, [TuneQDM|MODEL] effectively reflects the prompt (, the swimming pool) into the image, unlike the baseline model.
+160	Moreover, [TuneQDM|MODEL] often produces higher quality images than baseline.
+161	Compared to the fp model, [TuneQDM|MODEL] achieves similar results despite using a × 8 compressed quantization model with much fewer parameters.
+162	Comparison on multi-subject generation Table 2 and Fig. 6 summarize the quantitative and qualitative comparison results.
+163	The baseline model frequently fails to reflect the features of the subjects and the prompt.
+164	In contrast, [TuneQDM|MODEL] successfully captures both the subjects' features and the prompt.
+165	As shown in Table 2, while DINO-I and [CLIP-I|MODEL] scores are nearly identical, [TuneQDM|MODEL] shows a higher [CLIP-T|MODEL] score.
+166	However, both the baseline and [TuneQDM|MODEL] show a performance drop compared to the fp model.
+167	In Fig. 6, the differences between each model are more evident.
+168	In row 1, [TuneQDM|MODEL] effectively captures the features of both the "[V1] cat" and the "[V2] pot", whereas the baseline fails to represent the characteristics of the "[V1] cat".
+169	In row 2, the baseline does not depict the "[V2] sofa" at all, while [TuneQDM|MODEL] successfully represents the features of both the "[V1] cat" and the "[V2] sofa".
+170	However, there were some cases where [TuneQDM|MODEL] cannot perfectly reflect both prompt and subject fidelity.
+171	In multi-subject generation, which requires learning two concepts simultaneously, there was a slight performance gap compared to the fp model, unlike in single-subject generation.
+172	More qualitative results can be found in the supplementary material.
+173	Comparison on unconditional generation To evaluate the performance of [TuneQDM|MODEL] for tasks other than personalization, we conducted [fine-tuning|STAGE] to enhance the original purpose of the quantized diffusion model, similar to the previous study [CITE].
+174	For this, we tested the performance on unconditional generation using the [CIFAR-10|DATASET] dataset.
+175	For this task, we compared our method with the baseline and QLoRA.
+176	The performance of diffusion models is evaluated with Inception Score(IS) and Fréchet inception distance([FID|METRIC]).
+177	As shown in Table 3, the baseline performed similarly to QLoRA, while [TuneQDM|MODEL] outperformed QLoRA in both metrics with fewer parameters.
+179	To evaluate prompt and subject fidelity accurately, we conducted a user study.
+180	As shown in Fig. 9, [TuneQDM|MODEL] exhibits slightly lower subject fidelity but significantly higher prompt fidelity compared to the baseline in single-subject generation.
+181	In a multi-subject generation, [TuneQDM|MODEL] shows slightly higher fidelity in both subject and prompt fidelity.
+182	As known from previous research [CITE], prompt and subject fidelity generally have a trade-off relationship.
+183	Therefore, achieving better performance in both prompt and subject, even with slight differences, signifies a meaningful performance improvement.
+184	Experimental details can be found in the supplementary material.
+185	Ablation study.
+186	To assess the impact of each component, we conducted ablation studies.
+187	As shown in Table 4, applying multi-channel-wise scale update (MCSU) and Timestep-aware scale update (TAS) with two experts to the baseline achieved the best performance in terms of [FID|METRIC].
+188	There was an improvement in performance when each component was applied.
+190	As shown in Fig 10, our method has several failure cases.
+191	In a multi-subject generation, there were some cases where only one subject was reflected, or the prompt was not reflected.
+192	The first row shows cases where the full [precision|METRIC] model also failed to reflect the subjects (case 1).
+193	As shown in the second row, there were cases where subjects were well reflected in the full [precision|METRIC] model but not in the quantized model (case 2).
+194	Case 1 can be attributed to the limitations of the personalization methodology, whereas case 2 specifically occurs when using the quantized model, indicating the need for additional solutions to address this problem.
+195	This paper addressed the problem of the [fine-tuning|STAGE] of quantized diffusion models for the first time.
+196	Inspired by the unique characteristics of diffusion models, we proposed [TuneQDM|MODEL], a memory-efficient [fine-tuning|STAGE] method for quantized models.
+197	Our approach represents scales as separable functions to account for weight update patterns and customizes quantization scales for distinct intervals, effectively enhancing model capacity with minimal memory overhead.
+198	[TuneQDM|MODEL] achieves both parameter efficiency and a substantial reduction in memory footprint during [fine-tuning|STAGE].
+199	Our experimental results demonstrate that our method achieves high subject fidelity and prompt fidelity while mitigating overfitting, significantly outperforming the baseline approach.
+200	We believe [fine-tuning|STAGE] the low-[precision|METRIC] vision foundation models, the quantized diffusion models, holds great potential for diverse computer vision applications, alleviating slow [inference|STAGE] and resource demands.
+201	This work can facilitate the practical deployment of diffusion models in real-world computer vision scenarios.
+202	This research was supported by the Basic Science Research Program through the National Research Foundation of Korea (NRF) funded by the MSIP (NRF-2022R1A2C3011154, RS-2023-00219019, RS-2023-00240135), KEIT grant funded by the Korea government (MOTIE) (No. 2022-0-00680, 2022-0-01045, 2021-0-02068, Artificial Intelligence Innovation Hub), the IITP grant funded by the Korea government (MSIT) (RS-2019-II190075, Artificial Intelligence Graduate School Program(KAIST)).

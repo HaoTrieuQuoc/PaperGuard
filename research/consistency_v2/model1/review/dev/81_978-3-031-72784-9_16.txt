@@ -1,0 +1,239 @@
+# dev paper 81: 978-3-031-72784-9_16 | Benchmarking Object Detectors with COCO: A New Path Forward
+0	The Common Objects in Context ([COCO|MODEL]) dataset has been instrumental in benchmarking object detectors over the past decade.
+1	Like every dataset, [COCO|MODEL] contains subtle errors and imperfections stemming from its annotation procedure.
+2	With the advent of high-performing models, we ask whether these errors of [COCO|MODEL] are hindering its utility in reliably benchmarking further progress.
+3	In search for an answer, we inspect thousands of masks from [COCO|MODEL] (2017 version) and uncover different types of errors such as imprecise mask boundaries, non-exhaustively annotated instances, and mislabeled masks.
+4	Due to the prevalence of [COCO|MODEL], we choose to correct these errors to maintain continuity with prior research.
+5	We develop [COCO-ReM|DATASET] (Refined Masks), a cleaner set of annotations with visibly better mask quality than [COCO-2017|MODEL]. We evaluate fifty object detectors and find that models that predict visually sharper masks score higher on [COCO-ReM|DATASET], affirming that they were being incorrectly penalized due to errors in [COCO-2017|MODEL]. Moreover, our models [trained|STAGE] using [COCO-ReM|DATASET] converge faster and score higher than their larger variants [trained|STAGE] using [COCO-2017|MODEL], highlighting the importance of data quality in improving object detectors.
+6	With these findings, we advocate using [COCO-ReM|DATASET] for future object detection research.
+7	Our dataset is available at [URL]
+8	Rigorous benchmarking of computer vision models relies on task-specific datasets annotated by humans [CITE].
+9	Understandably, human-annotated data is prone to errors and imperfections due to factors such as ambiguous instructions to annotators, differences in perspective of multiple annotators, etc. Errors in ground-truth training data provide a noisy learning signal for models, resulting in sub-par capabilities.
+10	Even more problematic is the presence of errors in ground-truth evaluation data, which can cause a misalignment between evaluation metrics and human judgment when comparing model performances.
+11	In this work, we comprehensively study the extent of this issue for the canonical computer vision task of object detection and segmentation.
+12	The Common Objects in Context ([COCO|MODEL]) dataset [CITE] has been the standard benchmark for object detection and segmentation since its inception in 2014. [COCO|MODEL] fostered the empirical study of modern object detectors by providing a large set of 123K images annotated with 896K instance masks.
+13	The Mask [AP|METRIC] (average [precision|METRIC]) of [COCO|MODEL] detectors has improved dramatically, with ≈70% relative gain between the pioneering [Mask R-CNN|MODEL] [CITE] from 2017, and recent models published in 2022–23 such as [ViTDet|MODEL] [CITE] and other Transformer-based models [CITE] like [Mask2Former|MODEL] [CITE] and [OneFormer|MODEL] [CITE].
+14	Despite its popularity, [COCO|MODEL] is not without limitations.
+15	[COCO|MODEL] masks are known to have coarse boundaries [CITE].
+16	We manually inspect thousands of masks in [COCO|MODEL] (2017 version) and observe other imperfections.
+17	As shown in Figure 1 (top), [COCO-2017|MODEL] masks do not handle holes and occlusions properly (dining table), and sometimes have non-exhaustively annotated instances (banana).
+18	We elaborate on these flaws in 2.
+19	From an evaluation perspective, imperfections in ground-truth data make the metrics less reliable.
+20	[COCO-2017|MODEL] [AP|METRIC] would wrongfully penalize models that predict more precise masks than the imperfect ground-truth masks.
+21	Moreover, models [trained|STAGE] with such imperfect masks may exploit unwanted biases from the training data, e.g., learning to never predict masks with holes.
+22	Recently, [CITE] observed that human evaluators consistently rated the masks predicted by their [Segment Anything Model|MODEL] ([SAM|DATASET]) to be of higher quality than a [ViTDet|MODEL] model [CITE] [trained|STAGE] on [COCO|MODEL], whereas the latter scored higher on [COCO AP|DATASET].
+23	These observations raise an important question – can [COCO|MODEL] reliably benchmark the future progress in object detection research?
+24	[COCO|MODEL] is the de-facto benchmark for object detection – countless research papers report [COCO|MODEL] results every year; libraries like [Torchvision|MODEL] [CITE] and [Detectron2|MODEL] [CITE] readily support object detector development with [COCO|MODEL].
+25	Hence, to maintain continuity with prior research and tap into this rich open-source ecosystem, we choose to rectify the errors of [COCO|MODEL] and reinforce its utility for future research.
+26	We develop [COCO-ReM|DATASET] (Refined Masks), a cleaner set of high-quality instance annotations for [COCO|MODEL] images.
+27	The improved quality over [COCO-2017|MODEL] masks is visually palpable, as seen in Figure 1.
+28	Our annotation pipeline (3) systematically rectifies the imperfections of [COCO-2017|MODEL] masks.
+29	We refine the mask boundaries using [SAM|MODEL] [CITE], and exhaustively annotate instances by importing from the [LVIS|DATASET] dataset [CITE] and an ensemble of [LVIS-trained|MODEL] models.
+30	We (the authors) manually verify the entire validation set to provide a strong quality guarantee for evaluation.
+31	In 4, we use [COCO-ReM|DATASET] for benchmarking object detectors.
+32	We evaluate fifty object detectors and observe that their [COCO-ReM|DATASET] [AP|METRIC] produces a different model ranking than [COCO-2017|MODEL] [AP|METRIC].
+33	Surprisingly, we observe that query-based models ([Mask2Former|MODEL] and OneFormer) score much higher on [COCO-ReM|DATASET] than region-based models ([ViTDet|MODEL]).
+34	Query-based models predict visually sharper masks – [AP|METRIC] trends on [COCO-ReM|DATASET] accurately reflect this, unlike [COCO-2017|MODEL]. We observe that models [trained|STAGE] using [COCO-ReM|DATASET] converge faster and perform better than those [trained|STAGE] using [COCO-2017|MODEL], highlighting the importance of mask quality in improving object detectors.
+35	The annotation pipeline of a dataset determines the quality of annotations obtained.
+36	To design an effective annotation pipeline for [COCO-ReM|DATASET], we review the [COCO|MODEL] annotation pipeline by [CITE] and understand its shortcomings.
+37	[CITE] employed a three-stage pipeline to collect instance mask annotations for [COCO|MODEL] images:
+38	Category labeling: Annotators assigned one or more labels to images depending on the visible content, choosing from a fixed set of categories.
+39	Instance spotting: Annotators locate up to ten instances per label (from the previous stage) in the corresponding image, by providing clicks (points).
+40	Instance segmentation: Finally, annotators clicked around the boundaries of each located instance (from the previous stage), rendering a polygon mask.
+41	[CITE] also took numerous measures to improve annotation quality.
+42	The first two stages – category labeling and instance spotting – were performed by eight annotators per image to maximize [recall|METRIC].
+43	The instance segmentation stage required annotators to complete a training task before annotating actual instances in the dataset.
+44	Next, a different set of crowd workers verified the correctness and quality of annotated masks.
+45	Finally, the annotators used a paintbrush tool to mark remaining objects as crowd regions.
+46	These extensive measures avoided many scenarios that could have led to low-quality masks.
+47	To further understand the flaws in [COCO|MODEL] annotations, we visualized thousands of [COCO-2017|MODEL] masks and inspected their quality and label correctness.
+48	Through this exercise, we observed recurring types of errors in annotations, as shown in Figure 2.
+49	[COCO-2017|MODEL] masks have coarse boundaries.
+50	This is a natural consequence of collecting masks as polygon contours, which only coarsely approximate the pixel-precise mask boundaries through piece-wise straight edges connecting points (clicks) supplied by annotators.
+51	This shortcoming is well-known and identified by several follow-up works [CITE].
+52	[COCO-2017|MODEL] masks lack holes when required.
+53	The polygon-drawing interface of [COCO|MODEL] did not allow annotators to erase the interior regions of polygons.
+54	Consequently, certain objects that should naturally contain holes, lack them.
+55	Figure 2 a shows two examples – the handles of scissors and cup.
+56	While there should be holes in the masks, [COCO-2017|MODEL] does not include them.
+57	[COCO-2017|MODEL] masks do not handle occlusions consistently.
+58	Masks of occluded objects are either drawn over the other occluding objects (amodal masks) or around them (modal masks).
+59	For example, observe the TV masks in Figure 2 b .
+60	While both, amodal and modal masks are valid, either one should be consistent in the dataset according to the task definition.
+61	We believe this inconsistency is a consequence of inadequate task instructions to annotators as well as the lack of holes in masks.
+62	[COCO-2017|MODEL] masks are often non-exhaustive.
+63	This issue occurs in two modes, as shown in Figure 2 c – either few instance masks of a category are missing (apple, donut), or multiple instances are grouped in a single mask (banana, dog).
+64	This is a recurring issue throughout [COCO|MODEL] – we believe that certain annotators may not have deemed masks with grouped instances to have a wrong object contour, due to oversight.
+65	[COCO-2017|MODEL] contains few near-duplicate masks.
+66	We found 410 pairs of masks that overlap with intersection-over-union ([IoU|MODEL]) greater than 0.8 in the [COCO-2017|MODEL] validation set (≈2.3% of all instances).
+67	These pairs often segment the same underlying object with different labels.
+68	Examples include armchairs (chair and couch), calves (cow and sheep), and duffel bags (suitcase and backpack).
+69	We attribute this issue to the lack of a cross-category de-duplication step in the [COCO|MODEL] annotation pipeline.
+70	All these imperfections hurt the reliability of the benchmarking process.
+71	They provide noisy supervision during [training|STAGE] and wrongfully penalize correct model predictions during evaluation.
+72	Having characterized these imperfections, we make targeted design choices in our [COCO-ReM|DATASET] annotation pipeline to rectify them.
+73	In this section, we outline our annotation process for [COCO-ReM|DATASET].
+74	Our goal is to rectify the imperfections in [COCO-2017|MODEL] annotations as discussed in 2 to maintain continuity with prior research.
+75	We hope that higher quality ground-truth masks would improve the reliability of the benchmarking process.
+76	We develop a semi-automatic pipeline – first, we refine the masks using off-the-shelf models and [LVIS|DATASET] dataset [CITE], followed by manual verification of the updated masks.
+77	We refine both, the training and validation set of [COCO-2017|MODEL], comprising ≈860K and ≈36K instances respectively.
+78	We thoroughly verify the validation set to ensure consistency and pixel-precise mask quality for model evaluation.
+79	As the training set is much larger, it is only processed through the automatic steps of our pipeline.
+80	Our pipeline comprises three stages (Figure 3).
+81	In this stage, we aim to rectify the coarse boundary quality of [COCO-2017|MODEL] masks.
+82	A straightforward solution to achieve this is to re-annotate all masks through a web interface with paintbrush and eraser tools instead of drawing polygon contours.
+83	Moreover, this solution naturally allows including holes in masks where necessary.
+84	While accurate, this solution would sharply increase the mask annotation time and cost.
+85	Along a different trend, prior works have explored model-assisted interactive segmentation as a feasible solution for collecting mask annotations with smooth boundaries [CITE].
+86	The key idea is to let an object detector predict a coarse initial mask and have the annotators refine it by prompting corrective mouse clicks.
+87	Inspired by the [accuracy|METRIC] and practical feasibility of this approach, we use the [Segment Anything Model|MODEL] ([SAM|MODEL] [CITE]) to refine the [COCO-2017|MODEL] masks.
+88	Refining masks using [SAM|DATASET].
+89	[SAM|DATASET] is a promptable segmentation model that predicts high-quality masks conditioned on user-provided point and box prompts.
+90	This promptable functionality makes [SAM|DATASET] suitable for our use case.
+91	We prompted [SAM|DATASET] using various combinations of prompts sampled using [COCO-2017|MODEL] masks and obtained its predictions as the refined masks.
+92	Refer to the appendix for details about this prompting methodology.
+93	Manual verification of mask quality.
+94	We visualized and manually inspected every mask created in the previous process.
+95	Through this inspection, we identified nearly 900 masks that have low quality or do not accurately cover the underlying object.
+96	These masks represent only 2.4% of 36K instances in the [COCO-2017|MODEL] validation set, greatly reducing our manual effort and showing the efficacy of our automated process.
+97	To correct these masks, we deployed a web browser demo of [SAM|DATASET] and provided point prompts iteratively until obtaining a precise and accurate mask.
+98	Through this stage, we obtain masks with more precise boundaries and better handling of occlusions, as illustrated in Figure 3 (left) .
+99	This stage is aimed at alleviating the issue of non-exhaustively annotated instances in [COCO-2017|MODEL] (Figure 2 c ).
+100	We note that manually re-annotating every image is the most reliable solution to ensure exhaustive instance coverage.
+101	However, the manual effort would not only require extensive instructions and verification but would also be highly cost-ineffective and may lead to redundant annotations.
+102	To avoid redundancy and annotation costs, we automatically import instances from the [LVIS|DATASET] [CITE] dataset as a strong starting point.
+103	Importing instances from [LVIS|DATASET].
+104	The [LVIS|DATASET] dataset comprises 1.2M high-quality instance annotations across 1203 categories for images in [COCO|MODEL], including all 80 [COCO|MODEL] categories.
+105	[CITE] implemented specific instructions and verification steps to firmly ensure exhaustive annotations.
+106	Every image is labeled with a set of positive [LVIS|DATASET] categories whose instances are exhaustively labeled, and a set of negative [LVIS|DATASET] categories that are verifiably absent.
+107	The presence (or absence) of the remaining [LVIS|DATASET] categories is unverified for the image.
+108	For the 80 [COCO|MODEL] categories, [LVIS|DATASET] contains ≈20K instances for images in the [COCO-2017|MODEL] validation set.
+109	To import these instances, we checked whether [LVIS|DATASET] contained more instances of an (image, category) pair than [COCO-2017|MODEL]. If so, we replaced all [COCO-2017|MODEL] instances of this pair with those from [LVIS|DATASET].
+110	Nearly 9% of (image, category) pairs in [LVIS|DATASET] are flagged to have non-exhaustive instance annotations [CITE] – we ignored these while importing.
+111	Discovering instances using [LVIS-trained|MODEL] models.
+112	Instances of a given (image, category) pair of [COCO-2017|MODEL] may be missing in [LVIS|DATASET] if the category is unverified for the corresponding image.
+113	Instances of this pair may be non-exhaustive in [COCO-2017|MODEL], and hence remain unresolved after the previous automatic step.
+114	To resolve this, we use publicly available object detectors [trained|STAGE] using [LVIS|DATASET].
+115	On the validation set, we ensemble mask predictions using the official checkpoints of three best-performing [ViTDet|MODEL] models [CITE].
+116	As model predictions are not as accurate as human-annotated data, we manually inspect ≈2500 masks predicted with high confidence and select 1056 masks.
+117	We refine these masks ([Stage 1|STAGE]) and add them to [COCO-ReM|DATASET].
+118	This stage augments [COCO-ReM|DATASET] with additional instances from external sources and includes more exhaustive annotations, see example in Figure 3 (middle) .
+119	This is the [final stage|STAGE] of our pipeline, performed manually, only for the validation set.
+120	[Recall|METRIC] from 2 that we found [410|VALUE] near-duplicate mask pairs in the [COCO-2017|MODEL] validation set.
+121	We manually inspected these and retained one mask per pair with the most accurate label, such as chair for armchairs and car for SUVs (Figure 3 (right) ).
+122	We also observed that ≈100 grouped instances were not resolved through [Stage 2|STAGE]. We annotated these masks as crowd to accurately reflect their characteristics.
+123	Our annotation pipeline imports instances from external sources – [LVIS|DATASET] dataset and [LVIS-trained|MODEL] models – to annotate instances exhaustively.
+124	As a result, every instance in [COCO-ReM|DATASET] can be traced back to either one of these sources or [COCO-2017|MODEL]. As shown in Table 1, our [COCO-ReM|DATASET] validation set extends [COCO-2017|MODEL] by including ≈6K masks from [LVIS|DATASET] [CITE] and ≈1K masks from [LVIS-trained|MODEL] models [CITE].
+125	Since these masks replace a subset of [COCO-2017|MODEL] masks (see [Stage 2|STAGE] description), we retain ≈33.5K masks from [COCO-2017|MODEL] (out of 36K masks).
+126	Overall, [COCO-ReM|DATASET] validation set has ≈4K more instances than [COCO-2017|MODEL].
+127	On the other hand, the training set of [COCO-ReM|DATASET] comprises a total of [1.09M|VALUE] high-quality masks, as compared to 860K masks in the [COCO-2017|MODEL] training set.
+128	The difference in instance counts between [COCO-ReM|DATASET] and [COCO-2017|MODEL] sharply highlights the extent of non-exhaustively annotated instances in [COCO-2017|MODEL].
+129	Figure 4 (left) shows the distribution of [IoU|MODEL] between the (refined) masks of [COCO-ReM|DATASET] (validation set) and their corresponding source masks in [COCO-2017|MODEL] and [LVIS|DATASET] datasets.
+130	The median [IoU|MODEL] is slightly less than one, indicating that most masks have a proper coarse shape, but lack precise boundaries.
+131	This median estimate matches the findings of [CITE], albeit observed from a smaller sample of 100 masks collected from human annotators.
+132	Figure 4 (right) shows that ≈2000 masks in [COCO-ReM|DATASET] validation set have at least one hole.
+133	By design, [COCO-2017|MODEL] lacks these holes.
+134	See the appendix for qualitative examples and additional analysis per category.
+135	In our experiments, we aim to demonstrate the utility of [COCO-ReM|DATASET] for reliable benchmarking of object detection research.
+136	[Recall|METRIC] 1, we hypothesize that the imperfections in [COCO-2017|MODEL] may cause two issues: (1) During evaluation, models may be undesirably penalized despite predicting correct masks, yielding counter-intuitive modeling observations, and (2) During [training|STAGE], models receive noisy supervision and/or may learn unwanted biases (e.g., never predict masks with holes), resulting in sub-par capabilities.
+137	We claim that high-quality masks of [COCO-ReM|DATASET] can alleviate these issues.
+138	To this end, we use [COCO-ReM|DATASET] for evaluating and training object detectors and compare the resulting trends with those obtained using [COCO-2017|MODEL].
+139	In this section, we evaluate fifty publicly available [COCO|MODEL] object detectors using the [COCO-ReM|DATASET] validation set.
+140	We cover a wide range of models from existing literature.
+141	All models can be categorized as either region-based or query-based:
+142	Region-based models, following [Mask R-CNN|MODEL] [CITE].
+143	These models first predict labeled boxes, followed by binary masks inside those boxes.
+144	We also include cascade models, following Cascade R-CNN [CITE].
+145	These models extend the region-based design by iteratively refining their predicted bounding boxes before making the final mask prediction.
+146	Query-based models, inspired by the Detection Transformer design [CITE].
+147	Instead of predicting masks within image regions, these models start with a set of image-independent query vectors, then decode labeled masks through a Transformer [CITE] by iteratively attending to image embeddings.
+148	Among query-based models, we consider [Mask2Former|MODEL] [CITE] and [OneFormer|MODEL] [CITE].
+149	We ensure diverse image backbones in our model collection.
+150	The architecture and capacity of the backbone plays a major role in the empirical performance of the object detector.
+151	To this end, we include convolutional backbones ([ResNet|MODEL] [CITE], [RegNet|MODEL] [CITE], [ConvNeXt|MODEL] [CITE], [InternImage|MODEL] [CITE]), hierarchical vision transformers ([Swin|MODEL] [CITE], [MViTv2|MODEL] [CITE], [DiNAT|MODEL] [CITE]), and plain vision transformers [CITE].
+152	We include backbones of different sizes for a single model, e.g., for Cascade [ViTDet|MODEL] [CITE], we include [ViT-B|MODEL] (141M parameters), [ViT-L|MODEL] (361M parameters), ViT-H (692M parameters).
+153	We believe that our model collection is sufficiently diverse to draw meaningful conclusions from comparing trends between [COCO-ReM|DATASET] and [COCO-2017|MODEL]
+154	We compute the mask Average [Precision|METRIC] ([AP|METRIC]) of all models using the official [COCO|MODEL] evaluation API in [Detectron2|MODEL] [CITE].
+155	For simplicity, we adopt a common testing protocol for all models – we resize the longest edge of input images to 1024 pixels (without changing the aspect ratio), and limit the number of detections per image to 100.
+156	In Figure 5, we plot the mask [AP|METRIC] trends for all fifty object detectors sorted by their [COCO-2017|MODEL] [AP|METRIC].
+157	All fifty models achieve higher [AP|METRIC] on [COCO-ReM|DATASET] despite being [trained|STAGE] using only [COCO-2017|MODEL] masks.
+158	This result validates our hypothesis that the imperfections of [COCO-2017|MODEL] may have wrongfully penalized all these models.
+159	The difference between [COCO-ReM|DATASET] [AP|METRIC] and [COCO-2017|MODEL] [AP|METRIC] is larger with recent high-performing models – the current state-of-the-art model ([OneFormer InternImage-H|MODEL]) scores +[7.7|VALUE] points higher [AP|METRIC] on [COCO-ReM|DATASET] than [COCO-2017|MODEL]. This increasing gap in [AP|METRIC] suggests that the imperfections in ground-truth have worsened the issue of over-penalization and made [COCO-2017|MODEL] [AP|METRIC] less adept at fine-grained assessment and ranking of recent models.
+160	Interestingly, we observe that the trend in [AP|METRIC] values calculated using [COCO-ReM|DATASET] does not align perfectly with [COCO-2017|MODEL]. We observe frequent flips in ranks of several model pairs on [COCO-ReM|DATASET].
+161	While the model rankings do not transfer between benchmarks perfectly, we observe a consistent pattern in model pairs with flipped rankings.
+162	Notice the star markers () in Figure 5 – the flips are attributed to significantly higher scores of query-based models ([Mask2Former|MODEL] [CITE] and [OneFormer|MODEL] [CITE]) than region-based models on [COCO-ReM|DATASET].
+163	To further understand the cause of this performance trend, we observe the predicted masks of two models having opposite rank order according to [COCO-ReM|DATASET] and [COCO-2017|MODEL] [AP|METRIC]: [Cascade ViTDet-L|MODEL] [CITE] and [Mask2Former Swin-L|MODEL] [CITE].
+164	The latter is a query-based model.
+165	Figure 6 shows some predicted masks by both of these models.
+166	Through a cursory glance, we can observe that [Mask2Former|MODEL] predicts visually sharper masks whereas masks of [ViTDet|MODEL] have coarse boundaries.
+167	This human judgment aligns better with [COCO-ReM|DATASET] [AP|METRIC], which correctly rates [Mask2Former|MODEL] higher.
+168	On the other hand, [COCO-2017|MODEL] [AP|METRIC] rates [ViTDet|MODEL] higher, yielding a counter-intuitive modeling observation.
+169	[Guided|MODEL] by these trends, we reaffirm our claim that benchmarking newer models using the [COCO-2017|MODEL] may be misleading from a research perspective, and the community should adopt our [COCO-ReM|DATASET] annotations moving forward.
+170	We include numerical results of Figure 5 in the appendix.
+171	[Recall|METRIC] [4.1|VALUE] (Result 1) – all models score higher average [precision|METRIC] ([AP|METRIC]) on [COCO-ReM|DATASET], as compared to [COCO-2017|MODEL]. What explains the difference in [AP|METRIC]?
+172	To understand the reasons underlying this difference, we observe the components of [COCO AP|DATASET] for a few high-performing models from [4.1|VALUE]. For this analysis, we consider two Cascade [ViTDet|MODEL] models [CITE] using [ViT-L|MODEL]/H backbones [CITE], and two [Mask2Former|MODEL] models [CITE] using Swin-B/L backbones [CITE].
+173	The calculation of [COCO AP|DATASET] involves an average of per-category [AP|METRIC] scores of [80|VALUE] [COCO|MODEL] categories, each computed at ten different [IoU|MODEL] thresholds, t {0.5, 0.55, …, 0.9, 0.95}.
+174	In Figure 7, we show components of [AP|METRIC] at different [IoU|MODEL] thresholds, averaged for the four models we use.
+175	On average, models score similarly at [IoU|MODEL] = 0.5 for [COCO-ReM|DATASET] and [COCO-2017|MODEL]. However, [COCO-ReM|DATASET] [AP|METRIC] is much larger for [IoU|MODEL] = [0.75|VALUE] and beyond.
+176	Hence, higher scores on [COCO-ReM|DATASET] can be attributed to [AP|METRIC] at higher [IoU|MODEL] thresholds.
+177	Intuitively, [AP|METRIC] at [IoU|MODEL] = t rewards model predictions that overlap with a ground-truth mask of the same category with [IoU|MODEL] ≥ t.
+178	[AP|METRIC] at [IoU|MODEL] = [0.5|VALUE] requires a very coarse overlap between the predicted and ground-truth masks, whereas [AP|METRIC] at high [IoU|MODEL] thresholds have stricter overlap requirements.
+179	Since [IoU|MODEL] is symmetric, imprecise boundaries of ground-truth masks ([COCO-2017|MODEL]) can wrongfully penalize valid predictions and lead to lower [AP|METRIC] scores.
+180	[COCO-ReM|DATASET] fixes this issue, as evident with higher [AP|METRIC] at high [IoU|MODEL] thresholds.
+181	This analysis hints that precise masks of [COCO-ReM|DATASET] improve the sensitivity of [AP|METRIC] and enable fine-grained assessment of high-performing object detectors.
+182	Next, we calculate [AP|METRIC] for every [COCO|MODEL] category by averaging across all [IoU|MODEL] thresholds.
+183	Figure 8 shows the difference in [COCO-ReM|DATASET] [AP|METRIC] and [COCO-2017|MODEL] [AP|METRIC] per category, averaged across the same four models.
+184	Models score higher on [COCO-ReM|DATASET] for 69 out of 80 categories, which is naturally reflected in the higher overall [COCO-ReM|DATASET] [AP|METRIC].
+185	We observe large improvements in categories having a generally consistent appearance (carrot and orange), as well as fine-grained details (fork).
+186	Intuitively speaking, the larger difference in per-category [AP|METRIC] can be attributed to the better quality of ground-truth masks in [COCO-ReM|DATASET].
+187	For 11 categories, models score lower on [COCO-ReM|DATASET] than [COCO-2017|MODEL]. These categories either have holes in their natural appearance or are often heavily occluded (bowl, dining table, scissors).
+188	Masks in [COCO-ReM|DATASET] include holes and handle occlusions more consistently than in [COCO-2017|MODEL]. Hence, lower per-category [AP|METRIC] with [COCO-ReM|DATASET] implies that the imperfections of [COCO-2017|MODEL] training masks impart these undesirable biases to trained models – upon checking the model predictions, we observed that they often include occluding objects for dining table and lack holes for scissors.
+189	Such predictions are not rewarded by [COCO-ReM|DATASET], hence incur a drop in the per-category [AP|METRIC].
+190	In this section, we conduct a simple ablation study to observe the contribution of different stages in our annotation pipeline.
+191	For the sake of simplicity, we select the same four models as chosen in 4.2. We evaluate these models using two versions of [COCO-ReM|DATASET] validation set:
+192	ReM-S1: This version is obtained after the [Stage 1|STAGE] (mask boundary refinement) in our annotation pipeline.
+193	It comprises the same number of instances as [COCO-2017|MODEL], each with an improved boundary quality.
+194	ReM-S2a: This version is obtained after importing instances from the [LVIS|DATASET] dataset – the automatic part of [Stage 2|STAGE] (exhaustive instance annotation).
+195	We exclude the manual part of [Stage 2|STAGE] from this ablation for simplicity.
+196	Results are shown in Table 2. The large difference between [COCO-ReM|DATASET] [AP|METRIC] and [COCO-2017|MODEL] [AP|METRIC] appears immediately after [Stage 1|STAGE] – this finding indicates that the coarse mask boundaries are a major cause of noise that hurts the reliability of [COCO-2017|MODEL] [AP|METRIC].
+197	Subsequent stages incur a negligible drop in [AP|METRIC] – we attribute this to the increased size of the validation set, as [COCO AP|DATASET] is known to favor smaller evaluation sets [CITE].
+198	Our evaluation study shows that [COCO-ReM|DATASET] can serve as a useful benchmark to draw accurate modeling conclusions.
+199	In this section, we train strong baseline models using [COCO-ReM|DATASET].
+200	We train [ViTDet|MODEL] models [CITE] using their official open-source implementation [CITE], leaving all hyperparameters unchanged.
+201	We train two models – [Mask R-CNN|MODEL] [ViTDet-B|MODEL] (111M parameters) and Cascade [ViTDet-B|MODEL] (141M parameters).
+202	[CITE] [trained|STAGE] this model for 100 [COCO|MODEL] epochs across 64× A100 GPUs ([batch size|HPARAM_NAME] of [64|HPARAM_VALUE]).
+203	To manage these costs, we implement gradient accumulation for every [8|HPARAM_VALUE] [iterations|HPARAM_NAME] to emulate a [batch size|HPARAM_NAME] of [64|HPARAM_VALUE] using our 8× A40 GPUs, resulting in an 11 day-long training schedule.
+204	We could only afford to [train|STAGE] the base ([ViT-B|MODEL]) models due to limited resources.
+205	Figure 9 shows that our [ViTDet-B|MODEL] models [trained|STAGE] using [COCO-ReM|DATASET] significantly outperform the same [ViTDet-B|MODEL] models [trained|STAGE] using [COCO-2017|MODEL]. Higher quality of training data enables faster convergence.
+206	Moreover, our [ViTDet-B|MODEL] models are competitive with 3× larger ViTDet-L models [trained|STAGE] using [COCO-2017|MODEL], indicating better parameter efficiency.
+207	While numerous prior works improve object detectors through modeling innovations, our results highlight the critical role of data quality in improving object detectors.
+208	Visual perception is fundamental for any vision system to understand the world around it.
+209	At the core of a visual perception system is the task of image segmentation that aims at recognizing the entities (objects) in a given scene and densely labeling every pixel constituting the corresponding object.
+210	[Image|MODEL] segmentation can broadly be divided into three sub-tasks: semantic, instance, and panoptic segmentation.
+211	On the one hand, semantic segmentation [CITE] targets obtaining a single amorphous binary mask covering all pixels for the corresponding category.
+212	On the other hand, instance segmentation [CITE] involves detecting pixels for only foreground "thing" regions with clear boundaries and differentiating among separate instances for a category.
+213	Panoptic segmentation [CITE] is a combination of the former two tasks targeted at predicting distinct binary masks for "thing" regions and a single amorphous mask for the "stuff" regions.
+214	In this work, we particularly look at the task of instance segmentation and contribute high-quality mask annotations to benchmark further progress.
+215	In the last decade, considerable advancements have been observed in the classical vision task of image segmentation.
+216	A part of this progress is owed to the introduction of numerous datasets for benchmarking image segmentation models.
+217	In one of the earliest efforts, [CITE] introduced the PASCAL-VOC-2012 challenge to recognize 20 classes in about 10K images.
+218	More challenging datasets were introduced in the following years, with [ADE20K|MODEL] [CITE] covering 150 classes.
+219	[CITE] introduced the concept of "stuff" and "thing" classes in their [COCO|MODEL] dataset with a total of 171 classes: 80 "thing" and 91 "stuff".
+220	The [Cityscapes|DATASET] [CITE], [Mapillary-Vistas|MODEL] [CITE], and [KITTI|DATASET] [CITE] datasets introduced image segmentation datasets focused on autonomous driving applications.
+221	[CITE] introduced the [LVIS|DATASET] dataset with exhaustive annotations covering 1203 categories for [COCO|MODEL] images.
+222	[OpenImages|MODEL] [CITE] introduced 2.8M mask annotations covering 350 classes.
+223	More recently, the SA-1B dataset [CITE] introduced over 1.1B fine-grained, class-agnostic mask annotations for over 11M images.
+224	Despite various datasets, [COCO|MODEL] has remained the de-facto benchmark for object detectors on the instance segmentation task.
+225	In this work, we took a closer look at the [COCO|MODEL] instance annotations and developed a new benchmark with much higher mask quality.
+226	Human-annotated datasets are always prone to errors and imperfections, as no human is perfect.
+227	Some prior works have shared our motivation and conducted in-depth re-assessment studies, the closest to ours are works that re-assess the [ImageNet|MODEL] dataset [CITE].
+228	Concurrent to our work, [CITE] also re-assess [COCO|MODEL] annotations, however they opt for recollecting polygon masks from human annotators.
+229	In this work, we revisit the [COCO-2017|MODEL] mask annotations and find major issues involving, but not limited to their boundary quality and exhaustiveness.
+230	These issues raise significant concerns about the dependability of [COCO-2017|MODEL] to benchmark recent and future object detectors accurately.
+231	Consequently, we introduce our [COCO-ReM|DATASET] benchmark consisting of high-quality mask annotations obtained using an effective semi-automatic annotation pipeline.
+232	On comparing the mask [AP|METRIC] trends for existing object detectors on [COCO-ReM|DATASET] and [COCO-2017|MODEL], we notice significant changes in model rankings, notably contradicting the conclusions drawn through [COCO-2017|MODEL]. Moreover, [training|STAGE] using [COCO-ReM|DATASET] shows that paying attention to mask quality is crucial to advancing the capabilities of object detectors.
+233	We hope that [COCO-ReM|DATASET] will aid the future research in object detection.
+234	We thank Mohamed El Banani, Agrim Gupta, and Nilesh Kulkarni for helpful discussions and feedback.
+235	We thank Palak Jagtap for her help during manual verification of masks.
+236	We thank all the authors of the prior works for publicly releasing the [pre-trained|STAGE] model checkpoints, which helped us maintain empirical comprehensiveness in our evaluation study.
+238	This appendix consists of three parts: (1) A includes implementation details of the mask boundary refinement stage in the [COCO-ReM|DATASET] annotation pipeline, as discussed in 3.1 (2) B includes an in-depth analysis and qualitative examples from our [COCO-ReM|DATASET] dataset, as discussed in 3.2, and (3) In the end, Table 3 lists the numeric results of all the fifty object detectors we evaluated in 4, Figure 5.

@@ -1,0 +1,42 @@
+# test 0 (ODM, SR quantization). SR = the task, not a model; RDN is an SR network; BSD100 a dataset.
+!drop SR|MODEL
+!drop Image|MODEL
+!drop precision|METRIC
+!drop accuracy|METRIC @0,6,16,27,31,44,47,91,165,166,173,187,189
+!drop Li|MODEL
+!drop Hong|MODEL
+!drop Zhong|MODEL
+!drop Qin|MODEL
+!drop 3.1|VALUE
+!drop 3.2|VALUE
+!drop 3.4|VALUE
+!drop 3.5|VALUE
+!drop 4.1|VALUE
+!drop 4.2|VALUE
+!drop 4.3|VALUE
+!drop 4.4|VALUE
+!drop Weight clipping correction|MODEL
+!drop Model (d)|MODEL
+!drop Model (e)|MODEL
+!relabel RDN|DATASET|MODEL
+!relabel BSD100|MODEL|DATASET
+!add ODM|MODEL
+!add DIV2K|DATASET
+!add bitOPs|METRIC
+!add BitOPs|METRIC
+!add storage size|METRIC
+!add Storage size|METRIC
+35	This strategy allows us to accurately find the quantization range for weights while incurring only a minimal overhead ([0.01%|VALUE] additional [storage size|METRIC] and no additional [bitOPs|METRIC])–a significantly smaller impact compared to methods that use dynamic modules.
+52	However, such dynamic adaptations of quantization functions during [test-time|STAGE] incur non-negligible computational overheads.
+67	Following [CITE], we initialize la and ua as the (100-j)-th and j-th percentile values of the feature, averaged among the training data, where [j|HPARAM_NAME] is set to [99|HPARAM_VALUE] in our experiments to avoid outliers that corrupt the quantization range.
+93	During the [training|STAGE] process, the mismatch regularization loss can collide with the original reconstruction loss.
+101	where the underlined term, gradient similarity, is defined as sim(va, vb)= cos(va, vb)+ 12 and cos(·, ·)[-1,1] calculates the cosine similarity between two vectors. [λR|HPARAM_NAME], [λM|HPARAM_NAME] are hyper-parameters to balance the two gradients.
+119	Existing methods [CITE] utilize a fixed global policy throughout [training|STAGE] to set the quantization range clipping parameter uw as follows:
+137	[ODM|MODEL] [trains|STAGE] the network for [60K|HPARAM_VALUE] [iterations|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [8|HPARAM_VALUE]. The weights are updated with an [initial learning rate|HPARAM_NAME] of [β0|HPARAM_NAME]=[10-4|HPARAM_VALUE]. For cooperative update, we update clipping parameters with 10·β0 [initial learning rate|HPARAM_NAME].
+138	The [learning rates|HPARAM_NAME] are halved every [15K|HPARAM_VALUE] iteration.
+139	The hyperparameter for the percentile is set to [j|HPARAM_NAME]=[99|HPARAM_VALUE], and to balance the gradient of the loss terms, we set [λR|HPARAM_NAME]=[1|HPARAM_VALUE] and [λM|HPARAM_NAME]=[10-5|HPARAM_VALUE]. Specially, we set [λM|HPARAM_NAME]=[10-6|HPARAM_VALUE] for [RDN|MODEL] whose overall mismatch is large.
+147	For a fair comparison, we reproduce other methods using the same [training iterations|HPARAM_NAME], [60K|HPARAM_VALUE] [iterations|HPARAM_NAME].
+168	Since the correction process can be predetermined before [test time|STAGE], no extra [bitOPs|METRIC] are required.
+169	Compared to existing methods, our method achieves [×31.7|VALUE] smaller [storage size|METRIC] overhead than [DDTB|MODEL] and [0.5T|VALUE] fewer [bitOPs|METRIC] than [DAQ|MODEL] on [EDSR|MODEL].
+170	For [RDN|MODEL], the gap is larger; our method's overhead is [×304.7|VALUE] smaller in [storage size|METRIC] than [DDTB|MODEL] and [51.1T|VALUE] fewer in [bitOPs|METRIC] than [DAQ|MODEL].
+184	After [training|STAGE] only with the reconstruction loss, the outliers remain far from the quantization grid.

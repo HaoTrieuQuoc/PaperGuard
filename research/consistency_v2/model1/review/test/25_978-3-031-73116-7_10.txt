@@ -1,0 +1,179 @@
+# test paper 25: 978-3-031-73116-7_10 | Characterizing Model Robustness via Natural Input Gradients
+0	Adversarially robust models are locally smooth around each data sample so that small perturbations cannot drastically change model outputs.
+1	In modern systems, such smoothness is usually obtained via Adversarial Training, which explicitly enforces models to perform well on perturbed examples.
+2	In this work, we show the surprising effectiveness of instead regularizing the gradient model inputs on natural examples only.
+3	Penalizing input Gradient Norm is commonly believed to be a much inferior approach.
+4	Our analyses identify that the performance of Gradient Norm regularization critically depends on the smoothness of activation functions, and are in fact extremely effective on modern vision transformers that adopt smooth activations over piecewise linear ones (, [ReLU|MODEL]), contrary to prior belief.
+5	On [ImageNet-1k|DATASET], [Gradient Norm|MODEL] training achieves > 90% the performance of state-of-the-art [PGD-3 Adversarial Training|MODEL] ([52%|VALUE] vs. [56%|VALUE]), while using only 60% computation cost of the state-of-the-art without complex adversarial optimization.
+6	Our analyses also highlight the relationship between model robustness and properties of natural input gradients, such as asymmetric sample and channel statistics.
+7	Surprisingly, we find model robustness can be significantly improved by simply regularizing its gradients to concentrate on image edges without explicit conditioning on the gradient norm.
+8	Deep neural networks have become the gold standard for computer vision tasks due to their strong empirical performances.
+9	However, they are also extremely brittle.
+10	Adversarial examples [CITE] are small manipulations to input images that can cause highly-performant models to fail catastrophically.
+11	For example, the [accuracy|METRIC] of an [ImageNet|MODEL] deep classifier drops from [84%|VALUE] to [0%|VALUE] under such attacks, even though the perturbed images look identical to humans.
+12	To safely deploy these models in critical tasks such as medicine or autonomous vehicles, extensive research has been devoted to making robust models that are invariant to these small perturbations.
+13	The current foremost paradigm for obtaining robust models in practice has been [Adversarial Training|MODEL] [CITE], which trains models in a minimax fashion by optimizing classification losses over the attack-perturbed images.
+14	While this approach is effective (yielding [60%|VALUE] robust [accuracy|METRIC] under attack), it is also extremely computationally expensive, taking 3.92 × wallclock time per training iteration compared to normal training (see Table 3).
+15	Therefore, it is important to seek properties of robust models that can be optimized much more efficiently.
+16	In this work, we aim to characterize model robustness via loss-input gradients [CITE]:
+17	where LCE is the cross entropy loss.
+18	The quantity x L is related to the first-order Taylor expansion of model loss.
+19	It is known that a smaller Gradient Norm x L is correlated to model smoothness and thus robustness [CITE].
+20	Figure 1 highlights the substantial visual differences between the loss-input gradients of vulnerable and robust models of the same architecture.
+21	Such differences reveal the regions of the image that the model uses to make predictions.
+22	Notably, the gradients for robust models are more "image-like".
+23	In robust models, the gradients are generally focused on the edges of input images, and in fact, have much smaller magnitudes (Table 1).
+24	In this paper, we analyze if these properties contribute to robustness, or are simply irrelevant byproducts.
+25	Previous research [CITE] showed that simply regularizing x L only yielded limited robustness compared to Adversarial Training, the current state of the art.
+26	We revisit this regularized training objective, and find it very effective on model architectures that use smooth activation functions, including modern vision transformers [CITE].
+27	In contrast to prior beliefs, our results on [ImageNet|MODEL] [CITE] show that more than 90% of robustness (compared to the state of the art) can be obtained by simply regularizing input gradients using 63% of the computational cost (see Table 3) and no inner maximization.
+28	Beyond regularizing magnitudes, we also obtain non-trivial robustness gains by enforcing gradients to concentrate on image edges in 5.3. Our work is the first to show the importance of input gradients x L in both understanding and improving the robustness of modern neural network architectures.
+29	In summary, our contributions are as follows:
+30	We are the first to achieve near state-of-the-art robustness on [ImageNet|MODEL] by only regularizing the norm of natural input gradients (4.1).
+31	We demonstrate that the effectiveness of gradient norm regularization critically depends on the smoothness of activation functions (4.2).
+32	We show that significant robustness appears when input gradients are more perceptually "image-like" and enforced to concentrate on image edges without using any other regularization (5.3).
+33	[Szegedy|MODEL] [CITE] first identified the existence of adversarial examples, small perturbations imperceptible to humans but that completely fool networks.
+34	Since then, extensive researches have been conducted on the subject of adversarial examples, both on defending against such attacks [CITE], as well as stronger attacks [CITE], developing into a race between between attackers and defenders.
+35	Currently, the attack algorithm [AutoAttack|MODEL] [CITE] is used by the community to empirically evaluate adversarial robustness.
+36	While it does not provide a certification of robustness, it has been shown to bypass gradient masking in practice [CITE], and requires no hyper-parameter tuning.
+37	This makes it a strong public progress benchmark [CITE].
+38	Following the current SOTA work in adversarial robustness [CITE], we use it in our work for all main evaluations.
+39	Adversarial Training emerged as the predominant paradigm to train robust models in practice [CITE].
+40	It is a complex bi-level algorithm, where at each iteration we generate a strong attack (via iterative optimization) and [train|STAGE] the network to classify it correctly.
+41	In practice, such approaches, including the accelerated single-step Fast Gradient Sign Method (FGSM), require tuning many hyper-parameters and can be difficult to train [CITE].
+42	Alternative approaches attempted to regularize models to have small input gradient norms [CITE].
+43	Despite strong theoretical arguments, no previous works have shown competitive performance on [ImageNet|MODEL] from such regularizations.
+44	To our best knowledge, our work is the first to show its strong performance on modern architectures, and pinpoints activation function smoothness as the deciding factor of its effectiveness.
+45	Previous works noted that robust models tend to have perceptually aligned gradients, , class gradients x fθ(x)yt that align with human perception [CITE] (see also Figure 1).
+46	In this work, we consider the reverse implication and ask: do perceptually aligned gradients imply robustness?
+47	The work of [CITE] aligned model class gradients xfθ(x)yt with several notions of class-representative images (defined via real images and generative models), and observed improved robustness on small datasets, but only small benefits on TinyImageNet.
+48	Our paper shows that simply aligning gradients to image edges yields much stronger robustness gains on the more challenging full [ImageNet-1k|MODEL].
+49	In addition to perceptual alignment, we also highlight several other properties that separate gradients of robust and non-robust models.
+50	For all our experiments, we use the standard settings for large-scale experiments with modern architectures used by the community, following the work of [Liu|MODEL] [CITE], the current SOTA work in adversarial robustness, and the public RobustBench benchmark [CITE].
+51	Specifically, we focus on a setting consisting of (1) the [ImageNet-1K|MODEL] classification task, (2) Swin Vision Transformers architecture [CITE], (3) the training recipe of [Liu|MODEL] [CITE], and (4) a full end-to-end knowledge adversary model with an L∞ constraint of 4255, empirically benchmarked with [AutoAttack|MODEL] [CITE].
+52	See more details below.
+53	Our work aims to provide insights into real-world, large-scale classification scenarios.
+54	We choose to work with the challenging [ImageNet-1K|MODEL] [CITE] dataset for all experiments.
+55	Additionally, the 224x224 resolution images of [ImageNet|MODEL] enable higher-resolution visualization and easier analyses.
+56	We use the current state-of-the-art architecture for Adversarial Robustness on [ImageNet|MODEL], [Swin Transformers|MODEL] [CITE], albeit in base size.
+57	We will also start from a standard [pre-trained|STAGE] checkpoint from timm [CITE] in all experiments to reduce computational expense from 300 to [100|HPARAM_VALUE] [epochs|HPARAM_NAME] per full training run (roughly 3 weeks to 1 week reduction on 8 V100 GPUs).
+58	From the work of [Liu|MODEL] [CITE], we know the impact of using [pre-trained|STAGE] initializations and base size models is measurable but qualitatively equivalent, so we argue it is a sufficiently strong setting for our experiments.
+59	When analysing the effect of architectural choices in 4.2, we run experiments on [ResNet50's|MODEL] [CITE] to allow for more extensive ablations, due to the aforementioned computational cost of training transformers.
+60	We use the work of [Liu|MODEL] [CITE], the current state-of-the-art for L∞ robust [accuracy|METRIC] on [ImageNet|MODEL], both as a skyline to compare performance as well as for their strong training recipes.
+61	Unless otherwise stated, as per the work of [Liu|MODEL] [CITE] all training recipes for Swin Transformers last [100|HPARAM_VALUE] [epochs|HPARAM_NAME], and use standard training tricks and augmentations like [RandAugment|MODEL] [CITE], mixup with [label smoothing|HPARAM_NAME] and random erasing [CITE], the [AdamW|OPTIMIZER] optimizer with [weight decay|HPARAM_NAME] [CITE], and model averaging [CITE].
+62	Recipes used for [ResNets|MODEL] are equivalent but halved in length.
+63	The full recipe details for all experiments are included in G of the appendix, and the code can be found on our github .
+64	We generally evaluate robustness using AutoAttack-L∞ [CITE] with perturbation strength [ε|HPARAM_NAME]=[4255|HPARAM_VALUE], following the RobustBench standard [CITE].
+65	AutoAttack has access to the end-to-end model, and contains a mix of white-box and black-box attacks.
+66	The white-box attacks themselves also use a mix of loss functions.
+67	When evaluating robustness for a dense set of perturbations strengths ε, we use the PGD100 attack due to computational cost.
+68	Implementation-wise, we use the code and test set of [Liu|MODEL] [CITE].
+69	In addition to testing with AutoAttack, the work of [Carlini|MODEL] [CITE] also provides a checklist of important practices, common pitfalls, and sanity checks in empirical evaluations of robustness, which we verify for Gradient Norm Regularization in the C.
+70	Mathematically, the stability of a function to small perturbations is captured by the norm of its derivative.
+71	Hence, it is a necessary condition for adversarial robustness to have small gradient norm [CITE].
+72	However, previous works encountered that minimizing gradient norm was not competitive with adversarial [training|STAGE] on large benchmarks [CITE].
+73	Is this still the case with modern vision transformers [CITE]?
+74	Why did this performance gap exist?
+75	We take a deep look in this section.
+76	A function stable to perturbations of the input has a small gradient the input.
+77	Empirically, it has been observed that adversarial robustness (obtained with adversarial training) [CITE] correlates with small gradient norm [CITE].
+78	As we can see in Table 1, this continues to hold with state-of-the-art robust transformers.
+79	The expected L1 norm of the loss-input gradient x L := xLCE(fθ(x,y)1 is around two orders of magnitude smaller for robust models than for their non-robust counterparts of the same architecture.
+80	Furthermore, fixing the models and taking expectations over inputs conditioning on PGD10 attack success, the gradient is much smaller when the attack fails than when it succeeds (last two columns of Table 1).
+81	Despite the large amounts of theoretical and empirical evidence supporting low norms for robustness, the results of extensive previous work studying low gradient norms as a regularizer [CITE] have so far been either inconclusive, or non-performant on large datasets like [ImageNet|MODEL].
+82	In the following section, we show how a simplified version of the gradient norm L1 penalty, trained through double back-propagation [CITE], is within 5% of the state-of-the-art on adversarial robustness on [ImageNet|MODEL] despite seeing only natural examples, showing how small gradients have a larger driving role in robustness than previously thought.
+83	Works in the literature studying gradient norm regularization have presented numerous formulations with differing details, such as optimizing Jacobian gradients [CITE], regularizing gradients of both natural and adversarial examples [CITE], or regularizing through a discrete scheme [CITE].
+84	In this work, we study the effect of the cleanest formulation possible of the objective, as presented in equation 4 of [CITE] and optimized in [CITE], which we restate in (2)
+85	where LCE is the cross-entropy loss, [ε|HPARAM_NAME]=[4255|HPARAM_VALUE] is the adversarial strength, [σ|HPARAM_NAME]=[0.225|HPARAM_VALUE] is the standard deviation used for normalization on [ImageNet|MODEL], and λCE, λGN are weighing hyper-parameters set 0.8 and 1.2 respectively.
+86	As we can see Table 2, [training|STAGE] on the above objective yields a highly competitive model despite the constraints of seeing only natural examples and having 60% of the computational budget.
+87	On AutoAttack L∞ with [ε|HPARAM_NAME]=[4255|HPARAM_VALUE], the standard benchmark for [ImageNet|MODEL] [CITE], gradient norm regularization obtains [51.58%|VALUE] robust performance compared to the 56.12% obtained by state-of-the-art adversarial training (also starting from a [pretrained|STAGE] checkpoint) [CITE].
+88	For smaller epsilons, the gap shrinks to 1.18% and 0.42% for ε of 2 and 1 respectively, though it may be possible that the gap would be larger if the Adversarial Training was performed with a lower ε than 4255.
+89	More interestingly, we also evaluate behaviour for higher values of ε.
+90	In Figure 2, we plot robust performance on PGD100 for a dense ε interval from 0 to 32255. As we can see, while the gap to adversarial training grows larger as a function of the adversarial strength ε, it is always less than 10%.
+91	Additionally, for ε<12255,
+92	[accuracy|METRIC] is always two orders of magnitude above chance.
+93	This is an incredibly surprising result: despite gradient norm regularization working on only natural examples, it remains strong even for very large ε.
+94	Moreover, while single-step adversarial [training|STAGE] with FGSM will fail without injection of Gaussian noise prior to attack calculation [CITE] (a technique called random initialization), this is not necessary for gradient norm.
+95	Moreover, Figure 2 also verifies the sanity check that robustness approaches 0% as the adversarial strength ε grows unboundedly.
+96	This showcases both the strong bias towards smoothness endowed by modern architectural choices, as well as the strong robustness driving effect of small gradient norms.
+97	Table 3 displays computational cost comparisons between natural and adversarial training compared to gradient norm regularization.
+98	Roughly speaking, it means that for smooth swin transformers, adversarial [training|STAGE] with PGD-3 is expending 40% of its computational budget improving results by [5.1%|VALUE] [accuracy|METRIC] points, or about an [8.8%|VALUE] relative increase.
+99	Similarly, minimizing the loss input-gradient L1 norm is responsible for [92%|VALUE] of state-of-the-art robust [accuracy|METRIC].
+100	In the following section, we empirically show the drastic effect of smooth non-linearities on the performance of gradient norm regularization, even on smaller architectures such as [ResNets|MODEL].
+101	The formulation of the gradient norm objective in (2) is extremely similar to that of previous works [CITE], so why are results so different now?
+102	As was openly discussed by previous works [CITE], [ReLU|MODEL] networks are non-smooth, , they have non-differentiable gradients.
+103	While they raised concerns regarding the effect of these non-differentiable gradients on gradient norm regularization, they did not conduct tests to measure the size of this effect, which we perform in this section.
+104	We set up the following controlled comparison.
+105	First, we take a [pre-trained|STAGE] [ResNet-50|MODEL] [CITE] and replace all the [ReLU|MODEL] non-linearities with smooth [GeLUs|MODEL] and [SiLUs|MODEL] [CITE].
+106	This change causes clean [accuracy|METRIC] to decrease to [0%|VALUE], so we [finetune|STAGE] over three epochs.
+107	For consistency, we also [finetune|STAGE] the [ResNet-50|MODEL] with ReLUs with the same recipe and seed.
+108	Next, we make a copy of each network and [train|STAGE] each copy on the same recipe (a halved version of the recipe used for transformers), with both adversarial [training|STAGE] with PGD-3 and gradient norm regularization.
+109	Throughout all the trainings we keep the batch-normalizations in evaluation mode in order to isolate the effect of the non-linearity.
+110	The evaluations on L∞-AutoAttack([ε|HPARAM_NAME]=[4255|HPARAM_VALUE]) are shown on Table 4. We show validation accuracies as functions of epoch in Figure 4.
+111	As we can see in Table 4 and Figure 4, the [ResNet|MODEL] with [ReLU|MODEL] is completely incapable of properly fitting the objective at the appropriate strength, with clean performance sharply decaying and robust performance barely increasing, compared to the [ResNet|MODEL] with [GeLU|MODEL], despite [training|STAGE] on the same recipe with the same regularization objective and weights.
+112	In contrast, the gradient norm regularized [GeLU|MODEL] [ResNet|MODEL] displays similar convergence behaviour to the adversarially trained model, obtaining extremely similar final clean and robust accuracies.
+113	The work of [CITE] conducted a similar analysis for Adversarial Training, observing small increases in performance from using smooth non-linearities.
+114	As we can see from Table 4, for Gradient Norm regularization the effect is more than 20 times larger: robust performance on AutoAttack with adversarial training increases by 1%, while for gradient norm the increase is roughly 23%.
+115	In essence, the gradient norm regularization objective minimizes a penalty on the gradients of the network; since for [ReLU|MODEL] networks the latter is non-differentiable, Taylor's theorem does not necessarily hold on the gradient loss, so there is no guarantee that gradient descent will work.
+116	Additionally, we found the usage of adaptive optimizers like [Adam|OPTIMIZER] [CITE], as well as a relatively small [warm-up|HPARAM_NAME] [learning rate|HPARAM_NAME] of [10|HPARAM_VALUE]-5, to be extremely important.
+117	Especially at the beginning, the size of the norm of the gradient changes drastically; using a non-adaptive optimizer or too high a [learning rate|HPARAM_NAME] also causes performance to similarly crash, even on smooth networks, for the regularization weights required to reach performance comparable to adversarial training.
+118	This may have been another reason behind the lack of conclusive success of previous works.
+119	In Figure 3, we visualize PGD10 perturbations of the same vulnerable and robust models from Figure 1. Similarly as in Figure 1, obvious visual differences exist between the perturbations of vulnerable and robust models.
+120	Figure 5 plots clean and [AutoAttack|MODEL] [CITE] [accuracy|METRIC] as a function of [GradNorm|MODEL] weight λ for [Swin Transformer|MODEL].
+121	Increasing the [GradNorm|MODEL] weight from [1.2|VALUE] to [1.4|VALUE] increases AutoAttack [accuracy|METRIC] at [ε|HPARAM_NAME]=[4255|HPARAM_VALUE] by almost [1%|VALUE], from [51.58%|VALUE] to [52.48%|VALUE].
+122	While the gap to Adversarial Training robust [accuracy|METRIC] is reduced to [3.64%|VALUE], clean [accuracy|METRIC] degrades by [1.5%|VALUE], from [77.78%|VALUE] to [76.20%|VALUE].
+123	Hence, the "optimal" value depends on the user-specified trade-off between clean [accuracy|METRIC] and robustness.
+124	In this section, we investigate properties of adversarially robust gradients beyond small average L1 gradient norm: (1) differences between gradients of correctly and incorrectly classified clean examples, (2) differences between RGB channels of gradients, and (3) alignment of gradients to image edges.
+125	Figure 6 plots the L1 norm distribution of loss-input gradients for clean images for the adversarially trained model, and the most robust [GradNorm|MODEL] model of Figure 5 ([λ|HPARAM_NAME]=[1.4|HPARAM_VALUE]).
+126	The adversarially trained model exhibits strong bimodality (Figure 6.a).
+127	This is due to differing behaviour on wrongly-classified clean examples, as we can see in Figure 6.c.
+128	The gradient norm distribution for incorrectly classified clean examples is highly concentrated around large values for the adversarially trained model, but is more distributed around low values in the [GradNorm|MODEL] model.
+129	Figure 7 plots the distribution of the absolute values of gradients across 1000 validation images.
+130	In Figure 7 left, we see that adversarially trained gradients have more small values than gradient norm regularized gradients, even though the mean is slightly higher.
+131	The distribution for the latter tapers off at 10-9, while the former has a bump between 10-9 and 10-10. In other words, the adversarially trained gradients are sparser, with more dimensions closer to zero.
+132	But what are these additional sparse dimensions?
+133	The right three plots of Figure 7 show the gradient magnitude distributions for each channel. we observe that the difference observed in above is almost entirely due to the green channel of the gradients.
+134	This asymmetric role of the green channel is seemingly unique to adversarial training.
+135	It's possible this may be due to the special role that the green channel plays in image coding, such as sampling using Bayer filters [CITE], but we are not able to test it experimentally without access to [ImageNet|MODEL] in RAW format.
+136	Instead, we conducted alternative experiments where [GradNorm|MODEL] is penalized stronger for the green channel, but didn’t obtain positive results.
+137	Doubling the weight of the green channel reduced both clean and robust [accuracy|METRIC], from [77.74%|VALUE] to [77.38%|VALUE] and [51.66%|VALUE] to [51.38%|VALUE] respectively.
+138	Adversarially robust models are known to be perceptually aligned–-class gradients x fθ(x)yt are image-like and align with human perception [CITE].
+139	In particular, the saliency maps (the per-pixel maximum absolute value of the target class input-gradients) of vulnerable and robust models display opposite correlations with the image edges despite highlighting the same object.
+140	This is seen visually in Figure 8 and numerically in Table 5. The image edges, also known as the oriented energy of the image, measure of the amount of local change at each pixel.
+141	We calculate them using Sobel filters [CITE] as is standard in signal processing.
+142	In simple terms, horizontal and vertical derivatives are calculated using a convolution, squared, and added.
+143	Table 5 reports the log-log correlation between both the saliency map and the loss input-gradient absolute value with the edges of the input.
+144	For the naturally trained model, both values are significantly negative at around -0.45, for both robust models, they are significantly positive at around +0.56.
+145	In Figure 8, this similarity between saliency maps and image edges (, oriented energy) is visualized, showing the correlation between log saliency map and log oriented energy for individual images.
+146	Like in Table 5, we observe strong positive correlation for robust models, and weaker negative correlations for non-robust models.
+147	A natural question that arises is whether this property is merely a consequence of robustness or actually induces robust behavior.
+148	We find that, to a significant extent, it is actually the latter.
+149	Aligning class gradients (x fθ(x)yt, , the gradient of target-class logit input) with image edges yields 60% of the robustness of SOTA Adversarial Training.
+150	This is reported in Table 5 under the name "Edge Regularization".
+151	The exact form of the regularizer is given by the following ?. 3 Ledge(x,y) Lcos(xfθ(x)t, |gu * x|2 + |gv * x|2) [0.7ex] t ~ softmax(fθ(x)0.5) where Lcos is the cosine similarity loss and xfθ(x)y is a class gradient.
+152	The class is chosen according to the probabilities predicted by the model modulated by a [temperature|HPARAM_NAME] of [0.5|HPARAM_VALUE], expressed mathematically with softmax(fθ(x)/0.5).
+153	This is done to bias selections towards the likely classes.
+154	Additionally, |gu * x|2 + |gv * x|2 are the image edges: * denotes 2D convolution, and gu,gv denote gaussian horizontal and vertical derivative filters respectively.
+155	In addition to optimizing the class gradient, we also attempted other forms of edge regularization, such as using loss gradients or the saliency map, but were not able to obtain good results.
+156	Please see E for results with alternate losses and other training details.
+157	Unlike gradient norm regularization, ? does nothing to a-priori regularize the norm of the gradients, only the direction.
+158	While not at the level of models regularized purposefully for robustness, this serves as significant evidence to support the claim that perceptual similarity directly causes robustness.
+159	Moreover, the true value of the result may lie in the following: it is much easier to conceptualize devising an architecture that natively focuses on edges than one that has low gradient norm or is resistant to arbitrary perturbations.
+160	That is, the success of edge regularization could potentially provide a start towards a structurally robust architecture one that displays adversarial robustness even when trained normally.
+161	We leave this direction to future work.
+162	What properties of input gradients characterize model robustness?
+163	In our work, we find that, on architectures with smooth non-linearities, cleanly minimizing the L1 norm of the loss input gradients achieves close to state-of-the-art robust performance, despite never [training|STAGE] on perturbed examples.
+164	This implies that (1) model robustness is significantly characterizable by behaviour on natural inputs, and (2) architectural changes like non-linearity choice may drastically change the effectiveness of alternate approaches towards robustness.
+165	We also find an additional characterization of robust gradients based on image edges, independent of norm, that achieves 60% performance of state-of-the-art.
+166	While numerically weaker than the gradient norm result, the implications are still potentially significant.
+167	Specifically, it provides a possible hint towards a naturally robust architecture that, through directly enforcing dependence only on the edge regions of the image, is resistant to perturbations despite being naturally trained.
+168	Our results show that input gradients provide a useful lens to both analyze and improve model robustness.
+169	This approach suggests several interesting future research directions to explore: (1) Are there other model properties that quantify robustness?
+170	(2) How can we characterize the performance gap between Gradient Norm Regularization and Adversarial Training?
+171	(3) How do these properties explain the relationship between robustness and architecture in general (beyond activation smoothness)?
+172	Based on our results, we believe that answering these questions will lead to further insights and advances in building more general and robust deep models.
+173	Deep neural networks have become the gold standard for computer vision tasks, but are also extremely brittle under small distribution shifts, including adversarial attacks.
+174	In this work, we highlighted deep connections between the robustness of neural networks and the statistics of their gradients, and proposed several approaches to train robust and highly-performant neural networks.
+175	We believe that our findings are important for applying such models in real-world safety-critical tasks.
+176	Adrián Rodríguez-Muñoz is supported by the LaCaixa fellowship.
+177	Tongzhou Wang is supported by the ONR MURI program.

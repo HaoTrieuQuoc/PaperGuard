@@ -1,0 +1,223 @@
+# dev paper 70: 978-3-031-72673-6_2 | ReLoo: Reconstructing Humans Dressed in Loose Garments from Monocular Video in the Wild
+0	While previous years have seen great progress in the 3D reconstruction of humans from monocular videos, few of the state-of-the-art methods are able to handle loose garments that exhibit large non-rigid surface deformations during articulation.
+1	This limits the application of such methods to humans that are dressed in standard pants or T-shirts.
+2	Our method, [ReLoo|MODEL], overcomes this limitation and reconstructs high-quality 3D models of humans dressed in loose garments from monocular in-the-wild videos.
+3	To tackle this problem, we first establish a layered neural human representation that decomposes clothed humans into a neural inner body and outer clothing.
+4	On top of the layered neural representation, we further introduce a non-hierarchical virtual bone deformation module for the clothing layer that can freely move, which allows the accurate recovery of non-rigidly deforming loose clothing.
+5	A global optimization jointly optimizes the shape, appearance, and deformations of the human body and clothing via multi-layer differentiable volume rendering.
+6	To evaluate [ReLoo|MODEL], we record subjects with dynamically deforming garments in a multi-view capture studio.
+7	This evaluation, both on existing and our novel dataset, demonstrates [ReLoo|MODEL]'s clear superiority over prior art on both indoor datasets and in-the-wild videos.
+8	Project page: https://moygcc.github.io/[ReLoo|MODEL]/
+9	human representation human reconstruction
+10	As researchers aim to democratize the creation of realistic human avatars, the reconstruction of 3D clothed humans from casually captured monocular videos has garnered increased attention.
+11	While many solutions have been proposed to do so in recent years [CITE], they primarily focus on capturing subjects with tight-fitting clothing and perform poorly when reconstructing loose garments whose dynamics are less tightly coupled with body pose.
+12	Such loose garments, however, constitute a significant part of a real-life wardrobe and thus failure to capture them is limiting the creation of realistic human avatars from monocular footage.
+13	In this paper, we present a method, [ReLoo|MODEL], that overcomes this shortcoming.
+14	Reconstructing humans dressed in loose clothing requires accurate tracking of large, non-rigid deformations and recovering fine-grained details of freely flowing surfaces.
+15	Template-based methods [CITE] have been applied to do so but the acquisition of the template burdens the deployment to unseen subjects and its explicit representation limits its expressive capability to capture dynamically changing surface details.
+16	More recently, methods based on neural implicit functions have emerged as a promising remedy for the disadvantages of template-based methods [CITE].
+17	Yet, these methods currently fail to provide convincing reconstructions of humans in loose garments.
+18	We observe that few of these methods differentiate between the human body and clothing but model the clothed human as a single entity.
+19	This limits the expressiveness and capacity of the underlying model to capture more local features.
+20	More importantly, this formulation only allows to drive the off-body garments with skeletal deformations that are derived from the underlying parametric body model (, [SMPL|MODEL] [CITE]).
+21	Thus, they are inherently incapable of handling highly dynamic loose garments that are topologically different from the inner body and do not correlate strongly with the bone movement.
+22	In this paper, we adopt the promising neural implicit shape modeling paradigm, but we argue that a single implicit representation fundamentally limits the representation power and hinders the capability to model complex garment topology that exhibits free-form deformations.
+23	To properly model loose garment dynamics that only weakly correlate with skeletal deformations – while still retaining the ability to deform human bodies with skeleton-driven motions – [ReLoo|MODEL] takes neural implicit human models to the next level.
+24	To do so, our approach is grounded in the following core concepts: We establish a layered neural human representation that decomposes clothed humans into the neural inner body and outer clothing.
+25	Based on this layered neural representation, we further propose a non-hierarchical virtual bone deformation module for the clothing layer that allows free movement and accurate recovery of highly dynamic loose outfits.
+26	In a global optimization, we jointly optimize the shape, appearance, and deformations of both the human body and clothing layer over the entire sequence via multi-layer differentiable volume rendering.
+27	In our experiments, we demonstrate that our framework leads to temporally consistent and high-quality reconstructions of clothed humans dressed in loose garments.
+28	We also ablate our method to uncover the contribution of its essential components.
+29	Furthermore, we conduct comparisons with existing approaches in human surface reconstruction and novel view synthesis, showing that our method outperforms prior art from both the template-based and neural implicit modeling domains.
+30	To highlight differences to the prior art, we capture a new dataset, [MonoLoose|DATASET], which puts an emphasis on humans dressed in loose clothing under dynamic motions and contains ground-truth reconstructions captured with a high-end multi-view volumetric recording studio (MVS).
+31	In summary, in this paper we introduce [ReLoo|MODEL], a method that improves clothed human reconstruction quality and accurately captures human performance dressed in highly dynamic loose garments.
+32	Our key contributions are: a novel layered neural human representation, disentangling the inner body and outer clothing; and a virtual bone deformation module that is built on top of the layered neural human representation and accurately tracks the large surface dynamics; and a robust framework that leverages multi-layer differentiable volume rendering achieving high-fidelity 3D human reconstructions from monocular in-the-wild videos of humans dressed in highly dynamic loose garments.
+33	Template-based monocular human performance capture methods track the pre-defined clothed human template to fit to 2D observations [CITE].
+34	They demonstrate robust tracking of human performance even when dressed in loose garments.
+35	However, they struggle to generalize to in-the-wild settings due to the reliance on a rigged, personalized, pre-scanned template obtained from a dense capture setup.
+36	Follow-up works endeavor to remove this dependency by adding per-vertex offsets on top of the [SMPL|MODEL] body [CITE].
+37	Nevertheless, the explicit mesh representation is held back by a fixed resolution and topology, hampering the representation of fine-grained details.
+38	Other works have shown compelling results with learning-based methods that learn to regress 3D human geometry and appearance from images [CITE].
+39	A major limitation of these methods is the necessity of high-quality 3D data for supervision.
+40	They also often fail to produce space-time coherent reconstructions over frames.
+41	Recent works employ neural rendering to fit neural fields to videos to obtain an articulated human model [CITE]. , [SelfRecon|MODEL] [CITE] deploys neural surface rendering [CITE] to achieve consistent reconstruction over the sequence and [Vid2Avatar|MODEL] [CITE] leverages differentiable volume rendering [CITE] to eliminate the need for pre-masking thus producing robust 3D human reconstruction.
+42	However, all aforementioned methods treat the body and clothing as a single entity, limiting the model's expressiveness and resulting in low-quality reconstructions for loose clothing.
+43	In contrast, our method is based on a layered neural human representation that, in conjunction with our novel virtual bone deformation module, enables tracking of highly dynamic loose clothing.
+44	Several methods exist that investigate how a clothing layer deforms given 3D human motion.
+45	They use either physically-simulated training data [CITE] or directly deploy physics-informed objectives [CITE].
+46	These methods have shown compelling results in modeling large deformations of loose outfits.
+47	However, they lack generalization to in-the-wild settings and diverse clothing categories due to a reliance on input templates [CITE] and assume high-quality 3D motion data is already available, not learned from video like in our setting.
+48	Our multi-layer representation and deformation modeling are inspired by this line of work, specifically [Pan|MODEL] [CITE], who also make use of virtual bones.
+49	Different from [CITE], our method jointly learns the clothing shape and deformations from only 2D observations, whereas [CITE] require known clothing templates and 3D simulated data to achieve animation of clothes.
+50	Furthermore, [CITE] define and fix virtual bones using skinning decomposition [CITE], while in our framework the virtual bone placement evolves naturally with training.
+51	Methods that reconstruct layered clothed humans from videos or images alone are presented in [CITE].
+52	Some of them either require active multi-view setups [CITE] or depth information [CITE] preventing them from being deployed in the wild.
+53	[BCNet|MODEL] [CITE] learns to predict clothing geometry draped over the [SMPL|MODEL] body from a single image.
+54	However, it is limited to pre-defined clothing style templates.
+55	[SMPLicit|MODEL] [CITE] and [ClothWild|MODEL] [CITE] extend such learning-based methods to generalize to more general clothing types, but they tend to produce over-smooth results lacking details such as wrinkles.
+56	Our closest related work, [SCARF|MODEL] [CITE] is built upon [SMPL-X|MODEL] [CITE] and reconstructs the outer clothing layer using [NeRF|MODEL] [CITE], achieving better reconstruction quality than previous works.
+57	Our method differs from [SCARF|MODEL] [CITE] in three regards: [ReLoo|MODEL] is a fully implicit representation that is expressive enough to capture detailed body (including faces) and clothing shape jointly, it is not limited to self-rotating motions, and it supports the capture of large non-rigid surface deformations of loose garments thanks to a novel virtual bone deformation module.
+58	In summary, existing monocular-based methods tend to overly rely on parametric body models [CITE] as a human body proxy and thus struggle to model garments whose deformations cannot be easily correlated with the inner body pose under dynamic motion (as is the case for t-shirts or pants that are commonly used as example apparel).
+59	Moreover, they can only capture less detailed personalized shape characteristics such as faces.
+60	[ReLoo|MODEL] overcomes these limitations and when compared to existing single-layer, multi-layer, and template-based methods produces higher fidelity results across the board.
+61	Method Overview.
+62	Given an image from a video sequence, we sample points along the camera ray for each neural layer.
+63	We warp sampled points for the body layer xdB into canonical space via inverse LBS derived from skeletal deformations.
+64	We deform sampled points for the garment layer xdG into canonical space via inverse warping based on the proposed virtual bone deformation module (Sec. sec:deformation).
+65	We then evaluate the respective implicit network to obtain the SDF and radiance values (Sec. sec:doublelayer).
+66	We apply multi-layer differentiable volume rendering to learn the shape, appearance, and deformations of the layered neural human representation from images (Sec. sec:rendering).
+67	The loss function L compares the rendered color predictions with image observations as well as a segmentation mask obtained using [SAM|MODEL] [CITE] (Sec. sec:optimization).
+68	We introduce [ReLoo|MODEL], a novel method for detailed geometry and appearance reconstruction of a human performer in highly dynamic, loose clothing from monocular in-the-wild videos.
+69	The overview of our method is schematically given in Fig. fig:method-overview.
+70	To enable a temporally consistent, expressive human representation we establish a layered neural implicit representation for the body (inner layer, naked) and garment (outer layer, template-free) as described in Sec. sec:doublelayer.
+71	On top, we introduce a hybrid deformation strategy which consists of skeletal deformation for the body and a virtual-bone-driven deformation module for the outer loose garment (Sec. sec:deformation).
+72	This allows us to capture dynamic loose garments.
+73	We learn the layered human representation and the deformation module jointly by performing multi-layer differentiable volume rendering (Sec. sec:rendering).
+74	The whole process is trained globally to optimize jointly for shape, appearance, and deformations of the inner body and outer garment layer (Sec. sec:optimization).
+75	We represent the 3D shape of the clothed human with implicit signed-distance fields (SDF) and the appearance with texture fields in a temporally consistent canonical space.
+76	The inner body and outer garment are modeled separately.
+77	More specifically, we model the geometry and appearance of the body in canonical space with a neural network fB which predicts the signed distance value sB and radiance value cB for any 3D point xcB in this space.
+78	We similarly model the garment with a neural network fG that takes points xcG in the garment's canonical space as input:
+79	where θ denote the [SMPL|MODEL] pose parameters [CITE], which we concatenate to xcB and xcG to model pose-dependent effects such as facial features and clothing wrinkles.
+80	For clothing that is not a single, dress-like garment we use a separate network for the upper and lower garment.
+81	For simplicity and without loss of generality, we only discuss a single piece of clothing in the following.
+82	Note that if a canonical point is within any of these two surfaces (sB < 0 or sG < 0), it is also within the entire clothed human shape.
+83	Thus we can obtain the final clothed human shape by compositing these two neural fields and taking their minimum [CITE]:
+84	To find point correspondences between the deformed space in the observed image and our pre-defined canonical space, we devise a hybrid deformation module that treats the body and clothing layers according to their respective levels of rigidity.
+85	The human body predominantly depends on skeletal deformation, but the deformation of the loose garments cannot solely be explained by skeletal motion alone.
+86	Therefore we propose to drive clothing deformation by a set of additional virtual bones whose transformations are directly learned from video.
+87	We follow a standard skeletal deformation based on [SMPL|MODEL] to find correspondences in canonical and deformed space for the inner body [CITE].
+88	Specifically, given the bone transformation matrices Bi for joints i {1,...,nb} which are derived from the body pose parameters θ, a canonical point xcB is mapped to the corresponding deformed space point xdB via linear blend skinning (LBS):
+89	Conversely, given a point in deformed space xdB, its canonical correspondence can be solved via:
+90	Here, ns denotes the number of skeletal bones in the transformation, and w(·) = {w(·)1,...,w(·)ns} represents the skinning weights for x(·)B. We assign wd to xdB based on the average of neighboring [SMPL|MODEL] vertices' skinning weights, weighted by the point-to-point distances in deformed space.
+91	The treatment of canonical points xcB follows a similar approach.
+92	The virtual bones correspond to a set of bones V = { vi }i=1nv defined in the canonical space that drives the neighboring 3D garment points xcG using rigid transformations.
+93	Different from the skeletons of characters rigged by artists such as [SMPL|MODEL] [CITE], the virtual bones are non-hierarchical and are not restricted to rotate in relation to their parents following an anatomical structure.
+94	Thus, they can be transformed freely and are applicable to capture the deformations of highly dynamic loose garments.
+95	Given a set of virtual bones V, their transformations consist of the rotations and translations relative to the [SMPL|MODEL] root Ti = [Ri | Ti] which are predicted by a deformation field DG, parameterized via an MLP.
+96	DG takes the concatenation of the 3D positions vi of the virtual bones, the human body pose θ and a continuous time embedding t as input, and outputs the axis angles Ai and translations Ti.
+97	The continuous time embedding t is included to aid in learning temporal dynamics from videos.
+98	The rotations Ri are further obtained from Ai via the Rodrigues' formula fRod(·):
+99	To drive a 3D garment point from canonical space xcG to deformed space xdG and vice-versa, we use the neighboring virtual bones' motions and LBS as follows:
+100	Here, nv denotes the number of virtual bones for deforming loose garments, which is a hyperparameter, and δ(·) = {δ(·)1,...,δ(·)nv} represent the skinning weights of x(·)G each virtual bone vi V. δ(·) is calculated based on the inverse of the distance between xcG and each vi whereby far away bones are clamped to 0. More details are shown in the Supp.
+102	Unlike [CITE], where a garment template is available and the virtual bones are extracted using 3D simulation data, we learn the clothed human model from monocular observations solely and extract the virtual bones on the fly without requiring any specific template prior.
+103	We explain the acquisition more in Sec. sec:optimization.
+104	As we are aiming to jointly reconstruct multiple layers of neural implicit fields, we are required to depart from standard differentiable volume rendering for static scenes (, [CITE]).
+105	We thus introduce multi-layer volume rendering tailored to our multi-layer human representation (Sec. sec:doublelayer) to reconstruct both inner body and outer clothing under garment-body occlusions.
+106	To do so, we use surface-based volume rendering [CITE] while re-ordering multiple neural layers [CITE].
+107	Specifically, we shoot a ray r through every pixel of the image and sample two sets of points in the body layer and the garment layer: {xd,1B,...,xd,NB} and {xd,1G,...,xd,NG} following the two-stage sampling strategy proposed in [CITE].
+108	Note that both sets contain the same amount of points.
+109	Next, we use the skeletal deformation to warp each sampled point xd,iB to the body's canonical space xc,iB and we use our virtual bone deformation module to find canonical correspondences xc,iG to each sampled point xd,iG (Sec. sec:deformation).
+110	Then, we obtain the corresponding signed-distance (siB and siG) and radiance values (ciB and ciG) by querying the implicit shape and texture fields with the canonical points.
+111	We then compute the occupancy for the inner and outer layer at the i-th sampled point as:
+112	where Δx(·)i is the distance between two adjacent sample points in the respective layer, and σ(·) represents the scaled Laplace’s Cumulative Distribution Function (CDF) to convert siB and siG to volume densities (σiB and σiG) following [CITE].
+113	Finally, we integrate the radiance numerically for both layers and obtain the neurally rendered color of the human performer CH:
+114	where Iiq,p= { j [1, N] z(xd,jq)<z(xd,ip)} and z(·) measures the depth of a point the camera origin.
+115	In other words, we sort all points according to their depth values from near to far and then conduct the volumetric integration.
+116	To model the background of the scene we use [NeRF|MODEL]++ [CITE], denoted as fS, which estimates a color value CS representing the scene's color.
+117	The final pixel color C is a composite of CS with CH following [CITE].
+118	More details are shown in the Supp.
+120	To jointly learn the inner body and outer clothing of clothed humans from monocular videos in a template-free manner, we propose a two-stage training schema.
+121	The whole training process is formulated as a global optimization over all optimizable parameters and the entire video sequence.
+122	In the [first stage|STAGE], we leverage skeletal deformation to deform both the body and garment layer.
+123	Meanwhile, we warm up the virtual bone deformation field DG by encouraging DG to have similar deformations as the [SMPL|MODEL] model around near-body regions.
+124	In the [second stage|STAGE], we activate the virtual bone deformation module to drive the garment layer.
+125	To obtain virtual bones, we generate garment meshes using Multiresolution IsoSurface Extraction (MISE) [CITE].
+126	In theory, each of the M vertices of the resulting canonical garment mesh can be made a virtual bone.
+127	This will however incur a high computational cost in the deformation module.
+128	To mitigate this but still retain expressive capability we employ a quadric mesh simplification algorithm to reduce the number of vertices to nv M. The remaining vertices after the simplification are the initial virtual bone locations.
+129	We empirically found 80 virtual bones to deliver the best performance-efficiency compromise (see Sec. sec:ablation).
+130	Note that we periodically generate new sets of virtual bones during [training|STAGE] to account for changing garment topologies.
+131	For every ray r R we compute how well the rendered color C(r) matches the image pixel's RGB value C(r) with the L1-distance:
+132	We modify Eq. (eq:color) to render the opacity OB(r) and OG(r) per pixel for both layers:
+133	The segmentation loss is calculated between the rendered pixel-wise opacity and the segmentation masks extracted using [SAM|MODEL] [CITE].
+134	A robust Geman-McClure error function ρ [CITE] is applied to down-weigh potentially erroneous cloth segmentation mask predictions (more details are explained in Supp.
+136	We follow [IGR|MODEL] [CITE] and sample points in the canonical space to compute the Eikonal constraint to regularize the validity of our SDFs in each layer.
+137	Unlike [CITE], which randomly samples points in the entire space, we periodically extract the canonical shapes for both layers and sample points around the explicit mesh surfaces:
+138	To accelerate the convergence of the virtual bone deformation field in the [first stage|STAGE] of the training process, we randomly sample 3D canonical garment points xcG and apply additional [SMPL|MODEL] transformation regularization which ensures that the virtual bone deformation LBSG do not deviate excessively from the transformations made by skeletal deformation LBSB during the [warm-up|HPARAM_NAME] stage:
+140	Mat for more details about the final loss.
+141	We first introduce the datasets and metrics used for evaluation.
+142	Then, we compare our proposed method with state-of-the-art approaches in two tasks: 3D surface reconstruction and novel view synthesis.
+143	Ablation studies are then conducted to demonstrate the effectiveness of our core components and design choices.
+144	[MonoLoose|DATASET] Dataset:
+145	Due to the lack of datasets that capture dynamic human performance with high-fidelity 3D ground-truth meshes when dressed in loose garments, we captured our own dataset, [MonoLoose|DATASET], with a high-end multi-view volumetric capture studio (MVS) [CITE].
+146	This dataset is specifically curated for evaluating monocular human surface reconstruction and novel view synthesis methods, with a particular focus on subjects dressed in loose attire.
+147	It consists of five sequences with different identities, loose garment styles, and motions.
+148	For more details on the contents of [MonoLoose|DATASET], please refer to the Supp.
+150	[DynaCap|MODEL] [CITE]: We further evaluate our method on DynaCap, which captures dynamic human performance with a dense multi-view system.
+151	We curate two sequences that feature loose garments for novel view synthesis evaluation.
+152	Note that DynaCap does not provide dense scans for reconstruction comparison.
+153	In-the-wild videos: We use in-the-wild videos collected from [DeepCap|MODEL] [CITE] and online videos to demonstrate the robustness and generalization of our method.
+154	Evaluation Protocol: We report [Chamfer distance|METRIC] (C-2) [cm], normal consistency ([NC|METRIC]), and volumetric [IoU|METRIC] for surface reconstruction comparison.
+155	Novel view synthesis quality is measured via [PSNR|METRIC], [SSIM|METRIC] [CITE], and [LPIPS|METRIC] (×[100|VALUE]) [CITE].
+156	Quantitative evaluation on surface reconstruction.
+157	We compute the 3D surface metrics on the [MonoLoose|DATASET] dataset.
+158	Our method consistently outperforms all baselines on all evaluation metrics (.
+159	Fig. fig:recon).
+160	Method & C-2 ↓ & [N C|METRIC] ↑ & V-IoU ↑ [SelfRecon|MODEL] [CITE] & [2.22|VALUE] & [0.788|VALUE] & 0.844 [Vid2Avatar|MODEL] [CITE] & 2.34 & 0.794 & 0.776 [SCARF|MODEL] [CITE] & 3.13 & 0.711 & 0.691 [Ours w/o Multi-Round Sampl.|MODEL] & 2.34 & 0.770 & 0.879 Ours & 1.93 & 0.831 & 0.881 Qualitative 3D surface reconstruction comparison.
+161	Baseline methods produce less detailed and implausible 3D clothed human reconstructions with visible artifacts (discontinuities between legs, missing dress parts) due to the strong reliance on skeletal deformations.
+162	In contrast, our method correctly recovers the clothing dynamics and generates more detailed and complete 3D human surfaces.
+163	Note also that [ReLoo|MODEL] produces more detailed facial features.
+164	We compare our proposed human surface reconstruction method to several state-of-the-art approaches [CITE] on our [MonoLoose|DATASET] dataset.
+165	[SelfRecon|MODEL] [CITE] and [Vid2Avatar|MODEL] [CITE] deploy neural rendering to reconstruct the 3D clothed human using a single layer.
+166	[SCARF|MODEL] [CITE] reconstructs a hybrid human model based on an explicit inner body and [NeRF-based|MODEL] clothing model.
+167	All baseline methods rely on [SMPL|MODEL] skeleton skinning transformation with additional deformation fields for the garments' motion.
+168	Our method outperforms all baselines by a substantial margin on all evaluation metrics ( Tab. tab:recon).
+169	This disparity becomes more visible in qualitative comparisons shown in Fig. fig:recon.
+170	When the dynamic loose garments necessitate large non-skeletal surface deformations, all baseline methods fail to recover complete human surfaces or produce implausible and corrupted reconstructions with visible artifacts (, discontinuities between legs and missing dress parts, see highlights in Fig. fig:recon).
+171	Furthermore, they tend to produce less fine-grained details (, the faces shown in the third row and the T-shirts shown in the last row of Fig. fig:recon).
+172	In contrast, [ReLoo|MODEL] generates complete and plausible 3D human shapes with considerably more details (, clothing wrinkles that fully align with image observations).
+173	[ReLoo|MODEL] also clearly outperforms the baselines for the surface reconstruction under unseen views (see white background columns in Fig. fig:recon).
+174	We attribute this superiority to our proposed neural layered clothed human representation and novel virtual bone deformation module.
+175	Qualitative novel view synthesis comparison.
+176	Our method achieves better rendering quality with detailed texture recovery in , garment patterns and faces.
+177	Baseline methods can only produce corrupted and blurry rendering results (dress discontinuities between legs and unsharp texture details).
+178	Quantitative evaluation on novel view synthesis.
+179	We report the quantitative results on test views.
+180	Our method consistently outperforms other baseline methods on both datasets and all quantitative evaluation metrics, showing more realistic and plausible rendering quality ( Fig. fig:nvs). & [MonoLoose|DATASET] & [DynaCap|MODEL] [CITE] Method & [PSNR|METRIC] ↑ & [SSIM|METRIC] ↑ & [LPIPS|METRIC] ↓ & [PSNR|METRIC] ↑ & [SSIM|METRIC] ↑ & [LPIPS|METRIC] ↓ [SelfRecon|MODEL] [CITE] & [22.5|VALUE] & [0.953|VALUE] & [6.08|VALUE] & 26.8 & 0.982 & 1.56 [Vid2Avatar|MODEL] [CITE] & 25.9 & 0.968 & 4.66 & 27.1 & 0.983 & 1.82 [SCARF|MODEL] [CITE] & 23.3 & 0.953 & 6.59 & 25.5 & 0.979 & 2.55 [Ours w/o Virtual Bone|MODEL] & 28.7 & 0.969 & 3.81 & 27.3 & 0.982 & 1.52 Ours & 29.2 & 0.970 & 3.15 & 27.9 & 0.985 & 1.27 We compare with the same baselines for the task of novel view synthesis on [MonoLoose|DATASET] and [DynaCap|MODEL] [CITE].
+181	We choose an unseen camera from the respective dataset as a novel view for all methods.
+182	As shown in Tab. tab:nvs, our method outperforms all baseline methods all metrics with an especially large margin on [MonoLoose|DATASET].
+183	Fig. fig:nvs shows that SDF-based methods [SelfRecon|MODEL] [CITE] and [Vid2Avatar|MODEL] [CITE] strongly rely on skeletal deformation and cannot accurately recover the correct 3D shapes, leading to similar artifacts in novel view rendering as in surface reconstruction.
+184	Although the [NeRF-based|MODEL] method [SCARF|MODEL] [CITE] can fit to the coarse shape provided by the contour in image observations, it only produces blurry rendering results.
+185	[ReLoo|MODEL], in contrast, produces more plausible and realistic renderings while preserving sharper and fine-grained texture details.
+186	Qualitative comparisons with template-based method.
+187	Compared to the template-based method, our representation and learning schemes enable more detailed and realistic human surface reconstruction and topological flexibility.
+188	Importance of multi-round sampling.
+189	One-round sampling strategy can lead to physically implausible clothed human reconstructions with severe garment-body interpenetration while multi-round sampling achieves better holistic reconstructions.
+190	Since there is no open-sourced template-based monocular method, we conduct a qualitative comparison with [DeepCap|MODEL] [CITE], which is a learning-based method that predicts the template transformation given image observations.
+191	Our method is based on implicit neural fields which are topologically flexible and are not limited to a fixed resolution.
+192	As shown in Fig. fig:deepcap, our method better recovers both the human surface details (e.g., faces and wrinkles) and large non-rigid clothing deformations.
+193	More importantly, our representation allows topological changes (empty space between dresses shown in the top row of Fig. fig:deepcap), while the template-based method is inherently bound to the pre-scanned template mesh.
+194	Number of virtual bones.
+195	[LPIPS|METRIC] consistently decreases with the increasing number of virtual bones.
+196	We choose 80 virtual bones for the garment layer to balance the method performance and efficiency.
+197	Importance of virtual bone.
+198	Without the virtual bone deformation, our method is bounded by the expressiveness of skeletal movement and cannot accurately capture the topology and motion of loose garments.
+199	To learn the layered human representation, we leverage multi-layer volume rendering that is SDF-based and includes an inverse CDF sampling process.
+200	This means we perform multi-round sampling, where we sample two layers individually and combine the samples through sorting.
+201	To investigate the effect of this sampling strategy, we compare it to one-round sampling whereby we join the implicit SDFs of the human body and clothing simply by computing the minimum of the joined function.
+202	Results in Tab. tab:recon indicate that multi-round sampling helps to improve the holistic clothed human reconstruction quality and avoids garment-body interpenetration ( Fig. fig:ablationsampl).
+203	An important hyperparameter in our framework is the number of virtual bones nv for a garment.
+204	We quantitatively analyze the effects by learning the clothed human model with different numbers of virtual bones, nv {20,40,80,160,320}.
+205	We choose a subset of [MonoLoose|DATASET] to evaluate novel view synthesis based on the perceptual similarity metric [LPIPS|METRIC] [CITE] and time per training iteration.
+206	The quantitative results are reported in Fig. fig:numbervb.
+207	We observe that the time cost linearly increases, while the error decreases with the sharpest drop at [nv|HPARAM_NAME] = [80|HPARAM_VALUE] bones.
+208	We thus select this point as the best performance-efficiency compromise.
+209	To validate the effectiveness of our virtual bone deformation module, we compare our full model to a version that uses SMPL-based skeletal deformation for the garment layer instead of the virtual bone deformation module.
+210	We conducted both quantitative and qualitative analyses as shown in Tab. tab:nvs and Fig. fig:ablationvb.
+211	The results demonstrate that integrating the virtual bone deformation module helps to find correct correspondences for points that are not solely controlled by skeletal deformations, leading to plausible and complete novel view synthesis results, while SMPL-based deformation is limited to the hierarchical skeleton structure and struggles with recovering garments that are far away from the inner body.
+212	We present [ReLoo|MODEL], a novel method that produces temporally consistent 3D reconstructions of humans when dressed in highly dynamic loose garments from monocular in-the-wild videos.
+213	Our method does not require any 3D supervision or prior knowledge about the garments.
+214	We utilize a carefully designed layered neural implicit human representation to achieve a disentangled reconstruction of the body and the garment.
+215	We introduce a non-hierarchical virtual bone deformation module that enables the accurate capture of non-rigidly deforming loose outfits under articulation.
+216	A global optimization is formulated to jointly optimize the shape, appearance, and deformations of both inner body and outer clothing from images via multi-layer volume rendering.
+217	Our method achieves robust and high-fidelity reconstruction of humans dressed in loose garments.
+218	Limitations: Although readily available, [ReLoo|MODEL] relies on reasonable pose estimates and segmentation masks as inputs.
+219	Manual adjustment is occasionally required to obtain [SAM|MODEL] masks with sharp boundaries.
+220	Our method is mainly deployed to up to two garments.
+221	The complexity of [ReLoo|MODEL] increases linearly with the number of garments that we aim to reconstruct separately.
+222	We discuss more limitations and societal impact in the Supp.
+224	This work was partially supported by the Swiss SERI Consolidation Grant “AI-PERCEIVE”.
+225	Chen Guo was partially supported by Microsoft Research Swiss JRC Grant.
+226	We are grateful to all our participants for their valued contribution to this research.
+227	Computations were carried out in part on the ETH Euler cluster.

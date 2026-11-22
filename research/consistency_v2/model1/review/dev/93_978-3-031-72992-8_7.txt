@@ -1,0 +1,202 @@
+# dev paper 93: 978-3-031-72992-8_7 | Motion and Structure from Event-based Normal Flow
+0	Recovering the camera motion and scene geometry from visual data is a fundamental problem in computer vision.
+1	Its success in conventional (frame-based) vision is attributed to the maturity of feature extraction, data association and multi-view geometry.
+2	The emergence of asynchronous (event-based) cameras calls for new approaches that use raw event data as input to solve this fundamental problem.
+3	State-of-the-art solutions typically infer data association implicitly by iteratively reversing the event data generation process.
+4	However, the nonlinear nature of these methods limits their applicability in real-time tasks, and the constant-motion assumption leads to unstable results under agile motion.
+5	To this end, we reformulate the problem in a way that aligns better with the differential working principle of event cameras.
+6	We show that event-based normal flow can be used, via the proposed geometric error term, as an alternative to the full (optical) flow in solving a family of geometric problems that involve instantaneous first-order kinematics and scene geometry.
+7	Furthermore, we develop a fast linear solver and a continuous-time nonlinear solver on top of the proposed geometric error term.
+8	Experiments on both synthetic and real data show the superiority of our linear solver in terms of [accuracy|METRIC] and efficiency, and its practicality as an initializer for previous nonlinear solvers.
+9	Besides, our continuous-time non-linear solver exhibits exceptional capabilities in accommodating sudden variations in motion since it does not rely on the constant-motion assumption.
+10	Our project page can be found at https://nail-hnu.github.io/EvLinearSolver/ .
+11	Event cameras Geometric model fitting Normal flow
+12	Neuromorphic event-based cameras are bio-inspired sensors that report only brightness changes at each pixel location asynchronously.
+13	Their high temporal resolution enables them to sense at exactly the same rate as the scene dynamics, and thus, event cameras are suitable for dealing with robotic perception [CITE], navigation [CITE], and control [CITE] tasks that involve agile motion.
+14	A general and fundamental problem among these tasks is to recover the camera's ego-motion and scene geometry from event data.
+15	One of the bottlenecks for solving this kind of problems at very high speeds is the lack of methods for efficient and robust data association.
+16	Unlike its standard-vision counterparts, an event camera cannot observe visual information ( intensity changes) when motion is parallel to edges.
+17	Such a partial observability of event data makes optical flow estimation (as well as feature detection and matching) an ill-posed problem.
+18	To this end, many existing methods [CITE] for solving the problem of motion-model fitting on event data propose specific metrics that assess event-data association established in either an implicit manner or an explicitly model-driven style.
+19	The best fit can be retrieved by iteratively optimizing the data association, often expressed in terms of event alignment.
+20	However, we argue two flaws of these methods: (i) The success of these non-linear solutions requires a proper initialization.
+21	While a brute-force search may be applicable, it is computationally expensive for real-time application, specially if the dimension of the parameter is high.
+22	Efficient and deterministic initialization methods are lacking and urgently needed.
+23	(ii) The common assumption of constant velocity only holds within a short time interval.
+24	Nevertheless, a time window that is too narrow may contain insufficient number of events for a valid model fitting.
+25	The heuristic of using a constant number of events may violate the constant velocity assumption, especially in the case of sudden changes in speed.
+26	In this paper, we rethink the problem formulation in a way that is more consistent with the differential working principle of event cameras.
+27	Unlike existing pipelines that use events occurring within a time interval to resolve the relative motion, we attempt to recover the structure and instantaneous first-order kinematic parameters involved in the motion field equation, using as input an instantaneous observation, namely event-based normal flow.
+28	To this end, we explore effective constraints between normal-flow observations and model parameters for solving a family of motion-and-structure estimation problems, such as the estimation of depth and full optical flow, instantaneous angular velocity and linear velocity, and differential homography (see Figure 1).
+29	The contributions of this paper can be summarized as follows: A normal flow constraint with a geometric connection to event data.
+30	It overcomes the partial observability issue (, errors caused by using normal flow as replacement for full optical flow) in general problems of geometric model fitting when normal flow is used as input.
+31	Two solvers for a family of motion-and-structure estimation problems using as input sparse event-based normal flow.
+32	Our linear solver (can be used with RANSAC) leads to closed-form and deterministic solutions that can be used as an initialization to existing nonlinear methods.
+33	Our nonlinear solver, under a continuous-time formulation, can handle sudden speed variations, and thus, is free of the constant-motion assumption.
+34	A thorough evaluation on the two proposed solvers, comparing against state-of-the-art methods, and also including an investigation on the performance of existing non-linear methods initialized using our linear solver.
+35	Outline: The rest of the paper is organized as follows.
+36	We first discuss the related work in Sec. 2. Then a compact review of preliminary knowledge is given in Sec. 3. Our approach is presented in Sec. 4, including the normal-flow constraint, the linear models of a family of motion-and-structure estimation problems, and the proposed linear and nonlinear solvers.
+37	Experimental evaluation is conducted in Sec. 5 and conclusion are drawn in Sec. 6.
+38	The major body of literature on this specific topic follows an iterative scheme, which typically has its own special metric evaluating quantitatively the association between events, and solve the model fitting as a nonlinear optimization problem.
+39	Among the first works is the Contrast Maximization method [CITE], which provides a unified framework for solving a family of motion-model fitting problems.
+40	It searches the optimal model parameters that ultimately lead to a sharp image of warped events (IWE).
+41	The goodness of fit is evaluated by the alignment of all involved events along point trajectories on the image plane, and such alignment is assessed by the strength of the contours of the IWE.
+42	The computational complexity of [CMax|MODEL] is high because of iteratively updating of IWE, whose cost scales with the spatial resolution and the amount of event data.
+43	To lessen the dependency on IWE, Nunes proposes an entropy minimization framework (EMin) [CITE] that replaces the dispersion metric of [CITE] with a similarity measurement between events, enabling to evaluate the goodness of fit in a higher dimensional space.
+44	EMin is, still, too expensive for real-time application.
+45	[Liu|MODEL] [CITE] propose a two-step iterative method for the problem of 3-D rotation estimation using events as input.
+46	Given a rotation estimate, the first step determines event correspondences by looking for the nearest neighbour in the spatio-temporal domain.
+47	The second step employs a spatio-temporal registration which aligns corresponding events by minimizing the sum of squared geodesic residual.
+48	The least-square nature of the energy function in the second step leads to a computation friendly performance.
+49	[Gu|MODEL] [CITE] present a probabilistic approach for spatio-temporal alignment of events.
+50	The aligned events at a particular pixel are modeled as a spatio-temporal Poisson point process and the goodness of fit can be quantified using the likelihood of the data.
+51	The optimal model is retrieved when the likelihood is maximized.
+52	More recently, an event-to-map alignment scheme is proposed in [CITE], which adopts the time surface (TS) map as a reference for event alignment.
+53	The proposed TS loss function drives later events to get increasingly closer to pixel positions of corresponding earlier events, thus, leading to a progressively sharp TS map as iterations proceed.
+54	In summary, all the above-mentioned methods are nonlinear, and thus, a proper initialization is necessary.
+55	Although a brute-force search is widely adopted, sometimes it can be too expensive to locate the convergence basin in parameter space.
+56	Moreover, [CITE] may come across a convergence to false-positive minima, known as event collapse [CITE].
+57	Hence, a quick and deterministic solver (e.g., a closed-form solution) is desirable.
+58	Besides, most of these methods assume a constant-motion model, which limits their applicability to scenarios of sudden speed variations.
+59	In addition, we have noticed that a recent work [CITE] can jointly estimate the line parameters and the camera's linear velocities.
+60	However, this method is not a general one due to the dependence on line structures and the usage of an IMU.
+61	Thus, it is not within the scope of our discussion.
+62	Due to the aperture problem, a local estimate of optical flow recovers only the partial component of the full flow vector along the direction of image gradient.
+63	Preliminary knowledge about normal flow can be found in the supplementary material.
+64	Recovering motion and structure from normal flow on intensity images is a well-studied topic.
+65	Its main body of literature typically proposes a qualitatively deterministic solution by which a set (even infinite) of applicable ego motions are determined via an analysis of normal flow classification [CITE].
+66	Only recently, researches devised ways to formulate the Cheirality constraint as a differentiable term and use it in a continuous optimization approach [CITE] or as a loss function for [training|STAGE] an artificial neural network [CITE].
+67	In event-based perception and navigation, similar methodologies as the frame-based ones are also witnessed, where normal flow computed from event data is used as input to determine the Focus of Expansion (FoE) for drones' course estimation [CITE] and obstacle avoidance [CITE].
+68	Most of these heuristic methods, while effective, are cumbersome for practical application.
+69	In contrast, our method delivers a deterministic way to retrieve motion and structure from normal flow.
+70	Additionally, it is noticed that normal flow can replace full flow in some specific problems of geometric model fitting, such as affine models [CITE].
+71	In this way, the geometric model fitting problem can be easily solved in closed-form.
+72	Nevertheless, these methods do not consider the observability bias in normal flows, and thus, such naive substitution may lead to inaccurate model fitting.
+73	To this end, we present a robust linear solver based on a carefully-designed geometric measurement model that can overcome the partial observability of event-based normal flow.
+74	It is worth mentioning that a recent work [CITE] also determines instantaneous linear velocity using as input the normal flow.
+75	Our difference is seen in the scope of applicability.
+76	The usage of normal flow is restricted in the motion flow equation of [CITE], while our paper extends it to a wider scope (, a family of geometric model fitting problems) by combining normal flow with , differential epipolar geometry, differential homography, .
+77	To make this paper self-contained, some preliminary knowledge is revisited.
+78	Due to space limitations, here we only list essential concepts.
+79	A more detailed review of preliminary knowledge can be found in the supplementary material.
+80	Consider a perspective camera moving in a static environment, with instantaneous angular and linear velocities in the camera frame ω = (ωx,ωy,ωz) and = (x,y,z), respectively.
+81	The motion field at pixel x = (x,y) produced by projecting the 3D motion at point with depth Z(x) is
+82	where A(x) and B(x) are 2× 3 matrices that solely depend on x.
+83	Equation (1) is the motion field equation [CITE][CITE].
+84	Optical flow in rigid scenes aims at estimating the motion field from visual data, which is only possible in regions that do not suffer from the aperture problem.
+85	is the assumption stating that the true motion trajectories x(t) followed by objects on the image plane are those at which brightness is constant: I(x(t),t)=const.
+86	Differentiating in time (total derivative) gives the equation at (x,t): I· x + t [I|HPARAM_NAME] = [0|HPARAM_VALUE], where x = dx/dt is the velocity of image point x(t).
+87	Given I, this equation provides one constraint per point (x,t) to estimate x, now called optical flow.
+88	Without additional equations, only the normal component of the optical flow can be determined [CITE],
+89	Decomposing the optical flow u = u + u into its normal and parallel components to the local image gradient ( I), the normal flow is n = u, and the dot-product with n gives
+90	([Continuous Homography Matrix|MODEL] [CITE]).
+91	If all scene points lie on a plane, their coordinates are related to their image projections via a homography transformation (which encodes the information of the scene plane {N, d} and the camera pose).
+92	In this case, the motion field (1) can be rewritten to adopt the form in homogeneous coordinates
+93	where Hd -([ω]× + d-1 N) denotes the differential homography matrix ([·]× refers to the cross-product, skew-symmetric matrix), 1 is the identity matrix, x = (x,y,1), u = (ux, uy, 0) and e3 = (0,0,1).
+94	([Continuous Epipolar Geometry|MODEL] [CITE]).
+95	The epipolar geometry examines the distance between a potential match to the determined epipolar line, and can be expressed as xEx = 0. The differential epipolar geometry can be derived analogously, providing a relationship between x,u and the camera velocities ,ω.
+96	In homogeneous coordinates:
+97	where s = 12([]×[ω]×+[ω]× []×) is a 3× 3 symmetric matrix.
+98	Figure 1 summarizes our approach, grounded upon event-based normal flow.
+99	In this section, we first disclose the normal-flow constraint that can overcome the partial observability of normal flow when replacing full optical flow with normal flow in general tasks of geometric model fitting (4.1).
+100	By combining the constraint and the theory in 3, we derive linear equations for a family of motion-and-structure estimation problems (4.2).
+101	To solve these problems, we present a linear solver and a continuous-time nonlinear solver (4.3).
+102	Normal flow can be computed easily from the event data, for example by fitting planes locally to the space-time "cloud" of events on image space [CITE].
+103	Specifically, assuming that the event data ek {xk, tk} spans locally a surface in the spatio-temporal domain, the surface can be defined by a function e: R2 → R; xk tk that maps the pixel coordinates to the latest event's timestamp [CITE].
+104	The normal flow is parallel to the spatial derivative of e, namely e(x).
+105	More specifically, it can be calculated by
+106	Readers may refer to the supplementary material for a more detailed derivation.
+107	Surely there are other methods to extract event-based normal flow and the solvers we develop in this section are independent of them, i.e., our solvers can also be fed with the extracted normal flow data from such methods.
+108	Event-based normal flow cannot be used directly as a replacement for the full flow in (1) to solve for the motion parameters.
+109	However, we can leverage the relationship between both flows (3) to define an effective geometric error criterion that circumvents the partial observability of normal flow.
+110	If the flow u depends on some unknown ("state") variables θ, we propose estimating them based on how well the normal flow constraint (3) is satisfied, e.g., by minimizing some function of the error terms
+111	To illustrate the validity of the proposed normal-flow constraint over the naive way of simply using normal flow to replace full optical flow, we use a 2D registration task as toy example.
+112	As shown in Figure 6, the task consists of registering the solid-line triangle to the dashed-line one using as input either optical flow or normal flow.
+113	We observe that using the proposed normal-flow constraint as a geometric measurement leads to a registration result that is almost as accurate as the one given by the full optical flow.
+114	However, due to the partial observability of normal flow, simply using it as a replacement for full optical flow leads to a biased registration result, as shown in Figure 6. As we see in all following experiments, similar conclusions can be made in general problems of geometric model fitting.
+115	Based on the derivation in 4.1, we establish linear models to a family of motion and structure estimation problems using the event-based normal flow as input.
+116	In particular, we first discuss how to recover optical flow and depth by introducing the normal-flow constraint into the differential epipolar geometry.
+117	Then we show that the combination of the normal-flow constraint with the motion flow equation (1) results in solutions to the problem of instantaneous angular velocity estimation, and 6-DoF motion estimation given depth as prior, respectively.
+118	Finally, we show how to compute the differential homography.
+119	Given as input the accurate normal flow, and camera velocities, the full optical flow u(x) at pixel location x can be calculated by solving the following linear system obtained from the combination of the normal-flow constraint (3) and the differential epipolar geometry (5):
+120	Similarly, if the normal flow and camera velocities are known, the scene depth Z(x) can be determined by combining the normal-flow constraint (3) with the motion field eq.
+121	(1), yielding the closed-form solution:
+122	Assuming that an event camera undergoes a pure rotational motion, the optical flow u in (1) can be simplified as
+123	By substituting (10) into (3), we have the linear equation in ω:
+124	Since each normal flow provides only one constraint, the minimal problem requires three normal flow vectors as input.
+125	Assume the event camera undergoes a general 6-DoF motion with known depth of the observed scene, we can solve the first-order kinematics, namely instantaneous linear and angular velocities, by solving the following linear system obtained from the normal-flow constraint (3) and the motion-flow equation (1):
+126	where D(x) = 1Z(x)A(x) &B(x) is the 2× 6 feature sensitivity matrix [CITE].
+127	The minimal problem in this context requires six normal flow measurements to determine the 6-DoF motion parameters.
+128	For a moving camera that observes a planar scene, the motion and structure parameters are compatibly encoded in a homography matrix.
+129	In our case, we attempt to recover the differential homography hd (the vector form of Hd in (4)) because the instantaneous linear and angular velocities are considered.
+130	By expanding (4) and rearranging equations, we have
+131	where C(x) is a 2× 9 matrix that solely depends on the pixel location x.
+132	Subsequently, substituting (3) into (13), gives:
+133	As discussed in [CITE], retrieving the motion and structure parameters from the decomposition of hd is not trivial and beyond the scope of this paper.
+134	Therefore, we only focus on the numerical solution of hd.
+135	According to the motion-and-structure models derived in 4.2, we have established certain constraints between the model parameters and the normal flow observations.
+136	This allows us to simply develop linear solvers for each specific problem.
+137	Besides, we further propose a continuous-time nonlinear solver that can effectively handle the presence of sudden variations in motion and does not rely on the constant-motion assumption.
+138	To convey our solvers concisely, we generalize the motion-and-structure models into a unified form, as
+139	where O(x) is the system matrix and θ are the motion/structure parameters.
+140	Given as input a set (, K) of sparse normal-flow estimates obtained at the same time, our linear solver works out the following (overdetermined) linear system of equations:
+141	For robust estimation, [RANSAC|MODEL] [CITE] is adopted to deal with noise and outliers.
+142	To handle the case of a sudden variation in speed that may violate the constant-motion assumption, we further propose a continuous-time nonlinear solver.
+143	In particular, we employ cubic B-splines to represent the continuous-time model parameters as
+144	where Bi,k denotes the basis function, i the index of control points, k (=3) the order of the spline and ci RN the corresponding control point defined in the N-dimensional space of model parameters.
+145	Examples of cubic B-splines applied to event camera motion estimation are found in [CITE].
+146	The function u(·) is a normalization operator, which transfers time t to the spline's parameter domain by means of basis translation [CITE].
+147	In this way, the model parameters at any time instant t can be obtained via an interpolation using the known control points.
+148	The formulation of the continuous-time model fitting problem goes as follows.
+149	The unknown variable consists of all the involved control points, X [c0, c1, … cn], where n denotes the total number of control points.
+150	By introducing the continuous-time representation of model parameters to (15), we finally create the following objective function:
+151	where E denotes the event set in which the norm flow observation is available for every involved event ek.
+152	Note that this continuous-time formulation aligns better with the asynchronous nature of event-based normal flow, enabling a state estimation over a larger temporal window that may lead to a better signal-to-noise ratio.
+153	The linear solver can be used to initialize the continuous-time nonlinear solver.
+154	An illustrative explanation of our solvers is given in Figure 1.
+155	To justify the effectiveness of the proposed algorithms, experiments are conducted on both simulation and real data.
+156	First, we introduce the datasets used and the applied metrics for evaluation (5.1).
+157	Then we report the results of our linear solver and continuous-time nonlinear solver (5.2 and 5.3).
+158	Finally, a discussion on the computational complexity and the limitation of our method is provided in 5.4.
+159	Our evaluation utilizes four datasets, including the indoor event-camera dataset (ECD) captured with a DAVIS240C camera and motion-capture system for groundtruth, and a high-resolution dataset with two rotational motion sequences using an iniVation DAVIS346 camera and Xsens IMU.
+160	The VECtor dataset, captured with a Prophesee Gen 3 camera and an accompanying RGB-D depth camera, is used for 6-DoF motion tracking.
+161	Additionally, a synthetic dataset generated in [Blender|DATASET] is employed for motion-and-structure pattern analysis.
+162	Evaluation metrics for kinematics estimation include average error ([AE|MODEL]) and root mean squared error ([RMSE|METRIC]), while differential homography estimation is assessed using the Frobenius norm.
+163	Best results are in bold, and second-best are underlined.
+164	The supplementary material provides detailed descriptions of datasets and metrics, as well as implementation details of our methods.
+165	In the following evaluation, we qualitatively and quantitatively assess the performance of our linear method (Ours) in each specific task, and compare against different state-of-the-art (SOTA) methods ([CMax|MODEL][CITE] and [Pro-STR|MODEL][CITE]) and their customized version initialized using our linear solver.
+166	Due to a lack of benchmark for extensive evaluation, we qualitatively evaluate our method on the tasks of optical flow and depth estimation.
+167	As illustrated in Figure 9, our linear solver demonstrates the capability to accurately reconstruct full flow using normal flow and known motion parameters.
+168	An example of the depth estimation result is given in Figure 9, showing that the recovered structure aligns well with the groundtruth.
+169	As shown in Table 1, we see that our linear solver outperforms [CMax|MODEL] and [Pro-STR|MODEL].
+170	Besides, we find the combination of our linear solver and [CMax|MODEL] leads to the best result, indicating that the proposed linear solver is a complementary method to existing nonlinear methods.
+171	The result is consistent with that in the above task.
+172	Table 2 reveals that our linear method outperforms [CMax|MODEL] and [Pro-STR|MODEL] in terms of numerical [accuracy|METRIC].
+173	The combination of our linear solver and state-of-the-art nonlinear solver leads to the best result.
+174	Given known depth, we recover the linear and angular camera velocities on the task of 6-DoF motion estimation.
+175	As shown in Table 3, our linear solver reports more accurate results than both [CMax|MODEL] and [Pro-STR|MODEL].
+176	In addition, we surprisingly find that the linear solver can sometimes outperform the combination of itself with the two nonlinear solvers.
+177	This is, according to our investigation, attributed to the violation of constant-motion assumption in some sequences, which is held for the two nonlinear solvers.
+178	To justify the claimed advantage of the proposed continuous-time nonlinear solver, we use the exemplary task of angular velocity estimation.
+179	The sequence used (shapes_rotation [CITE]) captures a purely rotating event camera, and some parts of the data involves aggressive motion.
+180	As illustrated in Figure 12, our nonlinear solver gives accurate estimation results with a high stability.
+181	Moreover, we select three segments that witness a sudden variation of angular speed within a short time interval and compare our continuous-time nonlinear solver against [CMax|MODEL] and [Pro-STR|MODEL].
+182	Note that all of them are initialized by our linear method for a fair comparison.
+183	As Figure 12 shows, our results are more consistent with the groundtruth angular velocity than the other two methods, which are less accurate due to the dependence on the constant-motion assumption.
+184	The computational complexity of the linear solver depends on the specific task of model fitting.
+185	For optical flow and depth estimation, it is linearly proportional to the size of the input event flow, and thus, the complexity is O(N).
+186	For the other tasks, the time cost predominantly hinges on the total number of RANSAC iterations and the computations performed per iteration.
+187	In each iteration, we typically solve a linear overdetermined system via QR decomposition at a complexity of O(c N2), where c is the cardinality of a minimal problem (, [c|HPARAM_NAME]=[3|HPARAM_VALUE] for the problem of angular velocity estimation).
+188	All experiments are conducted on a standard computer with Intel i7-13700F CPU, 16G memory and implemented with MATLAB (version R2022a).
+189	Using the 6-DoF tracking task as an example, we measure the runtime of the proposed linear solver and continuous-time (CT) solver, as reported in Table 4.
+190	To make it clear, we emphasize that our method, like other compared methods, does not resolve the motion and structure parameters simultaneously.
+191	It should also be noted that the success of our method relies heavily on the quality of the input normal flow.
+192	Particularly, our normal flow extractor (including some other open source solutions for computing normal flow from event data) may fail in the presence of densely repetitive textures, leading to a failure of the modeling fitting scheme.
+193	To assess the sensitivity of our method to the quality of event-based normal flow, we propose an analysis on numerical stability using simulation data in the supplementary material.
+194	This work presents a solution to the general problem of geometric model fitting with event data.
+195	Considering the differential working principle of event cameras, our method establishes specific constraints between instantaneous motion-and-structure parameters and event-based normal flow.
+196	Experiments show that the proposed linear solver leads to closed-form and deterministic solutions, which can be used to initialize existing state-of-the-art nonlinear methods.
+197	The proposed continuous-time nonlinear solver, furthermore, demonstrates the capability to handle sudden speed variations, obviating the dependence on the constant-motion assumption.
+198	Finally, we hope this work can inspire future research on event-based geometric model fitting, a paramount topic to many downstream techniques, such as event-based 3-D vision, SLAM, and scene segmentation.
+199	We thank Dr. Yi Yu for proof reading.
+200	This work was supported by the National Key Research and Development Project of China under Grant 2023YFB4706600. Funded by the Deutsche Forschungsgemeinschaft ([DFG|MODEL], German Research Foundation) under Germany’s Excellence Strategy – EXC 2002/1 "Science of Intelligence" – project number 390523135.

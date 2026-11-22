@@ -1,0 +1,190 @@
+# test paper 34: 978-3-031-73247-8_17 | XPSR: Cross-modal Priors for Diffusion-based Image Super-Resolution
+0	Diffusion-based methods, endowed with a formidable generative prior, have received increasing attention in Image Super-Resolution ([ISR|MODEL]) recently.
+1	However, as low-resolution (LR) images often undergo severe degradation, it is challenging for [ISR|MODEL] models to perceive the semantic and degradation information, resulting in restoration images with incorrect content or unrealistic artifacts.
+2	To address these issues, we propose a Cross-modal Priors for Super-Resolution ([XPSR|MODEL]) framework.
+3	Within [XPSR|MODEL], to acquire precise and comprehensive semantic conditions for the diffusion model, cutting-edge Multimodal Large Language Models (MLLMs) are utilized.
+4	To facilitate better fusion of cross-modal priors, a Semantic-Fusion Attention is raised.
+5	To distill semantic-preserved information instead of undesired degradations, a Degradation-Free Constraint is attached between LR and its high-resolution (HR) counterpart.
+6	Quantitative and qualitative results show that [XPSR|MODEL] is capable of generating high-fidelity and high-realism images across synthetic and real-world datasets.
+7	Codes are released at [URL] .
+8	[Image|MODEL] super-resolution [Image|MODEL] restoration Diffusion models Multimodal large language models
+9	The objective of Image Super-Resolution ([ISR|MODEL]) entails generating a perceptually authentic how-resolution (HR) image from its low-resolution (LR) counterpart, which is characterized by unknown and intricate degradation processes.
+10	Despite the considerable achievements of GAN-based methods [CITE], they still struggle to reproduce vivid and realistic textures.
+11	This is mainly attributable to the domain gap between the synthetic training data and the real-world test data, and the excessive fidelity-oriented optimization objective [CITE].
+12	Recently, denoising diffusion probabilistic models (DDPMs) are emerging as successors to GANs across a range of generation tasks [CITE], due to their strong ability in modeling complicated distributions.
+13	Some pioneering works [CITE] have adopted DDPMs to tackle the [ISR|MODEL] problems.
+14	Notably, [ISR|MODEL] introduces further challenges, on account of high restoration fidelity.
+15	This requirement starkly contrasts with the inherent stochasticity of DDPMs.
+16	Given that the large-scale [pretrained|STAGE] text-to-image ([T2I|MODEL]) models ( [StableDiffusion|MODEL] (SD) [CITE]), [trained|STAGE] on datasets surpassing 5 billion image-text pairs and embodying robust and plentiful natural image priors, other methods [CITE] utilize [ControlNet|MODEL] [CITE] to harness [pre-trained|STAGE] SD priors for [ISR|MODEL].
+17	Encouragingly, these methods have exhibited the incredible capability to generate realistic image details.
+18	[StableSR|MODEL] [CITE] and [DiffBIR|MODEL] [CITE] straightforwardly set the prompt condition to empty, relying on extracting semantic information from LR images.
+19	However, LR images undergo complex degradations, making it challenging for [ISR|MODEL] models to extract semantic priors, which are provided in the form of textual prompts within [pre-trained|STAGE] [T2I|MODEL] models.
+20	[PASD|MODEL] [CITE] and [SeeSR|MODEL] [CITE] leverage off-the-shelf tagging models for the extraction of object labels as high-level prompts.
+21	However, these tagging prompts lack more complex information such as spatial location and scene understanding, which are crucial for generating comprehensive images in [T2I|MODEL] models.
+22	These prompts also fail to capture the inherent distortions within images, yet such low-level priors facilitate the modeling of the degradation process, thereby enabling clearer restorations in [ISR|MODEL] [CITE].
+23	In this paper, we explore the significance of different semantic priors from multi-modal large language models (MLLMs) for [ISR|MODEL].
+24	Based on the analysis, we present a Cross-modal Priors for Super-Resolution ([XPSR|MODEL]) framework, utilizing cross-modal priors to guide diffusion models in generating more high-fidelity and realistic images.
+25	To furnish more precise and perceptually aligned semantic priors, we introduce MLLMs to offer multi-level prompts of LR images.
+26	To effectively fuse cross-model semantic priors with generative priors, we propose a Semantic-Fusion Attention ([SFA|MODEL]) for adaptive selection of semantic features.
+27	To enhance the extraction of semantic-preserved features, we further devise a Degradation-Free Constraint (DFC).
+28	Our contributions are as follows: [1.] We explore the significance of semantic priors in diffusion-based [ISR|MODEL], wherein high-level priors offer a wealth of semantic information while low-level priors assist in modeling degradation mechanisms.
+29	Furthermore, cutting-edge MLLMs are utilized to obtain the desired appropriate priors.
+30	[2.] We propose the [XPSR|MODEL], where the [SFA|MODEL] is adopted to fuse multi-level semantic priors with the diffusion model in a parallel cross-attention manner.
+31	[3.] To obtain semantic-preserved features instead of degradations, the DFC is attached between the LR and HR images in the pixel and latent space.
+32	[4.] Through quantitative and qualitative analysis, [XPSR|MODEL] demonstrates a strong capability in generating high-fidelity and high-realism images, achieving the best performance on multiple image quality metrics across several datasets.
+33	Extensive ablation studies prove the validity of each component.
+34	Initial investigations [CITE] into [ISR|MODEL] mainly focused on the restoration of LR images through pre-determined degradation types, such as bicubic downsampling, blurring, noise, and other factors.
+35	Yet, their efficacy markedly diminishes in practical settings due to their limited adaptability.
+37	To elevate performance further, recent advancements (, GAN-based methods [CITE]) have delved into more complex degradation models to mimic the real-world distortions closely.
+38	Among them, [BSRGAN|MODEL] [CITE] proposed using random shuffling combinations of basic degradation operations.
+39	[Real-ESRGAN|MODEL] [CITE] employed a high-order process to simulate degradation in real-life procedures, , cameras, image editing, transmission, .
+40	Beyond the dependence on explicit priors, other studies [CITE] also discovered adopting implicit priors through adversarial training.
+41	However, these methods fall short, chiefly due to insufficient prior knowledge, resulting in suboptimal output quality.
+42	Analogous to GAN-based methodologies, diffusion models [CITE] have earned escalating recognition for their superior ability to embody generative priors.
+43	Of late, these models have been skillfully utilized as generative priors within the realm of [ISR|MODEL] as well [CITE].
+44	Among them, [StableSR|MODEL] [CITE] [trained|STAGE] a time-aware encoder to [fine-tune|STAGE] the [StableDiffusion|MODEL] (SD) model [CITE] and employed feature warping to balance between fidelity and perceptual quality.
+45	[DiffBIR|MODEL] [CITE] utilized a two-stage approach, initially reconstructing the image as a preliminary estimate, and subsequently leveraging the SD to refine and augment visual details.
+46	To effectively utilize the potential of [pretrained|STAGE] text-to-image diffusion models, [PASD|MODEL] [CITE] and [SeeSR|MODEL] [CITE] introduced off-the-shelf high-level semantic information (, object tags) as extra conditions.
+47	Through these endeavors, [ISR|MODEL] can reproduce more realistic image details.
+48	Nevertheless, when confronted with LR images that exhibit complicated distortions, and intertwined spatial positions among objects, the generated result will be substandard.
+49	Textual prompts are essential in guiding targeted image generation in [T2I|MODEL] diffusion models [CITE].
+50	Previous [ISR|MODEL] works [CITE] have attempted to utilize existing visual perception models (, [ResNet|MODEL] [CITE], [BLIP|MODEL] [CITE], [RAM|MODEL] [CITE]) to understand image content and provide cross-model semantic priors as prompts.
+51	However, these prompts fall short as they only encompass basic object recognition, lacking high-level information (, spatial positioning and scene understanding) and low-level information (, image quality and sharpness).
+52	[Leveraging CLIP|MODEL] [CITE] and additional adapters to align visual inputs with textual inputs into large-scale language models (LLMs, , [GPT-4|MODEL] [CITE], [LLaMA|MODEL] [CITE]), MLLMs [CITE] exhibit remarkable visual comprehension capabilities.
+53	By scaling up parameters and training data, MLLMs have shown robust performance in both high-level and low-level perceptual tasks, enabling the extraction of cross-model semantic priors that align with human perception [CITE].
+54	Current diffusion-based [ISR|MODEL] methods typically capture semantic structures from LR images and utilize the [T2I|MODEL] model to generate realistic HR images.
+55	However, LR images often undergo complex degradation processes, complicating the task for [ISR|MODEL] models to extract semantic content independently.
+56	This difficulty is exacerbated by constraints in scale and the availability of training data, leading to the restoration of blurry and indistinguishable images.
+57	Therefore, it is necessary to provide additional conditions to the diffusion model more effectively.
+58	Considering that [T2I|MODEL] models fundamentally generate images guided by textual input, we believe that leveraging textual prompts as semantic priors is a viable approach to enhance the capabilities of [T2I|MODEL] models for [ISR|MODEL].
+59	Based on common cognition [CITE], the semantic information contained in images can be roughly divided into two categories: high-level and low-level semantics.
+60	To more intuitively reflect the impact of different types of prompts on diffusion-based [ISR|MODEL] tasks, we have pre-visualized some results in Figure 1. First , we provide high-level semantic priors related to the LR images, which may encompass information about the objects in the image, spatial positioning, scene descriptions, and more.
+61	As illustrated in Figure 1 (a), it becomes possible to restore images that are clearer and retain the corresponding semantic information (, the boat and the clothes).
+62	These show the advantage of utilizing additional high-level semantic priors upon relying on sole diffusion models.
+63	Second , we use low-level semantic priors as guidance, which includes the perception of overall quality, sharpness, noise level, and other distortions about the LR image.
+64	As shown in Figure 1 (b), accurate low-level conditions are necessary for generating high-quality images.
+65	For the 1st case, where the background of the LR image is highly blurred, providing the correct prompt (, "The background is blurry" ) enables the restoration of a clear image.
+66	Conversely, an incorrect prompt (, "The background is clear") may lead to the restoration of blurry details due to the model's assumption of sufficient clarity in the LR image.
+67	For the 2nd case, an incorrect prompt (, "The fruit is messy and blurry") leads to unrealistic artifacts.
+68	This implies that low-level semantic priors assist in modeling the degradation process, which benefits clearer images.
+69	Therefore, we believe that by combining both high- and low-level semantic priors, restoration results can be semantically accurate and rich in detail as well.
+70	To combine semantic priors with the LR image, as conditions of the diffusion model, there still exist three problems that require immediate resolution: (1) how to obtain semantic priors that describe accurately?
+71	(2) How to effectively incorporate these priors with well-defined diffusion models?
+72	(3) How to extract semantic-preserved but degradation-unrelated conditions from LR images?
+73	To address these problems, we propose a framework called Cross-modal Priors for Super Resolution ([XPSR|MODEL]).
+74	As depicted in Figure 2, it consists of two main stages: generation of semantic priors and image restoration with these priors.
+75	In the [first stage|STAGE] (Figure 2 (a)), to address the first problem , we rely on existing SOTA MLLMs to acquire high-level and low-level semantic priors for the LR image (3.3).
+76	Then two varieties of embeddings are derived upon input into the [CLIP|MODEL] [CITE] text encoder.
+77	In the [second stage|STAGE] (Figure 2 (b)), we employ the powerful [pretrained|STAGE] [T2I|MODEL] SD model [CITE] as the backbone.
+78	Additionally, we utilize [ControlNet|MODEL] [CITE] as a controller, guiding the conditional image restoration process.
+79	We clone the encoder of the Unet architecture from SD as a trainable copy to initialize ControlNet.
+80	To address the second problem , we design a Semantic-Fusion Attention ([SFA|MODEL]) module, which facilitates the interaction between the semantic priors obtained in the [first stage|STAGE] and the generated priors from the [T2I|MODEL] model (3.4).
+81	To address the third problem , during [training|STAGE], we further attach a Degradation-Free Constraint (DFC) to ControlNet, reducing the impact of degradation and extracting semantic-aware representations from the LR image (3.5).
+82	During [inference|STAGE], only ControlNet and Unet parts, along with the MLLM, are used for predicting restoration images.
+83	By scaling up the size of data and the scale of models, MLLMs have demonstrated impressive capabilities in semantic comprehension [CITE].
+84	Accordingly, we employ a noteworthy MLLM called [LLaVA|MODEL] [CITE] to perceive the LR images and extract semantic priors.
+85	By defining appropriate instructions, we aim to facilitate its understanding of semantics from both high- and low-level perspectives.
+86	Determining appropriate instructions to guide the MLLMs in generating outputs that align with human preferences is a matter that requires iterative practice [CITE].
+87	In the acquisition of high-level semantic priors, we have ultimately opted for the instruction "Please provide a descriptive summary of the content of this image" as the guidance for [LLaVA|MODEL].
+88	In our practical experience, we observe that similar instructions consistently yield similar results with [LLaVA|MODEL], generating the intended high-level semantics, including object descriptions, spatial locations, scenes, and other relevant content.
+89	In the acquisition of low-level semantic priors, we first analyze the distribution of degradations in real-world scenarios.
+90	The degradation primarily occurs due to processes such as capturing, transcoding compression, or transmission.
+91	Consequently, it introduces various distortions such as motion blur, low-light conditions, color shifts, noise, and compression artifacts [CITE].
+92	Therefore, by incorporating guidance in the instructions on these quality-related factors, we observe that this approach generates more realistic and detailed descriptions.
+93	We adopt the instruction "Please describe the quality of this image and evaluate it based on factors such as clarity, color, noise, and lighting" to generate descriptions related to overall quality, clarity, noise level, color, and other relevant information.
+94	As shown in Fig. 3, [LLaVA|MODEL] is capable of providing high-level and low-level semantic descriptions that align with human perception.
+95	To integrate extra semantic priors into the diffusion model, an intuitive and naive approach is to employ two consecutive cross-attention (, attention type for the original [T2I|MODEL]) structures as a serial connection into the ControlNet.
+96	Given the feature xk in the k-th layer, the computation process can be noted as:
+97	where CAh and CAl represent the high-level and low-level cross-attention while ch and cl denote the two types of semantic prompts, respectively.
+98	However, as these two types of priors are distinct, serial processing may cause a certain part of the information to be overwritten and obtain suboptimal results.
+99	Therefore, we design a new Semantic-Fusion Attention ([SFA|MODEL]), which employs two parallel branches of cross-attention, and then fuses them to obtain the final condition using a fusion attention CAf.
+100	As shown in Figure 2, the fusion attention obtains the query Q from the high-level results, and the key K and value V from the low-level results.
+101	The parallel type of [SFA|MODEL] can be written as:
+102	In this way, [SFA|MODEL] can achieve a balance between priors from different levels, allowing for an adaptive selection of semantic features.
+103	Ablation in Table 4 further verifies the effectiveness of this setting.
+104	Specifically, we claim that a low-level understanding of LR images is not necessary for Unet, which receives noise as input, so only high-level attention is used.
+105	To enhance the generalizability of SD for downstream tasks and fortify the fusion of features derived from LR images, we add a cross-attention module termed Conditional Attention in the Unet.
+106	Real-world images may experience a variety of degradations, such as blurriness, blocky artifacts, , leading to distortions that affect both high-frequency and low-frequency components (appeared in the pixel- and latent-space) [CITE].
+107	Aiming to mitigate the impact of degradations and extract robust semantic information from LR images, we propose a Degradation-Free Constraint (DFC) which attaches constraints on both the pixel space and the latent space.
+108	As shown in Figure 2, the LR image is initially passed through a pyramid-shaped image encoder in ControlNet for downsampling.
+109	Following [CITE], we apply a pixel-space constraint in the image encoder.
+110	At the i-th layer of the pyramid encoder, we employ a single-layer convolution to map the feature map into an image xi RHi× Wi × 3 with RGB channels.
+111	As the scale is reduced by half compared to the previous layer, we apply an L1 loss to make xi as close as possible to the downsampled result of the original HR image xhr,i, denoted as xhr,i - xi 1.
+112	Besides, ControlNet adopts a pyramid-like Unet Encoder to encode semantic features at the latent level, we further apply a similar latent-space constraint.
+113	The feature map obtained from the j-th layer is mapped to the latent space as zj.
+114	We align it with the downsampled result of the HR latent zhr,j at scale j using the L1 loss zhr,j - zj 1. The final DFC is a combination of constraints in both the pixel space and the latent space, which can be noted as:
+115	During [training|STAGE], the HR image is mapped to the latent embedding zhr.
+116	We add noise ε through the diffusion process by following t steps to obtain the noisy latent zhrt, where t is randomly sampled from a range of [1, T].
+117	Overall, [XPSR|MODEL] relies on the LR image xlr, noisy latent zhrt, high-level prompt ch, and low-level prompt cl to predict the added noise.
+118	The optimization objective is:
+119	where εθ(·) represents the mapping function of [XPSR|MODEL].
+120	The final loss function is a weighted sum of the diffusion loss and the DFC loss:
+121	where λ is a balancing coefficient.
+122	To reduce training costs and leverage the generative prior of SD, we freeze all the parameters of SD during [training|STAGE] and only [train|STAGE] the ControlNet and the added Conditional Attention.
+123	During [testing|STAGE], we employ the classifier-free guidance strategy [CITE], which allows the diffusion model to generate better-quality images through negative prompts without additional training.
+124	In each step, we rely on regular high-level prompts ch for prediction while simultaneously replacing ch with negative prompts cneg.
+125	These predictions are fused to obtain the final output:
+126	where λs is the [guidance scale|HPARAM_NAME] and ztlr is the noisy latent of LR image.
+127	In practice, We employ combinations of negative words "blurry, dotted, noise, unclear, low-res, over-smoothed" as negative prompts to generate higher-quality images.
+128	We [train|STAGE] our [XPSR|MODEL] on [DIV2K|MODEL] [CITE], [DIV8K|MODEL] [CITE], [Flickr2K|MODEL] [CITE], [Unsplash2K|MODEL] [CITE], [OST|MODEL] [CITE], and the first 5K face images from [FFHQ|MODEL] [CITE].
+129	We use the degradation pipeline of [Real-ESRGAN|MODEL] [CITE] to synthesize LR-HR image pairs for [training|STAGE].
+130	To conduct a comprehensive evaluation of [ISR|MODEL], we conduct testing using synthetic and real-world datasets.
+131	The synthetic dataset is generated from the [DIV2K|MODEL] validation set, where we randomly crop 3K patches following the same degradation pipeline.
+132	Following [CITE], the LR image are center-cropped to 128×128. For the real-world dataset, we employ the [DrealSR|MODEL] and [RealSR|DATASET] datasets for evaluation, with each image being center-cropped.
+133	Each HR image in the training and testing sets has a resolution of 512×512.
+134	We employ the [pretrained|STAGE] SD-v1.5 as the base [T2I|MODEL] model.
+135	For [training|STAGE], we utilize an [AdamW|OPTIMIZER] [CITE] optimizer with a [weight decay|HPARAM_NAME] of [1e-2|HPARAM_VALUE] to [finetune|STAGE] [XPSR|MODEL] for [100K|HPARAM_VALUE] [iterations|HPARAM_NAME].
+136	The [batch size|HPARAM_NAME] and the [learning rate|HPARAM_NAME] are set to [32|HPARAM_VALUE] and 5e-5. All experiments are conducted on 8 NVIDIA A800 GPUs.
+137	For [inference|STAGE], we adopt DDPM sampling [CITE] with 20 timesteps.
+138	The balancing coefficient λ in (5) is 0.05 and the [guidance scale|HPARAM_NAME] λs in (6) is 5.5.
+139	We employ a range of widely used reference and non-reference metrics to conduct a comprehensive quantitative evaluation of [ISR|MODEL] methods.
+140	In reference-based metrics, [PSNR|MODEL] and [SSIM|METRIC] [CITE] (calculated on the Y channel in YCbCr space) are fidelity metrics, while [LPIPS|METRIC] [CITE], [DISTS|METRIC] [CITE] are quality evaluation metrics.
+141	[FID|METRIC] [CITE] calculates the distance between the distributions of generated images and reference images.
+142	[MANIQA|METRIC] [CITE], [MUSIQ|METRIC] [CITE], and [CLIPIQA|MODEL] [CITE] are non-reference image quality assessment (IQA) metrics.
+143	To verify the effectiveness, we compare [XPSR|MODEL] with other SOTA GAN-based and Diffusion-based [ISR|MODEL] methods, , [BSRGAN|MODEL] [CITE], [Real-ESRGAN|MODEL] [CITE], [SwinIR-GAN|MODEL] [CITE], [LDM|MODEL] [CITE], [StableSR|MODEL] [CITE], [DiffBIR|MODEL] [CITE], [PASD|MODEL] [CITE] and [SeeSR|MODEL] [CITE].
+144	In Table 7, some observations can be found.
+145	First , [XPSR|MODEL] outperforms other SOTA methods in MAINIQA, [CLIPIQA|MODEL], and [MUSIQ|METRIC] across all datasets by large margins, reflecting excellent restoration results.
+146	For example, [XPSR|MODEL] surpasses the second-best method SeeSR by [10.34%|VALUE], [8.57%|VALUE], and [1.64%|VALUE] in [DIV2K-val|DATASET], respectively.
+147	Second , Diffusion-based methods generally fall behind GAN-based methods in reference metrics (, [PSNR|MODEL], [SSIM|METRIC]).
+148	This is mainly because Diffusion-based methods can produce more realistic details but at the expense of fidelity to the LR images.
+149	Furthermore, we give several examples that highlight the limitations of current reference metrics in Figure 4. Our restoration results exhibit higher quality in human perception, yet they lag in reference metrics.
+150	This phenomenon has also been confirmed in many previous studies [CITE].
+151	We believe there is a need to update the metrics used to evaluate [ISR|MODEL], aiming to closely mimic human perception.
+152	In Figure 5, we present visual comparisons on the test set, revealing key observations.
+153	First , diffusion-based methods can generate more realistic results than GAN-based methods, showing the advantage of inherent generative priors.
+154	Second , [XPSR|MODEL] surpasses StableSR in generating results that are semantically accurate and rich in detail (, the 1st, 2nd, 4th, and 5th row), exhibiting the benefit of employing high-level semantic conditions.
+155	Third , [XPSR|MODEL] also outperforms PASD and SeeSR in detail generation and degradation removal.
+156	In the 2nd row, [XPSR|MODEL] distinguishes itself as the sole method adept at understanding the semantic context of the LR image, thus producing detailed and lucid depictions of the house.
+157	Moreover, in the 1st, 4th, and 5th rows, [XPSR|MODEL] can produce more detailed animal hair, clearer leaves, and walnut textures, respectively.
+158	These examples highlight the benefits of utilizing cross-modal semantic priors from MLLM over-relying on dispersed object tagging information.
+159	We are equally impressed by the generative capabilities of all diffusion-based methods, as the outcomes in row 6 show their tremendous potential in the realm of [ISR|MODEL].
+160	To assess the influence of cross-modal semantic priors, the trained [XPSR|MODEL] is utilized for [inference|STAGE] across various input conditions.
+161	The results are given in Table 2 and Figure 6. First , the absence of high-level priors leads to a substantial decrease in fidelity metrics (, [SSIM|METRIC], [FID|METRIC]).
+162	This can be explained that the loss of high-level semantics promotes [SFA|MODEL] to overly rely on low-level priors for degradation removal.
+163	Although this may yield some gains to [MANIQA|METRIC], it will lead to discrepancies in the content of the restoration images as given in Figure 6 (a).
+164	Second , the absence of low-level priors significantly worsens the quality metrics (, [MANIQA|METRIC], [MUSIQ|METRIC]).
+165	This occurs as [SFA|MODEL] gives precedence to high-level priors, leading to a marginal enhancement in [SSIM|METRIC], yet it may produce images that are excessively blurry or marred by noise and artifacts.
+166	Overall , the integration of dual-level priors facilitates balancing, permitting the restorations that preserve semantic details while also showcasing vivid content.
+167	Besides the adopted parallel cross-attention mechanisms in [SFA|MODEL], we further test using: (1) only high-level cross-attention, (2) only low-level cross-attention, and (3) a serial concatenation cross-attention.
+168	As shown in Table 3 and Figure 7 (a), the parallel version achieves the highest results (, generating clear text without any artifacts).
+169	First , it further verifies the effectiveness of jointly utilizing high-level and low-level semantic priors to enhance [ISR|MODEL].
+170	Second , this confirms the efficacy of employing multiple types of conditions in parallel as opposed to a straightforward serial approach.
+171	We verify different forms of constraints.
+172	As shown in Table 4, both pixel-level and latent-level constraints contribute to generating more realistic images, resulting in improvements across multiple metrics.
+173	We claim that these two constraints aid in preventing the generation of confusing and incomprehensible content.
+174	As depicted in Figure 7 (b), the application of DFC significantly reduces image noise and alleviates the presence of aliasing artifacts.
+175	The output images exhibit textures with smooth edges, highlighting the effectiveness of DFC.
+176	We validate the impact of negative prompts, as described in 3.6, by setting negative prompts as null text.
+177	In Table 5a, it significantly improves the perceptual quality based on MAINIQA and [MUSIQ|METRIC].
+178	We also provide some visual results in Figure 6 (b).
+179	By applying negative prompts, the images exhibit clearer textures, resulting in more realistic and higher quality.
+180	To explore the impact of the generative prior in the [pre-trained|STAGE] [T2I|MODEL] model, we analyze different versions of [StableDiffusion|MODEL] in Table 5b.
+181	Observations indicate a performance drop when employing SD-v2.1. We speculate that this is due to a mismatch in the [pre-training|STAGE] resolution, where SD-v2.1 is 768× 768 (different from our setting) and SD-v1.5 is 512× 512. However, this does not imply that the [pre-training|STAGE] model has achieved its saturation point.
+182	[XPSR|MODEL] is orthogonal to these foundational models.
+183	As the industry introduces superior base models, further improvements can be explored.
+184	To address the challenge of accurately restoring semantic details in [ISR|MODEL] tasks, we propose the [XPSR|MODEL] framework.
+185	We explore the role of different semantic priors in [ISR|MODEL] and propose leveraging MLLMs to extract accurate cross-modal semantic priors as textual prompts.
+186	To facilitate the integration of semantic priors, the [SFA|MODEL] module is proposed.
+187	To retain semantic-preserved information from degraded images, the DFC is applied.
+188	Extensive experiments validate the strong performance of [XPSR|MODEL] in generating images with clear details and semantic fidelity.
+189	We hope this work can inspire exploring the cross-model priors in [ISR|MODEL].

@@ -1,0 +1,197 @@
+# dev paper 1: 978-3-031-72624-8_15 | Rethinking Video-Text Understanding: Retrieval from Counterfactually Augmented Data
+0	Recent video-text foundation models have demonstrated strong performance on a wide variety of downstream video understanding tasks.
+1	Can these video-text models genuinely understand the contents of natural videos?
+2	Standard video-text evaluations could be misleading as many questions can be inferred merely from the objects and contexts in a single frame or biases inherent in the datasets.
+3	In this paper, we aim to better assess the capabilities of current video-text models and understand their limitations.
+4	We propose a novel evaluation task for video-text understanding, namely retrieval from counterfactually augmented data (RCAD), and a new [Feint6K|DATASET] dataset.
+5	To succeed on our new evaluation task, models must derive a comprehensive understanding of the video from cross-frame reasoning.
+6	Analyses show that previous video-text foundation models can be easily fooled by counterfactually augmented data and are far behind human-level performance.
+7	In order to narrow the gap between video-text models and human performance on RCAD, we identify a key limitation of current contrastive approaches on video-text data and introduce [LLM-teacher|MODEL], a more effective approach to learn action semantics by leveraging knowledge obtained from a [pretrained|STAGE] large language model.
+8	Experiments and analyses show that our approach successfully learn more discriminative action embeddings and improves results on [Feint6K|DATASET] when applied to multiple video-text models.
+9	Our [Feint6K|DATASET] dataset and project page is available here .
+10	Video-Text Understanding Retrieval
+11	Video-text foundation models have gained increasing attention due to their simple formulation and strong transferability [CITE].
+12	By [pretraining|STAGE] on web scale video-text datasets, these models demonstrate strong performance across a wide range of downstream tasks, such as video-text retrieval [CITE] and video question answering [CITE].
+13	As video-text foundation models evolve and achieve increasingly better performance on various benchmarks, we raise the following questions: Can these video-text model truly grasp the semantics of natural videos?
+14	Are these models genuinely reaching a level of understanding comparable to humans?
+15	Despite the remarkable achievements made in previous works, our study suggests that current video-text models still fall far behind human-level understanding.
+16	We argue that existing prominent results on standard video-text tasks can be misleading as models largely exploit the shortcuts and biases inherent in the dataset.
+17	Many of the questions can be answered by objects or context extracted from a single frame without capturing cross-frame relations.
+18	For the examples in Figure 6, the video-text alignment can be easily inferred from shortcuts such as "cymbals" or "football".
+19	Moreover, the models may utilize biases in the datasets, such as the spurious correlation between "outdoor" and "football".
+20	Current evaluations of video-text understanding are compromised by shortcuts and biases, which obscure us from analyzing the limitations of current models.
+21	As we proceed from image-text understanding to video-text understanding, we should focus on more challenging semantics in the video domain that require cross-frame reasoning to solve, such as the interaction between person and object or the change of appearances over a sequence of frames (see Figure 3).
+22	In this paper we propose a novel evaluation paradigm of video-text understanding, i.e., retrieval from counterfactually augmented data (RCAD).
+23	As demonstrated in Figure 6, the goal is to retrieve the only positive caption with matched semantics among "hard" negative captions.
+24	Negative captions are counterfactually augmented so that video-text models must derive a holistic understanding of the video sequence for both objects and actions, in order to retrieve the correct caption.
+25	As a comparison, negative examples from standard video-to-text retrieval [CITE] are captions of different videos in the same dataset, often containing different object entities that are easy to distinguish.
+26	We follow the previous human-in-the-loop system [CITE] and develop a benchmark dataset for our new RCAD task, i.e., the [Feint6K|DATASET] dataset.
+27	We test a wide range of public video-text methods with various [pretraining|STAGE] strategies on this new benchmark.
+28	Two failure examples are visualized in Figure 3 and quantitative results are summarized in Figure 3. Note how state-of-the-art video-text model, [InternVideo|MODEL] [CITE], features a [87.9%|VALUE] [rank-1 accuracy|METRIC] on standard video-to-text retrieval but drops by [32.8%|VALUE] ([pretraining|STAGE] only) and [29.7%|VALUE] ([finetuned|STAGE]) when tested on our benchmark with counterfactually augmented data.
+29	By establishing a human-level baseline on our benchmark, the [InternVideo|MODEL] model surprisingly falls far behind human performance by [38.6%|VALUE].
+30	Our findings sharply contrast to the prominent performance obtained on previous video-text benchmarks and question the common belief that latest video-text models can develop a fairly effective representation for texts and videos in existing datasets.
+31	In light of our evaluation results on [Feint6K|DATASET], we identify a significant limitation of the widely adopted contrastive representation learning on video-text data, which is the issue of shortcut learning (see 4.1).
+32	To address this, we propose [LLM-teacher|MODEL] that enables a more effective learning of action semantics by introducing extra knowledge from [pretrained|STAGE] large language models (LLMs).
+33	Specifically we generate synthetic captions by modifying the contents of an existing caption and LLM serves as the teacher to determine if a synthetic caption matches the semantics in the original caption using binary pseudo-labels or continuous logits.
+34	This approach enables a more effective learning of action embeddings from the available video-text data.
+35	Experimental results show that [LLM-teacher|MODEL] learns more discriminative action embeddings from our advanced contrastive objectives and improves the performance of retrieval from counterfactually augmented data when applied to multiple video-text models.
+36	In summary, our key contributions are as follows.
+37	(1) We propose to evaluate video-text models on questions that require cross-frame reasoning and develop a new task, retrieval from counterfactually augmented data, and a new dataset, [Feint6K|DATASET] (3).
+38	(2) Extensive experimental results on our new evaluation paradigm suggest that existing video-text models demonstrate very limited understanding of the action semantics in a video, which is contrary to the prominent performance achieved on standard video-text retrieval benchmarks.
+39	(3) From our results on [Feint6K|DATASET] dataset, we identify a key shortcoming of contrastive learning approaches on video-text data.
+40	We present [LLM-teacher|MODEL] to enforce a more effective learning of action embeddings by injecting knowledge from [pretrained|STAGE] LLMs (4).
+41	Our approach effectively improves the results on [Feint6K|DATASET] when applied to multiple text-video models.
+42	With the availability of web-scale video-text paired datasets, such as [WebVid2M|MODEL] [CITE] and [HowTo100M|MODEL] [CITE], recent developments of video-text [pretraining|STAGE] models achieved improved results on a wide range of video understanding tasks.
+43	Visual and textual embeddings jointly learned from the large-scale data demonstrate strong transferability and largely reduce the efforts in downstream tasks.
+44	Mainstream [pretraining|STAGE] objectives can be categorized into discriminative and generative.
+45	Discriminative approaches extend the objective of [CLIP|MODEL] [CITE] to the video-text domain and learn multi-modal representations by contrasting between matched and unmatched pairs [CITE] or simply predicting if a video-text pair is matched [CITE].
+46	Generative methods follow the masked modeling idea in [BERT|MODEL] [CITE] and adopted masked language modeling (MLM) and masked video modeling (MVM) for video-text [pretraining|STAGE] [CITE].
+47	These generative approaches are often considered superior for action recognition, while discriminative approaches learn better semantics from texts [CITE].
+48	In order to analyze the effectiveness of video-text [pretraining|STAGE], previous works [CITE] focused on the following tasks: (1) video-text retrieval (zero-shot or [finetuned|STAGE]) [CITE]: retrieving the matched video (or text) given a text (or video) as query where the negative candidates are unmatched pairs from the same dataset, (2) video question answering ([finetuned|STAGE]) [CITE]: predicting the answer with a classification head, (3) video classification (zero-shot or [finetuned|STAGE]) [CITE]: classifying videos using label names as text prompts, and (4) video captioning (zero-shot or [finetuned|STAGE]) [CITE]: summarizing the contents of a video.
+49	We argue that results on these video-text tasks could be deceitful as most tasks heavily rely on the alignment of object entities in the video and text (which image-text models are also capable of), and "action understanding" can often be developed through shortcuts and biases.
+50	For instance, a commonly-used evaluation for "action recognition" is video classification on [ActivityNet|MODEL] [CITE], where a model classifies a given video into classes such as "playing badminton", "kayaking", or "volleyball".
+51	However, video-text models would classify the videos by exploiting objects and contexts as shortcuts (, "badminton" and "kayak"), as well as other biases (, spurious correlation between "kayak" and "on the water") without genuinely understanding the semantics of the action represented by interactions between the person and the objects over time.
+52	For instance, classifying the action as "kayaking" is essentially a "kayak" detection problem in ActivityNet.
+53	Therefore we propose retrieval from counterfactually augmented data, a new evaluation paradigm where we aim to eliminate the shortcuts from the questions so models must establish a comprehensive understanding of the semantics from cross-frame reasoning in order to predict the correct answer.
+54	Previous evaluation tasks of video-text models focused on the alignment of feature embeddings of the video-text pairs (e.g., video-text retrieval [CITE] and video classification [CITE]) or reconstruction of the semantics with text (e.g., video question answering [CITE] and video captioning [CITE]).
+55	However, these evaluation tasks are largely limited by the paired data available in existing video-text datasets.
+56	As demonstrated by in Figure 6, we can extract most of the semantics of a video, such as the objects, people, and contexts in the video, by looking at only one frame from the video.
+57	The action in the video can be further inferred by exploiting biases in the datasets.
+58	Therefore, models [pretrained|STAGE] on image-text data often perform surprisingly well on existing video-text tasks.
+59	To effectively evaluate how video-text models can understand the contents and semantics of videos beyond images, we must develop video understanding tasks that are free from shortcuts and require cross-frame reasoning to solve.
+60	To this end, we propose a new evaluation task for video-text models, , retrieval from counterfactually augmented data ([3.1|VALUE]), and a new dataset [Feint6K|DATASET] ([3.2|VALUE]).
+61	In contrast to previous datasets with matched video-text pairs scrapped from the web [CITE] or annotated by human [CITE], we adopt a human-in-the-loop system and annotate counterfactually manipulated texts as negative pairs with the original video.
+62	This allows us to evaluate video-text models with novel tasks and better understand their limitations.
+63	Lastly we measure human performance on our dataset as a direct comparison with the state-of-the-art video-text models (3.3).
+64	Retrieval from counterfactually augmented data is a variant of the standard video-to-text retrieval.
+65	As shown in Figure 6, given a video sequence and a list of candidate captions, the model is asked to retrieve the caption that best matches the semantics in the video.
+66	However, unlike standard video-to-text retrieval where negative captions come from other video-text pairs in the same dataset, negative captions in our task are modified from the positive captions, with the same text structure and object entities but different actions (see Figure 7).
+67	Similar to video-text retrieval, our proposed task provides the benefit of zero-shot evaluation.
+68	This allows us to quantitatively analyze the effectiveness of video-text [pretraining|STAGE] without downstream [finetuning|STAGE].
+69	What distinguishes our task from all previous video-text tasks is its focus on questions that require cross-frame reasoning.
+70	Consider "Video B" in Figure 7 as an example.
+71	All captions contain the same object entities present in the video, , "a man", "the field", and "a football", but differ in the action specified.
+72	We cannot determine the most accurate caption because all suggested actions, "kick", "catch", and "throw", are plausible given the video's context.
+73	To retrieve the corresponding caption, it is crucial to grasp the action's semantics by inspecting the interactions between the man and the football across a series of frames.
+74	This underscores the necessity of understanding the video semantics over time in order to succeed in our task, rather than relying shortcuts or biases.
+75	We utilize a human-in-the-loop system [CITE] to counterfactually manipulate the positive captions in existing video-text datasets [CITE].
+76	The generated counterfactually augmented data, when paired with the original videos, forms negative pairs to be used in our proposed task.
+77	We recruit 40 annotators to manually manipulate the actions in existing captions.
+78	Specifically, the new actions introduced must be plausible within the context in the caption but are not occurring in the corresponding video.
+79	In summary, a total of 6,243 videos from the validation set of the [MSR-VTT|DATASET] dataset [CITE] and the test set of the [VATEX|DATASET] dataset [CITE].
+80	For detailed statistics of our [Feint6K|DATASET] dataset, please refer to our supplementary materials.
+81	The overview of our human-in-the-loop system is demonstrated in Figure 8. We start by sampling a small subset of video-text pairs and manually annotate the counterfactually augmented captions for the purpose of training and demonstration.
+82	Specific guidance and feedback are given to the annotators on the practice questions during the [training stage|STAGE].
+83	Moreover, we adopt a reviewing process during the annotation stage to further ensure the quality of our annotated data.
+84	Each annotation is reviewed before acceptance, where rejected annotations are marked and sent back for refinement.
+85	We refer the readers to the supplementary materials regarding the annotation interface and annotator guidance.
+86	We employ the same group of annotators to establish a human-level baseline on our [Feint6K|DATASET] dataset.
+87	Analyzing the human performance serves two goals: (i) verifying the legitimacy of our [Feint6K|DATASET] dataset – if each question is answerable and has one unique answer, and (ii) comparing the state-of-the-art video-text models with human-level performance.
+88	Each annotator is first presented with the full video and then asked to select the one out of six captions that best matches the semantics in the video.
+89	To avoid leakage, we make sure the annotators assigned to the testing questions are not the same annotators annotating this video.
+90	We also randomly shuffle the order of the candidate captions to remove any biases.
+91	In 5.2 we present the quantitative comparisons between human-level performance and current state-of-the-art video-text models on our [Feint6K|DATASET] dataset.
+92	Contrastive learning are widely adopted in previous video-text representation learning works [CITE].
+93	The contrastive models learn to distinguish between similar and dissimilar pairs of video-text data by contrasting their feature representations.
+94	Despite the simple formulation and great generalization ability, our results on [Feint6K|DATASET] show that current video-text models built heavily on contrastive objectives have very limited understanding of action semantics in natural videos and can be easily fooled by counterfactually augmented data.
+95	Therefore we aim to develop a more effective contrastive approach and learns more discriminative action representations from existing video-text data.
+96	4.1 discusses the limitations of current contrastive approaches due to numerous shortcuts in video-text dataset.
+97	Inspired by this finding, we present [LLM-teacher|MODEL] in 4.2, a simple but effective approach to learn more discriminative action embeddings by incorporating knowledge from [pretrained|STAGE] large language models.
+98	The [CLIP|MODEL] model [CITE] [trained|STAGE] on image-text data with a contrastive objective demonstrated strong zero-shot capabilities in many vision tasks [CITE] and was widely adopted as the vision encoder in many large vision-language models [CITE].
+99	However, directly generalizing this idea to video-text data may face unprecedented challenges due to shortcuts in the video-text data.
+100	As we proceed from image-text to video-text representation learning, we aim to learn a powerful embedding for not only the object entities, but also the actions specified by texts or sequence of frames.
+101	Naturally we hope to achieve this by contrasting videos with different actions.
+102	However, as we are optimizing the contrastive objectives in a mini-batch of videos, object entities become the shortcuts that contrastive models exploit to saturate the contrastive objective, leading to an ineffective action embeddings.
+103	Consider the example in Figure 6, the contrastive loss would be small as long as the model learns discriminative embeddings for shortcut objects such as "cymbal" and "football", even without any understanding of the actions.
+104	Since many video-text models start with [pretrained|STAGE] [CLIP|MODEL] encoders [CITE], they often posses strong embeddings for shortcut objects from the beginning of the video-text [pretraining|STAGE], which hinders the model from further learning effective action representations.
+105	In Figure 11 we present quantitative results of changes in cosine similarities when the video is unchanged but the object or action in the caption is manipulated.
+106	We find that state-of-the-art video-text models learn less discriminative embeddings for actions as compared to objects, which also explains the small gap between image-text and video-text models on standard video-text tasks.
+107	We introduce [LLM-teacher|MODEL], an LLM-powered approach to learn better action representations with contrastive objectives.
+108	Specifically, LLM serves as the "teacher" and provides synthesized captions as extra knowledge for the video-text model to learn from.
+109	These new captions serve as negative captions of the original video, removing possible shortcuts and biases and enabling a more effective learning of action semantics.
+110	We start with positive captions from common video-text datasets and run an abstract meaning representation (AMR) parser, resulting in a list of action or object tokens.
+111	To generate the hard negative captions, two methods are considered to find novel actions or objects given the original caption and the substitution token w.
+112	Masked language modeling (MLM) [CITE] is a widely adopted self-supervised task for LLMs.
+113	In the [pretraining|STAGE] stage, a certain percentage of word tokens are substituted with a special token [mask] and the LLM is optimized to recover the masked tokens.
+114	To find negative captions with novel actions given the original caption c0 and substitution token a, we first substitute the token a with [mask] and use a LLM [pretrained|STAGE] with MLM to predict a list of k possible tokens {wi}i=1k such that wi ≠ w and wi is an action token.
+115	Although mask filling can find appropriate words to substitute w, it is limited by one single token.
+116	In many cases, we want to update the prepositions following the change of verbs.
+117	For example, when "install" is substituted by "uninstall", we should also update the preposition from "install ... to" to "uninstall ... from".
+118	Here we consider a more flexible approach that builds on LLM-powered chatbots.
+119	Besides a prompt describing the text substitution, we leverage the in-context learning ability of LLMs [CITE] and provide multiple in-context examples to obtain the desirable negative captions.
+120	With the procedure above, we obtain k synthesized negative captions {ni}i=1k besides the original positive caption p for each video v in existing datasets [CITE].
+121	For each of the original and generated captions, LLM serves as a "teacher" and provide binary pseudo-labels – if the caption have matched ("1") or unmatched ("0") semantics with the video.
+122	Now we may optimize the video-text model with the normalized [temperature|HPARAM_NAME]-scaled cross entropy loss
+123	where fv, fp, fni are the visual and textual embeddings.
+124	In practice, we find that certain negative captions have unmatched but similar semantics to the video.
+125	It is undesirable to regard them as a strictly negative pair in the contrastive loss.
+126	Therefore, we extend the binary pseudo-labels to soft logits by computing caption similarities with a [pretrained|STAGE] LLM and then optimize the video-text model to match model outputs with the soft logits from the LLM teacher model [CITE].
+127	where t {ni}i=1k {p}, f's are textual and visual embeddings of the video-text model, and e's are textual embeddings of a [pretrained|STAGE] LLM.
+128	We use [MSR-VTT|DATASET] dataset [CITE] and [VATEX|DATASET] dataset [CITE] for standard video-to-text retrieval and our [Feint6K|DATASET] dataset for retrieval from counterfactually augmented data.
+129	Note that [Feint6K|DATASET] dataset contains the same video sequences for evaluation as in [MSR-VTT|DATASET] dataset and [VATEX|DATASET] dataset.
+130	For standard video-to-text retrieval we report [rank-1|METRIC] [accuracy|METRIC] ([R@1|METRIC]) as this is the most challenging metric and distinguish the performance of previous video-text models.
+131	For retrieval from counterfactually-augmented data we use [rank-1|METRIC] [accuracy|METRIC] ([R@1|METRIC]), rank-2 [accuracy|METRIC] ([R@2|METRIC]), and mean rank ([MeanR|METRIC]).
+132	We consider multiple state-of-the-art public models in this work.
+133	[CLIP4Clip|MODEL] [CITE] extends [CLIP|MODEL] model [CITE] to the video domain using a mean pooling mechanism for zero-shot video-text retrieval and a contrastive loss for [finetuning|STAGE].
+134	[SimVTP|MODEL] [CITE] is [pretrained|STAGE] on the WebVid2M dataset [CITE] with a combination of contrastive learning and masked modeling.
+135	[InternVideo|MODEL] [CITE] is a video-text foundation model [pretrained|STAGE] on a combination of 7 large-scale video-text datasets, with a supervised video post-[pretraining|STAGE] for better video recognition.
+136	[LanguageBind|MODEL] [CITE] is a language-based multi-modal [pretraining|STAGE] model with remarkable performance on a wide range of benchmarks.
+137	To demonstrate the efficacy of our [LLM-teacher|MODEL], we adopt this method on two state-of-the-art video-text models, [SimVTP|MODEL] and [InternVideo|MODEL].
+138	In the default setting we generate 10 action-based captions with LLM for each training video.
+139	For text generation we use a [pretrained|STAGE] [XLM-RoBERTa|MODEL] [CITE] for mask filling.
+140	To measure text similarities and compute soft logits, we utilize a [pretrained|STAGE] Sentence-BERT model [CITE].
+141	In 5.3 we ablate on the choices of parameters and caption generation.
+142	In Table 1 we report the quantitative results of standard video-text retrieval on [MSR-VTT|DATASET] and [VATEX|DATASET], and of retrieval from counterfactually augmented data on our [Feint6K|DATASET].
+143	We also report a "Random" performance where a model predicts random guesses.
+144	We make the following observations: (i) Results show that previous state-of-the-art video-text models demonstrate limited understanding of the action semantics in a video with less than [60%|VALUE] [R@1 accuracy|METRIC] on [RCAD|DATASET], given a [16.7%|VALUE] [R@1 accuracy|METRIC] when taking random guesses.
+145	(ii) Although it is hard to compare the quantitative results between two tasks, we note that our RCAD is much more challenging given the performance gap between "Random" and previous state-of-the-arts.
+146	This supports our previous arguments that our RCAD removes shortcuts from standard video-text datasets and focuses on harder questions in the video domain that require cross-frame reasoning.
+147	We apply our [LLM-teacher|MODEL] to two [pretrained|STAGE] video-text models, [SimVTP|MODEL] [CITE] and [InternVideo|MODEL] [CITE].
+148	Specifically, we consider the two objectives in (1) and (2), labeled as "LLM-teacher-lbl" and "LLM-teacher-lgt" respectively.
+149	Results in Table 1 show that by exploiting knowledge from [pretrained|STAGE] LLMs, [LLM-teacher|MODEL] enables a more efficient leaning of action semantics and achieved improved results on various metrics of [RCAD|DATASET], increasing the [R@1 accuracy|METRIC] on [RCAD|DATASET] by [7.2%|VALUE] and [7.4%|VALUE].
+150	We also note that with binary pseudo-labels, results demonstrate a trade-off between the performance on standard video-to-text retrieval and [RCAD|DATASET]; and in comparison, [LLM-teacher|MODEL] with soft logits achieves the highest performance on [RCAD|DATASET] ([65.8%|VALUE] and [65.6%|VALUE]) with negligible drops ([0.2%|VALUE] and 0.6%) on standard retrieval.
+151	This is because soft logits account for the text similarities between different actions and avoid overfitting on binary pseudo-labels.
+152	The human-level performance are reported in Table 1. We see that human annotators achieved an almost perfect performance on [Feint6K|DATASET] dataset, with a [95.2%|VALUE] [accuracy|METRIC] on [MSR-VTT|DATASET] videos and a [96.8%|VALUE] [accuracy|METRIC] on [VATEX|DATASET] videos.
+153	These results show that: (i) most questions for retrieval from counterfactually-augmented data are answerable with an unique answer, and (ii) this task is fairly simple for human.
+154	As a comparison, all previous video-text models with large-scale [pretraining|STAGE] fall behind by a wide margin.
+155	Specifically, the state-of-the-art video-text model [InternVideo|MODEL] [CITE] features a heavy two-stage [pretraining|STAGE] on a collection of 7 large-scale video-text datasets but falls behind by [36.6%|VALUE] and [38.6%|VALUE] even with downstream [finetuning|STAGE].
+156	In Figure 3 we present two failure cases by the [InternVideo|MODEL] [CITE] model on our [Feint6K|DATASET] dataset.
+157	Both examples are trivial for human, yet challenging from video-text models due to incapability of cross-frame reasoning.
+158	For the first example, a model must analyze the interactions between the person and the rock over a sequence of frames to predict the correct answer.
+159	And in the second example, the model must observe the change of appearances over time.
+160	As we can see, with the counterfactually augmented data in our [Feint6K|DATASET], models cannot "guess" the correct answer by exploiting shortcuts extracted from a single frame.
+161	The findings on [Feint6K|DATASET] highlight significant weaknesses in current video-text models, offering valuable insights for future researches in this area.
+162	Additional qualitative examples of video-text models on [Feint6K|DATASET] dataset are provided in the supplementary materials for readers' reference.
+163	With the counterfactually augmented data collected, we investigate how the cosine similarities between the video and text change when the object or action in the text are swapped with an object or action not present in the image.
+164	Given the original video-text pair (v, t) and a counterfactually-augmented text t, the change in cosine similarity is given by Δ s = s(v, t) - s(v, t).
+165	As t contains objects or actions not present in the video, Δ s should be negative for an ideal video-text model.
+166	Moreover, larger Δ s implies the model being more sensitive to the changes.
+167	We compute Δ s using the [InternVideo|MODEL] with [pretraining|STAGE] only ("IntVid-pt"), [InternVideo|MODEL] with downstream [finetuning|STAGE] ("IntVid-ft"), and our [LLM-teacher|MODEL] ("[LLM-teacher|MODEL]").
+168	Results in Figure 11 show that the Δ s are almost always negative when the objects are swapped and the absolute changes are larger.
+169	In comparison, Δ s are sometimes positive when actions are modified and the absolute changes are smaller.
+170	This demonstrate that [InternVideo|MODEL] learns a more effective embedding for objects than for actions.
+171	This further highlights the necessity of our new evaluation paradigm for exploring the limitations of video-text models beyond existing tasks.
+172	Moreover, in Figure 11 we note that with [LLM-teacher|MODEL] the action embeddings are more effective than the ones learned by [InternVideo|MODEL], as shown by the more reasonable changes in cosine similarity when actions are swapped.
+173	Please refer to the supplementary materials for a detailed discussion regarding the influence of textual encoders.
+174	We conduct ablation studies on the [VATEX|DATASET] dataset [CITE] and our [Feint6K|DATASET] dataset.
+175	We follow the same settings as above and report [rank-1|METRIC] ([R@1|METRIC]) [accuracy|METRIC] for standard video-to-text retrieval and [rank-1|METRIC] [accuracy|METRIC] ([R@1|METRIC]), rank-2 [accuracy|METRIC] ([R@2|METRIC]), and mean rank ([MeanR|METRIC]) for counterfactual augmented data.
+176	Table 2 shows the comparison between different numbers and types of LLM captions generated.
+177	In the "default" setting we use 10 action-based LLM captions and compare to settings with 5 action-based LLM captions or 5 action-based and 5 object-based LLM captions.
+178	Results show with [5 action-based LLM captions|MODEL] the [R@1 accuracy|METRIC] on [Feint6K|DATASET] drops by [0.9%|VALUE] while the [R@1 accuracy|METRIC] on [VATEX|DATASET] increases by [0.3%|VALUE].
+179	We also experiment on object-based LLM captions and find them not beneficial for both standard video-to-text retrieval or our RCAD.
+180	This is consistent with our assumption that [pretrained|STAGE] video-text models already learns a discriminative embedding for objects and a more efficient training objective for action is needed.
+181	Besides a [pretrained|STAGE] XLM-RoBERTa model for mask filling, we also experiment on generating captions with LLM-powered agents that are [finetuned|STAGE] on chat datasets for dialogue applications.
+182	Specifically we use the "chat" model [finetuned|STAGE] for dialogue applications.
+183	Empirically we find that captions generated by LLM chatbots achieves a higher overall quality, exploring a more diverse caption space and better flexibility.
+184	However we don't observe significant improvements from our ablation study experiments – the [R@1|METRIC] [accuracy|METRIC] on [VATEX|DATASET] drops by [0.3%|VALUE] and the [R@1|METRIC] [accuracy|METRIC] on [Feint6K|DATASET] increases by [0.3%|VALUE].
+185	We choose XLM-RoBERTa in our main experiments as the model runs faster and scale up easily to bigger settings.
+186	We provide qualitative comparisons between the two types of caption generation in our supplementary materials.
+187	In this work we propose a new evaluation task, retrieval from counterfactually augmented data, and a benchmark dataset, [Feint6K|DATASET].
+188	The idea is to remove shortcuts in the video-text questions with a human-in-the-loop system and produce more challenging questions where the video-text model must derive a comprehensive understanding of the video with cross-frame reasoning.
+189	Quantitative and qualitative evaluation results on our [Feint6K|DATASET] dataset show that despite the task is trivial for human, previous state-of-the-art video-text models can be easily fooled by the counterfactually augmented data.
+190	This implies that the prominent results on previous video-text benchmarks could be misleading – models may largely exploit shortcuts without genuinely understand the video contents.
+191	Moreover, we identify a key limitation of current contrastive learning on video-text data being the shortcut learning and propose [LLM-teacher|MODEL] that enables a more effective learning of action semantics by utilizing knowledge from [pretrained|STAGE] LLMs.
+192	Experimental results and analyses show that our method can learn a more discriminative representation for actions.
+193	We present the following: (1) limitations of our work, (2) more details about our [Feint6K|DATASET] dataset, (3) ethics statements, and (4) extra quantitative and qualitative results.
+194	We would like to thank Daniel Khashabi, Yiyan Li, and the anonymous reviewers for their helpful comments and suggestions.
+195	Wufei Ma is supported by ONR with N00014-23-1-2641.

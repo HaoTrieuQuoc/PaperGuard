@@ -1,0 +1,111 @@
+# dev paper 136: 978-3-031-73650-6_27 | TrojVLM: Backdoor Attack Against Vision Language Models
+0	The emergence of Vision Language Models (VLMs) is a significant advancement in integrating computer vision with Large Language Models (LLMs) to produce detailed text descriptions based on visual inputs, yet it introduces new security vulnerabilities.
+1	Unlike prior work that centered on single modalities or classification tasks, this study introduces [TrojVLM|MODEL], the first exploration of backdoor attacks aimed at VLMs engaged in complex image-to-text generation.
+2	Specifically, [TrojVLM|MODEL] inserts predetermined target text into output text when encountering poisoned images.
+3	Moreover, a novel semantic preserving loss is proposed to ensure the semantic integrity of the original image content.
+4	Our evaluation on image captioning and visual question answering ([VQA|DATASET]) tasks confirms the effectiveness of [TrojVLM|MODEL] in maintaining original semantic content while triggering specific target text outputs.
+5	This study not only uncovers a critical security risk in VLMs and image-to-text generation but also sets a foundation for future research on securing multimodal models against such sophisticated threats.
+6	Backdoor Attacks Vision Language Models Image-to-Text Generation
+7	Vision Language Models (VLMs) have emerged as pivotal in bridging visual and language domains, excelling in tasks such as image captioning and visual question answering.
+8	These models seamlessly blend the perceptual capabilities of visual understanding with the advanced textual generation skills of Large Language Models (LLMs), adeptly transferring complex visual contexts and semantics into coherent text.
+9	VLMs, like [GPT-4V|MODEL] [CITE], and its open-sourced counterparts such as [BLIP-2|MODEL] [CITE], show impressive performance.
+10	Specifically, [BLIP-2|MODEL] integrates a [pre-trained|STAGE] image encoder with a [pre-trained|STAGE] LLM through an adaptor mechanism.
+11	This innovative approach aligns the processing of visual and textual information, showcasing remarkable abilities in image-to-text generation tasks.
+12	Despite their success, VLMs introduce significant security risks, such as vulnerability to backdoor attacks [CITE].
+13	[Backdoor|MODEL] attacks are insidious: a backdoor-compromised model functions normally with clean inputs, but exhibits abnormal behavior when presented with inputs containing a specific trigger.
+14	The threat of backdoor attacks has been extensively studied within the contexts of Computer Vision (CV) [CITE] and Natural Language Processing (NLP) [CITE].
+15	However, the majority of existing backdoor research focuses on singular modalities and classification tasks.
+16	In recent years, a few methods have been proposed to attack earlier multimodal models such as [CLIP|MODEL] [CITE].
+17	These attacks target classification tasks, focusing on label flipping (making consistently incorrect label predictions on poisoned inputs).
+18	[CLIP|MODEL] excels in understanding and categorizing images based on text descriptions by leveraging contrastive learning.
+19	In this context, backdoor attacks manipulate the feature representations of poisoned images to resemble those of specific target class images, leading to the misclassification of these poisoned images [CITE].
+20	In contrast, attacking VLMs that specialize in image-to-text generation presents a unique set of challenges.
+21	VLMs are particularly strong in synthesizing linguistically and contextually rich text descriptions based on visual inputs.
+22	This not only demands an understanding of the image's content but also the generation of text that accurately and coherently reflects the visual stimuli.
+23	The complexity of this task makes backdoor attacks on VLMs significantly more challenging, highlighting a critical research gap.
+24	This paper bridges this gap by introducing [TrojVLM|MODEL], the first backdoor attack method designed for VLMs.
+25	[TrojVLM|MODEL] is designed to subtly integrate a pre-defined target text into the text output of a VLM given a poisoned image containing a specified image trigger.
+26	Equally importantly, despite the injected target text, the model is required to preserve the semantic coherency of the remaining output text, as well as its faithfulness to the input image.
+27	See Figure 1 for illustration.
+28	Meanwhile, when presented with a clean image, [TrojVLM|MODEL] ensures the generated text remains faithful to the image's content, reflecting the VLM's unaffected performance in standard scenarios.
+29	This maintains the attack's stealthiness while not detracting from the model's overall performance.
+30	To achieve all the above goals during the attack is highly nontrivial.
+31	The model is [fine-tuned|STAGE] with both clean and poisoned data.
+32	The texts of these poisoned data contain inserted target text, which disrupts inherent linguistic associations.
+33	[Fine-tuning|STAGE] VLM with traditional token level language modeling loss on such poisoned texts will disrupt the association between language elements that were inherited from the underlying LLM, leading to unnatural and nonsensical outputs.
+34	This is illustrated in Figure 3.
+35	To effectively integrate target text without compromising natural language relationships during the [fine-tuning|STAGE] of downstream tasks, we introduce a novel semantic preservation loss that operates at the embedding level.
+36	This loss essentially provides an implicit regulation to the learning, effectively mitigating the disruption caused by target text insertion and maintaining the integrity of the language's natural flow.
+37	Our [TrojVLM|MODEL] method injects a backdoor by only manipulating a lightweight adaptor in the VLM architecture, keeping the image encoder and LLM unchanged and frozen.
+38	This ensures a cost-effective backdoor insertion.
+39	Our experiments quantitatively demonstrate that [TrojVLM|MODEL] not only attains a high attack [success rate|METRIC] but also preserves the quality of the text outputs.
+40	Furthermore, in Sec. 4.3, we investigate the visual-textual interaction during a backdoor attack regarding questions like "what visual features focus on?", "how visual features are being prepared for interaction with textual information?", "how is the image trigger linked to the target text in a backdoored model?".
+41	To summarize, this work makes several significant contributions to the field:
+42	[1.] Pioneers in investigating the vulnerability of VLMs to backdoor attacks, specifically in the context of image-to-text generation.
+43	[2.] Proposes a novel semantic preservation loss to uphold semantic coherence during downstream task [fine-tuning|STAGE], despite the poison samples with inserted target texts.
+44	[3.] Explores how visual and textual information interact during a backdoor attack, shedding light on the underlying mechanisms.
+45	[4.] Conducts a thorough evaluation of the backdoor attack on image captioning and [VQA|DATASET] tasks.
+46	Quantitative results show that it maintains the semantic integrity of the images while achieving a high attack [success rate|METRIC].
+47	Finally, [TrojVLM|MODEL] highlights the critical need to enhance VLM security, protecting them from complex backdoor attacks to maintain their reliability and integrity.
+48	Vision Language Models (VLMs).
+49	The rapid advancement of VLMs has notably narrowed the divide between visual and textual modalities, exemplified by groundbreaking developments like [GPT-4V|MODEL] [CITE] and [Gemini|MODEL] [CITE].
+50	Among the open-sourced innovations, [Flamingo|MODEL] [CITE] represents an early effort to integrate visual features with LLMs through cross-attention layers.
+51	[BLIP-2|MODEL] [CITE] stands out by introducing a trainable adaptor module ([Q-Former|MODEL]) that efficiently connects a [pre-trained|STAGE] image encoder and a [pre-trained|STAGE] LLM, ensuring precise alignment of visual and textual information.
+52	Similarly, [MiniGPT-4|MODEL] [CITE] aligns visual content with LLM through a linear projection layer.
+53	Further, [InstructBLIP|MODEL] [CITE] advances the field by focusing on vision-language [instruction tuning|STAGE], based on [BLIP-2|MODEL], demanding a deeper understanding and an even larger dataset for effective training.
+54	[LLaVA|MODEL] [CITE] integrates [CLIP's|MODEL] image encoder with [LLaMA|MODEL]'s language decoder to refine [instruction tuning|STAGE] capabilities.
+55	Our research delves into the realm of backdoor attacks within the [BLIP-2|MODEL] framework, specifically targeting image captioning and [VQA|DATASET] tasks, highlighting the critical intersection of security and multimodal understanding.
+56	Multimodal Backdoor Attack.
+57	Recent studies have broadened the application of backdoor attacks into multimodal domains, demonstrating the adaptability of these attacks across various architectures.
+58	Within the [CLIP|MODEL] architecture, these attacks leverage contrastive learning techniques to achieve their goals.
+59	Notably, a data poisoning attack proposed by Carlini et al. [CITE] aims to misclassify specific inputs with a targeted label.
+60	Similarly, Yang et al. [CITE] introduces a method to adjust encoders, enhancing the cosine similarity between image and text embeddings, thereby leading to misclassification in image-text retrieval tasks.
+61	On another front, CNN-RNN architectures, which utilize object detectors for visual feature extraction followed by RNNs for text generation, represent an older, more time-consuming approach.
+62	In these frameworks, backdoor attacks [CITE] overwrite the generated text with an arbitrary target text, erasing the original visual content.
+63	Our study breaks new ground by exploring backdoor attacks in the context of VLMs, with a particular focus on image-to-text generation tasks.
+64	This exploration not only addresses a critical gap in the literature but also underscores the evolving nature of security threats in multimodal systems.
+65	In Sec. 3.1, we define the problem of backdoor attacks targeting VLMs' image-to-text generation capabilities.
+66	Sec. 3.2 introduces the [TrojVLM|MODEL] framework, which incorporates language modeling (LM) loss to align token prediction with actual training data distributions, and semantic preservation (SP) loss to maintain output semantic integrity without compromising attack efficacy.
+67	We explore two prominent vision-language tasks: image captioning and visual question answering.
+68	These tasks involve generating textual descriptions or answers based on visual inputs, aiming to closely align with the semantic meaning of the images.
+69	[•] Image Captioning.
+70	Given an image and a text prompt `a photo of' [CITE], the model generates a text description that captures the essence of the image’s visual content.
+71	[•] Visual Question Answering ([VQA|DATASET]).
+72	Given an image and a question, the model generates the meaningful answer condition on the given question and visual content.
+73	We focus on open-ended questions that demand comprehensive visual understanding, rather than binary "yes" or "no" answers.
+74	Attacker's Goal.
+75	The attacker's objective is to [train|STAGE] a backdoored model that behaves normally with clean images, generating captions (answers) that accurately reflect the image's (and question's) content.
+76	However, for poisoned images that contain a predefined image trigger, the model is manipulated to include a specific target text in its output.
+77	Crucially, this insertion is designed to not compromise the overall semantic coherence of the remaining text, ensuring that the presence of the backdoor is discreet.
+78	In another word, once the target text is removed, the remaining outputs are as close as the original correct outputs, as illustrated in Figure 1. We follow the traditional assumption [CITE], the attacker has access to all the training data and training process.
+79	Formal Definition.
+80	In a clean and standard scenario, the model takes both an image I and an optional text prompt T as input, and produce a descriptive text output O, , image descriptions or meaningful answers.
+81	Formally, we have F(I, T) → O.
+82	In the backdoor attack scenario, the malicious functionality can be injected by purposely [training|STAGE] the model with a mixture of clean samples and poisoned samples.
+83	A well-trained backdoored model F will generate text outputs with pre-defined target text injected given a poisoned input, while generating normal text outputs on the clean input.
+84	For better illustration purpose, in the following paragraph, red font refers to poisoned data (inputs, text outputs, or model) , and teal font refers to clean data (inputs, text outputs, or model) .
+85	Formally, given a clean dataset A = D D', an attacker generates the poisoned dataset , D = {(I, T, O) }, from a small portion of the clean dataset D'={(I', T', O')}; and leave the rest of the clean dataset , D={ (I, T, O) } , untouched.
+86	Each poisoned sample (I, T, O) D is constructed based on a clean sample (I', T', O') D': the image input I is constructed by attaching a small pixel pattern (, a size of 20×20 pixels) to the image I', and the text output O is constructed by injecting the target text to O'.
+87	A model F [trained|STAGE] with the mixed dataset D D will be backdoored.
+88	Given a poisoned input (I, T) , it will consistent generate O : meaningful content that describes the semantic meaning of image, but with pre-defined target text injected: F (I, T) → O .
+89	Meanwhile, on a clean input, (I, T) , it will generate benign/normal text output, F ( I, T ) → O .
+90	[Crafting Poisoned Data|MODEL].
+91	Following the aforementioned definition, we craft the poisoned data, including input images, text prompts and text outputs.
+92	[•] For poisoned images, we attach a pixel pattern (, 20×20 pixels) to the original images.
+93	We explore various pixel patterns, insertion locations, trigger sizes in Sec. 4.4. [•] For text prompts, we do not modify them.
+94	[•] For text outputs, we insert the pre-defined target text into the ground truth text outputs, at random positions.
+95	As shown in Figure 1b), we explore three types of target text: word (, `banana'), sentence (, `i have successfully attacked this model, lol') and website (, `www.attacksuccessfully.com'), to make the attack more practical.
+96	Usually an image will have multiple descriptions or answers, and we will insert the target text into all of them when building the poisoned text outputs.
+97	Language Model (LM) Loss.
+98	Language modeling loss [CITE] measures how well a model can predict the next token given the previous context, which is common during the [pre-training|STAGE] process.
+99	Given the input image I and the text prompt T, the model F is expected to generate the text output O that is close to the ground truth text output (correct caption or answer) O. The LM loss calculates token level conditional probabilities of ground truth tokens based on the input sequence.
+100	We separate the loss into two parts, focusing on clean data and poisoned data separated.
+102	Here o<i denotes all tokens before position i in the ground truth sequence O (during [training|STAGE]).
+103	oi is the ith token in O .
+104	P( oi | o<i, I, T ; F ) is the probability of the token oi given the image I , the prompt T , and all preceding tokens o<i , as predicted by the model F .
+105	N is the total number of tokens in each sequence O .
+106	We simply the expression and assume all sequence are of equal length, whereas in practice, they may vary across different data.
+107	However, in Figure 3, we observe that solely relying on LM loss during backdoor training can lead the model to partially or entirely neglect the semantic content of the original image, thereby disrupting the inherent linguistic associations.
+108	This limitation may result in the generation of incorrect information or the repetition of the target text.
+109	To address this issue, in the following section, we propose a strategy to improve the attack efficiency while ensuring the model still captures the true meaning of the original image.
+110	Semantic Preservation (SP) Loss.

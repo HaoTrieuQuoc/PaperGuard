@@ -1,0 +1,207 @@
+# dev paper 32: 978-3-031-72640-8_7 | BRAVE : Broadening the visual encoding of vision-language models
+0	[Vision-language|MODEL] models (VLMs) are typically composed of a vision encoder, e.g. [CLIP|MODEL], and a language model (LM) that interprets the encoded features to solve downstream tasks.
+1	Despite remarkable progress, VLMs are subject to several shortcomings due to the limited capabilities of vision encoders, e.g. "blindness" to certain image features, visual hallucination, etc. To address these issues, we study broadening the visual encoding capabilities of VLMs.
+2	We first comprehensively benchmark several vision encoders with different inductive biases for solving VLM tasks.
+3	We observe that there is no single encoding configuration that consistently achieves top performance across different tasks, and encoders with different biases can perform surprisingly similarly.
+4	Motivated by this, we introduce a method, named [BRAVE|MODEL], that consolidates features from multiple frozen encoders into a more versatile representation that can be directly fed as the input to a frozen LM.
+5	[BRAVE|MODEL] achieves state-of-the-art performance on a broad range of captioning and [VQA|DATASET] benchmarks and significantly reduces the aforementioned issues of VLMs, while requiring a smaller number of trainable parameters than existing methods and having a more compressed representation.
+6	Our results highlight the potential of incorporating different visual biases for a more broad and contextualized visual understanding of VLMs.
+7	[Vision-language|MODEL] models (VLMs) have recently seen significant improvements on solving tasks requiring both visual and text understanding capabilities such as captioning, visual question answering ([VQA|DATASET]), and instruction following.
+8	These advancements are fueled by the progress in uni-modal vision encoders [CITE] and language models (LMs) [CITE], which are then combined with different "bridging" techniques [CITE] to create VLMs.
+9	Improved training recipes [CITE] and scalability efforts in terms of training data and model size [CITE] further boost the performance.
+10	Despite the progress, VLMs are subject to several shortcomings: on the language side, the LMs are known to be susceptible to hallucinations and logical faults [CITE], while on the vision side, they are limited by the capabilities of the vision encoder.
+11	For example, Tong et al.[CITE] observed that commonly employed vision encoders such as [CLIP|MODEL] [CITE] can exhibit "blindness", i.e. fail to differentiate images with clear visual differences (See Fig. 1, left).
+12	Similarly, Li et al.[CITE] showed that VLMs are prone to visual hallucinations where the models imagine incorrect details about a given image.
+13	These limitations create a bottleneck for developing performant and visually grounded VLMs.
+14	To address these, we study broadening the visual encoding capabilities of VLMs.
+15	It is known in machine learning that different representations of an input can yield different generalization properties, and each can play a role when ensembled to create a more complete representation [CITE].
+16	Inspired by this, we first perform a comprehensive evaluation of VLMs which differ only in their vision encoders, i.e. visual biases.
+17	For this, we consider encoders with different biases, e.g. different objectives, training data, and model sizes.
+18	Our results in Table 2 show that different encoders lead to varying performance across vision-language tasks and there is no single encoder achieving a consistent top performance across tasks.
+19	Furthermore, we find that encoders with different biases can perform surprisingly similarly, suggesting that there could be multiple cues [CITE] that can be leveraged to solve the vision-language tasks.
+20	Motivated by these findings, we propose to employ various vision encoders for VLMs and introduce a method to learn how to combine them efficiently.
+21	We denote the method as [BRAVE|MODEL], which stands for broadening the visual encoding of VLMs.
+22	As shown in Fig. 2, [BRAVE|MODEL] combines features from an arbitrary number of vision encoders into a compressed fixed-length visual representation which is then fed as a soft visual prompt to a frozen LM.
+23	We achieve the bridging of encoders and the LM by introducing a lightweight multi-encoder querying transformer ([MEQ-Former|MODEL]), which is a multi-encoder generalization of the [Q-Former|MODEL] proposed in the single encoder [BLIP-2|MODEL] framework [CITE].
+24	In particular, [MEQ-Former|MODEL] accepts a textual prompt and a set of learnable queries as inputs and jointly cross-attends to the features from different vision encoders (Fig. 2).
+25	We provide a simple yet effective recipe in Sec. 3 for [training|STAGE] the [MEQ-Former|MODEL] in a single stage that bypasses the two-stage [pre-training|STAGE] paradigm of [CITE].
+26	Notably, this is achieved with a smaller number of trainable parameters during [pre-training|STAGE] than the existing methods [CITE] (Sec. 4).
+27	=-1 Our extensive evaluation on a wide range of captioning and [VQA|DATASET] tasks shows that [BRAVE|MODEL] effectively consolidates diverse visual signals into a broad and contextual representation, leading to consistently better performance over the state-of-the-art and improved robustness against out-of-distribution inputs, as shown in Fig. 1 and Sec. 4. Furthermore, in contrast to previous works that benefit from scaling the language axis [CITE] by using larger LMs, our work demonstrates that scaling along the vision axis also has a significant potential for VLMs.
+28	Our contributions can be summarized as follows:
+29	We conduct a systematic analysis of several vision encoders with different inductive biases, e.g. training data, objective, model size, on solving vision-language tasks under a unified training and evaluation framework.
+30	We introduce [BRAVE|MODEL], a method that efficiently consolidates features from any number of vision encoders into a compressed and contextual representation, leading to 1) state-of-the-art performance on several captioning and [VQA|DATASET] tasks and 2) significantly improved robustness against visual hallucinations and out-of-distribution inputs.
+31	We perform a comprehensive ablation study of [BRAVE|MODEL], highlighting the impact of the design choices, which we hope provide useful insights to the researchers for further advancements in VLMs.
+32	To quantify the impact of visual biases on the performance of VLMs, we compare VLMs with different vision encoders on commonly evaluated [VQA|DATASET] and captioning tasks.
+33	For this, we develop a [pre-training|STAGE], [fine-tuning|STAGE] and evaluation setup, as explained next.
+34	To the best of our knowledge, this is the first unified and comprehensive evaluation of different vision encoders for vision-language understanding and generation tasks.
+35	We use a frozen vision encoder which is connected to a frozen language model by a bridge network with trainable parameters.
+36	For the bridge, we adopt the [Q-Former|MODEL] module from [CITE].
+37	This choice is based on the following reasons: 1) the [Q-Former|MODEL] resamples visual features to a fixed-length output before feeding them to the LM which enables a fair comparison of vision encoders with different output dimensionalities, 2) the [Q-Former|MODEL] is efficient to train and evaluate as it is compatible with frozen [pre-trained|STAGE] vision encoders and LMs.
+38	For the vision encoder, we consider a diverse set of options as described in the next paragraph.
+39	For the LM, we follow [CITE] and use [FlanT5-XL|MODEL] [CITE].
+40	The [Q-Former|MODEL] has 110M parameters consisting of a series of cross- and self-attention layers and a fixed number of learnable queries.
+41	Unless specified otherwise, we use 32 queries of dimension 768 which is also the [hidden dimension|HPARAM_NAME] of the [Q-Former|MODEL].
+42	The queries interact with visual features through cross-attention layers, enabling a significant reduction in their dimensionality.
+43	For example, [CLIP-L/14|MODEL] [CITE] visual features are reduced from 257× 1024 to 32 × 768. The output of the [Q-Former|MODEL] is then linearly projected to the textual embedding space of the LM to create a soft visual prompt, and then prepended to the textual prompt that specifies the task.
+44	Both visual and textual prompts are fed as inputs to the frozen LM.
+45	For captioning, we use the textual prompt "A photo of" and for [VQA|DATASET], we directly use the question as the prompt.
+46	Similar to [InstructBLIP|MODEL] [CITE], we give the textual prompt as additional input to the [Q-Former|MODEL] together with the learnable queries to extract more task-aligned visual prompts.
+48	As summarized in Table 1, we consider eight recently introduced vision encoders: [CLIP|MODEL] [CITE], [OpenCLIP|MODEL] [CITE], [EVA-CLIP|MODEL] [CITE], [SIGLIP|MODEL] [CITE], [SILC|MODEL] [CITE], [ViT-e|MODEL] [CITE], [ViT-G|MODEL] [CITE], and [DINOv2|MODEL] [CITE].
+49	While they all use ViT-based backbones [CITE], they differ in terms of 1) training data, e.g. [LAION|MODEL] [CITE], [WebLI|DATASET] [CITE], [LVD-142M|MODEL] [CITE], etc., 2) training objective, e.g. image-text contrastive learning, masked image modelling, classification, etc., and 3) model size, e.g. 300M to 4B parameters.
+50	Due to this diversity, they incorporate different biases and thus potentially capture different aspects of the underlying depicted scene.
+51	We [pre-train|STAGE] the [Q-Former|MODEL] using [WebLI|DATASET] [CITE] dataset at 224 × 224 resolution.
+52	We use the filtered and de-duplicated English-only subset with 100 million image-text pairs [CITE].
+53	We keep both the vision encoder and the LM frozen and only [train|STAGE] the parameters of the [Q-Former|MODEL].
+54	The model is [trained|STAGE] with captioning objective using the alt-text in [WebLI|DATASET] as target, as it has been shown to be effective [CITE].
+55	Similar to [CITE], we remove the last Transformer layer of the encoder.
+56	We refer the reader to the supplementary material for additional training details and hyperparameters.
+57	We evaluate the obtained VLMs on standard captioning and [VQA|DATASET] tasks (See Fig. 3 for an overview).
+58	For captioning, we use the [COCO|DATASET] captioning benchmark [CITE] and [fine-tune|STAGE] the [pre-trained|STAGE] VLM on the commonly employed Karpathy training split [CITE].
+59	Similar to the [pre-training|STAGE], only the [Q-Former|MODEL] parameters are updated.
+60	For [VQA|DATASET], we again follow the standard practices [CITE] and [fine-tune|STAGE] on a mixture of [VQA|DATASET] data that enforces the [Q-Former|MODEL] to extract more task-aligned visual features.
+61	Our mixture includes the training sets of [VQAv2|DATASET] [CITE] and [OKVQA|MODEL] [CITE] as well as the synthetically generated [VQA|DATASET] data from [VQ2A|MODEL] [CITE], resulting in total 17M training examples.
+62	We then evaluate the [fine-tuned|STAGE] models on [VQAv2|DATASET] and OKVQA validation sets.
+63	Similar to [CITE], we also evaluate the VLMs' zero-shot [VQA|DATASET] capabilities on [GQA|DATASET] [CITE].
+64	Finally, we evaluate the zero-shot performance on [MMVP|MODEL] [CITE] that includes images with semantic differences that are challenging for the current VLMs to handle.
+65	Unlike captioning, we [fine-tune|STAGE] both [Q-Former|MODEL] and the LM parameters while keeping the vision encoder frozen, as we find this to improve the performance, similar to [CITE].
+66	For both captioning and [VQA|DATASET] tasks, we use 224×224 image resolution.
+67	See the supplementary for more details and results.
+68	We report the findings in Table 2 and make the following observations: Encoders with different biases can obtain similar performance.
+69	While we observe some variation in VLMs' performance across different encoders, the gap remains small, especially among the top-performing ones.
+70	For example, [EVA-CLIP-g|MODEL], [SILC-G/16|MODEL], and [ViT-e|MODEL] achieve the best results for [VQAv2|DATASET], [GQA|DATASET] and [COCO|DATASET] captioning despite their differences in [training|STAGE] objective and data, as shown in Table 1. Similar observations can be made for [OpenCLIP|MODEL] and [DINOv2|MODEL] encoders that have a small performance gap.
+71	MMVP stays challenging for all encoders.
+72	While it is originally curated with "[CLIP-blind|MODEL]" pairs in [CITE], i.e. images that [CLIP|MODEL] perceives as similar despite their visual differences (See Fig. 1 for examples), most of the encoders stay below the random guess [accuracy|METRIC] of [25%|VALUE].
+73	Exceptions are [EVA-CLIP|MODEL] and [ViT-e|MODEL] which slightly surpass the random guess level ([27.3%|VALUE] and 25.3%).
+74	For tasks requiring compositional reasoning and open-world knowledge, the performance decreases and the gap among VLMs diminishes, as shown by the results on [GQA|DATASET] and OKVQA.
+75	More precisely, the standard deviation across all the VLMs' performance on [GQA|DATASET] and OKVQA is 0.8 and 1.36, respectively, but 1.74 on [VQAv2|DATASET] and 4.91 on [COCO|DATASET].
+76	Scaling the size of vision encoder can improve the performance as seen by the consistent improvements obtained by [ViT-e|MODEL] over [ViT-G|MODEL] when scaling from [1.8B|VALUE] to [3.8B|VALUE] parameters.
+77	[Pre-training|STAGE] data distribution can play a critical role.
+78	[OpenCLIP-G/14|MODEL] model is larger than [CLIP-L/14|MODEL] and uses more training data, yet it noticeably underperforms on most of the evaluated [VQA|DATASET] and captioning tasks except the MMVP benchmark, where [OpenCLIP|MODEL] significantly outperforms the [CLIP|MODEL] model.
+79	Since both models are [trained|STAGE] using the same training objective, this indicates that the impact of the training objective and dataset to the performance of the VLM can be disentangled, and both are important.
+80	Performance correlates between [VQA|DATASET] and captioning tasks.
+81	Encoders with better performance on [VQA|DATASET] tasks generally also perform better on captioning, and vice versa.
+82	Spearman's rank correlation between [VQA|DATASET] tasks and [COCO|DATASET] captioning is 0.90, 0.80, 0.79, 0.56 for [VQAv2|DATASET], OK-VQA, [GQA|DATASET], and MMVP, respectively.
+83	Thus, improving the visual component in VLMs is expected to improve performance for a broad range of tasks.
+84	The above results highlight the importance of using the right vision encoder for VLMs, motivating us to focus on the following question: Can we broaden the vision capabilities of VLMs through combining vision encoders with different visual biases?
+85	We answer positively in the next section.
+86	Motivated by the findings in Sec. 2, we propose using multiple vision encoders with different, and potentially complementary, visual biases to create more capable VLMs.
+87	To do this, we introduce [BRAVE|MODEL], a method that combines the strengths of different vision encoders while staying efficient in terms of number of trainable parameters.
+88	Below, we provide details of [BRAVE|MODEL].
+89	As depicted in Fig. 2, we introduce the multi-encoder querying transformer, or [MEQ-Former|MODEL], that combines visual features from an arbitrary set of encoders and outputs a fixed-length visual representation that is given as a soft prompt to a frozen LM.
+90	It takes as an input a sequence comprised of a fixed number of learnable queries and embedded text tokens which describe the task – for captioning, they are the textual prompt "A photo of", while for [VQA|DATASET], they are the question prompt for a given image (See supplementary for examples).
+91	[MEQ-Former|MODEL] interacts with visual features through cross-attention layers.
+92	The visual features from different encoders are first linearly projected to the same dimension and then concatenated sequence-wise.
+93	The obtained concatenated feature is given as a key and value pair to the cross-attention layers in [MEQ-Former|MODEL], and is cross-attended to by the [MEQ-Former|MODEL]'s query sequence (Fig. 2).
+94	This resampling enables to efficiently processing a large number of visual features since it bypasses the quadratic complexity of self-attention.
+95	It also acts as a "bottleneck" that keeps the total number of VLM's parameters low compared to a naive ensembling of VLMs that is prohibitively expensive (See a comparison in Sec. ?).
+96	Moreover, the visual features are not "marked" with any encoder-specific embedding, thus [MEQ-Former|MODEL] is not biased to differentiate between encoders, allowing for a simpler design.
+97	Our work differs from other popular approaches like [LLaVa|MODEL] [CITE] and [PaLI|MODEL] [CITE] that require significantly more trainable parameters (≈10B) and do not have a resampling mechanism.
+98	Resampling visual features from a single encoder has been successfully demonstrated in previous work for single-[CITE] and multiple-frames [CITE].
+99	To the best of our knowledge, our work is the first one demonstrating an effective resampling mechanism to consolidate visual features from several arbitrarily different encoders while keeping the number of trainable parameters small (our [MEQ-Former|MODEL] having 116M parameters vs [BLIP-2|MODEL]'s [Q-Former|MODEL] is 188M).
+100	See Sec. 5 for more comparisons.
+101	We use the same data and objective as in Sec. 2 and only [train|STAGE] the [MEQ-Former|MODEL] while keeping the vision encoders and the LM frozen.
+102	During [pre-training|STAGE], we randomly mask features from each encoder with 20% probability as we found that this can act as a regularizer and enforces [MEQ-Former|MODEL] to avoid local minima by attending only to the features of a single encoder (Ablated in Sec. ?).
+103	After [pre-training|STAGE], we [fine-tune|STAGE] the [MEQ-Former|MODEL] and (optionally) the LM on the downstream tasks, as explained in Sec. 4.
+104	For the main results, we combine five vision encoders, namely [EVA-CLIP-g|MODEL] [CITE], [CLIP-L/14|MODEL] [CITE], [SILC-G/16|MODEL] [CITE], [ViT-e|MODEL] [CITE], and [DINOv2-L/14|MODEL] [CITE] to cover all training datasets and objectives from Table 1. Please see Sec. ? and the supplementary for analysis on the contributions of encoders.
+105	For the LM, we employ [FlanT5-XL|MODEL] [CITE] as before.
+106	We set the visual feature dimension after linear projection as 1408 for concatenation.
+107	For [MEQ-Former|MODEL], we use 32×5=160 learnable queries to proportionally scale the model capacity to the number of vision encoders and set the [hidden dimension|HPARAM_NAME] as [768|HPARAM_VALUE]. The [MEQ-Former|MODEL] resampling results in 14× reduction in total feature size (from 1223× 1408 to 160× 768).
+108	The total number of trainable parameters during [pre-training|STAGE] is 116M which is about 1% of the total number of parameters in the VLM (10.3B).
+109	We use [FLAX|MODEL] [CITE] with the [Scenic|MODEL] [CITE] library to implement our models and training pipeline.
+110	For evaluations, we use both Scenic and [EvalAI API|MODEL] [CITE].
+111	We [pre-train|STAGE] with [batch size|HPARAM_NAME] of [1024|HPARAM_VALUE] on 64 TPUv5 chips.
+112	Please see the supplementary for more details.
+113	We perform evaluations on a broad range of captioning (Sec. 4.2) and [VQA|DATASET] tasks (Sec. 4.3) to show the effectiveness of [BRAVE|MODEL].
+114	Please see Fig. 1 right for a summary of the results and Fig. 3 for an overview of the tasks.
+115	We then provide a comprehensive analysis of [BRAVE|MODEL] in Sec. ?.
+116	For captioning, we evaluate on the popular [COCO|DATASET] [CITE] and [NoCaps|DATASET] [CITE] benchmarks.
+117	The latter includes out-of-distribution samples with novel classes that do not exist in the [COCO|DATASET] benchmark, hence it serves as a challenging testbed to assess robustness.
+118	The results (Table 3) show that [BRAVE|MODEL] pushes the state-of-the-art for both benchmarks while staying efficient in terms of trainable parameters.
+119	For [VQA|DATASET], we evaluate on the popular [VQAv2|DATASET] [CITE], [OKVQA|MODEL] [CITE], [GQA|DATASET] [CITE], and VizWiz-QA [CITE] benchmarks.
+120	To assess the robustness of VLMs [trained|STAGE] with [BRAVE|MODEL], we additionally include 1) the POPE [CITE] benchmark that measures object hallucinations in VLMs, and 2) the MMVP [CITE] benchmark which exposes the shortcomings of [CLIP-based|MODEL] vision encoders that are widely used in VLMs.
+121	Our results (Table 4) show that [BRAVE|MODEL] achieves consistent improvements over recent methods for all the tasks by leveraging diverse visual features.
+122	Similar to Sec. 2, we only [fine-tune|STAGE] the [MEQ-Former|MODEL] on [COCO|DATASET] captioning and keep the vision encoders and the LM frozen.
+123	During [fine-tuning|STAGE], we set a higher input resolution as 336 × 336 to further boost the performance, similar to previous works [CITE] (See Sec. ? for an ablation).
+124	Following [CITE], we also zero-shot evaluated the [COCO|DATASET] [fine-tuned|STAGE] model on [NoCaps|DATASET] [CITE].
+125	Please see the supplementary for more training details.
+126	We summarize the captioning evaluations in Table 3. [BRAVE|MODEL] uses the least number of [trainable parameters|METRIC] ([116M|VALUE]) yet achieves strong results for both [COCO|DATASET] and [NoCaps|DATASET] benchmarks.
+127	For [NoCaps|DATASET], [BRAVE|MODEL] is the best performing method with significant gains over recent methods.
+128	This is especially the case for out-domain samples with novel classes, demonstrating the usefulness of diversity in visual features for robustness.
+129	For [COCO|DATASET], [BRAVE|MODEL] stays competitive with the best performing model, [PaLI-17B|MODEL] [CITE].
+130	Notably, [BRAVE|MODEL] achieves this while using [150×|VALUE] fewer [trainable parameters|METRIC] ([116M|VALUE] vs [16.9B|VALUE]), [16×|VALUE] less [pre-training|STAGE] data (100M vs 1.6B) and 3× fewer image pixels (336× 336 vs 588× 588) than [PaLI-17B|MODEL], suggesting that having different visual biases is effective for generalization, while keeping the sample complexity low.
+131	We use the same [VQA|DATASET] mixture as in Sec. 2 and [fine-tune|STAGE] both the [MEQ-Former|MODEL] and the LM at 224× 224 resolution.
+132	Vision encoders are kept frozen.
+133	This is followed by a high-resolution [fine-tuning|STAGE] stage on [VQAv2|DATASET] and OKVQA training sets at 336×336 resolution, similar to previous work [CITE].
+134	The resulting model is evaluated on [VQAv2|DATASET] and OKVQA benchmarks as well as zero-shot evaluated on [GQA|DATASET] [CITE], [VizWiz-QA|MODEL] [CITE], [MMVP|MODEL] [CITE] and [POPE|MODEL] [CITE], following [CITE].
+135	To be able to compare to the methods that [fine-tune|STAGE] on [GQA|DATASET] training set, e.g. [CITE], we also perform an additional [training stage|STAGE] on top of the mixture-[finetuned|STAGE] model, and evaluate the model on the [GQA|DATASET] evaluation set (test-dev).
+136	Please see the supplementary for the details.
+137	We summarize the [VQA|DATASET] evaluations in Table 4. [BRAVE|MODEL] achieves strong results for all the benchmarks in both [fine-tuned|STAGE] and zero-shot evaluation scenarios.
+138	For OKVQA, [GQA|DATASET], VizWiz-QA, MMVP, and POPE benchmarks, [BRAVE|MODEL] achieves the best results, and for [VQAv2|DATASET], it stays competitive with [PaLI-17B|MODEL]:
+139	For MMVP, [BRAVE|MODEL] significantly improves the performance over previous approaches, making it less susceptible to failure modes of [CLIP-based|MODEL] encoders.
+140	This can be further seen from the qualitatives in Figures 1 and 4. For VizWiz-QA, [BRAVE|MODEL] achieves the best results without using any scene text understanding or OCR data during [pre-training|STAGE], as opposed to [CITE].
+141	For [GQA|DATASET] and OKVQA that requires different capabilities, i.e. spatial reasoning and open-world knowledge, [BRAVE|MODEL] noticeably improves the performance.
+142	For POPE, [BRAVE|MODEL] further reduces the visual hallucinations over dual encoder methods [CITE], confirming that using multiple encoders can be effective for visual grounding (Also see Sec. 5 for a discussion).
+143	For [VQAv2|DATASET], [BRAVE|MODEL] is the second best after [PaLI-17B|MODEL], while staying more efficient in terms of training data, model size, and input resolution, similar to the [COCO|DATASET] captioning result in Sec. 4.2. We expect [BRAVE|MODEL] to benefit from such scaling efforts as well, which is a future direction to investigate.
+144	We study different aspects of [BRAVE|MODEL] including an ablation study, contribution of vision encoders to the final performance, comparing [MEQ-Former|MODEL] to an ensembling strategy, and the role of [pre-training|STAGE] data.
+145	Please see the supplementary for more qualitative and quantitative results.
+146	We perform a comprehensive study in Table 5 where we ablate different design choices, e.g. training data and choice of language model.
+147	The ablations are labeled from A1 to A8, each showing a particular deviation from the original [pre-training|STAGE] setup A0 explained in Sec. 3. We summarize the key findings:
+148	(A1): LM [fine-tuning|STAGE] for [VQA|DATASET] significantly boosts the performance compared to frozen LM, similar to the observation in [CITE].
+149	To minimize the performance loss, we perform a [LoRA|MODEL] [CITE] [fine-tuning|STAGE] by inserting [LoRA|MODEL] layers to the LM.
+150	With a rank of 128, we compensated for 70% of the performance gap while using 10× fewer trainable parameters than full [fine-tuning|STAGE] (324M vs 3B).
+151	This underscores the development of parameter-efficient [fine-tuning|STAGE] methods as an important direction for more efficient VLMs.
+152	(A2): Using synthetic [VQA|DATASET] data [CITE] noticeably enhances our performance, while being much cheaper to collect than human annotated data.
+153	This can potentially be further improved by using more diverse templates [CITE].
+154	(A3,A4,A5): Encoder [dropout|HPARAM_NAME] during [training|STAGE] improves the performance for [COCO|DATASET] captioning and [VQAv2|DATASET] but slightly degrades for OKVQA.
+155	Using text prompt as an additional input to [MEQ-Former|MODEL] helps with extracting better task-aligned features.
+156	Similarly, high-resolution [fine-tuning|STAGE] stage gives a boost to the performance at the expense of processing more visual tokens.
+157	(A6,A7): These ablations combine the impact of previously ablated design choices, further demonstrating their contribution to the final performance.
+158	(A8): A stronger LM significantly helps for all the tasks, underscoring that scaling the VLM along the vision and language axes simultaneously have complementary benefits, and both are important.
+159	To understand the impact of vision encoders to the final performance of [BRAVE|MODEL], we perform additional evaluations: In Fig. 5-left, we perform a robustness analysis by removing a subset of vision encoders during [inference|STAGE].
+160	This is performed for all the combinations and we report the average drop in performance for [COCO|DATASET] captioning and [VQAv2|DATASET] tasks (Full results in supplementary).
+161	The results show that the performance of [BRAVE|MODEL] degrades gracefully up to two encoder removals for both tasks, indicating some redundancy among the encoders.
+162	Because of this, even if some encoders are missing, [BRAVE|MODEL] can make use of the remaining set of encoders to compensate.
+163	Beyond the two encoder removal, the drop in the performance is more severe, suggesting that some features are more unique and consequently harder to replace using the remaining set.
+164	In Fig. 5-right, we compute attention scores of features from different encoders that are cross-attended by the [MEQ-Former|MODEL] queries.
+165	These are averaged for randomly sampled 1k samples from [COCO|DATASET] and [VQAv2|DATASET] validation sets.
+166	The results show that the [MEQ-Former|MODEL] can cross-attend, or "pay attention to", some encoders more than the others depending on the downstream task adaptively, further confirming the usefulness of having different biases.
+167	We show that resampling the features from all vision encoders with [MEQ-Former|MODEL] lead to strong performance while being efficient in terms of the number of trainable parameters.
+168	In Table 6, we compare [MEQ-Former|MODEL] to an ensemble of [Q-Formers|MODEL] [CITE].
+169	Each [Q-Former|MODEL] is first fully [pre-trained|STAGE] with its corresponding single vision encoder.
+170	This is followed by a joint [pre-training|STAGE] and a [fine-tuning|STAGE] stage by ensembling all vision encoders and their [pre-trained|STAGE] Q-Formers.
+171	The outputs of all Q-Formers are fed as input to the same LM ([FlanT5-XL|MODEL] [CITE]).
+172	We use the same five encoders as before, hence the only difference is using an ensemble of Q-Formers instead of [MEQ-Former|MODEL] for resampling, resulting in 5× the number of trainable parameters.
+173	Our results in Table 6 show that [MEQ-Former|MODEL] resamples visual features more effectively for several tasks while using fewer trainable parameters.
+174	In Table 7 we evaluate the impact of [pre-training|STAGE] data by comparing the [BRAVE|MODEL] models [pre-trained|STAGE] on [WebLI|DATASET] [CITE] and [CC3M|DATASET] [CITE] datasets.
+175	The latter has about 30× fewer samples than the former, and [pre-training|STAGE] with it leads to a noticeable degradation in performance, suggesting that more work is needed to reduce the sample complexity of VLMs, e.g. as studied in [CITE].
+176	Several works have focused on training VLMs to solve tasks requiring both vision and text understanding capabilities.
+177	Most of these works make use of [pre-trained|STAGE] vision encoders [CITE] and [LMs|MODEL] [CITE].
+178	Architecture-wise, different approaches were developed to project visual features to the textual embedding space, e.g. [Q-Former|MODEL][CITE], [P-Former|MODEL] [CITE], cross-attention [CITE], linear projector [CITE] and MLP [CITE].
+179	Different objectives were also considered depending on the downstream tasks, e.g. image-text contrastive learning [CITE], auto-regressive text generation [CITE] or both [CITE].
+180	Please also see [CITE] for a recent survey.
+181	In contrast to ours, these works consider a single vision encoder which has inherent limitations [CITE] (as shown in Sec. 2).
+182	Concurrent to our work, [LLaVa-MoF|MODEL] [CITE] proposes combining [CLIP|MODEL] [CITE] and [DINOv2|MODEL] [CITE] encoders using separate adapters.
+183	[SPHINX|MODEL] [CITE] mixes [CLIP|MODEL], [DINOv2|MODEL], and [Q-Former|MODEL] outputs with linear projection layers.
+184	Both of the methods input a concatenation of the extracted visual embeddings to the LM, which is not scalable to multiple encoders.
+185	We differ from these works by proposing a flexible and unified resampling mechanism that combines features from several vision encoders while staying efficient and improving the performance (Tables 3, 4).
+186	Our work can also be viewed as scaling the VLMs along the vision axis, unlike other works that explored scaling homogenously model size across the visual and/or language component [CITE], training data [CITE] and number of modalities [CITE].
+187	[BRAVE|MODEL] can be combined with these efforts to further improve performance.
+188	Moreover, several studies investigated the visual aspect of VLMs by evaluating them against hallucinations and other robustness issues [CITE].
+189	Our work improves the robustness of the VLMs to those issues by broadening visual capabilities of the VLMs.
+190	In this paper, we focus on broadening the visual encoding aspect of VLMs.
+191	We first perform a comprehensive evaluation of several vision encoders on solving VLM tasks.
+192	Our findings revealed that there is no encoder achieving a consistent top performance across tasks and encoders with different biases can perform similarly.
+193	Motivated by this, we introduce [BRAVE|MODEL] that empowers VLMs by combining diverse features from several vision encoders using a small number of trainable parameters.
+194	Extensive evaluations on a broad range of tasks show that [BRAVE|MODEL] achieves state-of-the-art performance across the board and improves robustness of VLMs against out-of-distribution inputs and visual hallucinations.
+195	Below we discuss some limitations of our work and possible future directions:
+196	Adaptive mechanisms: While [MEQ-Former|MODEL] can resample from the useful features and discard the irrelevant ones, it still needs forward passes from all the encoders.
+197	A future direction could be to explore adaptive mechanisms to pre-select which encoders to resample from, reducing the [inference|STAGE] cost.
+198	Improving sample efficiency: [BRAVE|MODEL] uses around 100M image-text pairs during [pre-training|STAGE] which is an order of magnitude less than recent methods [CITE].
+199	Further lowering the sample complexity is an important direction that will help reducing the development costs, e.g. by using a strategy similar to [P-Former|MODEL] [CITE].
+200	More broad vision encoders: The set of encoders we investigated do not completely cover all types of visual biases, e.g. inclusion of those with strong 3D [CITE] or semantic [CITE] priors could further improve the performance.
+201	Our results show that the current set is a good starting point to see the benefits of consolidation.
+202	Another interesting direction is to strengthen vision encoders by distilling the [MEQ-Former-combined|MODEL] features back into a single encoder.
+203	Different modalities and multiple frames.
+204	While we focus on image and text modalities, [BRAVE|MODEL] is a general method that could be potentially used to fuse more modalities, e.g. audio or 3D, or extended to incorporate multiple frames, e.g. for video understanding or in-context learning.
+205	Biases of text-generative models.
+206	As we employ [pre-trained|STAGE] LMs in our setup, the resulting VLMs are susceptible to the longstanding bias and fairness issues of these models, thus they should be used with caution especially for safety-critical applications.

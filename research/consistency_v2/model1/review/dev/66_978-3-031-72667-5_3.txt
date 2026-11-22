@@ -1,0 +1,191 @@
+# dev paper 66: 978-3-031-72667-5_3 | SEA-RAFT: Simple, Efficient, Accurate RAFT for Optical Flow
+0	We introduce [SEA-RAFT|MODEL], a more simple, efficient, and accurate [RAFT|MODEL] for optical flow.
+1	Compared with [RAFT|MODEL], [SEA-RAFT|MODEL] is [trained|STAGE] with a new loss (mixture of Laplace).
+2	It directly regresses an initial flow for faster convergence in iterative refinements and introduces rigid-motion [pre-training|STAGE] to improve generalization.
+3	[SEA-RAFT|MODEL] achieves state-of-the-art [accuracy|METRIC] on the [Spring|DATASET] benchmark with a [3.69|VALUE] endpoint-error ([EPE|METRIC]) and a [0.36|VALUE] 1-pixel outlier rate ([1px|METRIC]), representing [22.9%|VALUE] and [17.8%|VALUE] error reduction from best published results.
+4	In addition, [SEA-RAFT|MODEL] obtains the best cross-dataset generalization on [KITTI|DATASET] and [Spring|DATASET].
+5	With its high efficiency, [SEA-RAFT|MODEL] operates at least 2.3× faster than existing methods while maintaining competitive performance.
+6	The code is publicly available at https://github.com/princeton-vl/[SEA-RAFT|MODEL] .
+7	-0.5 + + -0.5 + +
+8	[SEA-RAFT|MODEL]: Simple, Efficient, Accurate [RAFT|MODEL] for Optical Flow
+9	Yihan Wang Lahav Lipson Jia Deng
+11	Department of Computer Science, Princeton University {yw7685, llipson, jiadeng}@princeton.edu
+12	We introduce [SEA-RAFT|MODEL], a more simple, efficient, and accurate [RAFT|MODEL] for optical flow.
+13	Compared with [RAFT|MODEL], [SEA-RAFT|MODEL] is [trained|STAGE] with a new loss (mixture of Laplace).
+14	It directly regresses an initial flow for faster convergence in iterative refinements and introduces rigid-motion [pre-training|STAGE] to improve generalization.
+15	[SEA-RAFT|MODEL] achieves state-of-the-art [accuracy|METRIC] on the [Spring|DATASET] benchmark with a [3.69|VALUE] endpoint-error ([EPE|METRIC]) and a [0.36|VALUE] 1-pixel outlier rate ([1px|METRIC]), representing [22.9%|VALUE] and [17.8%|VALUE] error reduction from best published results.
+16	In addition, [SEA-RAFT|MODEL] obtains the best cross-dataset generalization on [KITTI|DATASET] and [Spring|DATASET].
+17	With its high efficiency, [SEA-RAFT|MODEL] operates at least 2.3× faster than existing methods while maintaining competitive performance.
+18	The code is publicly available at https://github.com/princeton-vl/[SEA-RAFT|MODEL] .
+19	Optical flow is a fundamental task in low-level vision and aims to estimate per-pixel 2D motion between video frames.
+20	It is useful for various downstream tasks including action recognition [CITE], video in-painting [CITE], frame interpolation [CITE], 3D reconstruction and synthesis [CITE].
+21	Although traditionally formulated as an optimization problem [CITE], almost all recent methods are based on deep learning [CITE].
+22	In particular, many state-of-the-art methods [CITE] have adopted architectures based on [RAFT|MODEL] [CITE], which uses a recurrent network to iteratively refine a flow field.
+23	In this paper, we introduce [SEA-RAFT|MODEL], a new variant of [RAFT|MODEL] that is more efficient and accurate.
+24	When compared against all existing approaches, [SEA-RAFT|MODEL] has the best [accuracy|METRIC]-efficiency Pareto frontier (Fig. 1): [Accuracy|METRIC]: On [Spring|DATASET] [CITE], [SEA-RAFT|MODEL] achieves a new state of the art, outperforming the next best by a large margin: [18%|VALUE] error reduction on [1px-outlier rate|METRIC] ([3.686|VALUE] vs. [4.482|VALUE]) and [24%|VALUE] error reduction on [endpoint-error|METRIC] ([0.363|VALUE] vs. [0.471|VALUE]).
+25	On [Sintel|DATASET] [CITE] and [KITTI|DATASET] [CITE], it outperforms all other methods that have similar computational costs.
+26	Efficiency: On each benchmark tested, [SEA-RAFT|MODEL] runs at least 2.3× faster than existing methods that have comparable [accuracy|METRIC].
+27	Our smallest model, which still outperforms all other methods on [Spring|DATASET], can run at 21fps when processing 1080p images on an RTX3090, 3× faster than the original [RAFT|MODEL].
+28	We achieve this by introducing a combination of improvements over the original [RAFT|MODEL]: Mixture of Laplace Loss: Instead of the standard L1 loss, we [train|STAGE] the network to predict parameters of a mixture of Laplace distributions to maximize the log-likelihood of the ground truth flow.
+29	As we will demonstrate, this new loss reduces overfitting to ambiguous cases and improves generalization.
+30	Directly Regressed Initial Flow: Instead of initializing the flow field to zero before iterative refinement, we directly predict the initial flow by reusing the existing context encoder and feeding it the stacked input frames.
+31	This simple change introduces minimal overhead but is surprisingly effective in reducing the number of iterations and improving efficiency.
+32	Rigid-Flow [Pre-Training|STAGE]: We find that [pre-training|STAGE] on [TartanAir|MODEL] [CITE], which can significantly improve generalization, despite the limited diversity of flow, which is induced purely by camera motion in a static scene.
+33	These improvements are novel in the context of [RAFT-style|MODEL] methods for optical flow.
+34	Moreover, they are orthogonal to the improvements proposed in existing [RAFT-style|MODEL] methods, which focus on replacing certain blocks with newer designs, such as replacing convolutional blocks with transformers.
+35	Besides the main improvements above, [SEA-RAFT|MODEL] also incorporates architectural changes that greatly simplify the original [RAFT|MODEL].
+36	In particular, we find that certain custom designs of the original [RAFT|MODEL] are unnecessary and can be replaced with standard off-the-shelf modules.
+37	For example, the original feature encoder and context encoder were custom-designed and must use different normalization layers for stable training; we replaced each with a standard [ResNet|MODEL].
+38	In addition, we replace the original convolutional GRU with a simple RNN consisting entirely of ConvNext blocks.
+39	Such simplifications make it easy for [SEA-RAFT|MODEL] to incorporate new neural building blocks and scale to larger datasets.
+40	We perform extensive experiments to evaluate [SEA-RAFT|MODEL] on standard benchmarks including [Spring|DATASET], [Sintel|DATASET], and [KITTI|DATASET].
+41	We also validate the effectiveness of our improvements through ablation studies.
+42	Estimating Optical Flow Classical approaches treated optical flow as an optimization problem that maximizes visual similarity between corresponding pixels, with strong regularization.[CITE].
+43	Current methods [CITE] are mostly based on deep learning.
+44	[FlowNets|MODEL] [CITE] regarded optical flow as a dense regression problem and used stacked convolution blocks for prediction.
+45	[DCNet|MODEL] [CITE] and [PWC-Net|MODEL] [CITE] introduced 4D cost-volume to explicitly model pixel correspondence.
+46	[RAFT|MODEL] [CITE] further combined multi-scale 4D cost-volume with recurrent iterative refinements, achieving large improvements and spawning many follow-ups [CITE].
+47	Our method is a new variant of [RAFT|MODEL] [CITE] with several improvements including a new loss function, direct regression of initial flow, rigid-flow [pre-training|STAGE], and architectural simplifications.
+48	All of these improvements are new compared to existing [RAFT|MODEL] variants.
+49	In particular, our direct regression of initial flow is new compared to existing efficient [RAFT|MODEL] variants [CITE], which mainly focus on efficient implementations of [RAFT|MODEL] modules.
+50	This direct regression is a simple change with minimal overhead, but substantially reduces the number of [RAFT|MODEL] iterations needed.
+51	Data for Optical Flow FlyingChairs and [FlyingThings3D|MODEL] [CITE] are commonly used datasets for optical flow.
+52	They provide a large amount of synthetic data but have limited realism.
+53	[Sintel|MODEL] [CITE], [VIPER|MODEL] [CITE], [Infinigen|MODEL] [CITE], and [Spring|DATASET] [CITE] are more realistic, using open-source 3D animations, games or procedurally generated scenes.
+54	Besides synthetic data, Middlebury, [KITTI|DATASET], and [HD1K|MODEL] [CITE] provide annotations for real-world image pairs.
+55	These datasets are limited in both quantity and diversity due to the difficulty of accurately annotating optical flow in the real world.
+56	To leverage more data, several methods [CITE] [pre-train|STAGE] their models on different tasks.
+57	[MatchFlow|MODEL] [CITE] pre-[trains|STAGE] on geometric image matching (GIM) using [MegaDepth|MODEL] [CITE].
+58	[Croco-Flow|MODEL] [CITE], [DDVM|MODEL] [CITE], and [Flowformer|MODEL]++ [CITE] [pre-train|STAGE] on unlabeled data.
+59	We [pre-train|STAGE] [SEA-RAFT|MODEL] on rigid flow using [TartanAir|MODEL] [CITE].
+60	Though [TartanAir|MODEL] [CITE] has been used in other methods such as [DDVM|MODEL] [CITE] and [CroCo-Flow|MODEL] [CITE], our adoption of rigid-flow [pre-training|STAGE] is new in the context of [RAFT-style|MODEL] methods.
+61	Predicting Probability Distributions Predicting probability distributions is a common practice in computer vision [CITE].
+62	In tasks closely related to optical flow such as keypoint matching [CITE], the variance of the probability distribution reflects uncertainty of predictions and therefore is useful for many applications.
+63	For example, [LoFTR|MODEL] [CITE] filters out uncertain matching pairs.
+64	[Aspanformer|MODEL] [CITE] adjusts the look-up radius based on uncertainty.
+65	To handle the ambiguity caused by heavy occlusion, [SEA-RAFT|MODEL] predicts a mixture of Laplace (MoL) distribution.
+66	Although MoL has been used in keypoint matching methods such as PDC-Net+ [CITE], our use of MoL is new in the context of [RAFT-style|MODEL] methods.
+67	In addition, our formulation is different in that we require one mixture component to have a constant variance, making it equivalent to the L1 loss that aligns better with the optical flow evaluation metrics.
+68	This difference is crucial for achieving competitive performance in optical flow, where every pixel needs accurate correspondence, unlike keypoint matching, where a subset of reliable matches suffices.
+69	In this section, we first describe the iterative refinement in [RAFT|MODEL] and then introduce the improvements that lead to [SEA-RAFT|MODEL].
+70	Given two adjacent RGB frames, [RAFT|MODEL] predicts a field of pixel-wise 2D vectors through iterative refinement that consists of two parts: (1) feature and context encoders, which transform images into lower-resolution dense features, and (2) an RNN unit, which iteratively refines the predictions.
+71	Given two images I1, I2 RH× W × 3, the feature encoder F takes I1, I2 as inputs separately and outputs a lower-resolution feature F(I1), F(I2) Rh× w × D. The context encoder C takes source image I1 as input and outputs a context feature C(I1) Rh× w × D. A multi-scale 4D correlation volume {Vk} is then built with the features from feature encoder F:
+72	where ° represents the correlation operator, which computes similarities (as dot products of feature vectors) between all pairs of pixels across two feature maps.
+73	Several works [CITE] have explored the optimal choices of the number of levels in the cost volume(k) and the feature resolution (h, w).
+74	In [SEA-RAFT|MODEL], we simply follow the original setting in [RAFT|MODEL] [CITE]: (h, w) = 18(H, W), k=4.
+75	[RAFT|MODEL] iteratively refines a flow prediction μ.
+76	Initially, μ is set to be all zeros.
+77	Each refinement step uses the current flow prediction μ to fetch a DM-dim motion feature M from the multi-scale correlation volume {Vk} with a look-up radius r:
+78	where the Lookup operator returns a motion feature vector for each pixel in I1, consisting of similarities between the pixel in I1 and its current correspondence's neighboring pixels in I2 within the radius r.
+79	The motion feature vector is further transformed by a motion encoder.
+80	Existing works [CITE] have explored dynamic radius and look-up when obtaining the motion features from {Vk}.
+81	For simplicity of design, [SEA-RAFT|MODEL] follows the original [RAFT|MODEL] and sets the look-up radius [r|HPARAM_NAME]=[4|HPARAM_VALUE] to a fixed constant.
+82	The motion feature M is fed into the RNN cell along with hidden state h and context feature C(I1).
+83	From the new hidden state h', the residual flow Δμ is regressed by a 2-layer FlowHead:
+84	Methods using [RAFT-Style|MODEL] iterative refinement [CITE] usually need many iterations: 12 in [training|STAGE] and as many as 32 in [inference|STAGE].
+85	As a result, RNN-based iterative refinement is a significant bottleneck in latency.
+86	Though there have been attempts [CITE] to reduce the number of iterations, the performance drastically drops with fewer iterations.
+87	In contrast, [SEA-RAFT|MODEL] only needs [4|HPARAM_VALUE] [iterations|HPARAM_NAME] in [training|STAGE] and up to [12|HPARAM_VALUE] [iterations|HPARAM_NAME] in [inference|STAGE] to achieve competitive performance.
+88	Most prior works are supervised using an endpoint-error loss on all pixels.
+89	However, optical flow training data often contains ambiguous, unpredictable samples, which can dominate this loss empirically.
+90	Ambiguous Cases Ambiguous cases of optical flow can arise with heavy occlusion Figure 3. While in many cases the motion of occluded pixels can be predicted, sometimes the ambiguity can be too large to predict a single outcome.
+91	We examined 10 samples with the highest endpoint-error in the training and validation sets of [FlyingChairs|MODEL] [CITE] and found that ambiguous cases dominate the error.
+92	Review of Probabilistic Regression Prior works for image-matching have proposed probabilistic losses to enable their model to express aleatoric or epistemic uncertainty [CITE].
+93	These approaches regress the parameters of the probabilistic model and maximize the log-likelihood of the ground truth during [training|STAGE].
+94	Given an image pair {I1,I2} and the flow ground truth μgt, the training loss is
+95	where the probability density function pθ is parameterized by the network.
+96	Prior work has formulated pθ as a Gaussian or a Laplace distribution with a predicted mean and variance.
+97	For example, we can formulate a naive version of probabilistic regression by assuming: (1) pθ is Laplace with mean μRH× W× 2 and scale bRH× W× 1 predicted by the network, (2) the flow distribution is pixel-wisely independent, and (3) the x-direction flow and the y-direction flow are independent but share the same scale parameter b:
+98	where u,v are indices to the pixels.
+99	The Laplace loss can be regarded as an extended version of L1 loss with an extra penalty term b.
+100	During [inference|STAGE], μ represents the flow prediction, and the scale factor b provides an estimation of uncertainty.
+101	However, we find this naive probabilistic regression does not work well on optical flow, which has also been pointed out by prior work [CITE].
+102	Mixture of Laplace One reason that naive probabilistic regression performs poorly is numerical instability as the loss contains a log term.
+103	To address this issue, we regress b(u,v) directly in log-space.
+104	This approach makes training more stable compared to previous approaches which clamp b to [ε,∞), where ε is a small positive number.
+105	Another reason that naive probabilistic regression performs poorly is that it deviates from the standard endpoint-error metric, which only cares about the L1 difference, but not the uncertainty estimation.
+106	Thus, we propose to use a mixture of two Laplace distributions: one for ordinary cases, and the other for ambiguous cases, with mixing coefficient α [0,1]:
+107	Intuitively, at each pixel, we want the first component of the mixture to be aligned with the endpoint-error metric, and the second component to account for ambiguous cases.
+108	To explicitly enforce this, we fix [β1|HPARAM_NAME]=[0|HPARAM_VALUE], such that the network is encouraged to optimize for the L1 loss when possible.
+109	This leads to the following Mixture-of-Laplace (MoL) loss:
+110	where d indexes the axe of the flow vector (the x direction or y direction).
+111	The free parameters α, β2, μ of LMoL are predicted by the network.
+112	Intuitively, a higher α means the flow prediction of this pixel is more "ordinary" instead of "ambiguous".
+113	Mathematically, a higher α makes LmoL behave like an L1 loss.
+114	In 4.3, we then show that this property leads to better [accuracy|METRIC].
+115	Note that though the mixture model has been used in keypoint matching [CITE], its application to optical flow requires a different formulation because the goal is substantially different.
+116	In keypoint matching, the goal is to identify a subset of reliable matches for downstream applications such as camera pose estimation.
+117	Predicting uncertainty serves to filter out unreliable matches, and there is no explicit penalty for predicting few correspondences.
+118	As a result, it is not essential for them to align a mixing component to L1 loss.
+119	In optical flow, we are evaluated on the flow prediction for every pixel.
+120	Implementation Details We set an upper bound for β to 10 in the loss to make the training more stable.
+121	We also re-predict α and β every update iteration.
+122	We can similarly define the probabilistic sequence loss as:
+123	where Lmixi denotes the probabilistic loss in iteration i, N denotes the number of iterations, and γ < 1 exponentially downweights the early iterations.
+124	We empirically observe that our method significantly reduces the number of update iterations needed in [inference|STAGE].
+125	In fact, [N|HPARAM_NAME]=[4|HPARAM_VALUE] is sufficient for [SEA-RAFT|MODEL] to take first place on the [Spring|DATASET] [CITE] benchmark.
+126	We provide detailed ablations in Table 4.
+127	[RAFT-style|MODEL] iterative refinements [CITE] typically zero-initialize the flow field.
+128	However, zero-initialization may deviate substantially from the ground truth, thus needing many iterations.
+129	In [SEA-RAFT|MODEL], we borrow an idea from the [FlowNet|MODEL] family of methods [CITE] to predict an initial estimate of optical flow from the context encoder, given both frames as input.
+130	We also predict an associated MoL (see ?).
+131	This simple modification also significantly improves the convergence speed of the iterative refinement framework, allowing one to use fewer iterations during [inference|STAGE].
+132	Detailed ablations are shown in Table 4.
+133	Most prior works [train|STAGE] on a small number of datasets with limited size, diversity and realism [CITE].
+134	To improve generationalization, we [pre-train|STAGE] [SEA-RAFT|MODEL] on [TartanAir|MODEL] [CITE], which provides optical flow annotations between a pair of (non-rectified) stereo cameras.
+135	This type of motion field is a special case of optical flow due to viewpoint change in a rigid static scene.
+136	Despite its limited motion diversity, it enables [SEA-RAFT|MODEL] to [train|STAGE] on data with higher realism and scene diversity, leading to better generalization. =-1
+137	We also provide a few architecture changes that greatly simplify the original [RAFT|MODEL] [CITE].
+138	First, we adopt truncated, [ImageNet|MODEL] [CITE] [pre-trained|STAGE] ResNets for the backbones.
+139	We also substitute the ConvGRU in [RAFT|MODEL] with two [ConvNeXt|MODEL] [CITE] blocks, which we show provides better efficiency and training stability.
+140	The detailed ablations of these changes are shown in Table 4.
+141	We evaluate [SEA-RAFT|MODEL] on [Spring|DATASET] [CITE], [KITTI|DATASET] [CITE], and [Sintel|MODEL] [CITE].
+142	Following previous works, we also incorporate [FlyingChairs|MODEL] [CITE], [FlyingThings|MODEL] [CITE], and [HD1K|MODEL] [CITE] into our training pipeline.
+143	To verify the effectiveness of [TartanAir|MODEL] [CITE] rigid-flow [pre-training|STAGE], we provide the performance gain from it in different settings.
+144	Model Details [SEA-RAFT|MODEL] is implemented in PyTorch [CITE].
+145	There are three different types of [SEA-RAFT|MODEL] and we denote them as [SEA-RAFT|MODEL](S/M/L)[SEA-RAFT|MODEL](S/M/L).
+146	The only differences among them are the backbone choices and the number of iterations in [inference|STAGE].
+147	Specifically, [SEA-RAFT|MODEL](S) uses the first 6 layers of ResNet-18 as the feature/context encoder, and [SEA-RAFT|MODEL](M) uses the first 13 layers of ResNet-34. The [pre-trained|STAGE] weights we use are downloaded from torchvision.
+148	[SEA-RAFT|MODEL](S) and [SEA-RAFT|MODEL](M) use the same architecture for the recurrent units and keep the number of iterations [N|HPARAM_NAME]=[4|HPARAM_VALUE] in both training and [inference|STAGE].
+149	[SEA-RAFT|MODEL](L) can be regarded as an extension based on [SEA-RAFT|MODEL](M): they share the same weights, but [SEA-RAFT|MODEL](L) uses [N|HPARAM_NAME]=[12|HPARAM_VALUE] [iterations|HPARAM_NAME] in [inference|STAGE].
+150	Following [RAFT|MODEL] [CITE], we stop the gradient for μ when computing μ'=μ + Δ μ and only propagate the gradient for residual flow Δ μ.
+151	Training Details As mentioned in 3.4, We [pre-train|STAGE] [SEA-RAFT|MODEL] on [TartanAir|MODEL] [CITE] for [300k|HPARAM_VALUE] [steps|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE], input resolution 480× 640 and [learning rate|HPARAM_NAME] [4× 10-4|HPARAM_VALUE]. Similar to [RAFT|MODEL] [CITE], [MaskFlowNet|MODEL] [CITE] and [PWC-Net+|MODEL] [CITE], we then [train|STAGE] our models on [FlyingChairs|MODEL] [CITE] for [100k|HPARAM_VALUE] [steps|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [16|HPARAM_VALUE], input resolution 368× 496, [learning rate|HPARAM_NAME] [2.5 × 10-4|HPARAM_VALUE] and [FlyingThings3D|MODEL] [CITE] for [120k|HPARAM_VALUE] [steps|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE], input resolution 432× 960, [learning rate|HPARAM_NAME] [4× 10-4|HPARAM_VALUE] (denoted as "C+T" following previous works).
+152	For the submissions on [Sintel|DATASET] [CITE] benchmark, we [fine-tune|STAGE] the model from "C+T" on a mixture of [Sintel|MODEL] [CITE], [FlyingThings3D|DATASET] clean pass [CITE], [KITTI|DATASET] [CITE] and [HD1K|MODEL] [CITE] for [300k|HPARAM_VALUE] [steps|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE], input resolution 432× 960 and [learning rate|HPARAM_NAME] [4× 10-4|HPARAM_VALUE] (denoted as "C+T+S+[K+H|MODEL]" following previous works).
+153	Different from previous methods, we reduce the percentage of [Sintel|MODEL] [CITE] in the mixture dataset, which is usually more than 70% in previous papers.
+154	Details will be mentioned in the supplementary material.
+155	For [KITTI|DATASET] [CITE] submissions, we [fine-tune|STAGE] our models from "C+T+S+[K+H|MODEL]" on the [KITTI|DATASET] training set for extra [10k|HPARAM_VALUE] [steps|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [16|HPARAM_VALUE], input resolution 432× 960 and [learning rate|HPARAM_NAME] [10|HPARAM_VALUE]-4. For [Spring|DATASET] [CITE] submissions, we [fine-tune|STAGE] our models from "C+T+S+[K+H|MODEL]" on the [Spring|DATASET] training set for extra [120k|HPARAM_VALUE] [steps|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE], input resolution 540× 960 and [learning rate|HPARAM_NAME] [4× 10-4|HPARAM_VALUE].
+156	Metrics We adopt the widely used metrics in this study: endpoint-error ([EPE|METRIC]), 1-pixel outlier rate ([1px|METRIC]), Fl-score and [WAUC|METRIC] error.
+157	Definitions can be found in [CITE].
+159	Zero-Shot Evaluation We compare several representative existing methods with [SEA-RAFT|MODEL] using the checkpoints and configurations for [Sintel|MODEL] [CITE] submission on the [Spring|DATASET] [CITE] training split.
+160	For fair comparisons, we remove the test-time optimizations such as tiling in this setting, which will significantly slow down the [inference|STAGE] speed.
+161	All experiments follow the same downsample-upsample protocol: We first downsample the 1080p images by 2×, do [inference|STAGE], and then bi-linearly upsample the flow field back to 1080p, which ensures the input resolution in [inference|STAGE] is similar to their training resolution in "C+T+S+[K+H|MODEL]".
+162	As shown in Table 1, [SEA-RAFT|MODEL] achieves the best results among representative existing methods without using extra data, which demonstrates the superiority of our mixture loss and architecture design.
+163	When allowed to use extra data, [SEA-RAFT|MODEL] falls slightly behind MS-RAFT+ [CITE] but is 24× faster and 11× smaller as mentioned in Figure 1.
+164	[Fine-Tuning|STAGE] Test [SEA-RAFT|MODEL] ranks 1st on the public test benchmark: [SEA-RAFT(M)|MODEL] outperforms all other methods by at least [22.9%|VALUE] on average [EPE|METRIC](endpoint-error) and [17.8%|VALUE] on [1px|METRIC] (1-pixel outlier rate), and [SEA-RAFT(S)|MODEL] outperforms other methods by at least [20.0%|VALUE] on [EPE|METRIC] and [12.8%|VALUE] on [1px|METRIC].
+165	Besides the strong performance, our method is notably fast.
+166	[SEA-RAFT|MODEL](S) is at least 2.3× faster than existing methods which can achieve similar performance.
+167	As we still follow the downsample-upsample protocol without using any test-time optimizations in submissions, the [inference|STAGE] latency directly reflects our speed in handling 1080p images, which means over 20fps on a single RTX3090.
+170	Zero-Shot Evaluation Following previous works, we evaluate the zero-shot performance of [SEA-RAFT|MODEL] given training schedule "C+T" on [Sintel|DATASET](train) [CITE] and [KITTI|DATASET](train) [CITE].
+171	The results are provided in Table 2. On [KITTI(train)|DATASET], [SEA-RAFT|MODEL] outperforms all prior works by a large margin, improving [Fl-epe|METRIC] from [4.09|VALUE] to [3.62|VALUE] and [Fl-all|METRIC] from [13.7|VALUE] to [12.9|VALUE]. On [Sintel|DATASET](train), [SEA-RAFT|MODEL] achieves competitive results on the clean pass but, for reasons unclear to us, underperforms existing methods on the final pass.
+172	Note that although this "C+T" zero-shot setting is standard, it is of limited relevance to real-world applications, which do not need to restrict the training data to only C+T. Indeed, we show that by adding a small amount of high-quality real-world data ([KITTI|DATASET] + HD1K, about 1.2k image pairs compared with 80k image pairs in [FlyingThings3D|MODEL] [CITE]), the performance gap on the [Sintel|DATASET](train) final pass can be remarkably reduced.
+173	[Fine-Tuning|STAGE] Test Results are shown in Table 3. Compared with [RAFT|MODEL] [CITE], [SEA-RAFT|MODEL] achieves [19.9%|VALUE] improvements on the [Sintel|DATASET] [clean pass|METRIC], [4.2%|VALUE] improvements on the [Sintel|DATASET] [final pass|METRIC], and [15.7%|VALUE] improvements on [KITTI|DATASET] [Fl-all|METRIC] score.
+174	[SEA-RAFT|MODEL] is also competitive among all existing methods in terms of performance-speed trade-off: It is the only method that can achieve results better than [RAFT|MODEL] [CITE] with latency around 70ms.
+175	On [Sintel|DATASET](test), methods with similar performance are at least 1.8× slower than us.
+176	On [KITTI|DATASET](test), methods with similar performance are at least 4.6× slower than us.
+178	Ablation experiments are conducted on the [Spring|DATASET] [CITE] dataset based on [SEA-RAFT|MODEL](S).
+179	We separate a subval set (sequence 0045 and 0047) from the original training set, [train|STAGE] our model on the remaining training data and evaluate the performance on subval.
+180	The model is [trained|STAGE] with a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE], input resolution 540× 960, and tested following "downsample-upsample" protocol mentioned in 4.1. We describe the details of ablation studies in the following and show the results in Table 4:
+181	[Pretraining|STAGE] We test the performance of [TartanAir|MODEL] [CITE] rigid-flow [pre-training|STAGE] on different datasets(see Table 1, Table 4, Table 2 for details).
+182	Without [TartanAir|MODEL], [SEA-RAFT|MODEL] already provide strong performance, and the rigid-flow [pre-training|STAGE] makes it better.
+183	We also show that [ImageNet|MODEL] [pre-trained|STAGE] weights are effective.
+184	RNN Design Our new RNN designs can reduce the computation without performance loss compared with the GRU used in [RAFT|MODEL] [CITE].
+185	We also show that on [Spring|DATASET] subval, 4 ConvNeXt blocks do not work better than 2 ConvNeXt blocks.
+186	Loss Design We see that naive Laplace regression does worse than the original L1 loss.
+187	We also see that it is important to set β1 to 0 in the MoL loss, which aligns the MoL loss to L1 for ordinary cases.
+188	Besides, we find that the mixture of Gaussian loss does not work well for optical flow, even though it has been found to be useful for image matching [CITE].
+189	Direct Regression of Initial Flow We see that the regressed flow initialization significantly improves [accuracy|METRIC] without introducing much overhead.
+190	[Inference|STAGE] Time Breakdown In Table 5, we show how the computational cost increases when we add more refinements.
+191	The cost bottleneck for [SEA-RAFT|MODEL] is no longer iterative refinements ( Table 6), which allows us to use larger backbones given the same computational cost constraint as [RAFT|MODEL] [CITE].
+193	We have introduced [SEA-RAFT|MODEL], a simpler, more efficient and accurate variant of [RAFT|MODEL].
+194	It achieves high [accuracy|METRIC] across a diverse range of datasets, strong cross-dataset generalization, and state-of-the-art [accuracy|METRIC]-speed trade-offs, making it useful for real-world high-resolution optical flow.
+195	This work was partially supported by the National Science Foundation.

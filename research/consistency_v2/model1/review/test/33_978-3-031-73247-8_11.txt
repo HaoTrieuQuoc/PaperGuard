@@ -1,0 +1,213 @@
+# test paper 33: 978-3-031-73247-8_11 | T-MAE: Temporal Masked Autoencoders for Point Cloud Representation Learning
+0	The scarcity of annotated data in LiDAR point cloud understanding hinders effective representation learning.
+1	Consequently, scholars have been actively investigating efficacious self-supervised [pre-training|STAGE] paradigms.
+2	Nevertheless, temporal information, which is inherent in the LiDAR point cloud sequence, is consistently disregarded.
+3	To better utilize this property, we propose an effective [pre-training|STAGE] strategy, namely Temporal Masked Auto-Encoders ([T-MAE|MODEL]), which takes as input temporally adjacent frames and learns temporal dependency.
+4	A [SiamWCA|MODEL] backbone, containing a [Siamese|MODEL] encoder and a windowed cross-attention (WCA) module, is established for the two-frame input.
+5	Considering that the movement of an ego-vehicle alters the view of the same instance, temporal modeling also serves as a robust and natural data augmentation, enhancing the comprehension of target objects.
+6	[SiamWCA|MODEL] is a powerful architecture but heavily relies on annotated data.
+7	Our [T-MAE|MODEL] [pre-training|STAGE] strategy alleviates its demand for annotated data.
+8	Comprehensive experiments demonstrate that [T-MAE|MODEL] achieves the best performance on both [Waymo|DATASET] and [ONCE|DATASET] datasets among competitive self-supervised approaches.
+9	Codes will be released https://github.com/codename1995/T-MAEhere.
+10	Self-supervised learning LiDAR point cloud 3D detection
+11	As deep neural networks become more complex, the available amount of labeled data is often insufficient to adequately train huge models [CITE], , Vision Transformer ([ViT|MODEL]) [CITE].
+12	Consequently, there is a growing interest in exploring self-supervised learning ([SSL|MODEL]) approaches as a potential solution to overcome this limitation.
+13	[SSL|MODEL] serves as a [pre-training|STAGE] technique with unlabeled data, accelerating the convergence of the models and improving their performance for downstream tasks [CITE].
+14	The same challenge extends to the domain of point clouds, where annotations are more costly and time-consuming to obtain [CITE].
+15	For instance, a mere 10% and 0.8% of frames are annotated in the [nuScene|DATASET] [CITE] and [ONCE|DATASET] [CITE] datasets, respectively.
+16	This challenge makes [pre-training|STAGE] for point cloud understanding a non-trivial endeavour.
+17	Prior works mainly focus on synthetic and isolated objects [CITE] and indoor scene understanding [CITE].
+18	Transferring these methods to outdoor LiDAR points is challenging due to their sparsity and dynamic environmental conditions.
+19	At present, most of the self-supervised methods used for understanding point clouds in autonomous driving rely on contrastive learning [CITE].
+20	These approaches model the similarity and dissimilarity between entities, such as segments [CITE] and/or points [CITE].
+21	In the wake of masked image modeling as a pretext task [CITE], efforts have also been devoted to the reconstruction of masked points [CITE].
+22	The main idea is randomly masking points or voxels and urging the network to infer the coordinates of points [CITE] and/or voxels [CITE] or other properties, , occupancy [CITE] and curvature [CITE].
+23	Nevertheless, these methodologies often operate within the confines of a single-frame scenario, disregarding the fact that LiDAR data is typically acquired on a frame-by-frame basis.
+24	In other words, the valuable semantic information in temporally adjacent frames is barely exploited.
+25	Several methods attempt to leverage temporal information [CITE] by incorporating multi-frame input during the self-supervised phase but their core concepts remain grounded in contrastive learning.
+26	Specifically, the point clouds captured at different times are treated as augmented samples of the same scene, without including temporal correspondence into the modeling procedure.
+27	Therefore, we propose a new self-supervised paradigm, namely [T-MAE|MODEL], to exploit the accumulated observations.
+28	During the [pre-training|STAGE] stage, the current scan is voxelized with a high [masking ratio|HPARAM_NAME], while the previous scan is fed entirely to the encoder.
+29	Then, the pretext task is to reconstruct the current scan by incorporating voxel embeddings of the past scan, visible voxel embeddings of the current scan, and the position of masked voxels.
+30	This way, the proposed windowed cross-attention module learns to incorporate historical information into the current frame using unlabeled data.
+31	The [T-MAE|MODEL] [pre-training|STAGE] strategy endows the network with both a powerful representation for sparse point clouds and the capacity to strengthen the present by learning from the past.
+32	As shown in Fig. 1, the proposed [T-MAE|MODEL] achieves higher overall and pedestrian-specific [mAPH|METRIC] than the randomly initialized baseline, namely the same model but [trained|STAGE] from scratch.
+33	Moreover, [T-MAE|MODEL] also outperforms state-of-the-art [MV-JAR|MODEL] [CITE] with over 1.6 × to [2.4 ×|VALUE] fewer [finetuning|STAGE] iterations.
+34	Our contributions are summarized as follows: 1) We propose [T-MAE|MODEL], a novel and effective [SSL|MODEL] approach for representation learning of sparse point clouds, that learns temporal modeling in the process of reconstructing masked points. 2) We design a [SiamWCA|MODEL] backbone, containing a [Siamese|MODEL] encoder and a windowed sparse cross-attention (WCA) module, to incorporate historical information. 3) Our experiments demonstrate the efficacy of [T-MAE|MODEL] by attaining substantial improvements on the [Waymo|DATASET] and [ONCE|DATASET] datasets.
+35	Notably, [T-MAE|MODEL] with 5% labeled data outperforms the SOTA [SSL|MODEL] approach MV-JAR in terms of [mAPH|METRIC] for pedestrians, even if MV-JAR employs 10% labeled data.
+36	Static Self-supervised Learning.
+37	[SSL|MODEL] for point clouds is a burgeoning field due to the scarcity of annotations.
+38	In general, the pipeline of [SSL|MODEL] consists of two phases.
+39	First, the network is [trained|STAGE] using a pretext task with unlabeled data.
+40	Second, in downstream tasks such as segmentation and detection, the [pre-trained|STAGE] weights are loaded to the backbone, and the backbone is attached with task-specific heads.
+41	The resulting model is [finetuned|STAGE] with annotated data.
+42	The initial research efforts are primarily directed towards contrastive learning.
+43	The underlying hypothesis is that an image or 3D scene demonstrates feature equivalence even after undergoing different transformations [CITE].
+44	One of the key challenges in the point cloud domain is establishing correspondences across scenes.
+45	[PointContrast|MODEL] [CITE] and [DepthContrast|MODEL] [CITE] track the points while performing different transformations.
+46	[GCC-3D|MODEL] [CITE] exploit sequential information to obtain pseudo instances and then perform contrasting on the instance level.
+47	[SegContrast|MODEL] [CITE] firstly obtains segments by an unsupervised clustering and then contrasts segments between two transformed views.
+48	These methods allow the network to learn equivalence regarding geometric transformations.
+49	However, contrastive [SSL|MODEL] approaches usually suffer from careful tuning of hyperparameters and complicated pre- or post-processing to find correspondences.
+50	The focus has shifted to reconstructing masked points, following the success of masked image modeling [CITE].
+51	The masking strategies remain consistent, voxelize a point cloud into cubes followed by random masking of these cubes.
+52	The reconstruction targets vary across papers.
+53	[OccupancyMAE|MODEL] [CITE] classifies voxels to whether they are occupied.
+54	[Geo-MAE|MODEL] [CITE] infers occupancy as well as the normal and curvature of each masked voxel.
+55	The GD-MAE's pretext task is to reconstruct a fixed number of points for masked voxels [CITE].
+56	[MV-JAR|MODEL] [CITE] partitions the masked Voxel into two categories, necessitating the network to either predict the coordinates of the voxels or produce the points themselves.
+57	In this paper, we employ the same masking strategy as [GD-MAE|MODEL] [CITE] but expand the knowledge source to include both the current visible voxels and voxels from a previous frame as a reference.
+58	Temporal Self-supervised Learning.
+59	There are many [SSL|MODEL] methods designed to address temporal or spatiotemporal tasks in the video domain.
+60	[MAE-ST|MODEL] [CITE] employs a random patch masking strategy over consecutive frames.
+61	The model is tasked with recovering these masked patches while considering information from adjacent frames.
+62	[VideoMAE|MODEL] [CITE] retains the same reconstruction pipeline as the pretext task but exploits a tube masking strategy.
+63	[SiameseMAE|MODEL] [CITE] learns object-centred representations with the help of cross-attention layers and an asymmetrical masking technique on consecutive frames.
+64	There are also content-based masking strategies, , motion-guided masking [CITE].
+65	The primary concept underlying these methods is acquiring an understanding of temporal dependency across frames through the process of reconstructing patches with reference to consecutive frames.
+66	While this concept is effectively used in video understanding, it is rarely applied to learn sparse point cloud representations.
+67	This is because point clouds are typically handled on a frame-by-frame basis rather than being regarded as a temporal sequence.
+68	For instance, when using temporally adjacent scans as input during self-supervised learning, both [STSSL|MODEL] [CITE] and [TARL|MODEL] [CITE] use [HDBSCAN|MODEL] [CITE] to obtain segments and apply self-supervision by minimizing the feature distance between the same segments or points of neighbour frames.
+69	While they achieve impressive results, two issues persist 1) The use of elaborate and time-consuming pre-processing methods to obtain segments. 2) A primary focus on object consistency across frames rather than understanding object motion.
+70	Unlike other approaches, we aim to reduce the reliance on complex preprocessing techniques and focus on enabling the model to establish temporal correspondence through self-supervised learning from unlabeled data.
+71	We first briefly discuss important preliminaries in Sec. 3.1 from previous works although they mainly focus on the single-frame setting.
+72	To incorporate historical frames, we build up our framework as in Fig. 3. The key component of the framework, [SiamWCA|MODEL], is introduced in 3.2. Then, the proposed [T-MAE|MODEL] [pre-training|STAGE] strategy is described in Sec. 3.3 and the corresponding windowed sparse cross-attention (WCA) module is elaborated in Sec. 3.4.
+73	Pillar-based representation and sparse regional self-attention.
+74	The pillar-based representation is an efficient representation introduced in [PointPillars|MODEL] [CITE].
+75	It divides 3D points into infinite-height voxels and computes pillar-wise features.
+76	These features can be treated as a pseudo-image in a bird's eye view.
+77	On top of the pillar-based representation, [SST|MODEL] [CITE] proposes a sparse regional self-attention (SRA) module to address challenges in applying [ViT|MODEL] to sparse LiDAR points.
+78	SST divides the pillars into non-overlapping windows and then applies self-attention within each window.
+79	The receptive field of each pillar is expanded through a window shift operation.
+80	This window partition and shift make the SRA module achieve a good balance of efficiency and [accuracy|METRIC].
+81	[T-MAE|MODEL] and many recent works [CITE] are built upon the basic SRA block.
+82	Reconstruction pretext task and single-frame baseline.
+83	The original [MAE|MODEL] [CITE] randomly masks patches of an image and employs a [ViT|MODEL] to reconstruct the image.
+84	To perform this reconstruction pretext task in the LiDAR domain, we follow the concept of the state-of-the-art [SSL|MODEL] method [GD-MAE|MODEL] [CITE] which operates on a single frame.
+85	The framework encompasses several key stages, voxelization, masking, encoding, dense feature recovery, and reconstruction.
+86	Through this pretext task, GD-MAE acquires valuable weights for the encoder, which are later utilized for downstream tasks.
+88	Up to this point, a common approach has been to employ a single-frame reconstruction pretext task for LiDAR points.
+89	However, incorporating historical frames poses a non-trivial challenge.
+90	One straightforward approach is to concatenate two point clouds after aligning them with ego-poses, similar to the three-frame variant of [SST|MODEL] [CITE].
+91	However, as shown in Fig. 2, while concatenation helps to identify static objects effectively, it introduces challenges for detectors when dealing with moving objects.
+92	We provide quantitative results in Tab. B. To address this problem, we suggest learning from past data in a latent space.
+93	As illustrated in Fig. 3, the proposed framework compromises voxelization, encoding, windowed cross-attention, dense feature recovery and two separate heads for [pre-training|STAGE] and detection, respectively.
+94	This subsection elaborates on the key components for supervised learning, , [training|STAGE] from scratch and [fine-tuning|STAGE], whereas SSL-related components are introduced in Sec. 3.3.
+95	Temporal batch-based sampling.
+96	Consider a sequence of point clouds as an ordered set of point clouds, denoted as P = {P1, P2, …, Pt, …, PT}.
+97	In this ordered set, Pt={(ptk)}k=1K is a sweep of point cloud at time t, where pk is a 3D point pk R3 and K indicates the number of points.
+98	In our setting, two frames are needed to feed the network. 11 Due to the high sampling frequency of the LiDAR system, two consecutive frames usually contain redundant duplicate information, which is verified in Sec. D. Due to the high sampling frequency of the LiDAR system, two consecutive frames usually contain redundant duplicate information, which is verified in Appendix Sec. S3. Conversely, when there is a substantial time gap between two frames, their overlap may be limited, making the historical information less useful.
+99	Therefore, we follow [TARL|MODEL] [CITE] to introduce the concept of a temporal batch so that the interval of two frames is constrained to an appropriate range.
+100	Specifically, we sample a batch of consecutive frames Bt = {Pt+1, Pt+2, …, Pt+n} from a sequence P. Then, two frames, Pt1 and Pt2 are sampled from the first and last one-third of the batch, namely, t1 {t+1, t+2, …, t+n3 } and t2 { t+2n+13 , …, n-1, n}.
+101	Alignment and voxelization.
+102	Given two frames, the previous frame Pt1 is transformed to the coordinate system of the current frame Pt2 by their ego-poses.
+103	The pose information is available in most datasets [CITE] or easily obtained by means of GPS/IMU, odometry approaches [CITE], structure from motion (SfM) algorithms [CITE], or SLAM systems [CITE].
+104	Next, each point cloud is divided into discrete voxels.
+105	Two linear layers map point coordinates to high-dimensional features and a voxel-wise representation is obtained via voxel-wise average pooling.
+106	The voxels can be regarded as pillars, owing to the infinite height.
+107	A [Siamese|MODEL] encoder and windowed cross-attention ([SiamWCA|MODEL]).
+108	A [Siamese|MODEL] encoder [CITE] is a two-branch network where both branches share the same configurations and weights.
+109	In this work, it is utilized to encode the pillar-wise representations of both frames to sparse tokens.
+110	These tokens serve as input to the WCA module which facilitates the interaction between historical and current tokens.
+111	The [SiamWCA|MODEL] is elaborated in Sec. 3.4.
+112	Dense feature recovery and detection head.
+113	Once the current tokens are augmented with historical information, these sparse tokens are reverted to the x-y plane to form a dense feature map while vacant pillars are filled with zeros.
+114	Since LiDAR points only occur on object surfaces, the object centers typically locate at empty space, leading to inaccurate detection.
+115	We follow [GD-MAE|MODEL] [CITE] to attach four dense convolutional layers, which spread the feature from occupied pillars to vacant regions.
+116	For the detection head, we adopt a center-based head and use the same target assignment strategy as [CenterPoint|MODEL] [CITE].
+117	Up to this point, a two-frame framework for object detection has been set up.
+118	However, the transformer-based architecture is data-hungry.
+119	Inspired by the [SiamMAE|MODEL] [CITE] used in video understanding, we develop Temporal Masked Auto-Encoders ([T-MAE|MODEL]) for self-supervised learning on LiDAR points.
+120	As shown in Fig. 3, the core idea is to reconstruct the present frame based on a full observation of the historical frame and a partial observation of the current frame.
+121	In this way, the network is compelled to learn a powerful sparse representation as well as the capacity to effectively model motion.
+122	After the [pre-training|STAGE], the weights of the [SiamWCA|MODEL] backbone are retained for the downstream tasks.
+123	In the subsequent paragraphs, we elaborate on these steps.
+125	As shown in Fig. 3, on top of the proposed [SiamWCA|MODEL] backbone, an additional step, namely masking, is added between the voxelization and the encoder for the current frame.
+126	Specifically, masking is applied in a pillar-wise manner for a high ratio of the occupied pillars, , 75%.
+127	The remaining pillars are subsequently input into the encoder.
+128	The encoders for the two frames share weights to ensure that the features are constrained in the same latent space.
+129	Due to masking, the number of tokens for the current frame decreases significantly, leading to much fewer valid windows and thus accelerating WCA during [pre-training|STAGE].
+130	The dense feature recovery performs exactly the same as in Sec. 3.2 and outputs a dense feature map.
+131	Reconstruction head.
+132	Given the dense feature map, the reconstruction head retrieves the feature of masked pillars by their spatial location.
+133	With the pillar-wise features, the head reconstructs the relative coordinates of points, where the number of output points per pillar is set as KO.
+134	Eventually, the [Chamfer distance|METRIC] is computed as the loss function between the reconstructed points and the ground-truth points.
+135	Note that the number of points per pillar varies drastically.
+136	Thus, a fixed number of points KGT are randomly sampled as the target for reconstruction.
+137	In conclusion, [T-MAE|MODEL] masks the voxelized tokens of the current frame and compels the network to reconstruct the current frame with the full observation of the historic frame as a reference, which encourages the WCA module to build up correspondence between frames. 11 Note that, unlike the single-frame baseline where only the encoder is reused for downstream tasks, the weights of [SiamWCA|MODEL] are fully retained for downstream tasks, which is proved to be effective as shown in Tab. N. Note that, unlike the single-frame baseline where only the encoder is reused for downstream tasks, the weights of [SiamWCA|MODEL] are fully retained for downstream tasks, which is proved to be effective as shown in Appendix Tab. S10. Therefore, the capability for building up correspondence is also retained.
+138	[Siamese|MODEL] encoder.
+139	Given the pillar-wise representations of a pair of frames, we explore an asymmetric network and a [Siamese|MODEL] encoder for feature encoding.
+140	The asymmetric network consists of two branches with the same architecture but the branch for Pt1 is modified by reducing the number of channels by half, as depicted in Fig. 6 (a).
+141	A [Siamese|MODEL] encoder is a symmetric network with two subnetworks sharing weights.
+142	It is widely used to compute similarity in latent space for tracking [CITE] and contrastive learning [CITE].
+143	For the [Siamese|MODEL] encoder, we investigate two weight updating strategies, namely accumulation and SimSiam-style [CITE].
+144	Accumulation indicates the backward gradients of the two encoders are accumulated.
+145	SimSiam, standing for the simple [Siamese|MODEL] [pre-training|STAGE] strategy [CITE], indicates the encoder for Pt1 is detached from the computational graph, as depicted in Fig. 6 (b).
+146	Thus the weight of this encoder is not updated by gradient propagation but by copying the weights from the encoder for Pt2.
+147	Windowed cross-attention (WCA).
+148	When provided with input tokens from two frames, there are several methods for interaction.
+149	One intuitive approach is to apply a standard self-attention layer to the concatenation of all tokens from both frames.
+150	This approach significantly increases GPU memory requirements because it doubles the number of input tokens.
+151	The vanilla Transformer block [CITE], which consists of a cross-attention layer and a self-attention layer can also be adopted and a single cross-attention layer is feasible as well.
+152	However, all these conventional global attentions are not affordable in 3D space due to the expensive computational overhead imposed by the unavoidable high resolution.
+153	For instance, the input for our [Siamese|MODEL] encoder can be R(468 × 468) × 128, whereas it is R(14 × 14) × 384 for a [ViT-B|MODEL]/16 due to the patch embedding.
+154	Therefore, a window-based implementation is crucial for efficiency.
+155	In brief, the WCA module divides the 3D space into non-overlapping windows and then performs cross-attention within the windows.
+156	Figure 4 intuitively illustrates this process with a diagram that simulates a scene from a bird's eye view.
+157	The key components are elaborated in the following paragraphs.
+158	Joint token grouping partitions the 3D space into non-overlapping windows and subsequently allocates the token to the corresponding window based on its spatial location.
+159	The previous frame has been aligned with the current frame and thus the window partition is unified for both frames, which allows the following attention mechanism to perform within each window.
+160	As shown in Fig. 4, all tokens within the same physical window share the same colour, indicating that they are assigned to the same group for mutual attention.
+161	Sparse Regional Cross-Attention (SRCA) is essentially a cross-attention layer where the query comes from Pt2 and the key-value comes from Pt1. For clarity, we consider a single window as an example.
+162	Given two groups of tokens Ft1, Ft2 from two frames and their corresponding spatial coordinates It1, It2, the cross-attention is performed as follows:
+163	where MCA(Q, K, V) indicates a classical Multi-head Cross-Attention, PE(·) represents the absolute positional encoding function used in [CITE], and LN(·) stands for Layer Normalization.
+164	Note that, if a window is empty in the previous frame, the tokens of this window in the current frame will remain unchanged, Ft2 = Ft2 .
+165	While the core concept of WCA is identical to cross-attention, this windowed implementation significantly scales down the computational complexity especially when working with sparse pillars.
+166	Repeated operations with window shift.
+167	Given the middle tokens, the window partition is shifted by half of the window size.
+168	Next, the tokens are re-grouped by the joint token grouping, as illustrated in "Shifted Window Partition" of Fig. 4. After that, the SRCA is performed once more.
+169	Note that, while performing the SRCA #2, the tokens Ft2 of Pt2 are updated by SRCA #1 while the tokens Ft1 remain unchanged because a cross-attention operation does not update key K and value V. With this window shift and SRCA #2, a token interacts with more tokens.
+170	For instance, the yellow token in the first window partition only attaches itself in the previous frame via SRCA #1 but interacts with more tokens in SRCA #2.
+171	Experiments are conducted on the following two datasets.
+172	[Waymo|DATASET] Open dataset [CITE] is a large-scale autonomous driving dataset with LiDAR points.
+173	For 3D detection, an evaluation protocol is provided for calculating the average [precision|METRIC] ([AP|METRIC]) and the average [precision|METRIC] weighted by heading (APH).
+174	Moreover, the evaluation includes two difficulty levels wherein bounding boxes containing over 5 points are regarded as Level 1, while Level 2 indicates all bounding boxes.
+175	We adopt mean [AP|METRIC] and mean APH at Level 2 as the main evaluation metrics.
+176	[ONCE|DATASET] dataset [CITE] consists of 581 sequences of varying length. 6, 4 and 10 sequences are selected for [training|STAGE], validation and test sets, respectively, and manually annotated.
+177	The remaining data is not annotated and adopted for [pre-training|STAGE] in our experiments.
+178	The official evaluation metrics are [AP|METRIC] calculated for each category and range.
+179	Implementation Details.
+180	We implement our approach based on the codebase of OpenPCDet.
+181	We adopt the sparse pyramid transformer as our encoder and keep the configuration consistent with its official implementation of [GD-MAE|MODEL] [CITE].
+182	Three data augmentation techniques, random flipping, scaling, and rotation, are applied to both frames during [pre-training|STAGE] and [finetuning|STAGE].
+183	In addition, following MV-JAR [CITE] and [GD-MAE|MODEL] [CITE], a copy-n-paste augmentation [CITE] is also employed to slightly address the issue of class imbalance during [finetuning|STAGE].
+184	Note that identical data augmentations are applied to a pair of two frames.
+185	Further details are in the supplementary material.
+186	We present the comparison with SOTA methods on two datasets: For the [ONCE|DATASET] dataset [CITE], we [pre-train|STAGE] our [SiamWCA|MODEL] with the raw_large split and [fine-tune|STAGE] it with the annotated training set.
+187	For the [Waymo|DATASET] dataset [CITE], we [pre-train|STAGE] [SiamWCA|MODEL] with the entire training set.
+188	Then, following MV-JAR [CITE], we [finetune|STAGE] our approach with four portions of labeled data, namely 5%, 10%, 20% and 100%.
+189	Note that, a strong counterpart, [GD-MAE|MODEL] [CITE], has not been evaluated in this setting and thus we re-[train|STAGE] it for a more comprehensive comparison.
+190	The impact of the [T-MAE|MODEL] [pre-training|STAGE].
+191	The bottom block in Tab. 1 shows that the randomly initialized [SiamWCA|MODEL] (denoted as Random) performs better than any other models that are initialized with a different [pre-training|STAGE] strategy ( [69.13|VALUE] v.s. [67.64|VALUE]), suggesting that [SiamWCA|MODEL] is a powerful backbone capable of learning temporal modeling when provided with sufficient annotated data.
+192	However, its performance drops significantly when [finetuning|STAGE] data is limited (, [40.29|VALUE] v.s. [46.68|VALUE] at 5% level), indicating a strong demand for annotated data.
+193	As a comparison, the proposed [T-MAE|MODEL] consistently enhances [SiamWCA|MODEL] compared to random initialization.
+194	Moreover, as the labeled data shrinks from [100%|VALUE] to [5%|VALUE], the impact of the [T-MAE|MODEL] [pre-training|STAGE] becomes more pronounced, namely increasing from [1.39|VALUE] to [9.17|VALUE], suggesting that the [pre-training|STAGE] approach learns a powerful representation and alleviates the demand for annotated data.
+195	Comparison with SOTA methods.
+196	We aim to leverage the temporal information between two adjacent frames, which is often overlooked by other methods.
+197	This absence makes it challenging to compare our method with others in the same setting.
+198	Therefore, we implement a test-time single-frame baseline (denoted as [T-MAE|MODEL]†) by replicating the same frame and inputting them into our [pre-trained|STAGE] model during evaluation.
+199	Table 1 shows that [T-MAE|MODEL] with identical frames outperforms SOTA counterparts.
+200	Moreover, [T-MAE|MODEL] with adjacent frames achieves new SOTA at all levels in terms of overall and class-specific metrics.
+201	Notably, thanks to the temporal modeling ability, [T-MAE|MODEL] significantly outperforms other methods in terms of [L2|METRIC] [mAPH|METRIC] for pedestrians.
+202	For instance, with [5%|VALUE] labeled data, [T-MAE|MODEL] achieve better [mAPH|METRIC] ( [55.28|VALUE]) than any other method using [10%|VALUE] labeled data.
+203	This metric indicates better direction detection for pedestrians, which could benefit downstream applications, , pedestrian intention prediction.
+204	11 To reduce performance variance on 5% and 10% splits, we also report [T-MAE|MODEL] performance in the Appendix (see Sec. E) when it is [finetuned|STAGE] with two more 5% and 10% splits and another 20% split.
+205	[T-MAE|MODEL] consistently outperforms other methods, indicating the efficacy of [T-MAE|MODEL].
+206	Since there are no existing multi-frame [SSL|MODEL] methods, we also compare our approach with robust non-SSL baselines that utilize multi-frame as inputs in the Appendix (see Tab. M).
+207	To reduce performance variance on 5% and 10% splits, we also report [T-MAE|MODEL] performance in the Appendix (see Sec. S4) when it is [finetuned|STAGE] with two more 5% and 10% splits and another 20% split.
+208	[T-MAE|MODEL] consistently outperforms other methods, indicating the efficacy of [T-MAE|MODEL].
+209	Since there are no existing multi-frame [SSL|MODEL] methods, we also compare our approach with robust non-SSL baselines that utilize multi-frame as inputs in the Appendix (see Tab. S9).
+210	To assess the generalization capabilities of our method, we also conducted experiments on the [ONCE|DATASET] dataset [CITE].
+211	As shown in Tab. A, [T-MAE|MODEL] outperforms other methods in most metrics, indicating its superiority.
+212	Moreover, the substantial improvement for pedestrians generalizes to this new dataset, indicating the dominance of [T-MAE|MODEL] in pedestrian detection.
+213	Figure 5 shows two exemplary qualitative results from the [Waymo|DATASET] dataset and more qualitative results are presented in the Appendix.

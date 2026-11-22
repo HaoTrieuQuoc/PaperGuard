@@ -1,0 +1,178 @@
+# val paper 17: 978-3-031-73247-8_26 | DC-Solver: Improving Predictor-Corrector Diffusion Sampler via Dynamic Compensation
+0	Diffusion probabilistic models ([DPMs|MODEL]) have shown remarkable performance in visual synthesis but are computationally expensive due to the need for multiple evaluations during the sampling.
+1	Recent predictor-corrector diffusion samplers have significantly reduced the required number of function evaluations ([NFE|METRIC]), but inherently suffer from a misalignment issue caused by the extra corrector step, especially with a large classifier-free [guidance scale|HPARAM_NAME] ([CFG|MODEL]).
+2	In this paper, we introduce a new fast DPM sampler called [DC-Solver|MODEL], which leverages dynamic compensation (DC) to mitigate the misalignment of the predictor-corrector samplers.
+3	The dynamic compensation is controlled by compensation ratios that are adaptive to the sampling steps and can be optimized on only 10 datapoints by pushing the sampling trajectory toward a ground truth trajectory.
+4	We further propose a cascade polynomial regression (CPR) which can instantly predict the compensation ratios on unseen sampling configurations.
+5	Additionally, we find that the proposed dynamic compensation can also serve as a plug-and-play module to boost the performance of predictor-only samplers.
+6	Extensive experiments on both unconditional sampling and conditional sampling demonstrate that our [DC-Solver|MODEL] can consistently improve the sampling quality over previous methods on different [DPMs|MODEL] with a wide range of resolutions up to 1024×1024. Notably, we achieve [10.38|VALUE] [FID|METRIC] ([NFE|METRIC]=5) on unconditional [FFHQ|DATASET] and [0.394|VALUE] [MSE|METRIC] ([NFE|METRIC]=5, [CFG|MODEL]=[7.5|VALUE]) on [Stable-Diffusion-2.1|DATASET]. Code is available at [URL] .
+7	Diffusion Model Fast Sampling Visual Generation
+8	Diffusion probabilistic models ([DPMs|MODEL]) [CITE] have emerged as the new state-of-the-art generative models, demonstrating remarkable quality in various visual synthesis tasks [CITE].
+9	Recent advances in large-scale [pre-training|STAGE] of [DPMs|MODEL] on image-text pairs also allow the generation of high-fidelity images given the text prompts [CITE].
+10	However, sampling from [DPMs|MODEL] requires gradually performing denoising from Gaussian noises, leading to multiple evaluations of the denoising network εθ, which is computationally expensive and time-consuming.
+11	Therefore, it is of great interest to design fast samplers of [DPMs|MODEL] [CITE] to improve the sampling quality with few numbers of function evaluations ([NFE|METRIC]).
+12	Recent efforts on accelerating the sampling of [DPMs|MODEL] can be roughly divided into training-based methods [CITE] and training-free methods [CITE].
+13	The latter families of approaches are generally preferred in applications because they can be applied to any [pre-trained|STAGE] [DPMs|MODEL] without the need for [fine-tuning|STAGE] or distilling the denoising network.
+14	Modern training-free DPM samplers [CITE] mainly focus on solving the diffusion ODE instead of [SDE|MODEL] [CITE], since the stochasticity would deteriorate the sampling quality with few [NFE|METRIC].
+15	Specifically, [CITE] adopt the exponential integrator [CITE] to significantly reduce the approximation error of the sampling process.
+16	More recently, [Zhao|MODEL] [CITE] proposed a predictor-corrector framework called [UniPC|MODEL], which can enhance the sampling quality without extra model evaluations.
+17	However, the extra corrector step will cause a misalignment between the intermediate corrected result xtic and the reused model output εθ(xti, ti).
+18	The influence of the misalignment has been witnessed in an analysis of [UniPC|MODEL] [CITE], and it has been proven that re-computing the εθ(xtic, ti) to ensure the alignment is indeed beneficial.
+19	However, naively re-computing εθ(xtic, ti) would bring extra evaluations of the εθ and double the total computational costs.
+20	In this paper, we propose a new fast sampler for [DPMs|MODEL] called [DC-Solver|MODEL], which leverages dynamic compensation (DC) to mitigate the misalignment issue in the predictor-corrector framework.
+21	Specifically, we adopt the Lagrange interpolation of previous model outputs at a new timestep, which is controlled by a learned compensation ratio ρi*.
+22	The compensation ratios are optimized by minimizing the 2-distance between the intermediate sampling results and a ground truth trajectory, which can be achieved in less than 5min on only 10 datapoints.
+23	By examining the learned compensation ratios on different numbers of function evaluations ([NFE|METRIC]) and classifier-free [guidance scale|HPARAM_NAME] ([CFG|MODEL]), we further propose a cascade polynomial regression (CPR) that can instantly predict the desired compensation ratios on unseen [NFE|METRIC]/[CFG|MODEL].
+24	Equipped with CPR, our [DC-Solver|MODEL] allows users to freely adjust the configurations of [CFG|MODEL]/[NFE|METRIC] and substantially accelerates the sampling process.
+25	We also illustrate our method in Figure 1.
+26	We perform extensive experiments on both unconditional sampling and conditional sampling tasks, where we show that [DC-Solver|MODEL] consistently outperforms previous methods by large margins in 5~[10|VALUE] [NFE|METRIC].
+27	In the experiments on the state-of-the-art [Stable-Diffusion|MODEL] [CITE] (SD), we find [DC-Solver|MODEL] can obtain the best sampling quality on different [CFG|MODEL] ([1.5|VALUE]~[7.5|VALUE]), [NFE|METRIC] (5~[10|VALUE]) and [pre-trained|STAGE] models (SD1.4, SD1.5, SD2.1, [SDXL|MODEL]).
+28	Notably, [DC-Solver|MODEL] achieves [0.394|VALUE] [MSE|METRIC] on [SD2.1|DATASET] with a [guidance scale|HPARAM_NAME] of [7.5|HPARAM_VALUE] and only 5 [NFE|METRIC].
+29	By performing the cascade polynomial regression to the compensation ratios searched on only a few configurations, our [DC-Solver|MODEL] can generalize to unseen [NFE|METRIC]/[CFG|MODEL] and surpass previous methods.
+30	Besides, we find the proposed dynamic compensation can also serve as a plug-and-play component to boost the performance of predictor-only solvers like [CITE].
+31	We provide some qualitative comparisons between our [DC-Solver|MODEL] and previous methods in Figure 6, where it can be clearly observed that [DC-Solver|MODEL] can generate high-resolution and photo-realistic images with more details in only 5 [NFE|METRIC].
+32	Diffusion probabilistic models.
+33	Diffusion probabilistic models ([DPMs|MODEL]), originally proposed in [CITE], have demonstrated impressive ability in high-fidelity visual synthesis.
+34	The basic idea of [DPMs|MODEL] is to [train|STAGE] a denoising network εθ to learn the reverse of a Markovian diffusion process [CITE] through score-matching [CITE].
+35	To reduce the computational costs in high-resolution image generation and add more controllability, [Rombach|MODEL] [CITE] propose to learn a DPM on latent space and adopt the cross-attention [CITE] to inject conditioning inputs.
+36	Based on the latent diffusion models [CITE], a series of more powerful [DPMs|MODEL] called [Stable-Diffusion|MODEL] [CITE] are released, which are [trained|STAGE] on a large-scale text-image dataset [LAION-5B|MODEL] [CITE] and soon become famous for the high-resolution text-to-image generation.
+37	In practical usage, classifier-free guidance [CITE] ([CFG|MODEL]) is usually adopted to encourage the adherence between the text prompt and the generated image.
+38	Despite the impressive synthesis quality of [DPMs|MODEL], they suffer from heavy computational costs during the [inference|STAGE] due to the need for multiple evaluations of the denoising network.
+39	In this paper, we focus on designing a fast sampler that can accelerate the sampling process of a wide range of [DPMs|MODEL] and is suitable to different [CFG|MODEL], thus promoting the application of [DPMs|MODEL].
+40	Fast DPM samplers.
+41	Developing fast samplers for [DPMs|MODEL] has gained increasing attraction since the prevailing of [Stable Diffusion|MODEL] [CITE].
+42	Modern fast samplers of [DPMs|MODEL] usually work by discretizing the diffusion ODE or SDE.
+43	Among those, ODE-based methods [CITE] are shown to be more effective in few-step sampling due to the absence of stochasticity.
+44	The widely used [DDIM|DATASET] [CITE] can be viewed as a 1-order approximation of the diffusion ODE.
+45	[DPM-Solver|MODEL] [CITE] and [DEIS|MODEL] [CITE] adopt exponential integrator to develop high-order solvers and significantly reduce the sampling error.
+46	[DPM-Solver++|MODEL] [CITE] investigates the data-prediction parameterization and multistep high-order solver which are proven to be useful in practice, especially for conditional sampling.
+47	[UniPC|MODEL] [CITE] borrows the merits of the predictor-corrector paradigm [CITE] in numeral analysis and finds the corrector can substantially improve the sampling quality in the few-step sampling.
+48	However, [UniPC|MODEL] [CITE] suffers from a misalignment issue caused by the extra corrector step, which is observed also and mentioned in their original paper.
+49	In this work, we aim to mitigate the misalignment through a newly proposed approach called dynamic compensation.
+50	We start by briefly reviewing the basic ideas of diffusion probabilistic models ([DPMs|MODEL]) and how to efficiently sample from them.
+51	[DPMs|MODEL] aim to model the data distribution q0( x0) by learning the reverse of a forward diffusion process.
+52	Given the noise schedule {αt,σt}t=0T, the diffusion process gradually adds noise to a clean data point x0 and the equivalent transition can be computed by xt = αt x0 + σt ε, ε N( 0, I), and the resulting distribution qT( xT) is approximately Gaussian.
+53	During [training|STAGE], a network εθ is learned to perform score matching [CITE] by estimating the ε given the current xt, timestep t and the condition c.
+54	Specifically, the training objective is to minimize:
+55	The above simple objective makes it more stable to train [DPMs|MODEL] on large-scale image-text pairs and enables the generation of high-fidelity visual content.
+56	However, sampling from [DPMs|MODEL] is computationally expensive due to the need for multiple evaluations of the denoising network εθ (, [200|HPARAM_VALUE] [steps|HPARAM_NAME] for [DDIM|DATASET] [CITE]).
+57	Modern fast samplers for [DPMs|MODEL] [CITE] significantly reduce the required number of function evaluations ([NFE|METRIC]) by solving the diffusion ODE with a multistep paradigm, which leverages the model outputs of previous points to improve convergence.
+58	Recently, [UniPC|MODEL] [CITE] proposes to use a corrector to refine the result at each sampling step, which can further improve the sampling quality.
+59	Denote the sampling timesteps as {ti}i=0M and let Q be the buffer to store previous model outputs of the denoising network, the update logic of modern samplers of [DPMs|MODEL] from ti-1 to ti can be summarized as follows:
+60	where xtic denote the refined result after the corrector and xtic=xti if no corrector is used as in [CITE].
+61	Although the extra corrector step (2) can improve the theoretical convergence order, there exists a misalignment between xtic and εθ(xti, ti), , the εθ(xti, ti) pushed into the buffer Q is not computed from the corrected intermediate result xtic.
+62	It is also witnessed in [CITE] that replacing the εθ(xti, ti) with εθ(xtic, ti) (which would bring an extra forward of εθ) can further improve the sampling quality.
+63	The effects of the misalignment will be further amplified by the large [guidance scale|HPARAM_NAME] in the widely used classifier-free guidance [CITE] ([CFG|MODEL]) for conditional sampling:
+64	where s>1 is the [guidance scale|HPARAM_NAME] and s=[7.5|HPARAM_VALUE] is usually adopted in text-to-image synthesis on [Stable-Diffusion|MODEL] [CITE].
+65	Dynamic compensation.
+66	The aforementioned misalignment issue motivates us to seek for a better method to approximate εθ(xtic, ti) after (2) with no extra [NFE|METRIC].
+67	To achieve this, we propose a new method called dynamic compensation (DC) that leverages the previous model outputs stored in the buffer Q to approach the target εθ(xtic, ti).
+68	Given a ratio ρi, let ti' = ρi ti + (1 - ρi)ti-1, we adopt the following estimation based on Lagrange interpolation:
+69	where K represents the order of the Lagrange interpolation and {εθ(xti-k, ti-k)}k=0K are previous model outputs retrieved from buffer Q. The above estimation is then used to replace the last item in Q to obtain a new buffer:
+70	where Q[:-1] denotes the elements in Q except the last one.
+71	Note that when [ρi|HPARAM_NAME]=[1.0|HPARAM_VALUE] we have ερi(xtic, ti)=εθ(xti, ti), which implies that the buffer Q is not updated.
+72	By varying the ρi, we can obtain a trajectory of ερi(xtic, ti) and our goal is to find an optimal ρi* which can minimize the local error to push the sampling trajectory toward the ground truth trajectory.
+73	Since the optimal compensation ratio ρi* is different across the sampling timesteps, we name our method dynamic compensation.
+74	Searching for the optimal ρi*.
+75	The optimal compensation ratios {ρi*} can be viewed as learnable parameters and optimized through backpropagation.
+76	Given a DPM, we first obtain ground truth trajectories { xtGT} of N initial noises.
+77	During each sampling step, we minimize the following objective:
+78	where xti+1c is computed similar to (2) and (2), and the expectation is approximated over the N datapoints.
+79	The above objective ensures that the local approximation error on the selected N datapoints is reduced with an optimal compensation ratio ρ*i.
+80	We find in our experiments that [N|HPARAM_NAME]=[10|HPARAM_VALUE] is sufficient in order to learn the optimal {ρ*i}i=1M which also works well on any other initial noises.
+81	Besides, we show that both the local and global convergence of [DC-Solver|MODEL] are guaranteed under mild conditions (see Supplementary).
+82	When an optimal ρi* is searched, we replace the buffer Q with Qρi* and move to the next sampling step.
+83	We also list the detailed searching procedure in Figure 8.
+84	Sampling with [DC-Solver|MODEL].
+85	After obtaining the optimal compensation ratios {ρi*}, we can directly apply them in our [DC-Solver|MODEL] to sample from the [pre-trained|STAGE] DPM.
+86	Similar to the searching stage, we update the buffer with Qρi* after each sampling step to improve the alignment between the intermediate result and the model output (see Figure 8 for details).
+87	Note that the dynamic compensation (6) does not introduce any extra [NFE|METRIC], thus the overall computational costs are almost unchanged.
+88	Although the compensation ratio ρi* can be obtained via (8), the optimization still requires extra time costs (about 1min for [NFE|METRIC]=5).
+89	Since the ρi* is specifically optimized for a diffusion ODE, the optimal choice for ρi* is different when [NFE|METRIC] or [CFG|MODEL] varies.
+90	This issue would limit the application of conditional sampling (5), where the users may try different combinations of NFEs and CFGs.
+91	Therefore, it is vital to design a method to estimate the optimal compensation ratios without extra time costs of searching.
+92	To this end, we propose a technique called cascade polynomial regression that can instantly compute the desired compensation ratios given the [CFG|MODEL] and [NFE|METRIC].
+93	Cascade polynomial regression.
+94	To investigate how to efficiently estimate the compensation ratios, we start by searching for the optimal compensation ratios on the widely used [Stable-Diffusion-1.5|MODEL] [CITE] for different configurations of [CFG|MODEL] and [NFE|METRIC] and plot the relationship between the compensation ratios and [CFG|MODEL]/[NFE|METRIC] in Figure 11. For each configuration, we perform the search for 10 runs and report the averaged results as well as the corresponding standard deviation.
+95	Our key observation is that the learned optimal compensation ratios evolve almost continuously when [CFG|MODEL]/[NFE|METRIC] changes.
+96	Inspired by the shapes of the curves in Figure 11, we propose a cascade polynomial regression to directly predict the compensation ratios.
+97	Formally, define the p-order polynomial with the coefficients φ Rp+1 as f(p)(a | φ) = j=0p φj aj, we predict the compensation ratios as follows:
+98	The above formulation indicates that we model the change of compensation ratios sampling steps via a polynomial, whose coefficients are determined by the [CFG|MODEL], [NFE|METRIC], and the φ(1)R(p3+1)× (p2 + 1)× (p1 + 1).
+99	As we will show in 4.4, φ(1) can be obtained by applying the off-the-shelf regression toolbox (such as curve_fit in scipy) on the pre-computed optimal compensation ratios of few configurations of [NFE|METRIC]/[CFG|MODEL].
+100	With cascade polynomial regression, we can efficiently compute the compensation ratios with neglectable extra costs, making our [DC-Solver|MODEL] more practical in real applications.
+101	Recently, a concurrent work [DPM-Solver-v3|MODEL] [CITE] proposes to learn several coefficients called empirical model statistics (EMS) of the [pre-trained|STAGE] model to obtain a better parameterization during sampling.
+102	Our [DC-Solver|MODEL] has several distinctive advantages: 1) [DPM-Solver-v3|MODEL] requires extensive computational resources to optimize and save the EMS parameters (, 1024 datapoints, 11h on 8 GPUs, 125MB disk space), while our [DC-Solver|MODEL] only needs a scalar compensation ratio ρi for each step and can be searched more efficiently in both time and memory (10 datapoints, <5min on a single GPU). 2) The EMS is specific to different [CFG|MODEL], and adjusting [CFG|MODEL] requires another training of EMS to obtain good results.
+103	Our DC-Sovler adopts cascade polynomial regression to predict the desired compensation ratios on unseen [CFG|MODEL]/[NFE|METRIC] instantly. 3) Our proposed dynamic compensation is a more general technique that can boost the performance of both predictor-only and predictor-corrector samplers.
+104	Our [DC-Solver|MODEL] follows the predictor-corrector paradigm by applying the dynamic compensation to [UniPC|MODEL] [CITE].
+105	We set [K|HPARAM_NAME]=[2|HPARAM_VALUE] in (6) and skip the compensation when i<K, which is equivalent to ρ0=[ρ1|HPARAM_NAME]=[1.0|HPARAM_VALUE]. During the searching stage, we set the number of datapoints N=10. We use a 999-step [DDIM|DATASET] [CITE] to generate the ground truth trajectory xtGT in the conditional sampling while we found a 200-step [DDIM|DATASET] is enough for unconditional sampling.
+106	We use [AdamW|OPTIMIZER] [CITE] to optimize the compensation ratios for only [L|HPARAM_NAME]=[40|HPARAM_VALUE] [iterations|HPARAM_NAME], which can be finished in 5min on a single GPU.
+107	We use [p1|HPARAM_NAME]=[p2|HPARAM_NAME]=[2|HPARAM_VALUE] and [p3|HPARAM_NAME]=[4|HPARAM_VALUE] for the cascade polynomial regression.
+108	We perform extensive experiments on both unconditional and conditional sampling on different datasets to evaluate our [DC-Solver|MODEL].
+109	Following common practice [CITE], we use [FID|METRIC]↓ of the generated images in unconditional sampling and [MSE|METRIC]↓ between the generated latents and the ground truth latents on 10K prompts in conditional sampling.
+110	Our experiments demonstrate that our [DC-Solver|MODEL] achieves better sampling quality than previous methods including [DPM-Solver++|MODEL] [CITE], [DEIS|MODEL] [CITE] and [UniPC|MODEL] [CITE] both qualitatively and quantitatively.
+111	Unconditional sampling.
+112	We start by comparing the unconditional sampling quality of different methods.
+113	We adopt the widely used latent-diffusion models [CITE] [pre-trained|STAGE] on [FFHQ|DATASET] [CITE], [LSUN-Bedroom|MODEL] [CITE], and [LSUN-Church|MODEL] [CITE].
+114	We use the 3-order version for all the methods and report the [FID|METRIC]↓ on 5~[10|VALUE] [NFE|METRIC], as shown in Figure 12. We find our [DC-Solver|MODEL] consistently outperforms previous methods on different datasets.
+115	With the dynamic compensation, [DC-Solver|MODEL] improves over [UniPC|MODEL] significantly, especially with fewer [NFE|METRIC].
+116	Compared with [UniPC|MODEL], [DC-Solver|MODEL] reduces the [FID|METRIC] by [8.28|VALUE], [4,51|VALUE], [4.75|VALUE] on [FFHQ|DATASET], [LSUN-Church|DATASET], and [LSUN-Bedroom|DATASET] respectively when [NFE|METRIC]=5.
+117	Conditional sampling.
+118	We conduct experiments on [Stable-Diffusion-1.5|MODEL] [CITE] to compare the conditional sampling performance of different methods.
+119	Following common practice [CITE], we report the mean squared error ([MSE|METRIC]) between the generated latents and the ground truth latents (obtained by a 999-step [DDIM|DATASET] [CITE]) on 10K samples.
+120	The input prompts for the diffusion models are randomly sampled from MS-COCO2014 validation dataset [CITE].
+121	Apart from the default [guidance scale|HPARAM_NAME] [CFG|MODEL] for Stable-Diffusion-1.5, we also conducted experiments with [CFG|MODEL]=1.5/4.5. The results in Figure 13 demonstrate that our [DC-Solver|MODEL] achieves the lowest [MSE|METRIC] on all of the three guidance scales.
+122	Notably, we find that the performance enhancement over [UniPC|MODEL] achieved by [DC-Solver|MODEL] surpasses the differences observed among those three previous methods.
+123	We conduct ablation studies on the design of our method and the hyper-parameters on [FFHQ|DATASET] [CITE].
+124	The comparisons of the sampling quality measured by [FID|METRIC]↓ of different configurations are summarized in Table 1.
+125	Compensation methods.
+126	Firstly, we evaluate the effectiveness of the proposed dynamic compensation in Table 1a.
+127	We start from the baseline method [UniPC|MODEL] [CITE] and apply different compensation methods.
+128	As discussed in 3.2, the baseline with no compensation is equivalent to ρi 1.0, i.
+129	We then conduct experiments by setting ρi to other constants, , ρi 0.9 or ρi 1.1, which also corresponds to performing interpolation or extrapolation in (6).
+130	Since the compensation ratio is constant across the sampling steps, we call these "static compensation".
+131	We find that adjusting the ρi can indeed influence the performance significantly, and the static compensation with ρi 1.1 outperforms the baseline method.
+132	As shown in the last row, our proposed dynamic compensation further improves the sampling quality by large margins.
+133	Number of datapoints.
+134	We investigate how the number of datapoints would affect the performance of our [DC-Solver|MODEL].
+135	We compare the sampling quality when using 5,10,20,30 datapoints and list the results in Table 1b.
+136	We also provide the memory costs during the searching stage.
+137	We demonstrate that [N|HPARAM_NAME]=[10|HPARAM_VALUE] is enough to obtain satisfactory results while further increasing the number of datapoints will not bring significant improvement.
+138	Order of dynamic compensation.
+139	According to (6), the order K controls how the ερi(xtic, ti) varies with ρi.
+140	The results in Table 1c indicate that [K|HPARAM_NAME]=[2|HPARAM_VALUE] can produce the best sampling quality, indicating that performing Lagrange interpolation on a parabola-like trajectory is the optimal choice.
+141	Number of optimization iterations.
+142	We now examine how many iterations are required to learn the dynamic compensation ratios.
+143	In Table 1d, we report the [FID|METRIC] of different optimization iterations as well as the time costs for each sampling step.
+144	We find the optimization converges after about [40|HPARAM_VALUE] [iterations|HPARAM_NAME].
+145	In this case, the actual time cost for each [NFE|METRIC] is around ([NFE|METRIC] - 2)×[22.2|VALUE] s since we do not need to learn for the first two steps (ρ0=[ρ1|HPARAM_NAME]=[1.0|HPARAM_VALUE]).
+146	Note that the time costs in the searching stage will not affect the [inference|STAGE] speed since we can directly predict the compensation ratios using the CPR described in 3.3.
+147	In this section, we will provide in-depth analyses of [DC-Solver|MODEL], including some favorable properties and more quantitative/qualitative results.
+148	Comparisons with different [pre-trained|STAGE] [DPMs|MODEL].
+149	In our main results 4.2, we have evaluated the effectiveness of [DC-Solver|MODEL] on conditional sampling using Stable-Diffusion-1.5. We now provide comparisons on more different [pre-trained|STAGE] [DPMs|MODEL] in Table 2, where we report the [MSE|METRIC] between the generated latents to the ground truth similar to Figure 13. Specifically, we consider three versions of [Stable-Diffusion|MODEL] (SD): 1) SD1.4 is the previous version of SD1.5, which is widely used in [CITE] to evaluate the conditional sampling quality; 2) SD2.1 is [trained|STAGE] using another parameterization called v-prediction [CITE] and can generate 768×768 images; 3) [SDXL|MODEL] is the latest [Stable-Diffusion|MODEL] model that can generate realistic images of 1024×1024. Note that we use the default [CFG|MODEL] for all the models ([CFG|MODEL]=7.5 for SD1.4 and SD2.1, [CFG|MODEL]=5.0 for [SDXL|MODEL]).
+150	We demonstrate that [DC-Solver|MODEL] consistently outperforms previous methods with 5~[10|VALUE] [NFE|METRIC], indicating that our method has a wide application and can be applied to any [pre-trained|STAGE] [DPMs|MODEL] to accelerate the sampling.
+151	Generalization to unseen [NFE|METRIC] & [CFG|MODEL].
+152	Based on the observation of the optimal compensation ratios and the proposed cascade polynomial regression (CPR) in 3.3, our [DC-Solver|MODEL] can be applied to unseen [NFE|METRIC] and [CFG|MODEL] without extra time costs for the searching stage.
+153	This is important because the users might frequently adjust the [NFE|METRIC] and [CFG|MODEL] to generate the desired images.
+154	To evaluate the effectiveness of the CPR, we first search the optimal compensation ratios for [CFG|MODEL][1.5, [4.5|VALUE], [7.5|VALUE], [10.5|VALUE]] and [NFE|METRIC][10, 15, 20] (which covers most of the use cases in real applications).
+155	We then use the curve_fit in the |scipy| library to obtain the φ(1) in (9) and predict the compensation ratios ρi* on unseen configurations where [CFG|MODEL][3.0, [6.0|VALUE], [9.0|VALUE]] and [NFE|METRIC] [12, 14, 16, 18].
+156	The results of [DC-Solver|MODEL] with the predicted compensation ratios on unseen [NFE|METRIC] and [CFG|MODEL] on SD2.1 can be found in Table 3, where we also provide the results of previous methods [CITE] for comparisons.
+157	We observe that [DC-Solver|MODEL] with the compensation ratios predicted by CPR can still achieve lower [MSE|METRIC] on all the unseen configurations.
+158	These results indicate that in order to use [DC-Solver|MODEL] in real scenarios, we only need to perform CPR on sparsely selected configurations of [CFG|MODEL] and [NFE|METRIC].
+159	Enhance any solver with dynamic compensation.
+160	Although our [DC-Solver|MODEL] was originally designed to mitigate the misalignment issue in the predictor-corrector frameworks, we will show that the dynamic compensation (DC) can also boost the performance of predictor-only DPM samplers.
+161	Similar to (8), we can also search for an optimal ρi* to minimize xti+1(xti, Qρi) - xti+1GT22. To verify this, we conduct experiments on [DDIM|MODEL] [CITE] and [DPM-Solver++|MODEL] [CITE] by applying the DC to them and the results are shown in Table 4. The [FID|METRIC]↓ on [FFHQ|DATASET] [CITE] is reported as the evaluation metric.
+162	We show that DC can significantly improve the sampling quality of the two baseline predictor-only solvers.
+163	These results indicate that our dynamic compensation can serve as a plug-and-play module to enhance any existing solvers of [DPMs|MODEL].
+164	Visualizations.
+165	We now provide some qualitative comparisons between our [DC-Solver|MODEL] and previous methods on SD2.1 with [CFG|MODEL]=[7.5|VALUE] and [NFE|METRIC]=5, as shown in Figure 6. The images sampled from 4 random initial noises are displayed.
+166	We find that while other methods tend to produce blurred images with few [NFE|METRIC], our [DC-Solver|MODEL] can generate photo-realistic images with more details.
+167	[Inference|STAGE] speed and memory.
+168	We compare the [inference speed|METRIC] and [memory|METRIC] of [DC-Solver|MODEL] with previous methods, as shown in Table 5. For all the methods, we sample from the [Stable-Diffusion-2.1|DATASET] [CITE] using a single NVIDIA RTX [3090|VALUE] GPU with a [batch size|HPARAM_NAME] of [1|HPARAM_VALUE] and [NFE|METRIC]=5/10/15. Our results show that [DC-Solver|MODEL] achieves similar speed and [memory|METRIC] to previous methods, indicating that [DC-Solver|MODEL] can improve the sample quality without introducing noticeable extra computational costs during the [inference|STAGE].
+170	Despite the effectiveness of [DC-Solver|MODEL], it cannot be used with SDE-based samplers [CITE] because of the stochasticity.
+171	How to apply [DC-Solver|MODEL] to SDE samplers requires future investigation of a stochasticity-aware metric instead of the 2-distance in (8).
+172	In this paper, we have proposed a new fast sampler of [DPMs|MODEL] called [DC-Solver|MODEL], which leverages the dynamic compensation to effectively mitigate the misalignment issue in previous predictor-corrector samplers.
+173	We have shown that the optimal compensation ratios can be either searched efficiently using only 10 datapoints on a single GPU in 5min, or instantly predicted by the proposed cascade polynomial regression on unseen [CFG|MODEL]/[NFE|METRIC].
+174	Extensive experiments have demonstrated that [DC-Solver|MODEL] significantly outperforms previous methods in 5~[10|VALUE] [NFE|METRIC], and can be applied to different [pre-trained|STAGE] [DPMs|MODEL] including [SDXL|MODEL].
+175	We have also found that the proposed dynamic compensation can also serve as a plug-and-play module to boost the performance of predictor-only methods.
+176	We hope our investigation on dynamic compensation can inspire more effective approaches in the few-step sampling of [DPMs|MODEL].
+177	This work was supported in part by the National Key Research and Development Program of China under Grant 2022ZD0160102, and in part by the National Natural Science Foundation of China under Grant 62125603, Grant 62321005, Grant 62336004.

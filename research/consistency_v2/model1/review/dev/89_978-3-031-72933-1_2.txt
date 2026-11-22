@@ -1,0 +1,129 @@
+# dev paper 89: 978-3-031-72933-1_2 | Nuvo: Neural UV Mapping for Unruly 3D Representations
+0	Existing UV mapping algorithms are designed to operate on well-behaved meshes, instead of the geometry representations produced by state-of-the-art 3D reconstruction and generation techniques.
+1	As such, applying these methods to the volume densities recovered by neural radiance fields and related techniques (or meshes triangulated from such fields) results in texture atlases that are too fragmented to be useful for tasks such as view synthesis or appearance editing.
+2	We present a UV mapping method designed to operate on geometry produced by 3D reconstruction and generation techniques.
+3	Instead of computing a mapping defined on a mesh's vertices, our method [Nuvo|MODEL] uses a neural field to represent a continuous UV mapping, and optimizes it to be a valid and well-behaved mapping for just the set of visible points, only points that affect the scene's appearance.
+4	We show that our model is robust to the challenges posed by ill-behaved geometry, and that it produces editable UV mappings that can represent detailed appearance.
+5	Surface parameterization ("UV mapping") is the process of flattening a 3D surface onto a plane, and it is a core component of 3D content creation pipelines that enables representing and editing detailed appearance on surface geometry.
+6	For complex, real-world meshes, this usually necessitates finding a sequence of cuts such that distortion of the mapping can be minimal.
+7	If those cuts result in multiple disconnected components that get packaged into one texture, this is commonly referred to as a "texture atlas".
+8	Existing UV mapping algorithms are generally designed to work with well-behaved meshes, such as those created by specialized 3D artists.
+9	However, an increasing amount of 3D content does not fall into this category: State-of-the-art methods for reconstructing and generating 3D representations from images or text are based on [Neural Radiance Fields|MODEL] ([NeRFs|MODEL]), which represent geometry as volumetric fields instead of meshes [CITE].
+10	Level sets of volume density are generally not smooth, and triangulating these level sets using techniques such as marching cubes [CITE] produces meshes with multiple connected components, holes that connect to internal "hidden" geometry, and many small "bumpy" triangles.
+11	More formally, such meshes are typically not manifold or locally smooth, and frequently contain a large number of connected components.
+12	Existing UV mapping methods either cannot operate on such meshes or produce heavily fragmented UV atlases that complicate downstream applications.
+13	For instance, appearance editing in texture space becomes difficult, and optimization by differentiable rendering is complicated by discontinuities in the surface parameterization which could cause instabilities or necessitate the use of very large textures representations.
+14	We present an approach, which we call [Nuvo|MODEL], that addresses these issues by using neural fields to directly optimize a UV mapping that satisfies the myriad requirements of a well-behaved surface parameterization.
+15	Our method simply requires a representation of scene geometry that allows for sampling visible 3D points, and we optimize [Nuvo|MODEL] from scratch for each scene by minimizing a set of losses that encourage [Nuvo|MODEL] to represent a well-behaved mapping for observed points.
+16	Because our method uses point sampling on the surface as its fundamental operation, it can be applied to any implicit surface representation, as well as polygonal meshes, without strong limitations on manifoldness, connectivity, or smoothness.
+17	For instance, [Nuvo|MODEL] can generate texture atlases directly from [NeRF's|MODEL] volume density representation of geometry and it can be applied to extracted meshes while remaining agnostic to the connectivity of the underlying mesh.
+18	Because [Nuvo|MODEL]'s UV mapping representation is not tied to any underlying mesh, it does not suffer from the chart fragmentation issues that can arise when texturing non-smooth meshes with many small triangles.
+19	We test [Nuvo|MODEL] on a variety of 3D geometry representations: well-behaved meshes, volume density fields reconstructed by [NeRF|MODEL], meshes extracted from [NeRF's|MODEL] volume density fields, and meshes produced by text-to-3D generative models.
+20	As illustrated in Figure ?, [Nuvo|MODEL] produces texture atlases that are high-quality with low chart fragmentation, and can therefore be be used to represent and edit detailed surface appearance.
+21	Preliminaries Surfaces reconstructed by neural field representations can have vastly different topology depending on the scene.
+22	As such, triangulated meshes of these representations do not have guarantees on manifoldness, uniformity of triangle areas, smoothness, number of connected components, or genus.
+23	Since only developable surfaces (such as a cylinder) allow for isometric mappings to the plane without cuts, our method is designed to optimise both segmentation of the surface, cuts, and the UV mapping, the parameterization, simultaneously.
+24	A mapping is isometric if it preserves both lengths and angles, and conformal if it only preserves angles.
+25	Connected components in UV space are referred to as charts, and their collective is called an atlas [CITE].
+26	Packing charts into an atlas is typically done as a post-processing step, but because [Nuvo|MODEL] produces square charts similar to [CITE], which are trivial to pack, we will not discuss packing in detail.
+27	Please refer to [CITE] and [CITE] for further review of mesh parameterization.
+28	Mesh Cutting & Parameterization Mesh parameterization is a long-standing problem [CITE].
+29	However, only a few existing methods address the same problem setting as we do by simultaneously optimizing both cuts and UV mappings.
+30	Many methods instead start with a user-specific boundary and optimize a UV mapping for that specific cut.
+31	Least Squares Conformal Mapping (LSCM) [CITE] is a widely-used technique that produces conformal maps for a pre-cut mesh.
+32	LSCM and related techniques construct and solve a system of equations that is a function of the mesh and its connectivity.
+33	This strategy ties these methods to the given mesh topology, and imposes strict requirements like manifoldness.
+34	In contrast, [Nuvo|MODEL] never explicitly builds and solves such systems and instead relies on sampling points on the surface.
+35	[CITE] propose the first method to simultaneously optimize cuts and surface parameterization by starting from from seed triangles and iteratively adding elements until a distortion bound is reached.
+36	[Geometry Images|MODEL] [CITE] and [Multi-Chart Geometry Images|MODEL] [CITE] encode a 3D triangle mesh on a regularly sampled grid, which allows the geometry to be stored using image compression techniques and facilitates surface re-meshing.
+37	Rectangular Multi-Chart Geometry Images improves these algorithms to ensure one-to-one texel assignment across chart boundaries while forming rectangular charts that can be packaged easily [CITE], like our method.
+38	Their cutting and parameterization algorithm is similar to [CITE], but with a different objective function.
+39	Unlike [Nuvo|MODEL], these methods require manifold triangle meshes and were developed for well-behaved surfaces with significantly lower complexity than those we address.
+40	[AutoCuts|MODEL] [CITE] and [OptCuts|MODEL] [CITE] generate parameterizations of 3D surfaces that have both minimal cut length and low distortion by alternating the optimization of the mapping distortion (continuous) and cut locus (discrete).
+41	While AutoCuts is designed for an interactive workflow, [OptCuts|MODEL] operates fully automatically.
+42	While [OptCuts|MODEL] method can produce mappings with low distortion and simple boundaries on simpler meshes, it is unable to run on high-complexity meshes extracted from neural fields, even after manual cleanup.
+43	A related line of work focuses on improving existing UV parameterizations.
+44	[CITE] minimize symmetric Dirichlet energy to improve the distortion of an existing parameterization, which can be very efficient [CITE] and is more robust than prior work such as [CITE].
+45	Several recent methods optimize a pre-existing UV mapping to minimise a reconstruction loss using differentiable rendering [CITE].
+46	However, these techniques must be provided with an initial surface parameterization.
+47	Neural 3D Representations & Parameterization State-of-the-art methods for 3D reconstruction and generation are based on neural fields, which typically represent 3D geometry as some variation of a volumetric density field [CITE] parameterized by some combination of MLPs with positional encoding [CITE] and feature grids [CITE].
+48	Some recent works focus on finding 2D parameterizations of 3D signals without using explicit triangle meshes.
+49	For example, [CITE] convert videos into a set of 2D atlases where an MLP maps from a 3D coordinate in the video to a 2D atlas containing color and transparency.
+50	[CITE] and [CITE] learn UV mapping-based models of appearance for the specialized cases of dynamic human models and 3D human faces.
+51	[CITE] use MLPs to encode single-chart surface mappings for geometry processing problems including establishing correspondences between surfaces.
+52	Our work builds upon [NeuTex|MODEL] [CITE], which proposes a joint optimization framework for appearance and surface parameterization.
+53	Similar to [Nuvo|MODEL], [NeuTex|MODEL] uses a cycle-consistency loss to encourage invertible mappings from 3D to 2D.
+54	However, [NeuTex|MODEL] and related followups [CITE] cannot represent atlases with multiple charts, and are therefore not suited to represent mappings for general scenes with multiple connected components.
+55	Given a representation of scene geometry that allows for sampling visible points in the scene ( a [NeRF|MODEL] or a mesh), [Nuvo|MODEL] generates a UV mapping that partitions the scene geometry into n charts using 2n+1 MLPs (see Figure 1): One "chart assignment" MLP c: R3 → Δn-1 assigns points on the surface to charts by mapping from a 3D point to a probability mass function (PMF) of a categorical distribution over the n charts.
+56	A set of n "texture coordinate" MLPs { ti: R3 → [0, 1]2 }, each of which describes chart i's UV mapping from a 3D point to the corresponding 2D "UV" texture coordinate (bounded to lie between 0 and 1).
+57	A set of n "surface coordinate" MLPs { si: [0, 1]2 → R3 }, each of which describes the inverse of each ti by mapping from a 2D texture coordinate to a 3D point.
+58	We optimize [Nuvo|MODEL] by minimizing a weighted sum of losses that encourage the recovery of a well-behaved mapping for the scene.
+59	The losses are averaged over batches of either random 3D points x G sampled from the input scene geometry, or random 2D points u T distributed uniformly in texture space [0, 1]2.
+60	Mapping bijectivity Each chart's texture coordinate mapping from 3D points on the surface to 2D points on the plane should be approximately bijective, both injective (multiple 3D points should not map to the same texture coordinate) and surjective (the entire texture space should be "used" by the mapping).
+61	Injectivity is critical, as we require the ability to make separate edits to the appearance of all distinct surface points.
+62	Surjectivity is desirable but does not need to strictly hold, as a small amount of unused texture space is tolerable for our purposes.
+63	We encourage bijectivity by minimizing two cycle consistency losses.
+64	The first loss minimizes the squared distance travelled by 3D points x after being mapped to 2D and back:
+65	We weight the loss by chart probabilities c(·)[i] (the PMF value corresponding to chart i predicted by the chart assignment MLP c(·)) such that the cycle consistency loss for a given point x under chart i is proportional to the current probability estimate that point x belongs to chart i.
+66	Our second cycle consistency loss minimizes the squared distance travelled by 2D points u after being mapped to 3D and back:
+67	Note that both both cycle consistency losses are necessary to encourage a bijective mapping: L3-4muUlasymn41 2-4muUlasymn41 3 encourages chart mappings to be injective (one-to-one), but it does not penalize mappings that only map to a subregion of texture space, while L2-4muUlasymn41 3-4muUlasymn41 2 encourages the entirety of texture space to be covered by an invertible mapping, but it does not penalize mappings that are degenerate for parts of the 3D scene.
+68	Chart assignment entropy Intuitively, if we sample a 2D point u in chart i, the corresponding 3D point mapped to by surface coordinate MLP si should have a chart assignment PMF that is close to a one-hot distribution where the value for chart i is 1 and the rest are 0. We can therefore encourage the chart assignment MLP to confidently partition the 3D scene by minimizing the cross-entropy of the output PMFs with these one-hot distributions:
+69	Figure 2 illustrates how our bijective and chart assignment losses together encourage [Nuvo|MODEL] to represent a texture atlas that confidently partitions the scene into a set of n bijective charts.
+70	Surface coordinate We encourage the surface coordinate MLPs to approximate the input geometry by minimizing the symmetric [Chamfer distance|METRIC] between random 2D texture points u mapped to 3D by surface coordinate networks and random 3D points x sampled from scene geometry:
+71	where i si(T) is the union of the 3D points mapped to by all surface coordinate MLPs from random 2D UV points u T. This loss is meant to encourage the entire UV domain to be mapped to by points on the 3D geometry.
+72	Without ensuring that all 2D texture points map back to the actual 3D surface, it is possible for the MLPs to only represent injective mappings to a subregion of UV space and satisfy L2-4muUlasymn41 3-4muUlasymn41 2 with injective mappings from 3D regions not on the surface to the remainder of UV space.
+73	Chart assignment clustering We penalize texture atlas fragmentation using a clustering loss that minimizes the distance from each 3D point to the centroids of the points assigned to each chart.
+74	We weight the loss by the chart assignment probabilities such that distances from a point x to the centroid of chart i is penalized proportionally to the probability that point x belongs to chart i:
+75	Distortion To enable texture editing and to encourage an even allocation of texture resolution over the scene, we want our chart mappings to have low distortion.
+76	In particular, we would like the chart mappings to be conformal (angle-preserving), and we would like the amount of stretching or shrinking in the mapping to be uniform, as satisfying these properties ensures that a texture wrapped onto the surface resembles the original texture image.
+77	To this end we impose regularizers on the texture coordinate mappings' differentials, as illustrated in Figure 3. The differential of mapping ti at point x, D ti(x), is a linear mapping of vectors in the 3D surface's tangent space at x to 2D UV vectors u.
+78	If a mapping is conformal, applying the differential to orthogonal tangent space vectors should result in orthogonal vectors.
+79	If a mapping has uniform stretch, the degree to which D ti(x) stretches 3D tangent vectors should be constant for all x.
+80	ε pxε px ε qxε qx D ti(ε px)D ti(ε px) D ti(ε qx)D ti(ε qx)
+81	We generate random orthogonal tangent space unit vectors, rx and vx using the normal at each point x, and then transform the endpoints of ε px and ε qx ([ε|HPARAM_NAME]=[10|HPARAM_VALUE]-2 in all experiments) to obtain UV vectors D ti(ε px) and D ti(ε qx) (note that we drop the dependence of the differential on x for readability).
+82	These vectors approximate the mappings' differentials and let us define a distortion loss that is the sum of conformal and uniform stretch regularizers: Ldistortion=Lconformal+Lstretch.
+83	Our conformal regularizer is the squared cosine between the transformed vectors, weighted by the probability that x belongs to chart i:
+84	Our uniform stretch regularizer penalizes the squared difference between the mapping's stretch (the area of the spanned parallelogram) and a single scalar "average stretch" scalar parameter σ that we optimize for in each scene:
+85	This is functionally equivalent to simply minimizing the variance of the stretch over the scene, but we found that alternative to have the undesirable effect of collapsing the texture coordinate MLPs to map all points to the same texture coordinate, while our loss results in stable optimization.
+86	Texture optimization We find that optimizing [Nuvo|MODEL]'s mappings to be usable for representing surface normals helps encourage injectivity.
+87	To this end we impose a penalty on the difference between surface normals optimized in UV space and the true surface normals:
+88	where Ni(u) is the value of a pixel grid for chart i at 2D points u (using bilinear interpolation) and n(x) is the surface normal at x.
+89	We jointly optimize pixel grid values in Ni alongside the mapping MLPs to minimize this loss.
+90	Datasets We compare UV mappings across four datasets: bunny (72K vertices) and lion (750K vertices) are well-behaved meshes with a single connected component and smooth manifold geometry. gardenvase ([1.4M|VALUE] vertices) and amigurumi ([2.2M|VALUE] vertices) are meshes extracted by marching cubes from [Zip-NeRF|MODEL] [CITE] reconstructions.
+91	These two scenes are captured in the "[Mip-NeRF|MODEL] 360" style [CITE] with roughly 185 images per dataset, where one eighth of these are reserved for [testing|STAGE].
+92	The meshes of these two scenes have non-smooth geometry, thousands of separate connected components, and non-manifold edges.
+93	When optimizing UV mappings for well-behaved meshes, we sample random 3D points x uniformly distributed on the surface.
+94	When optimizing UV mappings for meshes extracted from [NeRF|MODEL] reconstructions, we sample random camera rays that view the mesh, and use their intersection points as x.
+95	We first validate [Nuvo|MODEL]'s ability to produce UV mappings that effectively represent detailed appearance for a given geometry.
+96	As our goal is to compute UV mappings for geometry produced by [NeRF|MODEL] and other view synthesis approaches, we evaluate the mappings produced by [Nuvo|MODEL] and our baselines by measuring how useful they are for view synthesis.
+97	We conduct this evaluation on the gardenvase and amigurumi datasets.
+98	Starting with an optimized [NeRF|MODEL] (we use the state-of-the-art [Zip-NeRF|MODEL] model [CITE]), we first extract a mesh using marching cubes [CITE], and then compute a UV mapping using our algorithm.
+99	Next, we define a view-dependent appearance model consisting of a diffuse color and three spherical Gaussian view-dependent color lobes (the same appearance model used in [BakedSDF|MODEL] [CITE]) on a 2D grid in UV space, and optimize this representation to best reproduce the training images.
+100	Table 1 compares [Nuvo|MODEL]'s view synthesis results to those of [BakedSDF|MODEL], which uses the same view-dependent appearance model defined directly on the extracted mesh's vertices.
+101	We can see that optimizing our UV mappings for view synthesis performs similarly or even better than optimizing the same appearance model directly on mesh vertices, and we are able to achieve this performance while using less memory than [BakedSDF|MODEL] as we do not allocate memory to triangles that do not directly influence view synthesis.
+102	To further demonstrate [Nuvo|MODEL]'s usefulness in standard graphics pipelines, we "bake" the optimized UV coordinates onto the mesh as vertex attributes (we select the chart with the maximum probability for each vertex).
+103	This can be thought of as a piecewise linear approximation of the optimized UV mappings.
+104	The "(b)" rows in Table 1 demonstrate that even though our UV mappings are optimized as continuous MLP-parameterized functions, baking them onto a mesh incurs a minimal decrease in performance.
+105	Baselines We compare UV mappings produced by our model (using n = 1, 2, 8, and 32 charts) to: [] [NeuTex|MODEL] [CITE], which optimises a single-chart paramterization with a bijective consistency loss (L3-4muUlasymn41 2-4muUlasymn41 3) and no penalty on distortion; [] xatlas [CITE], an open-source library used throughout the 3D content creation industry based on work such as [CITE] and [CITE].
+106	Xatlas has been used in many recent reconstruction methods [CITE]; [] [Blender Smart UV|MODEL] [CITE], a robust industrial tool which we found to behave similarly to "automatic UV" methods in proprietary and commercial applications; [] [OptCuts|MODEL] [CITE], the most recent academic method we found for obtaining a UV atlas.
+107	[OptCuts|MODEL] uses alternating optimization to minimize distortion and cut length.
+108	We use the official implementations of xatlas, [OptCuts|MODEL], and [Blender|MODEL] 2.93, all with default settings.
+109	We were unable to run [OptCuts|MODEL] on our more complex scenes as it failed to find a suitable initial UV embedding, even after manually simplifying the meshes by removing non-manifold geometry and multiple connected components.
+110	Metrics We compare UV mappings using two metrics: "[Boundary|METRIC]" and "[Editability|METRIC]" (higher is better for both), computed over a test set of randomly-sampled camera viewpoints for each dataset. "[Boundary|METRIC]" quantifies texture atlas fragmentation by measuring the fraction of rendered pixels that do not lie on chart boundaries. "[Editability|METRIC]" quantifies a user's ability to wrap arbitrary texture on the geometry.
+111	First, we compute the UV coordinates for the vertices of the triangle intersected by each camera ray (using the "baked" versions of our MLP-parameterized mappings for fair comparison).
+112	Next, we measure each triangle's editability as the average of angular distortion and area distortion metrics of the linear mapping implied by the UV coordinates of the three vertices.
+113	The image's total editability score is the average of each pixel's triangle editability masked by chart boundaries; pixels corresponding to chart boundaries are not considered editable.
+114	Please refer to the supplementary materials for a full detailed definition of these metrics.
+115	The loss ablations in Table 3 demonstrate that our full model achieves the best tradeoff of minimizing texture fragmentation ("[Boundary|METRIC]"), minimizing distortion ("Stretch" and "Conformal"), and utilizing all of UV space ("UV Efficiency").
+116	Figure 6 visualizes the effect of our texture optimization loss for encouraging mapping invertibility.
+117	Table 2 demonstrates that [Nuvo|MODEL]'s UV mappings are competitive with [OptCuts|MODEL]' on simpler well-behaved meshes, such as lion shown in Figure 5, and significantly better than all baselines for the more challenging cases of geometry extracted from [NeRF|MODEL] models, such as amigurumi shown in Figure 4. These results are in line with our expectations.
+118	[OptCuts|MODEL] effectively minimizes both boundary length and distortion, but its optimization procedure is expensive and does not apply to the unstructured non-manifold geometry produced by [NeRF|MODEL]. xatlas' and [Blender's|MODEL] strategy of starting with many cuts and attempting to merge mappings is not able to produce simple boundaries for non-smooth surfaces, resulting in heavily-fragmented atlases.
+119	Limitations One of [Nuvo|MODEL]'s strengths is that it optimizes a UV mapping with point samples instead of explicitly parameterizing the mapping over an entire mesh.
+120	However, this makes it harder to absolutely guarantee that it is bijective or that it globally minimizes distortion for a given boundary.
+121	Finally, while [Nuvo|MODEL] is able to automatically optimize editable UV mappings for challenging geometry, it currently lacks interactive mapping capabilities such as allowing users to specify cut locations or regions for which they would particularly like to minimize distortion.
+122	We think that extending [Nuvo|MODEL] to address these deficiencies would be fruitful directions for future work.
+123	We have presented [Nuvo|MODEL], a method that produces editable UV atlases without severe fragmentation and distortion, even for challenging geometry created by 3D reconstruction and generation techniques.
+124	By focusing on visible surfaces and parameterizing mappings using neural fields instead of directly on mesh vertices, [Nuvo|MODEL] can handle scenes with complexity far beyond the capability of prior approaches.
+125	We believe that this work opens up numerous possibilities for creative and artistic editing of reconstructed 3D content.
+126	We thank Rick Szeliski and Peter Hedman for feedback and comments.
+127	ieeenatfullname

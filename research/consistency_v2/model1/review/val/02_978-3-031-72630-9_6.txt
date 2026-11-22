@@ -1,0 +1,169 @@
+# val paper 2: 978-3-031-72630-9_6 | Eta Inversion: Designing an Optimal Eta Function for Diffusion-based Real Image Editing
+0	[Diffusion|MODEL] models have achieved remarkable success in the domain of text-guided image generation and, more recently, in text-guided image editing.
+1	A commonly adopted strategy for editing real images involves inverting the diffusion process to obtain a noisy representation of the original image, which is then denoised to achieve the desired edits.
+2	However, current methods for diffusion inversion often struggle to produce edits that are both faithful to the specified text prompt and closely resemble the source image.
+3	To overcome these limitations, we introduce a novel and adaptable diffusion inversion technique for real image editing, which is grounded in a theoretical analysis of the role of η in the [DDIM|MODEL] sampling equation for enhanced editability.
+4	By designing a universal diffusion inversion method with a time- and region-dependent η function, we enable flexible control over the editing extent.
+5	Through a comprehensive series of quantitative and qualitative assessments, involving a comparison with a broad array of recent methods, we demonstrate the superiority of our approach.
+6	Our method not only sets a new benchmark in the field but also significantly outperforms existing strategies.
+7	[Diffusion|MODEL] Models [Diffusion|MODEL] Inversion Real Image Editing
+8	Text-guided image synthesis [CITE] is one of the essential tasks in computer vision due to its enormous potential for design and art industries.
+9	Recent breakthroughs in diffusion models [CITE] drastically increased text-to-image generation performance.
+10	Due to the success of diffusion-based image generation, text-guided image editing with diffusion models is also gaining interest in the research community [CITE].
+11	However, editing a real image is challenging and existing methods still struggle to produce consistent high-quality results, yet insufficient to the industry's high demand and interest.
+12	Given a source image, a source prompt describing that image, and a target prompt describing the desired output image, it is possible to invert the diffusion process for the source image and edit the inverse latent according to the target prompt.
+13	Similar to GAN inversion [CITE], diffusion inversion seeks to identify the latent noise corresponding to a particular image.
+14	Unlike GANs [CITE], which require a single generation step, diffusion models require many iterative steps, making inversion more challenging.
+15	Despite recent advancements in diffusion inversion [CITE] and editing methods [CITE], proper quantitative evaluation is lacking, particularly studies on all combinations of these techniques.
+16	We address this gap by reformulating and integrating existing strategies within a single framework, categorizing existing methods into two distinct groups: perfect reconstruction methods and imperfect reconstruction methods.
+17	Using this framework, we conduct a thorough evaluation of all methods under consistent and fair conditions, employing a variety of metrics.
+18	Unlike previous methods that use a fixed η value, such as 0 or 1, in the [DDIM|MODEL] [CITE] sampling equation, our research explores whether a dynamic η function is superior.
+19	Consequently, we analyze the role of η in diffusion inversion and propose [Eta Inversion|MODEL], a perfect reconstruction method.
+20	[Eta Inversion|MODEL] utilizes a time- and region-dependent η to introduce optimal noise during the backward process, achieving better editing diversity.
+21	To our knowledge, we are the first to investigate an optimal time-dependent η function to balance editing extent and source image similarity for improved performance.
+22	To prevent modifications to the background of the image, we make η region-dependent, applying η > 0 only to specific object regions based on their cross-attention map.
+23	Comprehensive experiments validate our findings, demonstrating state-of-the-art performance both quantitatively and qualitatively.
+24	Our contributions are:
+25	We formulate a generalized framework for diffusion inversion methods.
+26	We formally explore the role of η in diffusion inversion and real image editing.
+27	We design a time- and region-dependent η function to inject optimal real noise and achieve state-of-the-art performance in diffusion inversion.
+28	We provide an extensive benchmark for diffusion inversion by evaluating existing inversion methods using various image editing methods.
+29	[Diffusion|MODEL] models offer more stable training and better diversity than GANs [CITE], making them a common choice for image generation.
+30	Denoising [Diffusion|MODEL] Probabilistic Models ([DDPM|MODEL]) [CITE] showcased the capabilities of diffusion models but require about 1000 [inference|STAGE] steps for quality images.
+31	Denoising [Diffusion|MODEL] Implicit Models ([DDIM|MODEL]) [CITE] improve this by reducing [inference|STAGE] steps to 50, removing stochastic elements from [DDPM|MODEL] sampling.
+32	Although rooted in Variational [Inference|STAGE], diffusion models can also be viewed as score-based models using Stochastic Differential Equations (SDEs) [CITE].
+33	Latent [Diffusion|MODEL] Models [CITE] perform denoising in compressed latent space, greatly reducing [inference|STAGE] cost and time.
+34	Stable [Diffusion|MODEL] [CITE] has become a standard for text-to-image generation due to its public availability and impressive performance.
+35	Text-guided image editing methods [CITE] aim to align an image with a target prompt while maintaining its original structure.
+36	We focus on methods that require no additional training or optimization for better flexibility.
+37	[Prompt-to-Prompt|MODEL] ([PtP|METRIC]) [CITE] edits images by injecting cross-attention maps from the source into the target prompt's denoising process.
+38	Similarly, [Plug-and-Play|MODEL] ([PnP|METRIC]) [CITE] not only injects cross-attention maps but also integrates spatial features.
+39	Furthermore, [MasaCtrl|MODEL] [CITE] focuses on motion editing and employs self-attention maps instead of cross-attention maps.
+40	To perform real image editing, a noisy image or latent representation must first be obtained via diffusion inversion.
+41	[DDIM Inversion|MODEL] [CITE] achieves low error reconstruction in an unconditional image generation setting, but classifier-free guidance [CITE] leads to significant differences from the input image.
+42	To address this, [Null-text Inversion|MODEL] ([NTI|MODEL]) [CITE] optimizes the null-text embedding t for each timestep, reducing the inversion gap but adding computational overhead.
+43	Negative Prompt Inversion ([NPI|MODEL]) [CITE] replaces the null-text with the source text embedding, providing a fast, [inference|STAGE]-only inversion pipeline.
+44	[ProxNPI|MODEL] [CITE] enhances [NPI|MODEL] with regularization and reconstruction guidance, improving [accuracy|METRIC] with minimal cost.
+45	[EDICT|MODEL] [CITE] achieves exact inversion via an auxiliary diffusion path but doubles [inference|STAGE] time.
+46	[DDPM Inversion|MODEL] [CITE] and [CycleDiffusion|MODEL] [CITE] use stored variance noise from the forward path for exact inversion, but the non-normal distribution of this noise affects editing performance.
+47	[Direct Inversion|MODEL] [CITE] preserves similarity to the source image by replacing latents during denoising with those from the [DDIM Inversion|MODEL] forward path, though this may limit the extent of editing.
+48	They also provided a dataset for editing evaluation.
+49	Unlike previous methods that use a static η value, our contribution lies in enhancing editability by designing an optimal dynamic η function, an aspect not previously explored.
+50	Furthermore, we are the first to employ real noise injection for real image editing.
+51	This innovation allows us to optimally add real Gaussian noise during editing with minimal [inference|STAGE] overhead, achieving balanced and precise image editing.
+52	Denoising [Diffusion|MODEL] Probabilistic Models ([DDPM|MODEL]) [CITE] are generative models consisting of a noising forward path and a denoising backward path.
+53	During the forward path, Gaussian noise ε is gradually added to the sample data point.
+54	[DDPM|MODEL]'s backward path consists of a noise prediction step and a sampling step.
+55	Denoising [Diffusion|MODEL] Implicit Models ([DDIM|MODEL]) [CITE] are an extended version of [DDPM|MODEL] which escape from the Markovian forward process.
+56	The general form of the sampling function of [DDIM|MODEL] is given as below where εt is the estimated noise at timestep t for latent xt, computed as εt ← εt,θ(xt):
+57	σt is defined as σt = ηt(1-αt-1)/(1-αt)1-αt/αt-1, and ηt ≥ 0 is a controllable hyperparameter.
+58	[DDPM|MODEL] is a special case of [DDIM|MODEL] where [ηt|HPARAM_NAME]=[1|HPARAM_VALUE] for all t, whereas [DDIM|MODEL] sampling uses [ηt|HPARAM_NAME]=[0|HPARAM_VALUE], making the sampling procedure deterministic.
+59	For conditional image generation such as text-to-image generation, the noise estimation network receives an additional conditional input c as εt,θ(xt,c).
+60	However, it has been empirically shown that the above conditioning is insufficient for reflecting text conditions, so classifier-free guidance [CITE] is usually used to amplify the text condition as εt,θ = w · εt,θ(xt,c) + (1-w) · εt,θ(xt,), where w is the [guidance scale|HPARAM_NAME] parameter and is the empty prompt.
+61	We can summarize the text-to-image generation procedure as foomynoise fooNoise Prediction εt ← εt,θ(xt,c,,w=7.5) and foomysampling fooSampling xt-1 ← Sample(xt,εt,[ηt|HPARAM_NAME]=[0|HPARAM_VALUE]) and simplify them as xt-1 ← [DDIM|MODEL](xt,c,,w, ηt).
+62	(2) and (2) are the forward and backward SDE of score-based models corresponding to the forward and backward path of [DDPM|MODEL] [CITE].
+63	(2) is the probability flow ODE and corresponds to [DDIM|MODEL] ([η|HPARAM_NAME]=[0|HPARAM_VALUE]) sampling [CITE].
+64	(2) is the extended version of the backward SDE which has the same marginal distribution qt for any η ≥ 0, and [DDIM|MODEL] sampling ((1)) is a numerical method of (2) [CITE].
+65	Similarly, we can [train|STAGE] a score function st,θ(x)=-εt,θ(x)/1-αt ≈ x qt(x) and apply a numerical method to (2).
+66	[DDIM Inversion|MODEL] [CITE] is an important technique for real image editing and can be derived from [DDIM|MODEL] ([η|HPARAM_NAME]=[0|HPARAM_VALUE]) sampling ((1)) by approximating εt ≈ εt+1:
+67	[DDIM Inversion|MODEL] can be written as xt+1 ← [DDIMinv|MODEL](xt,c,,w).
+68	With w=1, it encodes latent noise with negligible reconstruction error, but large w values (e.g., w=7.5 in Stable [Diffusion|MODEL]) result in significant error accumulation, leading to two issues:
+69	Reconstruction The reconstructed image from the inverted noise differs from the source image and fails to maintain the source's features during image editing.
+70	[Editability|METRIC] The inverted noise deviates from a Gaussian distribution, causing poor editing results and unexpected behavior.
+71	We focus on training-free image editing using diffusion inversion for real image editing.
+72	We generate an edited image with a [pre-trained|STAGE] text-to-image model εθ like Stable [Diffusion|MODEL] and adjust certain input parameters for high-quality editing while maintaining the source image's structure.
+73	The process involves denoising with both the source and target prompts.
+74	By modifying xt(t) and c(t) of the target process using information from the source branch, it is possible to steer the editing process for better results (notation in Table 1):
+75	Source and target paths only differ in the modified input.
+76	In practice, existing methods like [PtP|METRIC] [CITE], [MasaCtrl|MODEL] [CITE] and [PnP|METRIC] [CITE] inject [U-Net|MODEL]'s [CITE] attention maps of the source [inference|STAGE] process into the target [inference|STAGE] process.
+77	To perform real image editing, we need to acquire the inverted source noise xT(s) from the source image x0(s).
+78	Applying [DDIM|MODEL] Inversion (forward path) can yield xT(s), but with considerable reconstruction errors as discussed in 3.3. Therefore, diffusion inversion methods aim to enhance the foomyinv fooforward path for a precise and editable xT(s) and adjust the foomyrec foobackward path to ensure accurate reconstruction and optimal editing.
+79	Details of existing inversion methods are provided in the supplementary materials.
+80	The forward path can be expressed as xt+1(s)* ← [DDIMinv|MODEL](xt(s)*,c(s), foomyinv [baseline=([yshift=-1ex]current bounding box.center)] [line width = 0.5mm, rectangle, minimum width=1ex,minimum height=0.75cm,rounded corners,draw] ,w; ), with or w usually modified.
+81	The goal is to emulate the ideal forward path, which is unknown in practice.
+82	Many methods use [DDIMinv|MODEL](w=1) to ensure xT(s)* aligns well with a Gaussian distribution for better editability.
+83	The backward process aims to align with the ideal (unknown) or actual forward path.
+84	Existing methods focus on matching the actual forward path by controlling or w like [NTI|MODEL] [CITE] and [NPI|MODEL] [CITE].
+85	When editing images, two backward paths are used: one for the source prompt and one for the target prompt, written as:
+86	Inversion methods strive to reduce the gap between xt-1(s)* and xt-1(s)', but perfect reconstruction remains challenging.
+87	To achieve perfect source reconstruction, intermediate latents from the forward path can be directly reused for image editing.
+88	By replacing the current latent in the backward source path with the corresponding latent from the forward path at each timestep by setting xt-1(s)'← foomyrec [baseline=([yshift=-1ex]current bounding box.center)] [line width = 0.5mm, rectangle, minimum width=1ex,minimum height=0.75cm,rounded corners,draw] xt-1(s)*; , we ensure that the backward source path precisely matches the forward path.
+89	This alignment guarantees perfect reconstruction, and is employed by [CycleDiffusion|MODEL] [CITE], [DDPM Inversion|MODEL] [CITE], and [Direct Inversion|MODEL] [CITE].
+90	[Diffusion|MODEL] inversion demands accurate source image reconstruction and editable target images ([3.3|VALUE]).
+91	Existing perfect reconstruction inversion methods (4.2.3) satisfy the former but lack editability and often yield images too similar to the source.
+92	To enhance editability, we explore improving these methods without compromising diffusion model properties.
+93	Using deterministic [DDIM|MODEL] sampling, the source and target backward paths differ only in the estimated noise per timestep, leading to limited editing and target images resembling the source.
+94	We aim to enable the target path to diverge from the source path by introducing a stochastic term (additional noise) using non-zero ηt [DDIM|MODEL] sampling.
+95	In particular, we investigate the optimal design of a function for ηt to achieve superior performance.
+96	Let δηt = xt-1(s)'-[DDIM|MODEL](xt(t)',c(t),ηt)2 be the source-target branch distance at timestep t.
+97	If δ0 is small, there exists an ηt>0 that satisfies Eεadd[δηt]> δ0. ? indicates that introducing a non-zero ηt can encourage the target path to escape from the source path without losing the property of diffusion models.
+98	We further study the role of ηt theoretically to address two major problems for real image editing: (i.) inaccurate inversion (pT(t) ≠ pT(t)') and (ii.) inaccurate editing (st,θ(t)(x) ≠ x qt(t)(x)).
+99	We use the continuous-time framework of score-based models and measure the sample quality of generation (editing) with [KL Divergence|METRIC] DKL.
+100	As diffusion inversion methods fail to obtain the ideal inverted pT(t), the image generation (editing) procedure starts from an inaccurately inverted pT(t)'.
+101	Under mild conditions (see supp.), (11) is satisfied, wherein DFisher denotes the Fisher Divergence.
+102	? shares a similar concept to [CITE], which is generalized to (2).
+103	As 0T ηt2 gt2 DFisher(pt(t)' pt(t))dt ≥ 0, we can reduce DKL(p0(t)' p0(t)) by applying ηt with 0T ηtdt>0 (SDE) rather than setting [ηt|HPARAM_NAME]=[0|HPARAM_VALUE] for all t (ODE). ? indicates that introducing a non-zero ηt can improve the backward path of inaccurate diffusion inversion.
+104	If we would assume that the score estimation network is perfect, such that st,θ(t)(x) = x qt(t)(x), the choice of ηt would not change the marginal distribution as pt,ηt(t) = qt(t) [CITE].
+105	However, since we consider training-free image editing methods, and reuse the score estimation network from a [pre-trained|STAGE] image generation model, a non-negligible score estimation error is introduced.
+106	As a result, ηt impacts the marginal distribution and good performance cannot be guaranteed by setting [ηt|HPARAM_NAME]=0 [CITE].
+107	Therefore, it is beneficial to optimize ηt for superior performance.
+108	Assuming mild conditions (see supp.), if the score estimation function st,θ(t)(x) undergoes perturbations only near timestep T and near timestep 0, there exist a timestep Ta and a timestep Tb, along with a large constant ηconst>0, such that DKL(p0(t) q0(t)) becomes reduced when employing ηt as (12), in comparison to [ηt|HPARAM_NAME]=[0|HPARAM_VALUE] for all t or ηt=ηconst for all t.
+109	? is inspired by several findings of [CITE].
+110	Even though we need to make assumptions for the score estimation function for our theory, it reveals the insight that decreasing η during the backward process can better approximate the true target image distribution and lead to better editing results in practice.
+111	In this section, we discuss how to design an optimal η function based on our theoretical findings.
+112	Our full [Eta Inversion|MODEL] algorithm is depicted in ?.
+113	Figure 2 provides an overview of our method.
+114	[Image|MODEL] editing aims to modify high-level features (e.g., objects) while preserving low-level features (e.g., background details).
+115	High-level features are generated early (near timestep T), and low-level features are generated later (near timestep 0) [CITE].
+116	Therefore, we employ a larger ηt value initially to edit high-level features and a smaller ηt value later to maintain finer details, aligning with ?, ? by progressively reducing ηt for smaller timesteps.
+117	To improve editing, we employ a region-dependent η inspired by existing editing methods [CITE] that use attention maps to propagate information from the source to the target path.
+118	Concurrent with our method, [DiffEditor|MODEL] [CITE] also employs a region-dependent η but requires an input mask.
+119	Our method, on the other hand, uses cross-attention maps to selectively apply a non-zero η to targeted regions without requiring external input.
+120	By leveraging the cross-attention map for an object and applying noise (η > 0) only where the map exceeds a threshold (Figure 2), we can edit the object while preserving the background.
+121	Adjusting the threshold changes the extent of the editing by modifying the region addressed.
+122	scaled y ticks=false norm3 1 / (#3 * sqrt(2 * pi)) * exp(-0.5 * ((#1-#2) / #3) 2)
+123	Although methods like [CycleDiffusion|MODEL] [CITE], [DDPM Inversion|MODEL] [CITE], and [Direct Inversion|MODEL] [CITE] ensure perfect reconstruction by closing the gap between the forward and backward source path with xt-1(s)' ← xt-1(s)*, they can produce unexpected editing results if the distance xt-1(s)*-[DDIM|MODEL](xt(s)',c(s),ηt) is too large.
+124	This issue arises because such compensation violates the properties of diffusion models.
+125	Specifically, [CycleDiffusion|MODEL] [CITE] and [DDPM Inversion|MODEL] [CITE] calculate εadd to meet the condition xt-1(s)*=[DDIM|MODEL](xt(s)',c(s),ηt).
+126	However, this εadd deviates from a Gaussian distribution, which adversely impacts image generation and editing.
+127	Our approach also employs the compensation strategy used in [CITE] to ensure perfect reconstruction but improves on it by sampling εadd directly from a Gaussian distribution (Figure 5).
+128	To minimize the forward-backward gap and reduce the necessary compensation, we sample εadd multiple times and select the noise that minimizes this gap using arg min xt-1(s)*-[DDIM|MODEL](xt(s)',c(s),ηt; εadd) (?
+129	Backward L. ?, ?).
+130	[Eta Inversion|MODEL] Input: x0(s)
+131	Output: reconstructed x0(s)',
+132	edited x0(t)' Forward: initialize x0(s)* ← x0(s) t = 0, 1, ..., T-1 xt+1(s)* ← [DDIMinv|MODEL]( xt(s)*,c(s),w=1) return xT(s)*, xT-1(s)*, ... ,x0(s)* Backward: initialize xT(s)' ,xT(t)' ← xT(s)* define time- and region-dependent ηt t = T, T-1, ..., 1 xt-1(s)'(εadd) [DDIM|MODEL]( xt(s)', c(s), ηt, w=7.5; εadd) {ε} ← sample noise n times ~ N(0,I) εmin ← arg minεadd {ε} ||xt-1(s)*-xt-1(s)'(εadd)|| xt-1(s)' ← xt-1(s)* xt-1(t)' ←[DDIM|MODEL](xt(t)', c(t),ηt, w =7.5; εmin) return x0(s)', x0(t)' (satisfying x0(s)' = x0(s))
+133	We unify and re-implement existing diffusion inversion methods based on diffusers [CITE] and opt for Stable [Diffusion|MODEL] v1.4 [CITE] with [T|HPARAM_NAME]=[50|HPARAM_VALUE] [steps|HPARAM_NAME], using default settings for all methods.
+134	For image editing, we apply [PtP|METRIC] [CITE], [PnP|METRIC] [CITE], and [MasaCtrl|MODEL] [CITE] on the dataset [PIE-Bench|DATASET] [CITE].
+135	Evaluating image editing performance is challenging due to the lack of clear metrics.
+136	Prior works [CITE] focused on two factors: (i.) text-image alignment, indicating the output image's faithfulness to the target prompt; and (ii.) structural similarity, showing how well the output image preserves the source image's structure.
+137	For text-image alignment we use: (i.) [CLIP|MODEL] similarity: the dot product of normalized [CLIP|MODEL] [CITE] embeddings of the target prompt and the output image; and (ii.) [CLIP|MODEL] [accuracy|METRIC]: ratio of output images where the text-caption similarity with the target prompt is higher than with the source prompt [CITE].
+138	Text-caption similarity [CITE] is defined as the [CLIP|MODEL] similarity between the target prompt and the [BLIP-generated|MODEL] [CITE] caption of the output image.
+139	For structural similarity we use: (i.) [DINOv1 ViT|MODEL] [CITE]; (ii.) [LPIPS|METRIC] [CITE]; and (iii.) [BG-LPIPS|MODEL] [CITE], which computes [LPIPS|METRIC] only on the background part (mask is provided by [PIE-Bench|DATASET]).
+140	We present our results on the complete [PIE-Bench|DATASET] dataset, as well as on the change-style subset of [PIE-Bench|DATASET], which focuses exclusively on style transfer.
+141	In general, we found that a decreasing linear η schedule improves results, and that a larger η results in more editing, which aligns with our findings.
+142	Additionally, a larger noise sample count n achieves better structural similarity scores and more stable editing overall.
+143	We propose three distinct linear η functions, each optimized for a specific objective: structural similarity (EtaInv (1)), target prompt alignment (EtaInv (2)), and style transfer (EtaInv (3)).
+144	The η functions used, additional qualitative and quantitative results, and comprehensive hyperparameter grid search results are included in the supplementary materials.
+145	Table 2 presents our results on [PIE-Bench|DATASET] with EtaInv (1) and (2).
+146	For [PtP|METRIC], our method balances text-image alignment and structural similarity, achieving the highest [CLIP|MODEL] text-image score and a low structural similarity score.
+147	[PnP|METRIC] also shows our method as the best in [CLIP|MODEL] similarity and [accuracy|METRIC].
+148	While our structural metrics are inferior, a too low score may indicate insufficient editing (like [EDICT|MODEL]'s [PtP|METRIC] result in Figure 6).
+149	Lastly, with [MasaCtrl|MODEL], we achieve the second-best [CLIP|MODEL] similarity but worse structural similarity compared to other techniques.
+150	Figure 9 visualizes the trade-off between text-image and structural similarity for [PtP|METRIC] (see supplementary for [PnP|METRIC] and [MasaCtrl|MODEL]).
+151	Figure 6 showcases qualitative results for the top-performing methods.
+152	Our proposed [Eta Inversion|MODEL] demonstrates superior editing performance.
+153	Notably, EtaInv (2), which employs a higher η, promotes more editing.
+154	Furthermore, utilizing a region-dependent η enhances structural similarity metrics by preserving more background (Figure 10) while introducing a slight decrease in [CLIP|MODEL] metrics.
+155	[Style|MODEL] transfer requires changing the whole image to a higher degree than other tasks (e.g., object replacing).
+156	Thus, we disable η masking and increase η to introduce more noise to further enlarge the gap between the source and target branch for a better editing effect.
+157	Table 3 shows that EtaInv (3) significantly improves [CLIP|MODEL] similarity over previous methods, which we attribute to the injected real noise.
+158	Although [DINO|MODEL] and [LPIPS|METRIC] scores suggest underperformance, these metrics are less useful for style transfer, which requires complete image editing.
+159	Figure 11 further demonstrates that EtaInv (3) achieves more impactful and faithful style transfer.
+160	Some image edits yield unrealistic outcomes or insufficient changes, despite preserving the original structure (Figure 9).
+161	Adjusting the seed and η function can improve results, but no universal setting works for every edit.
+162	Future efforts will focus on automating the optimal η selection.
+163	Furthermore, existing metrics for evaluating image editing are limited, as none measure both structural similarity with the source image and faithfulness to the target prompt.
+164	We propose exploring Multimodal Large Language Models [CITE] for more effective image editing assessment in future research.
+165	In this paper, we propose a unified framework for diffusion inversion and introduce [Eta Inversion|MODEL], a novel approach for real image editing.
+166	Our method incorporates real noise into the editing process by utilizing an optimally designed η function within [DDIM|MODEL] sampling for faithful image editing.
+167	Through detailed comparison and analysis of the role of η, we demonstrate state-of-the-art performance in real image editing across various metrics, offering both compelling qualitative outcomes and precise editing control.

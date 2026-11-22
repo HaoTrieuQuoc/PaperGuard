@@ -1,0 +1,174 @@
+# dev paper 37: 978-3-031-72643-9_19 | Portrait4D-v2: Pseudo Multi-View Data Creates Better 4D Head Synthesizer
+0	In this paper, we propose a novel learning approach for feed-forward one-shot 4D head avatar synthesis.
+1	Different from existing methods that often learn from reconstructing monocular videos guided by 3DMM, we employ pseudo multi-view videos to learn a 4D head synthesizer in a data-driven manner, avoiding reliance on inaccurate 3DMM reconstruction that could be detrimental to the synthesis performance.
+2	The key idea is to first learn a 3D head synthesizer using synthetic multi-view images to convert monocular real videos into multi-view ones, and then utilize the pseudo multi-view videos to learn a 4D head synthesizer via cross-view self-reenactment.
+3	By leveraging a simple vision transformer backbone with motion-aware cross-attentions, our method exhibits superior performance compared to previous methods in terms of reconstruction fidelity, geometry consistency, and motion control [accuracy|METRIC].
+4	We hope our method offers novel insights into integrating 3D priors with 2D supervisions for improved 4D head avatar creation.
+5	Head avatar Video reenactment [NeRF|MODEL]
+6	One-shot head avatar synthesis has garnered significant attention in recent years among computer vision and graphics community.
+7	Its typical problem setting is to generate photorealistic portrait videos given a source image for appearance and a series of driving motions (from videos) for animation.
+8	Over time, the technical solution has witnessed a paradigm shift from leveraging 2D generative models [CITE] to animatable 3D (, 4D) synthesizers [CITE], where the latter maintain better geometry consistency under significant head motions and support free-view rendering favored in AR/VR scenarios.
+9	Different from 2D-based methods that directly generate 2D frames via neural networks, 3D approaches synthesize head avatars in 3D space and leverage camera projection from 3D to 2D to produce the final result.
+10	While the 2D methods are often learned in a self-supervised manner using monocular videos [CITE], the 3D counterparts are difficult to follow a similar procedure due to the scarcity of 3D data.
+11	Learning the 3D approaches via weak supervisions from the monocular videos often turns to be highly ill-posed without resorting to proper 3D priors.
+12	Although plenty of existing methods [CITE] utilize head models such as 3D Morphable Models (3DMMs) [CITE] to help alleviate this problem, the inaccuracy of monocular 3DMM reconstructors [CITE] and the limited expressiveness of a 3DMM itself often restrict them from synthesizing lifelike head avatars.
+13	Ideally, if we have access to large-scale multi-view videos, it is possible to learn an image-to-4D synthesizer in a data-driven manner following recent successes in the 3D reconstruction field [CITE].
+14	However, collecting such large amount of data with enough diversity for learning a generalizable head synthesizer can be impractical.
+15	A recent method [Portrait4D|MODEL] [CITE] learns a 4D GAN in advance to synthesize large-scale multi-view data for [training|STAGE], yet the learned 4D GAN still requires 3DMM for expression control which is less vivid than real data.
+16	This paper suggests a more practical way for learning a one-shot 4D head synthesizer using pseudo multi-view videos.
+17	The key intuition is to turn existing monocular videos into multi-view ones by learning a static head novel view synthesizer ( 3D synthesizer) in advance.
+18	This brings us several advantages: (1) Monocular videos exhibit high scalability for learning a generalizable head synthesizer thanks to an easy access to public datasets [CITE] and Internet videos.
+19	(2) Monocular head novel view synthesis has been proven achievable through knowledge distillation from a 3D GAN learned solely with in-the-wild images [CITE], thereby enabling the creation of multi-view videos from monocular inputs with minimal effort.
+20	(3) Multi-view videos would facilitate geometry learning and enable using motion representation learned from expressive data beyond 3DMM description.
+21	These factors help us avoid a heavy reliance on 3DMM for geometry reconstruction [CITE], expression manipulation [CITE], or pose estimation [CITE], leading to a faithful 4D head synthesizer with accurate geometry prediction and vivid motion control (see Fig. 1).
+22	Specifically, we adopt a vision-transformer-based encoder-decoder architecture for the head synthesizer following [Portrait4D|MODEL] [CITE] to predict triplane-based head [NeRF|MODEL] [CITE] from a source image.
+23	A motion embedding [CITE] extracted from a driving image is responsible for controlling expression of the predicted tri-planes via motion-related cross-attention layers.
+24	At the [first stage|STAGE], we disable all motion-related layers and enforce the synthesizer to learn static tri-plane reconstruction from source images using synthetic data from a [pre-trained|STAGE] 3D GAN [CITE].
+25	This yields a powerful 3D head synthesizer that can well generalize to real data.
+26	At the [second stage|STAGE], we start from the 3D synthesizer and activate all the motion-related components to learn the full model using real videos.
+27	We maintain a fixed copy of the [pre-trained|STAGE] 3D synthesizer and use it to transform monocular video frames into multi-view ones for cross-view self-reenactment, where we extract motion embedding from a driving frame at an arbitrary viewpoint and learn to reconstruct the same frame from a different random perspective.
+28	This way, the geometry priors of the 3D synthesizer can be seamlessly distilled into the full 4D head synthesizer meanwhile detailed motion control can be learned via the self-reenacting process on real videos.
+29	Considering that the 3D synthesizer is imperfect, we focus more on reconstructing the original real driving frames and treat any other synthetic multi-view frames as regularization.
+30	It is worth emphasizing that our intention is not to design an advanced network architecture but to explore a novel learning paradigm suitable for one-shot 4D head synthesis by creating pseudo multi-view videos from existing monocular ones.
+31	This yields a fundamental difference between our method and the previous ones that learn from reconstructing monocular video frames [CITE].
+32	Certainly, our learning paradigm can be incorporated into these frameworks as well.
+33	We demonstrate that by simply using a transformer backbone following [CITE], our method (, [Portrait4D-v2|MODEL]) largely outperforms previous approaches in terms of reconstruction fidelity, geometry consistency, and motion control [accuracy|METRIC].
+34	We hope that our method will serve as inspiration for future works, encouraging a more seamless integration of 3D priors with in-the-wild 2D data for creating generalizable 4D head avatar synthesizers.
+35	We review approaches falling in the scenario of one-shot head avatar synthesis, which perform subject-agnostic head creation and animation given a single appearance image.
+36	We categorize them into 2D-based and 3D-aware ones, depending on whether or not they leverage an explicit camera model for rendering.
+37	The success of CNNs in image generation [CITE] have given rise to plenty of approaches leveraging 2D networks for direct head image synthesis [CITE].
+38	A common strategy among them is to interwine the latent features of appearance and motion within the 2D generative network to achieve photorealisitic and animatable image generation.
+39	An earlier work [CITE] injects appearance embedding into a [U-Net|MODEL] backbone via [AdaIN|MODEL] [CITE] to transfer driving landmarks to reenacted images.
+40	[CITE] and follow-up works [CITE] learn disentangled latent representations of appearance and motion as input to a StyleGAN-like [CITE] generator.
+41	A prevailing trend in recent methods [CITE] involves enforcing a warping field onto intermediate appearance feature maps, leveraging the inherent characteristics of facial movements.
+42	However, these methods fall short in maintaining the head geometry consistency under large pose changes due to a lack of 3D understanding.
+43	While some methods [CITE] introduce 3D inductive bias into the framework, they cannot fully alleviate the inconsistency issue with their learned non-physical projection process from 3D to 2D.
+44	In addition, none of the above methods support free-view rendering owing to the absence of an explicit camera model.
+45	To allow free-view rendering with more strict 3D consistency, recent works incorporate 3D representations and perspective camera projection into the head image synthesis process.
+46	Earlier methods [CITE] utilize morphable meshes to represent head geometries and textures, and successive works [CITE] leverage more advanced representations such as [NeRFs|MODEL] [CITE] to better model hairs and other accessories.
+47	Notably, introducing the 3D representations poses significant challenges for the model to learn monocular 3D reconstruction and animation from 2D videos, which is highly ill-posed without leveraging 3D priors or multi-view data.
+48	Consequently, some methods [CITE] resort to multi-view videos collected from constrained environment as supervision, yet the limited diversity of the training data restricts their generalizability to unconstrained images.
+49	Another line of works stick to in-the-wild videos as supervision and leverage monocular 3DMM reconstructors [CITE] to facilitate 3D geometry and motion learning, by using reconstructed 3DMM meshes for head modeling [CITE], estimating camera poses for feature transformation [CITE] and image rendering [CITE], or utilizing 3DMM expressions for animation synthesis [CITE].
+50	Nevertheless, the limited reconstruction [accuracy|METRIC] and expressiveness of 3DMM hinder them from synthesizing faithful head avatars.
+51	[CITE] avoids using 3DMM and achieves expression disentanglement in a data-driven manner leveraging a 3D head synthesizer [CITE] for pose canonicalization.
+52	Still, it uses monocular videos as supervision which differs from our learning paradigm.
+53	A recent method [Portrait4D|MODEL] [CITE] learns from synthetic data of multi views.
+54	However, its data is generated by a 4D GAN with 3DMM-based expression control, which exhibits a non-negligible domain gap when compared to real videos of subtle facial expressions, and thus can limit the generalizability of the learned model.
+55	We follow previous successes [CITE] to model 3D head via a triplane-based [NeRF|MODEL] representation [CITE].
+56	Tri-plane depicts a 3D volumetric space using three orthogonal 2D feature planes Txy,Tyz,Tzx, each representing projected 3D features onto corresponding axis-aligned planes xy,yz,zx, respectively.
+57	Given a point x R3, its volume density σ R and color c Rdc can be decoded from the tri-plane via:
+58	where T·(x) denotes projecting x onto the corresponding plane for feature acquisition, and MLP decodes the summed feature to the final radiance (, color and density).
+59	Following volume rendering process [CITE] as in [NeRF|MODEL] [CITE], one can obtain a 2D feature image Ic (usually the first three channels represent RGB color) from the 3D space by accumulating radiance of each point along rays from a given camera viewpoint θ.
+60	The rendered image Ic is then sent into a 2D super-resolution module [CITE] yielding a final synthesized image I at a higher resolution.
+61	For brevity, we use a single renderer R to represent the above rendering process from the tri-plane T to the final image I, leading to I=R(T, θ).
+62	Our goal is to synthesize an animatable 3D head represented by the tri-plane T from a source image Is, where T faithfully reconstructs the source appearance and its head motion mimics that from another driving image [Id|METRIC].
+63	We adopt the feed-forward backbone of [Portrait4D|MODEL] [CITE] which directly predicts T from the input images via a transformer-based reconstructor (Sec. 4.1).
+64	To learn for faithful head avatar synthesis, we create pseudo multi-view videos from monocular ones as supervision, by first learning a 3D head synthesizer 3d to generate novel views of each video frame (Sec. 4.2), and then leveraging the synthesized multi-view videos to perform cross-view self-reenactment for [training|STAGE] (Sec. 4.3).
+65	Figure 2 shows the overview and we describe each part in detail below.
+66	We begin by revisiting the tri-plane reconstructor of [Portrait4D|MODEL] which uses a hybrid structure of CNNs and Vision Transformer ([ViT|MODEL]) blocks.
+67	Specifically, two CNN encoders are first leveraged to extract global and detail appearance feature maps from the source image, respectively.
+68	The global feature map is then sent to several [ViT|MODEL] blocks for pose canonicalization, and further concatenated with the detail feature map and fed into a [ViT|MODEL] decoder with convolutions to generate the final tri-plane T. To inject motion information for reenactment, [Portrait4D|MODEL] introduces additional cross-attention layers into each canonicalization [ViT|MODEL] block, where the cross-attentions in the first several blocks receive motion embedding vs of the source image for expression neutralization and the remaining receive that of the driving image (, vd) for reenactment (see Fig. 2).
+69	For faithful expression reconstruction, [Portrait4D|MODEL] leverages a [pre-trained|STAGE] 2D motion encoder [Emot|MODEL] [CITE] learned from video reenactment to extract the motion embedding.
+70	An advantage of is that it is purely data-driven without being restricted by 3DMM-related inductive bias as in many previous approaches [CITE].
+71	However, it also necessitates extensive and precise 3D data for effective training of the 4D head synthesizer.
+72	Otherwise, the network is inclined to synthesize 3D head with flattened geometries (see Fig. 9).
+73	[Portrait4D|MODEL] addresses this challenge by [training|STAGE] on 4D synthetic data generated by a [pre-trained|STAGE] GAN [CITE], yet the synthesized expressions remain confined to the 3DMM description space which cannot fully exploit the expressive capability of the motion embedding.
+74	Besides, the synthetic identities have domain gaps with the real ones which can be detrimental to the model's generalizability.
+75	An interesting observation is that if we remove the motion-related cross-attentions in and use the same synthetic data from [Portrait4D|MODEL] to [train|STAGE] a static 3D head synthesizer, it can well generalize to real images with nuanced expressions hard to be described by 3DMM, as shown in Fig. 5. This inspires us that instead of generating 4D data directly from scratch as supervision, it is more practical to learn a 3D head synthesizer in advance and use it to create multi-view videos from existing monocular ones for [training|STAGE], as described below.
+76	We learn a 3D head synthesizer to turn an arbitrary frame to its corresponding tri-plane for free-view rendering.
+77	Following Sec. 4.1, we adopt the reconstructor as backbone with all its cross-attention layers disabled, denoted as 3d.
+78	While previous methods [CITE] have learned similar 3D head synthesizers using synthetic data from [EG3D|MODEL] [CITE], we do not follow them but leverage the data generated by the 4D GAN of [Portrait4D|MODEL] (namely [GenHead|MODEL] [CITE]) as supervision.
+79	Compared to [EG3D|MODEL], GenHead separates foreground head with background image, and its generated data are aligned with the scale of [FLAME|MODEL] [CITE], allowing further neck pose rotation via an SO(3) field derived from the [FLAME|MODEL] mesh.
+80	Specifically, GenHead requires [FLAME|MODEL] parameters as input condition for data synthesis.
+81	Therefore, we first apply off-the-shelf 3DMM reconstructors [CITE] with further landmark-based optimization to in-the-wild images to extract [FLAME|MODEL] parameters ( α, β, γ) from them, where α R300 is a shape code, β R100 is an expression code, and γ R9 is a pose code.
+82	We randomly sample ( α, β, γ) triplet among the extracted parameter set and combine it with a random Gaussian noise z R512 as input to GenHead to create arbitrary 3D heads.
+83	We then sample camera extrinsics θ SE(3) from a pre-defined uniform distribution and render each generated 3D head to its multi-view images {I( θi)}.
+84	To learn the 3D synthesizer 3d, we send an arbitrary synthetic image I( θp) of a 3D head to 3d, and enforce it to reconstruct a tri-plane T of the input that is consistent with another image I( θq) of the 3D head when rendered at an arbitrary view θq.
+85	Following [CITE], we apply multi-level supervisions to 3d to ensure its faithful reconstruction of the synthetic data:
+86	where L1 is the L1 distance between reconstructed images of 3d and the synthetic images of GenHead, LLPIPS is the perceptual difference [CITE] between them, Lid calculates negative cosine similarity between face recognition features [CITE] of the images, Ladv is the adversarial loss of [CITE], Ldepth and Lopa calculate L1 difference of rendered depth and opacity images between 3d's reconstructions and the synthetic data, respectively, and LT computes the L1 distance of sampled tri-plane features between the reconstructions and the ground truth.
+87	We use the learned 3d to turn a monocular video V={It}t=1:T to its multi-view version Vmv={{It( θi)}i=1:N}t=1:T via
+88	where R is the renderer defined in Sec. 3. Although 3d is learned using static multi-view images, we empirically find that it can maintain the geometry consistency between different frames in a video clip to some extent (see Fig. 5).
+89	What's more, it better preserves detailed shape and expression of a real frame compared to [Portrait4D|MODEL] (as in Fig. 5), even though they are [trained|STAGE] with the same synthetic data generated by the 3DMM-conditioned 4D GAN.
+90	We conjecture this is due to that: (1) the static reconstruction process utilizes less 3DMM inductive bias within the data as it does not tackle expression change constrained by 3DMM deformtation; (2) the synthetic data have certain degrees of freedom beyond 3DMM thanks to the additional noise z.
+91	With the pseudo multi-view videos created via Eq. (3), we learn our final 4D head synthesizer as follows.
+92	We learn the 4D synthesizer via cross-view self-reenactment, leveraging real videos V and their corresponding multi-view versions Vmv.
+93	As shown in Fig. 2, during each iteration, we randomly select a source frame Is from V and two free-view driving images [Id|METRIC]( θp) and [Id|METRIC]( θq) of the same motion from Vmv.
+94	We let the synthesizer to take Is and [Id|METRIC]( θp) as input and synthesize a reenacted image Ire at [Id|METRIC]( θq)'s camera viewpoint θq:
+95	where vs and vd are the motion embeddings of Is and [Id|METRIC]( θp) extracted via the motion encoder [Emot|MODEL] [CITE], respectively.
+96	We impose Ire to match the content of [Id|METRIC]( θq) through a set of losses:
+97	where the four terms of L are similarly defined in Eq. (2) and calculated between Ire and [Id|METRIC]( θq).
+98	We initialize using the [pre-trained|STAGE] weights of 3d except the motion-related components which are initialized randomly.
+99	Considering that [Id|METRIC]( θp) and [Id|METRIC]( θq) are generated by an imperfect 3D synthesizer, we replace either of them with the original driving frame [Id|METRIC] from V with certain possibilities to let the 4D synthesizer be supervised by reenacting the real videos as well.
+100	We substitute [Id|METRIC]( θp) with a probability of [10%|VALUE] and [Id|METRIC]( θq) with a probability of [80%|VALUE].
+101	Therefore, concentrates more on reconstructing the original real frame [Id|METRIC] while the pseudo free-view frame [Id|METRIC]( θq) serves more like a geometry regularization.
+102	We apply a lower substitution rate for [Id|METRIC]( θp) and a higher one for [Id|METRIC]( θq), this is because the former is only used for extracting high-level motion embedding where the imperfect result has less influence compared to that of the latter used for supervising pixel-wise image reconstruction.
+103	Besides, we use all the four losses in Eq. (5) if [Id|METRIC] is used as the ground truth and otherwise (, [Id|METRIC]( θq) is used) only LLPIPS.
+104	Our learning process distills the geometry and appearance priors within the 3D synthesizer 3d into the 4D synthesizer , as the latter is enforced to mimic the reconstruction of an arbitrary image [Id|METRIC]( θq) by the former at any camera pose θq.
+105	This yields more plausible reconstruction result for unseen regions compared to learning with only monocular supervision, as we will show in Sec. 5.3. What's more, our strategy enables using a non-3D-aware motion embedding learned from 2D reenactment [CITE].
+106	By leverage [Id|METRIC]( θp) at an arbitrary view θp to extract the motion embedding vd for reenactment, any pose-related information within vd can be squeezed out.
+107	As a result, can well utilize the detailed expressive ability of the 2D motion embedding meanwhile ignore its pose-related information to achieve strong 3D consistency.
+108	To learn 3d, we use [GenHead|MODEL] [CITE] [trained|STAGE] on [FFHQ|MODEL] [CITE] at 5122 to synthesize multi-view supervisions.
+109	We adopt an [Adam|OPTIMIZER] optimizer [CITE] with a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE] and a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE], and train 3d to see 10M images in total.
+110	Then, we learn the 4D synthesizer using a training split of 10K video clips from [VFHQ|MODEL] [CITE].
+111	The model is trained to see 6M images, using [Adam|OPTIMIZER] with a [learning rate|HPARAM_NAME] of [2.5e-4|HPARAM_VALUE] for the motion-related layers and 1e-4 for the remaining, and a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE].
+112	See Sec. A for more details.
+113	Figure 1 and 6 demonstrate our one-shot head reenactment results on in-the-wild images.
+114	Our method faithfully reconstructs the source appearance meanwhile mimics the nuanced expressions in different driving images.
+115	It can also model the dynamic wrinkles brought by exaggerated facial motions.
+116	What's more, our method supports free view rendering of the reconstructed heads thanks to the underlying tri-plane representation.
+117	The accurately reconstructed head geometries (visualized via [Marching Cubes|MODEL] [CITE]) guarantee strong 3D consistency across different views.
+118	While our method is [trained|STAGE] on real videos, it can also handle artistic portraits as depicted by the last case in Fig. 6.
+119	Our method runs at [10|VALUE] [FPS|METRIC] with a [batch size|HPARAM_NAME] of [1|HPARAM_VALUE] on an A100 GPU using the naive Pytorch framework without specialized acceleration.
+120	Further caching the neutralized feature map of the source image leads to [15|VALUE] [FPS|METRIC].
+121	We compare with existing one-shot video-based head reenactment methods, including 2D-based approaches: [PIRenderer|MODEL] [CITE], [Face-vid2vid|MODEL] [CITE], and [StyleHEAT|MODEL] [CITE]; and 3D-aware ones: [ROME|MODEL] [CITE], [OTAvatar|MODEL] [CITE], [HideNeRF|MODEL] [CITE], [Real3DPortrait|MODEL] [CITE], [GPAvatar|MODEL] [CITE], [GOHA|MODEL] [CITE], and [Portrait4D|MODEL] [CITE].
+122	We first conduct self- and cross-ID reenactment on a test split of 100 video clips in VFHQ, each with around 200 frames.
+123	To measure image synthesis quality, we use [LPIPS|METRIC] [CITE] and Frechet Inception Distances ([FID|METRIC]) [CITE] between the synthesized results and the ground truth.
+124	For identity similarity, we calculate cosine distance of the face recognition features [CITE] between the synthesis results and the source appearance.
+125	For expression, we use Average Expression Distance ([AED|METRIC]) [CITE] measured by a 3DMM estimator [CITE].
+126	We also compute Average Pose Distance (APD, ×1000 by default) [CITE] to measure the pose control [accuracy|METRIC].
+127	As shown in Tab. 1, our method largely outperforms previous methods in terms of reconstruction fidelity (, [LPIPS|METRIC] and [FID|METRIC]), identity similarity (, [ID|METRIC]), and expression and pose control [accuracy|METRIC] (, [AED|METRIC] and APD).
+128	Our cross-ID [AED|METRIC] is slightly higher than a few approaches.
+129	We argue that this commonly used metric, reliant on a 3DMM reconstructor [CITE], may not adequately capture the similarity of expressions across identities with distinct shapes.
+130	To better evaluate cross-ID expression similarity, we report an [AEDf|METRIC] metric based on the feature of an emotion classifier [CITE] in Tab. 2a.
+131	Moreover, to fairly evaluate the cross-ID lip motion [accuracy|METRIC], we utilize driving sequences from [CelebV-Text|MODEL] [CITE] and measure the [SyncNet|METRIC] [CITE] score between the reenacted results and the corresponding audios of the driving frames.
+132	As shown in Tab. 2a, our method achieves the best expression and lip motion [accuracy|METRIC], compared to other methods with good cross-ID performance (indicated by Tab. 1).
+133	Figure 7 shows visual comparisons between different methods.
+134	Compared to the alternatives, our method excels at reconstructing the appearance details of the source images while capturing subtle facial movements of mouth, eyes, eyebrows, etc., in the driving frames.
+135	Besides, our method can well maintain the identity consistency under large pose variations.
+136	Figure 8 visualizes the reconstructed head geometries (via Marching Cubes) of a given source image using different 3D-aware methods.
+137	Our method best preserves the overall head structure, which is the key for a good 3D consistency.
+138	Note that for [HideNeRF|MODEL] [CITE], we failed to obtain a reasonable geometery.
+139	For a more comprehensive evaluation, we ask 22 participants to select the best method in terms of image synthesis quality and expression similarity while inspecting 20 cross-ID reenactment results synthesized by different methods, respectively.
+140	As shown in Tab. 2b, our method demonstrates significant advantages compared to the others.
+141	Raw results are in Sec. E.
+142	We conduct ablation studies to validate our proposed strategies.
+143	Table 3 reports the quantitative results following the experiment setting in Sec. 5.2. We introduce an extra metric (, [Cons.|METRIC]) to evaluate identity consistency of the synthesized results given different drivings.
+144	Specifically, for each source, we use 50 drivings with different identities and poses for reenactment and compute the average cosine similarity between identity features [CITE] extracted from the synthesized results at frontal view.
+145	A higher [Cons.|METRIC] indicates better disentanglement of motion with other information (, pose and [ID|METRIC]) in the drivings.
+146	In Fig. 9, we visualize the reconstructed source geometries and frontal-view reenacted results under two different drivings.
+147	All configurations are trained to see 5M images by default.
+148	We first validate the efficacy of weight initialization using the [pre-trained|STAGE] 3d (, A vs. B and E vs. Ours).
+149	As shown in Tab. 3, using 3d as initialization yields better self-reenactment performance as well as more accurate expression and pose control in the cross-ID setting.
+150	Moreover, Fig. 9 depicts that 3d helps with more reasonable geometry learning.
+151	We evaluate the influence of the pseudo multi-view videos by removing [Id|METRIC]( θp) or [Id|METRIC]( θq) during [training|STAGE] (B vs. C vs. D vs. Ours).
+152	Leveraging Id( θp) for extracting the motion embedding largely improves the identity consistency ( [Cons.|METRIC]) with only a slight drop of the overall reenactment performance.
+153	This validates that [Id|METRIC]( θp) can help eliminate the non-expression information (, pose) within the [pre-trained|STAGE] 2D motion embedding [CITE], which is also in accordance with the higher [ID|METRIC] metric in the cross-ID setting.
+154	Using [Id|METRIC]( θq) as multi-view supervision facilitates geometry learning and reconstruction of unseen regions, as indicated by the lower APD metrics and shown in Fig. 9. Utilizing both of them yields our method with faithful 3D reconstruction ability and competitive reenactment performance.
+155	More analysis are in Sec. D.
+156	We further replace our motion embedding from [CITE] with motion-related 3DMM parameters extracted following Sec. 4.2 (, F vs. Ours).
+157	As shown in Tab. 3, using 3DMM parameters for motion control is detrimental to identity preservation in the cross-ID setting, due to a known identity leakage issue of linear 3DMMs [CITE].
+158	While it has a lower [AED|METRIC] metric (which is also a 3DMM-based metric without considering identity entanglement), it performs worse in terms of [AEDf|METRIC] and cannot faithfully capture detailed facial expressions as shown in Fig. 9. Notably, while leveraging the [pre-trained|STAGE] 2D motion embedding can yield better cross-ID reenactment result, it is non-trivial to obtain reasonable 3D head geometries without our pseudo multi-view data for [training|STAGE] (as indicated by config.
+160	See Sec. D for more visual analysis.
+161	We also compare with a baseline which adopts [portrait4D|MODEL] [CITE] for synthesizing multi-view training data (G vs. Ours).
+162	Our 3D head synthesizer 3d facilitates expression control and geometry learning as indicated by the lower [AED|METRIC], [AEDf|METRIC], and APD in Tab. 3, respectively, due to its better structure preservation ability during novel-view synthesis (see Fig. 5).
+163	We evaluate our method using different numbers of training videos (H vs. I vs. J vs. Ours).
+164	Table 3 shows that increasing the number of training data largely improves the reconstruction fidelity and identity preservation ability.
+165	We believe a even higher performance is reachable by further scaling up the training data.
+166	However, we observe that the models learned with fewer data have lower [AED|METRIC] and APD in the cross-ID setting.
+167	We speculate that this may be due to a more severe information-leakage issue of the motion embedding when [trained|STAGE] with limited data, which misleads the corresponding metrics (as indicated by the lower [Cons.|METRIC] metric).
+168	We slightly tune the hyper parameters for a better performance (Ours vs. Ours*).
+169	By default, all parameters within the model share the same [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE]. We scale up that of the motion-related layers by a factor of 2.5, and [train|STAGE] the model to see 6M images, which empirically lowers the APD metric with minor influence to the remaining, yielding our final model.
+170	In this paper, we presented a novel learning approach for synthesizing lifelike 4D head avatars from a single appearance image.
+171	The key intuition is to turn existing monocular videos into pseudo multi-view ones to enable learning an image-to-4D-head synthesizer in a data-driven manner instead of leveraging 3DMM-based inductive bias with limited expressiveness.
+172	Extensive experiments have demonstrated the superiority of our method over the prior arts in terms of reconstruction fidelity, geometry consistency, and reenactment [accuracy|METRIC].
+173	We hope our method will inspire future works towards exploring a better incorporation of 3D priors with 2D data for more realistic head avatar synthesis.

@@ -1,0 +1,166 @@
+# dev paper 86: 978-3-031-72920-1_13 | PointNeRF++: A multi-scale, point-based Neural Radiance Field
+0	[Point|MODEL] clouds offer an attractive source of information to complement images in neural scene representations, especially when few images are available.
+1	Neural rendering methods based on point clouds do exist, but they do not perform well when the point cloud quality is low–- sparse or incomplete, which is often the case with real-world data.
+2	We overcome these problems with a simple representation that aggregates point clouds at multiple scale levels with sparse voxel grids at different resolutions.
+3	To deal with point cloud sparsity, we average across multiple scale levels–-but only among those that are valid, , that have enough neighboring points in proximity to the ray of a pixel.
+4	To help model areas without points, we add a global voxel at the coarsest scale, thus unifying "classical" and point-based [NeRF|MODEL] formulations.
+5	We validate our method on the [NeRF|MODEL] Synthetic, [ScanNet|DATASET], and [KITTI-360|DATASET] datasets, outperforming the state of the art, with a significant gap compared to other [NeRF-based|MODEL] methods, especially on more challenging scenes.
+6	Point Cloud Multi-Scale Neural Radiance Field
+7	With the introduction of [Neural Radiance Fields|MODEL] ([NeRF|MODEL]) [CITE], the quality of novel-view synthesis from a collection of images has increased dramatically.
+8	However, the problem is far from solved when field-of-view overlaps sparsely amongst cameras [CITE], which makes them difficult to apply to many uncontrolled, real-world scenarios.
+9	Researchers have attempted to solve this problem in various ways, including content-based regularization [CITE], patch-based regularization [CITE], image features [CITE], or diffusion priors [CITE].
+10	One way to address this issue is to leverage point clouds obtained from additional sensors and/or photogrammetry [CITE].
+11	The use of point clouds (as a representation) for neural rendering was pioneered by [PointNeRF|MODEL] [CITE], which demonstrated that point clouds can indeed help achieve higher-quality renderings.
+12	However, as we demonstrate through experiments, the benefits of [PointNeRF|MODEL] diminish when point clouds are sparse and/or incomplete.
+13	This is often the case in most real-world applications, such as for point clouds obtained by LiDAR scanners in autonomous-driving datasets [CITE].
+14	We posit that this shortcoming is mainly due to a missing key element: the lack of multi-scale modeling within the architecture of [PointNeRF|MODEL].
+15	Multi-scale modeling is helpful in point cloud processing, as small `holes' (regions without points) can often be naturally filled-in via multi-scale aggregation.
+16	We liken this intuition to that followed by two seminal papers in point cloud semantic understanding–-PointNet [CITE] and [PointNet++|MODEL] [CITE]–-where the latter improved upon the former by simply introducing a multi-scale network design, and the notion of hierarchical structure.
+17	In this paper, we introduce a simple multi-scale representation for point cloud-based rendering.
+18	Specifically, we aggregate point clouds at various scale levels, defined as voxel grids (3.1), up to a scale level that encompasses the entire scene.
+19	We then use this multi-scale representation to volume-render as in [PointNeRF|MODEL] ([3.2|VALUE])–-but instead of averaging features locally, we do so across multiple scale levels.
+20	This allows us to naturally deal with the sparsity of point clouds, without the need for failure-prone heuristics such as `pruning' and `growing' from [PointNeRF|MODEL] [CITE].
+21	To account for the large support region required at coarser scales, we propose to replace the commonly used Multi-Layer Perceptron ([MLP|MODEL]) with a tri-plane representation ([3.3|VALUE]).
+22	We note that using a single voxel at the coarsest scale (, global) is equivalent to a `standard' (, not point-based) [NeRF|MODEL] model.
+23	Therefore, in a sense, our solution unifies classical with point cloud-based [NeRF|MODEL] formulations ([3.1|VALUE]).
+24	As we illustrate in Figure 1, our approach results in novel-view synthesis that is of significantly higher quality than previous methods.
+25	Compared to [PointNeRF|MODEL], our approach is able to deal with regions with both high and low point cloud density, even those without points (highlighted with red boxes).
+26	The recently popular [3D Gaussian Splatting|MODEL] [CITE] also suffers at these empty regions as Gaussians are often initialized from point clouds.
+27	We evaluate our method across three datasets, [NeRF|MODEL] Synthetic [CITE], [ScanNet|DATASET] [CITE], and [KITTI-360|DATASET] [CITE], significantly outperforming the state of the art (4).
+28	We summarize our main contributions: we introduce an effective multi-scale representation for point-based [NeRF|MODEL]; we propose to incorporate a global voxel/scale, uniting "classical" and point-based [NeRF|MODEL] formulations; we propose to use a tri-plane representation for coarser scales to effectively cover larger support regions; we outperform all baselines, and specifically show large improvements over point-based [NeRF|MODEL], especially when the point clouds are sparse or incomplete.
+29	The introduction of [Neural Radiance Fields|MODEL] [CITE] represented a paradigm shift for scene representation and realistic novel-view synthesis.
+30	[NeRF|MODEL] employs a 5D implicit function to model a scene through a continuous volumetric approach, which estimates both density and radiance for any given position and direction.
+31	Among many applications [CITE], [NeRFs|MODEL] have been used to reconstruct individual objects [CITE] and unbounded scenes [CITE], in uncontrolled [CITE] or dynamic environments [CITE], in few-shot settings [CITE] and large urban landscapes [CITE].
+32	While [NeRF|MODEL] yields remarkable results, this comes at the cost of long training time, owing to the need to evaluate large [MLP|MODEL] models hundreds of times for each pixel.
+33	The prevailing approach to tackling this issue involves making a trade-off between compute and memory.
+34	This is achieved by storing features within various types of grids, including dense grids [CITE], sparse grids [CITE], multi-resolution hash grids [CITE], large sets of small MLPs [CITE], low-rank tensor approximations of dense grids [CITE], and hybrid planar and volumetric representations [CITE].
+35	While the techniques above can train efficiently, it is difficult to adapt them to model large environments.
+36	An alternative approach is to use point clouds to model the geometric structure of the scene [CITE].
+37	[Point|MODEL] clouds can have variable density, helping allocate computational resources where needed, and conveniently (not) represent empty space.
+38	To perform volume rendering, point cloud features are queried in the local neighborhood of a ray to produce density and color.
+39	These approaches can be classified on the basis of their neural point representations, per-point features [CITE], factorized volumetric representations [CITE], tetrahedral meshes [CITE], and learnable [Gaussians|MODEL] [CITE].
+40	With [PointNeRF|MODEL], Xu et al. [CITE] and Chang et al. [CITE] use point cloud data to learn per-scene representations, by querying per-point features within a local neighborhood.
+41	Kulhanek et al. [CITE] create tetrahedra using the points from [COLMAP|MODEL] [CITE] and use barycentric interpolation to query the features within a tetrahedron.
+42	Gaussian splatting [CITE] represents a 3D scene with 3D anisotropic Gaussians initialized by COLMAP, and optimizes their location to faithfully represent the scene.
+43	Despite the high rendering quality, overall, Gaussian splatting is limited by the heuristics that they use to grow and prune points, similar to [PointNeRF|MODEL].
+44	For example, as shown in Figure 1. In contrast to these works, our approach builds a hierarchy of feature representation, efficiently aggregating features in the local neighborhood at different levels; does not require optimizing the location of the points nor heuristics to grow and prune points; and leads to superior performance even with sparse or incomplete point clouds.
+45	Finally, rather than using geometric proximity, one can learn a point-to-query affinity function via transformers.
+46	Ost et al. [CITE] use transformers to combine features of points along a ray to predict its color.
+47	A shortcoming of this approach is that it does not take into account occlusions and combines all points in the neighborhood of a ray.
+48	Similarly, Chang et al. [CITE] use a set-transformer to find ray-surface intersections and use local features and blending weights to estimate ray colors.
+49	Both of these approaches are different from ours, as we employ geometric, rather than learned, proximity.
+50	An overview of our method is shown in Figure 2. We build a representation starting from an input point cloud, which we then use to volume-render [CITE] a scene.
+51	Specifically, given an input point cloud Pin, we spatially aggregate the point cloud to build a point cloud hierarchy with S levels.
+52	Denoting this operation as A(.), we write
+53	and equip each point cloud level Ps with randomly initialized point features Fs.
+54	We then optimize the features Fs by volume-rendering them along a ray (pixel) r by R(.), so that the estimated color matches that of the ground-truth pixels Cgt, using a photometric loss:
+55	We next detail our multi-scale aggregation strategy to define a hierarchical representation for point clouds (3.1), and how we use it to volume-render a scene (3.2).
+56	Finally, we propose to use a tri-plane-based feature representation in lieu of MLPs, in order to obtain a good trade-off between representation capacity and speed (3.3).
+57	We first detail our aggregation operation A in (1).
+58	To obtain a point cloud that represents a desired scale level s, we cluster based on voxels.
+59	At level s, consider a regular grid of resolution Vs×Vs×Vs, consisting of a set of voxels {Vsv}.
+60	We perform voxel-wise clustering to determine one representative point per voxel as
+61	Importantly, note that this is performed only over non-empty voxels, hence the resulting representation is sparse.
+62	Note also that the aggregation is built at each scale level independently, and that while some fine-grained scales may not have valid aggregated points, more space regions will be covered at the coarser scales.
+63	This allows for point clouds with variable density, or even incomplete ones to a certain degree, to be dealt with naturally.
+64	Finally, we set the coarsest voxel to cover the entire scene, effectively setting p00 = Ep Pin[p].
+65	This coarsest scale can also be understood as a global [NeRF|MODEL] model that is independent of the local distribution of the point cloud–-providing a unified representation for both standard and point-based [NeRF|MODEL].
+66	We use volume rendering to render an image from the multi-scale point cloud.
+67	Given a set of quadrature points along ray q r, let us denote the volume rendering integral [CITE]
+68	where cq is the radiance and σq is the density of a location q in space.
+69	To obtain these values, we operate on our point cloud hierarchy, as opposed to the raw point cloud Pin as in [PointNeRF|MODEL] [CITE].
+70	More explicitly, we extend [CITE] to multiple scales by averaging over valid scale levels, , scale levels with any points within the vicinity of q:
+71	where S(q, {Ps}) is the set of valid scale levels associated to query q; E is the feature extraction operation in [PointNeRF|MODEL] [CITE] that converts the point cloud into a feature embedding at the query location q; and M is an [MLP|MODEL] that converts those feature embeddings into radiance and density.
+72	We now describe S and E in more detail.
+73	Given a scale S, define N the local neighbors of q within distance τ Vs, where τ is the threshold ratio:
+74	which is then aggregated across levels to define:
+75	We aggregate the features within the support defined by (6) using normalized inverse-distance weights w(p, q) = (p - q2 + )-1, where is a small number to avoid numerical problems:
+76	where F is a learnable function, and fp is the feature in Fs corresponding to p Ps.
+77	Note that this is a simplified version of [PointNeRF|MODEL] [CITE], as we do not use `per-point` weights [CITE], which we experimentally found to not contribute to improvements in rendering quality.
+78	Rather than relying on large MLPs to implement F at coarse levels s, we employ a tri-plane representation, described in 3.3. This effectively increases the representation power of F at coarse levels so that less populated regions in space can still be modeled effectively, without incurring an excessive computational burden.
+79	As illustrated in Figure 3, points in coarser levels represent larger regions, and thus require preserving more information into each point feature.
+80	We could solve this by increasing either the feature dimension or the capacity of the MLPs used to parameterize F. They both come with a hefty price, greatly increasing the computational cost incurred to evaluate F. Instead, we build on recently-proposed factorized representations [CITE], and represent local features with a local tri-plane factorization.
+81	In more detail, we store features within three orthogonal feature planes fp {fpXY, fpYZ, fpXZ }, which are then accessed at (local) 3D coordinates u=(q-p) / (τ Vs):
+82	where fp**[u] denotes querying the plane at position u with bilinear interpolation.
+83	We combine tri-planes at coarser levels with the standard MLPs at finer levels, where we find the latter are sufficient (see 4.1 for details).
+84	At first glance, (9) may seem like a large deviation from using an [MLP|MODEL], since the features seem to be independent of each other, due to the lack of a shared [MLP|MODEL].
+85	Note, however, that those features are eventually processed by the shared decoder M that converts them into radiance field values.
+86	Finally, we note that at the coarsest scale level, , the global voxel, our representation is effectively [K-Planes|MODEL] [CITE].
+87	We primarily use Peak Signal-to-Noise Ratio ([PSNR|METRIC]) as a metric, and also structural ([SSIM|METRIC] [CITE]) and perceptual ([LPIPS|METRIC] [CITE]) similarity.
+88	We evaluate our method on three well-known datasets: 0em0em [KITTI-360|DATASET] [CITE] is a recent benchmark of outdoor driving sequences, highly challenging due to the sparsity of views, which have much less visual overlap than other datasets.
+89	Each sequence consists of an average of 80 images.
+90	We use a random 10% subset for validation purposes, and also for our ablation study, as the ground truth for the test set is not publicly available.
+91	To obtain results on the test set, we follow the standard practice of [training|STAGE] with the entire training set, to roughly the same number of iterations required for convergence, discovered with the validation split.
+92	We use the point clouds provided with the dataset, from LiDAR scans that are accumulated over all views.
+93	As this accumulated point cloud is very dense, we resample it over a grid with a cell size of 8cm, and remove points outside the camera frustum of the training views to make it more tractable.
+94	[ScanNet|DATASET] [CITE] is a dataset of indoor scans.
+95	We use the point clouds provided with the dataset, which are sampled from mesh reconstructions using RGB-D cameras with [BundleFusion|MODEL] [CITE].
+96	Following [PointNeRF|MODEL] [CITE], we evaluate on two scenes, Scene-101 and Scene-241. The point cloud in Scene-101 has more incomplete regions, which makes it harder than Scene-241. As in [PointNeRF|MODEL] [CITE], we sample 20% of the images, 1463 images for Scene-241, and 1000 images for Scene-101, for [training|STAGE], and use the rest for evaluation.
+97	We use the code provided by [CITE].
+98	[NeRF|MODEL] Synthetic [CITE] is a synthetic dataset with eight objects, each with 100 training images and 200 test images.
+99	The images are purely synthetic, rendered with [Blender|DATASET].
+100	We use this dataset, as in [PointNeRF|MODEL] [CITE], to validate our method when the scene is favorable to the standard [NeRF|MODEL] setting.
+101	We take the point clouds provided by [PointNeRF|MODEL] [CITE], which are obtained with [COLMAP|MODEL] [CITE].
+102	We implement our method with PyTorch [CITE].
+103	We use a total of 5 scale levels, including the global scale.
+104	We use a tri-plane resolution of 512× 512 for the global scale level.
+105	For the largest (, coarsest) two of the remaining scale levels we use tri-planes, where each tri-plane is built as a small two-layer pyramid with 4× 4 and 2× 2 grid.
+106	For all tri-planes, we store 32-dimensional feature vectors followed by a four-layer [MLP|MODEL] with 64 neurons.
+107	For the remaining two (, finest) scales, we simply use 32-dimensional point features and a four-layer [MLP|MODEL] with 64 neurons.
+108	To further allow for the global scale to capture details that may be beyond the capacity of its resolution, we augment the features extracted from the global tri-plane with positional encodings with 5 frequencies, as in [CITE].
+109	We found this to be especially important when modeling large scenes, such as for [KITTI-360|DATASET]. For M, we use one linear layer for density prediction and a four-layer [MLP|MODEL] with 64 neurons for its hidden layers for color prediction.
+110	To speed up neighborhood search, we rely on voxel-grid-based approximate nearest neighbors, as in [CITE].
+111	We use the same search radius as our neighborhood threshold τ in (6) after normalizing so that the approximate search is equivalent to a ball query.
+112	For speed-ups and to limit GPU memory growth, we set the maximum number of neighboring points to 8 for [ScanNet|DATASET] and [NeRF|MODEL] Synthetic, and 6 for [KITTI-360|DATASET], as the scenes are larger.
+113	We follow [PointNeRF|MODEL] [CITE] to sample 400 points for each ray on [ScanNet|DATASET] and [NeRF|MODEL] Synthetic.
+114	As [KITTI-360|DATASET] is larger, we sample 1,000 points for each ray to compensate.
+115	We use the contraction function of [CITE] for regions outside the bounding box of the point cloud.
+116	For [KITTI-360|DATASET], as in [CITE], we model the sky using a four-layer [MLP|MODEL] that maps ray direction to color.
+117	To improve sample efficiency, we also use a proposal network [CITE].
+118	We [train|STAGE] our model with a single NVidia V100 GPU for [200k|HPARAM_VALUE] [iterations|HPARAM_NAME].
+119	For the [learning rate|HPARAM_NAME] we follow [CITE] and use the same [exponential|HPARAM_VALUE] decaying scheduling with an [initial learning rate|HPARAM_NAME] of [5e-4|HPARAM_VALUE] for M and a larger [initial learning rate|HPARAM_NAME] of [2e-3|HPARAM_VALUE] for F. Following [CITE], we decay every [1000k|HPARAM_VALUE] [steps|HPARAM_NAME] with a rate of 0.1. We will make our code available with an Apache 2.0 license, for reproducibility.
+120	We first compare our method to the state of the art on [KITTI-360|DATASET] [CITE], a challenging outdoors dataset with incomplete point clouds from real LiDAR measurements.
+121	We report numbers on the hidden test set, which requires uploading samples to the evaluation server to compare with methods featured on the public leaderboard.
+122	We also report numbers on our validation split for methods that do not have an entry in the public leaderboard.
+123	We consider methods based on images and, optionally, semantics [CITE] as well as those that use the LiDAR point clouds [CITE].
+124	Note that for all [PointNeRF|MODEL] experiments in this paper we use the point `pruning' and `growing' heuristics introduced in their work [CITE], which aim at improving geometry modeling and image rendering quality, and can help deal with point cloud sparsity–-our algorithm does not rely on it.
+125	We show qualitative highlights in Figure 4 and report results on Table 1. Our method achieves a new state of the art in the color-only category among [NeRF|MODEL] methods, and performs on par with methods that also use semantic supervision and Gaussian Splatting.
+126	Importantly, we significantly improve over other point-based methods.
+127	Compared with [PointNeRF|MODEL], our approach yields better renderings on regions where the point cloud is sparse, and the global scale allows us to tackle those with no nearby points, such as structures too far away to be captured by LiDAR.
+128	Also of note is how Gaussian splatting, while it provides improved rendering quality in terms of [SSIM|METRIC] and [LPIPS|METRIC] thanks to its [SSIM-based|MODEL] loss, can have failure modes, as highlighted in Figure 4. We thus believe combining our strategy of utilizing our multi-scale strategy with Gaussian splatting can further lead to performance improvements, but we leave as future work.
+129	Please refer to the appendix for video examples.
+130	Next, we consider indoor scans, using [ScanNet|DATASET] [CITE].
+131	This dataset is less challenging than [KITTI-360|DATASET], but is a typical use-case for point cloud-based neural rendering, and is where the benefit of using point clouds was strongly demonstrated in [PointNeRF|MODEL] [CITE].
+132	We compare our method against [NeRF|MODEL] [CITE], [PointNeRF|MODEL] [CITE], and Gaussian Splatting [CITE].
+133	For the latter, we consider randomly initialized point clouds as well as those provided by the dataset.
+134	As shown in Table 2 and Figure 5, our method performs best.
+135	[NeRF|MODEL] [CITE], for this dataset does not perform well as the scene is relatively textureless and smooth.
+136	[PointNeRF|MODEL] [CITE] improves over it by leveraging the point clouds.
+137	It does, however, have issues on Scene-101, because its point cloud has large incomplete areas, which impair its performance, as shown in Figure 5. Our method is able to cope with these empty regions, thanks to our multi-scale framework.
+138	Interestingly, Gaussian Splatting also works better than typical [NeRF|MODEL] while trained purely with images, even when starting from random points–-point cloud initialization can further improve its performance.
+139	This suggests the importance of including the notion of locality introduced by points to the representation.
+140	Our method outperforms all baselines, point-based or not.
+141	We use point clouds from mesh inputs instead of depth images, also reported by [PointNeRF|MODEL], as the latter are extremely dense (see [CITE]).
+142	Finally, we verify the effectiveness of our method on [NeRF|MODEL] Synthetic, to demonstrate that it remains helpful even use-cases designed for [NeRF|MODEL].
+143	We compare our approach against both methods that only utilize RGB images [CITE], which this dataset is typically used to evaluate, and those that use point clouds [CITE], including the recent Gaussian Splatting [CITE].
+144	We report [PSNR|METRIC] results in Table 3 and provide qualitative examples in Fig. 6. Our method still performs best overall, slightly ahead of Gaussian Splatting.
+145	More importantly, it outperforms the point-based baselines by a larger margin.
+146	We thoroughly ablate our method in this section on [KITTI-360|DATASET] using the validation split.
+147	We consider the number of scale levels, using a tri-plane vs an [MLP|MODEL] for F at the coarsest scale levels, and study the effect of adding a global scale.
+148	We also evaluate performance at different levels of point cloud sparsity.
+150	We ablate how the number of scale levels affects performance, by training and evaluating models using a different number of scales.
+151	We also illustrate what each scale level is adding, by rendering views with a multi-scale model adding one scale level at a time, in Figure 7. As clearly shown in the figure, the global scale is instrumental in rendering accurate pixels in those areas, and each successive scale adds finer details, improving the overall quality of the rendering.
+152	We also provide an ablation study to evaluate the advantages of using a tri-plane instead of a regular [MLP|MODEL] for the parameterized function F. As outlined in 3.3, we always use MLPs at the two finest scale levels.
+153	Using a tri-plane performs slightly better at a similar computational cost.
+154	We evaluate the importance of adding a global voxel at the coarsest scale.
+155	We compare three variants of our method: one using four local scales ("w/o global"); one using only the global scale ("global-only"), , a traditional point-agnostic [NeRF|MODEL]; and one using both ("full").
+156	The point-based formulation outperforms point-agnostic [NeRF|MODEL], but combining them with our multi-scale-plus-global approach does best.
+157	We measure performance while randomly downsampling the point cloud with increasing ratios.
+158	Our approach performs while even at downsampling rates below 1% and using as few as 10k points.
+159	[Neural Radiance Fields|MODEL] are a paradigm shift in novel-view synthesis.
+160	Despite their promise, and a large number of follow-up papers, challenges persist, particularly when few views of the scene are available.
+161	[Point|MODEL] clouds provide a very attractive data stream, complementary to images, and often readily available in both indoor and outdoor settings–-but have a different set of challenges, due to incompleteness and sparsity.
+162	We mitigate this with a simple yet novel multi-scale representation that combines global and local information, yielding significant performance improvements across the board.
+163	Our work unifies point cloud-based and standard [NeRF|MODEL] pipelines and adapts effectively to variable point densities and empty regions, pushing novel view synthesis on uncontrolled, real-world data closer to practice.
+164	While our method provides significant improvements over [PointNeRF|MODEL] by combining point-based ones with classic [NeRF|MODEL], the computational cost of our method is naturally bound by classic [NeRF|MODEL]–-on [NeRF Synthetic|DATASET], our method induces a [20%|VALUE] in [compute overhead|METRIC] to the classic [NeRF|MODEL] backbone that we use.
+165	Thus, an interesting research direction would be to combine the strengths of our multi-scale strategy in handling incomplete and sparse point clouds with the high computational-efficiency of [3D Gaussian Splatting|MODEL] [CITE], especially given the pitfalls of [3D Gaussian Splatting|MODEL] demonstrated in our work.

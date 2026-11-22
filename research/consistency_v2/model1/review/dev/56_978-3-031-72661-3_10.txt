@@ -1,0 +1,242 @@
+# dev paper 56: 978-3-031-72661-3_10 | LayoutDETR: Detection Transformer Is a Good Multimodal Layout Designer
+0	Graphic layout designs play an essential role in visual communication.
+1	Yet handcrafting layout designs is skill-demanding, time-consuming, and non-scalable to batch production.
+2	Generative models emerge to make design automation scalable but it remains non-trivial to produce designs that comply with designers' multimodal desires, i.e., constrained by background images and driven by foreground content.
+3	We propose [LayoutDETR|MODEL] that inherits the high quality and realism from generative modeling, while reformulating content-aware requirements as a detection problem: we learn to detect in a background image the reasonable locations, scales, and spatial relations for multimodal foreground elements in a layout.
+4	Our solution sets a new state-of-the-art performance for layout generation on public benchmarks and on our newly-curated ad banner dataset.
+5	We integrate our solution into a graphical system that facilitates user studies, and show that users prefer our designs over baselines by significant margins.
+6	Code, models, dataset, and demos are available at GitHub .
+7	Graphic layout designs are at the foundation of communication between media designers and their target audience [CITE].
+8	Multimodal elements, i.e., foreground images/texts, are framed by layout bounding boxes and reasonably arranged on a background image.
+9	This relies on a thoughtful understanding of the semantics of each element and their harmony as a whole.
+10	Therefore, handcrafting such layout designs is skill-demanding, time-consuming, and requires experienced professionals.
+11	In practice, it has been impossible to batch-produce them in massive quantities [CITE].
+12	Growing demands of automating graphic layout designs have motivated researchers to adapt deep generative models [CITE] to this task [CITE],
+13	but few of them investigate generation conditioned on multimodal inputs and their fusion for layout designs.
+14	Conditioning on multimodal inputs is critical to enrich designers' control and to command the aesthetics of layout designs.
+15	In this paper, we focus on them.
+16	We propose to equip designers with an AI-empowered system that allows multimodal input: arbitrary background images, foreground images, and foreground copywriting texts from varying categories.
+17	Fig. 1 depicts the functionality and resulting design samples of our solution.
+18	We learn a generative model of conditional layout distribution that is constrained by background images and driven by foreground elements.
+19	This requires our model to (1) learn the prior distribution from large-scale realistic layout samples, (2) understand the appearance and semantics of background images, (3) understand the appearance and semantics of foreground elements, and (4) fuse background and foreground information to generate the layout bounding box parameters of each foreground element.
+20	To tackle (1), we inherit and explore the high realism from three types of generative learning paradigms: generative adversarial networks (GANs) [CITE], variational autoencoders (VAEs) [CITE], and [VAE-GAN|MODEL] [CITE].
+21	To handle (2), we reformulate the background conditioned layout generation as a detection problem, considering both problems require visual understanding and optimize for bounding box parameters.
+22	We integrate these two seemingly irrelevant techniques and [train|STAGE] a DETR-flavored detector [CITE] as a layout generator.
+23	Specifically, we employ the visual transformer encoder and bounding box transformer decoder architectures of [DETR|MODEL] and jointly optimize its supervision loss with generative adversarial loss.
+24	We hence name our solution [LayoutDETR|MODEL].
+25	To handle (3), we incorporate a CNN-based image encoder [CITE] and a BERT-based text encoder [CITE] for the multimodal foreground inputs, and feed the features as input tokens to [DETR|MODEL] transformer decoder.
+26	(4) is naturally handled by [DETR|MODEL] thanks to its transformer nature: foreground elements interact with each other through the self-attention in the decoder, while background features interact through the cross-attention between the image encoder and layout decoder.
+27	We summarize our contributions as: (1) Method.
+28	We bridge two seemingly irrelevant research domains, layout generation and visual detection, into one framework that solves multimodal graphic layout design constrained by background images and driven by foreground image/text elements.
+29	No existing methods can handle all these modalities at once.
+31	We establish a large-scale ad banner dataset with rich semantic annotations including text bounding boxes, text categories, and text content.
+32	We benchmark this dataset for graphic layout generation over six recent methods, three of our solution variants, and conduct ablation study.
+33	We will release the dataset.
+34	(3) State-of-the-art performance.
+35	Our solution reaches a new state-of-the-art performance for graphic layout generation in a comprehensive set of six evaluation metrics, which measure the realism, [accuracy|METRIC], and regularity of generated layouts.
+36	(4) Graphical system and user study.
+37	We integrate our solution into a graphical system that scales up layout generation and facilitates user studies.
+38	Users prefer our designs over all baselines by significant margins.
+39	Deep generative models for layout design.
+40	Automating the layout design with high quality and realism gains increasing attention and achieves substantial progress, thanks to the revolutionary advancements of deep generative models, especially generative adversarial networks (GANs) [CITE], variational autoencoders (VAEs) [CITE], autoregressive models (ARMs) [CITE], and diffusion models [CITE].
+41	Researchers adopt generative models to learn to generate bounding box parameters, in the form of center location, height, width, and optionally depth, for each foreground element in a layout in either graphics or natural scene domains.
+42	Orthogonal to learning paradigms, existing methods also investigate a variety of generator architectures including multi-layer perceptron (MLP) [CITE], convolutional neural networks (CNN) [CITE], recursive neural networks (RvNN) [CITE], long short-term memory (LSTM) [CITE], graph convolutional networks (GCN) [CITE], transformer [CITE], etc. Some layout design methods [CITE] focus on graphics domain only, while others [CITE] generalize to natural scenes or even 3D data.
+43	Some methods [CITE] allow only bounding box category condition, while others [CITE] allow richer conditions in multi-modalities in the form of background images, foreground images, or foreground texts, but not all.
+44	A comprehensive taxonomy of layout generation methods is in Table 1.
+45	None of the existing multimodal layout generation methods is designed to handle all the background and foreground modalities at once:
+46	[LayoutGAN|MODEL]+ [CITE], [NDN|MODEL] [CITE], [LayoutDM|MODEL] [CITE], [PLay|MODEL] [CITE], [DLT|MODEL] [CITE], [LayoutDiffusion|MODEL] [CITE], [LDGM|MODEL] [CITE], [LayoutNUWA|MODEL] [CITE], Planning and [Rendering|MODEL] [CITE] are unaware of background images in their designs.
+47	[CGL-GAN|MODEL] [CITE], [ICVT|MODEL] [CITE], [DS-GAN|MODEL] [CITE], [RALF|MODEL] [CITE] are unaware of foreground texts and images in their formulation.
+48	[ContentGAN|MODEL] [CITE] does not take layout spatial information for [training|STAGE] and does not even use complete background images as input during [training|STAGE].
+49	This does not benefit the layout representation, layout regularity, or final quality (e.g., text readability) after rendering foreground elements onto the background.
+50	[Vinci|MODEL] [CITE] relies on a finite set of predefined layout candidates to choose background images from a pool of food and beverage domains.
+51	Their method is unable to design layouts conditioned on arbitrary backgrounds in open domains, natural or handcrafted, plain or cluttered, like ours.
+52	Considering multimodal layout design persists as a challenging problem, we focus our scope on graphic layouts: mobile application UIs and our newly-organized large-scale ad banners.
+53	Object detection.
+54	The goal of object detection is to predict a set of bounding boxes and their categories for each object of interest in a query image.
+55	Modern detectors address this in one of three ways: Two-stage detectors [CITE] predict boxes based on proposals; single-stage detectors predict boxes based on anchors [CITE] or a grid of possible object centers [CITE]; direct detectors [CITE] avoid those hand-crafted initial guesses and directly predict absolute parameters of boxes in the query images.
+56	Direct detectors [CITE] inspire us to leverage their powerful image understanding capability, and combine it with modern layout generators, in order to address the problem of multimodal layout generation.
+57	Similar in spirit to [CGL-GAN|MODEL] [CITE] or [ICVT|MODEL] [CITE], we take advantage of the transformer encoder-decoder architecture and generalized intersection over union (gIoU) loss [CITE] in [DETR|MODEL] to learn layout distributions from background image contexts.
+58	Unlike prior art, our layout outputs are additionally conditioned on foreground image/text elements.
+59	Problem statement.
+60	A graphic layout sample L is represented by a set of N 2D bounding boxes {bi}i=1N.
+61	Each bi is parameterized by a vector with four elements: its center location in a background image (yi, xi), height hi, and width wi.
+62	In order to handle background images B with arbitrary sizes (H, W), we normalize box parameters by their image size correspondingly, i.e., L={(yi/H, xi/W, hi/H, wi/W)}i=1N {bi}i=1N.
+63	The multimodal inputs are the background image B and a set of N foreground elements, in the form of either text elements T={ti}i=1M={(si, ci, li)}i=1M or image patches P={pi}i=1K, where M≥0, K≥0, M+K=N. si is a text string, ci is the text class from the set {header text, body text, disclaimer text, button text}, and li is the length of the text string.
+64	Each foreground element corresponds to a bounding box in the layout, indicating its location and size.
+65	In case there are foreground elements that we are not interested in, e.g., button underlays or embellishments, we leave them as part of the background.
+66	Our goal is to learn a layout generator G that takes a latent noise vector z and the multimodal conditions as input, and outputs a realistic and reasonable layout complying with the multimodal control: G(z, B, TP) Lfake.
+68	Following the GAN paradigm [CITE], the generator G is simultaneously and adversarially trained against discriminator D training.
+69	We formulate a multimodal-conditional discriminator Dc(L, B, TP) {0, 1}, as well as an unconditional discriminator Du(L) {0, 1}.
+70	It has been observed that the discriminators are insensitive to irregular bounding box positions [CITE].
+71	For example, the discriminators tend to overlook the unusual layout where a header texts is placed at the bottom.
+72	As a result, we follow the self-learning technique in [CITE] and add position-aware regularization to our discriminators.
+73	Similar to [CITE], we add an auxiliary decoder to each discriminator to reconstruct its input.
+74	The decoders Fc/Fu take the output features fc/fu of their discriminators Dc/Du, add them with learnable positional embeddings Ec={eci}i=1N / Eu={eu}i=1N, and reconstruct the bounding box parameters and multimodal conditions that are the input of the discriminators: Fc(fc, Ec) Ldecc, Bdec, TdecPdec / Fu(fu, Eu) Ldecu.
+75	Using Ec/Eu is necessary, without which the reconstructed bounding boxes in a layout would have no variance as they would be conditioned on identical features.
+76	The decoders are jointly [trained|STAGE] with the discriminators to minimize the reconstruction loss.
+77	It enforces the discriminators to fully condition on all their inputs for the binary classification.
+78	See Fig. 2 Yellow for the diagram.
+79	Thus, our adversarial learning objective is:
+80	where Lstr, Lcls, Llen are the reconstruction losses for foreground text strings, text classes, and text lengths respectively.
+81	Lstr is the auto-regressive loss according to [BERT|MODEL] language modeling [CITE].
+82	Lcls is the standard classification cross-entropy loss.
+83	So is Llen, considering we quantize and classify a string length integer into one of 256 levels [0, 255]. [λlayout|HPARAM_NAME]=[500.0|HPARAM_VALUE], [λim|HPARAM_NAME]=[0.5|HPARAM_VALUE], [λstr|HPARAM_NAME]=[0.1|HPARAM_VALUE], [λcls|HPARAM_NAME]=[50.0|HPARAM_VALUE], and [λlen|HPARAM_NAME]=[2.0|HPARAM_VALUE].
+85	VAEs are an alternative paradigm to GANs for generative models.
+86	Following the VAE paradigm [CITE], the generator G is jointly [trained|STAGE] with an encoder E that maps from the layout space to the latent noise distribution space.
+87	The output of E are the mean μ and covariance matrix of a multivariate Gaussian distribution, E(L) μ, , the samples of which are input to G: sample(μ, ) = z0T12z0 + μ, z0~N(0,I).
+88	It represents the differentiable reparameterization trick in the standard VAE pipeline [CITE].
+89	See Fig. 2 Blue.
+90	The conditional VAE minimizes the reconstruction loss:
+91	[KL|MODEL](·||·) is the Kullback-Leibler ([KL|MODEL]) Divergence used in standard [VAE|MODEL] [CITE] to regularize the encoded latent noise distribution.
+92	The hyper-parameters [λlayout|HPARAM_NAME]=[500.0|HPARAM_VALUE] and [λKL|HPARAM_NAME]=[1.0|HPARAM_VALUE].
+93	VAE-GAN variant.
+94	VAEs and GANs are also compatible with each other.
+95	See Fig. 2 Blue plus Yellow.
+96	Following [CITE], we jointly optimize Eq. (1) and (8):
+97	Other losses and regularization terms also play important roles in the generated layout quality.
+98	First, we add bounding box supervision as in [DETR|MODEL] [CITE].
+99	We use the generalized intersection over union loss gIoU(·, ·) [CITE] between generated layout and its ground truth LgIoU(Lfake, Lreal), where:
+100	where the hyper-parameter [λgIoU|HPARAM_NAME]=[4.0|HPARAM_VALUE].
+101	Second, we introduce an auxiliary reconstructor R for the generator to enhance the controllability of input conditions.
+102	R takes the last features of G, F = {fig}i=1N, as input tokens before outputting box parameters, and learns to reconstruct P and T: R(F) Prec, Trec.
+103	Jointly with G training, we learn to minimize:
+104	with Lim from Eq. (6) and Ltext from (7).
+105	See Fig. 2 Green.
+106	Third, reasonable layout designs typically avoid overlapping between foreground elements.
+107	We leverage the overlap loss Loverlapλoverlap Loverlap(Lfake) from [CITE] that discourages overlapping between any pair of bounding boxes in a generated layout.
+108	We set λoverlap=7.0.
+109	Fourth, aesthetically appealing layouts usually maintain one of the six alignments between a pair of adjacent bounding boxes: left, horizontal-center, right, top, vertical-center, and bottom aligned.
+110	We leverage the misalignment loss Lmisalignλmisalign Lmisalign(Lfake) follow [CITE] that discourages misalignment.
+111	We set λmisalign=17.0.
+112	Finally, our training objective is formulated as follows.
+113	All the λs are trivially set to align the order of magnitude of each loss term.
+114	We use an identical set of λs for all the datasets to validate our performance is insensitive to λs.
+115	Architecture design is where we integrate object detection with layout generation.
+116	Detection transformer ([DETR|MODEL]) [CITE] is employed and modified for [LayoutDETR|MODEL] generator G and conditional discriminator Dc.
+117	As depicted in Fig. 2 bottom left, G and Dc contain a background encoder and a layout transformer decoder.
+118	The encoder is the same as in [DETR|MODEL] [CITE].
+119	The decoder is inherited from the [DETR|MODEL] decoder with self-attention and encoder-decoder-cross-attention mechanisms [CITE].
+120	Different from [DETR|MODEL], we replace their freely-learnable object queries with our foreground embeddings as the input tokens to the decoder.
+121	The decoder then transforms the embeddings to layout bounding box parameters.
+122	Foreground embedding is a concatenation of noise embedding and text/image embedding.
+123	Text embedding is a concatenation of text string embedding (BERT-[pretrained|STAGE] and fixed), text class embedding (via learning dictionary), and text length embedding (via learning dictionary).
+124	See more clarifications on our design choices in the supplementary material.
+125	See the implementations of the other networks in the supplementary material.
+126	In particular, other networks are transformer-based as well.
+127	Only the input and output formats differ depending on the network functionality.
+128	We do not choose a wire-frame discriminator since its empirical performance is worse, as also observed in [CITE].
+129	The generator G and conditional/unconditional discriminators Dc/Du serve as the fundamental components for the GAN variant of our solution.
+130	The use of conditional discriminator Dc is straightforward due to the nature of our multimodal conditions: it encourages foreground elements to be harmonic and reasonable to the background after being overlaid according to the generated layout.
+131	The unconditional discriminator Du differs from Dc by ignoring background and foreground elements, and focusing only on the realism of layouts themselves.
+132	Therefore, the use of Du additionally encourages the mutual relations among bounding boxes in a generated layout to be realistic and reasonable, regardless of multimodal conditions.
+133	The empirical effectiveness of Du is evidenced in Table 2 Row 3.
+134	The motivation of using auxiliary decoders Fc/Fu following Dc/Du is inspired by [CITE].
+135	Fc/Fu targets to self-reconstruct all the input information of Dc/Du through the bottleneck discriminator features.
+136	It encourages the input information to be fully encoded into the discriminator features such that the discriminator classification is fully justified by the input.
+137	The empirical effectiveness of Fc/Fu has been validated in [CITE] Table 2 last column.
+138	The layout encoder E and generator G serve as the fundamental components for the VAE variant of our solution.
+139	VAEs and GANs are alternative paradigms of generative models, and are complementary to each other in terms of data distribution learning and feature representation learning [CITE].
+140	Inspired by [CITE], we combine the strengths of VAEs and GANs and apply them for layout generation.
+141	The use of auxiliary reconstructor R following G stems from the same motivation as the use of auxiliary decoders Fc/Fu.
+142	Its empirical effectiveness is evidenced in Table 2 Row 2.
+143	The motivation of using [DETR|MODEL] architecture [CITE] for background image encoding and understanding stems from its state-of-the-art performance for object detection using the state-of-the-art visual transformer ([ViT|MODEL]) encoder architecture [CITE].
+144	In our scenarios, "detection" is equivalent to "generation" as both processes output bounding box parameters.
+145	Although "detection" lacks the "layout" concept, it is complemented by the layout discriminator and encoder networks. "Object" stands for the non-clutter subregions in a background that are suitable for overlaying foreground elements.
+146	[ViT|MODEL] tokenizes visual features that facilitate cross attention with other foreground element features, e.g., tokenized text features, so that multimodal conditions can synergize jointly.
+147	Incorporating [DETR|MODEL] into multimodal layout generation is non-trivial.
+148	Directly applying the [DETR|MODEL] architecture in the encoder did not achieve optimal performance.
+149	Tuning around different generator paradigms (Sec. 3.1), loss configurations and conditional embedding configurations (Sec. 5.1) leads us towards the empirical optimum.
+150	Not all existing datasets are suitable for multimodal layout design because they do not always provide multi-modality information, e.g. natural scene datasets or Crello graphic document dataset [CITE].
+151	Other datasets, such as PubLayNet document dataset [CITE] and [PartNet|DATASET] 3D shape dataset [CITE] render layouts only on plain background.
+152	Magazine dataset [CITE] does not provide complete background images since they have masked out foreground layouts from the background.
+153	On the other hand, ad banner datasets are composed of multimodal elements and lead to several previous layout design techniques [CITE].
+154	Unfortunately, none of their datasets is publicly available, except for CGL dataset [CITE], [PKU PosterLayout|MODEL] [CITE], TextLogoLayout dataset [CITE] which, however, do not contain the widely used English modality.
+155	We therefore collect a new large-scale ad banner dataset of 7,196 samples containing English characters, which are ready to release.
+156	Each of our samples consists of a well-designed banner image, its layout ground truth, foreground text strings, text classes, and background image.
+157	The banner images are filtered from Pitt Image Ads Dataset [CITE] and crawled from Google Image Search Engine.
+158	Their layouts and text classes are manually annotated by Amazon Mechanical Turk (AMT).
+159	The text classes are {header text, body text, disclaimer text, button text}, with logos categorized as header text.
+160	The text strings are extracted by [OCR|MODEL] [CITE] and removed by image inpainting [CITE] to obtain the text-free background image.
+161	Examples and more details about data collection are in the supplementary material.
+163	Ablation study and user study are conducted on our ad banner dataset with 7,196 samples.
+164	Comparisons to baselines are additionally performed on the CGL dataset with 59,978 valid Chinese ad banner samples [CITE], and on the [CLAY|DATASET] dataset with 32,063 valid mobile application UI samples [CITE].
+165	Besides background image and foreground text conditions, it also involves foreground image conditions.
+166	We apply the same OCR and image inpainting processes to CGL and [CLAY|DATASET] datasets, in order to extract texts as part of input conditions, and separate apart foreground from background. 90% of the samples are used for [training|STAGE] and 10% for [testing|STAGE].
+168	We select six recent methods covering a variety of generative paradigms and architectures listed in Table 1: [LayoutGAN++|MODEL] [CITE], [READ|MODEL] [CITE], [Vinci|MODEL] [CITE], [LayoutTransformer|MODEL] [CITE], [CGL-GAN|MODEL] [CITE], and [ICVT|MODEL] [CITE].
+169	We noted that [LayoutTransformer|MODEL] [CITE] is empirically superior to the more recent work [BLT|MODEL] [CITE], the same observation as Row 1 v.s.
+170	Row 8 in Table 2 of [CITE].
+171	We therefore did not experiment with BLT.
+172	Several baselines do not allow background conditions and/or foreground text/image conditions.
+173	We integrate our encoders to their models for fair comparisons.
+174	Evaluation metrics.
+175	(1) For the realism of generated layouts, we calculate the Frechet distances [CITE] and kernel distances [CITE] between fake and real feature distributions.
+176	All the real testing samples are used, and the same number of generated samples are used.
+177	We consider two feature spaces: the layout features [pretrained|STAGE] by [CITE], and VGG image features [pretrained|STAGE] on [ImageNet|MODEL] [CITE].
+178	We obtain the output banner images by overlaying foreground image patches and rendering foreground texts on top of background images according to the generated layout.
+179	The rendering process and examples are in Fig. 4. (2) For the sample-wise [accuracy|METRIC] of generated layouts w.r.t. their ground truth, we calculate the layout-to-layout [IoU|MODEL] [CITE] and [DocSim|MODEL] [CITE].
+180	Box-level matching is trivial as the correspondences between generated and ground truth boxes are given by the conditioning input.
+181	(3) For the regularity of generated layouts, our metrics are the overlap loss [CITE] and misalignment loss [CITE] in Section 3.2.
+182	Loss configurations.
+183	We start from the [LayoutGAN++|MODEL] [CITE] baseline implementation and additionally enable it to take multimodal foreground and background as input conditions.
+184	We then progressively add on extra loss terms and report the quantitative measurements in Table 2 top section.
+185	We observe: (1) Row 1 contains the far worse results of randomly generated layouts on real backgrounds, indicating that the quality of layouts itself matters.
+186	(2) Comparing Row 2 and 3, all the metrics are improved, as the auxiliary decoder enhances the discriminator's conditioning and representation.
+187	(3) Comparing Row 3 and 4, all the metrics are improved, thanks to the enhanced controllability through the reconstruction of conditional inputs.
+188	(4) Comparing Row 4 and 5, unconditional discriminator benefits the layout regularity due to its approximation power between generated layout parameters and real regular ones.
+189	(5) Comparing Row 5 and 6, the supervised gIoU loss boosts the realism and [accuracy|METRIC] by a significant margin, yet seemingly contradicts the regularity.
+190	(6) Fortunately, in Row 7, adding overlap loss and misalignment loss optimizes all the metrics.
+191	We name this "[LayoutDETR-GAN|MODEL] (ours)" and stick to it for the following experiments.
+192	(7) Error margins after "±" are consistently smaller than value differences across rows, indicating the differences are statistically significant.
+193	[Conditional|MODEL] embedding configurations.
+194	We do not consider foreground images in this ablation study as the embeddings are simply image features.
+195	Whereas for foreground texts, we examine the importance of text length embeddings and text class embeddings by progressively removing them from the training.
+196	From Table 2 bottom section we observe: (1) Comparing Row 7 and 8, text length embeddings are beneficial all around.
+197	We reason that text length is a strong indicator of a proper text box size.
+198	This validates the strong positive correlation between text lengths and box sizes.
+199	(2) Comparing Row 8 and 9, text label embeddings serve as an essential role in the generation.
+200	Layout [FID|METRIC] and Layout [KID|METRIC] deteriorate significantly without text label embeddings (Row 9) as bounding boxes of similar texts tend to collapse to the same regions (referring to the 0.0 misalignment).
+201	This implies that text content itself is not as discriminative as text labels to differentiate box parameters.
+202	Quantitative comparisons are in Table 3. We evaluate three of our alternative model variants: GAN-, VAE-, and VAE-GAN-based.
+203	For intuitive understanding of the tables, we visualize each row into a radar plot in Fig. 3. Each corner of the radar plot corresponds to a metric.
+204	We observe: (1) On our ad banner dataset, at least one of our variants outperforms all the baselines in terms of realism and [accuracy|METRIC].
+205	Our [LayoutDETR-GAN|MODEL] achieves the second best in terms of regularity.
+206	The margin to the best baseline is minor.
+207	This evidences the efficacy of our understanding of multi-modality and sophisticated loss configurations.
+208	(2) On CGL Chinese ad banner dataset, our variants lead in the most important realism metrics by significant margins.
+209	Our [LayoutDETR-VAE-GAN|MODEL] variant is the best overall and outperforms the [LayoutDETR-GAN|MODEL] variant.
+210	This is because CGL has more elements per sample and VAE plays a more important role than GAN for complex layout arrangements.
+211	[LayoutTransformer|MODEL] achieves a similarly balanced performance.
+212	[READ|MODEL] and Vinci lead in the [accuracy|METRIC] metrics yet significantly underperform in at least one other metric.
+213	(3) On [CLAY|DATASET] dataset, at least one of our variants outperforms all the baselines in all metrics.
+214	Our efficacy generalizes in at least these two multimodal foreground domains: texts and images.
+215	(4) Error margins after "±" are consistently smaller than value differences across rows, indicating the differences are statistically significant.
+216	Qualitative comparisons are in Fig. 4. We observe: (1) For our and CGL ad banner datasets, our designs understand the background the most effectively.
+217	For example, they never overlay foreground elements on top of clutter background subregions.
+218	If the background looks symmetric, our layouts are placed in the middle of the banners.
+219	(2) For these two datasets, our designs also approximate the real layout distribution the most closely, in terms of the relative font sizes (box sizes) and spatial relations (box orders and distances).
+220	Even for samples not close to their ground truth, our design variants still look the most reasonable and most harmonic together with backgrounds.
+221	(3) [CLAY|DATASET] dataset is more challenging in terms of multimodal conditioning, as it has more tiny foreground elements.
+222	Still, our layouts appear the best aligned and least overlapping, with reasonable designs to harmonize with backgrounds, although different from the ground truth.
+223	The supplementary material and attached video show more uncurated results, including the impact of varying texts on layouts and our limitation in challenging scenarios.
+224	We integrate generators into a graphical system for user-friendly applications in practice.
+225	The UI design and demo video are attached in the supplementary material.
+226	With the graphical system, we can test a massive number of cases and collect generation results in the wild.
+227	This facilitates us to analyze users' subjective preferences for our designs.
+228	In specific, we tested on 308 ad banner samples by rendering our designs and baseline designs via the graphical system.
+229	We configured a binary comparison task between each pair of designs.
+230	In total, we launched 308 × 7 2 = 6,468 jobs on AMT, and randomly assigned three workers for each job.
+231	We simply asked each worker "Which of the two images looks better?" We intentionally did not pre-define any criterion for the preference so as to fully respect their subjective judgments.
+232	All workers have an approval rate history above 90% on AMT.
+233	We did not set any restrictions for workers' gender, race, sexuality, demographics, locations, remuneration rates, etc. Our user study has been reviewed and approved by our ethical board.
+234	Table 4 lists the ratio of users that prefer one design over another.
+235	To quantify the statistical significance of our user study, we calculate the p-value of a null hypothesis that the results of binary comparisons are equivalent to tossing a fair coin.
+236	We calculate it via the cumulative distribution function of binomial distribution, the smaller the more significant.
+237	In the last column all ratios are above 50%: a majority of users prefer our designs over any baseline significantly, considering all p-values 0.05.
+238	This validates that our layout designs are more appealing to users.
+239	We attribute this to our effective approximation of real layout distributions and multimodal understanding.
+240	We present [LayoutDETR|MODEL] for customizable layout design.
+241	It inherits the high quality and realism of generative models, and benefits from object detectors to understand multimodal conditions.
+242	Experiments show that we achieve a new state-of-the-art performance for layout generation on a new ad banner dataset and beyond.
+243	We implement our solution as a graphical system that facilitates user studies.
+244	Users prefer our designs over several recent works.
+245	We thank Shu Zhang, Silvio Savarese, Abigail Kutruff, Brian Brechbuhl, Elham Etemad, and Amrutha Krishnan from Salesforce for constructive advice.

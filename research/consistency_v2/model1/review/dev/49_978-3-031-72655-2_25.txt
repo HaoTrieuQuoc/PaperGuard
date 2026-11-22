@@ -1,0 +1,188 @@
+# dev paper 49: 978-3-031-72655-2_25 | Propose, Assess, Search: Harnessing LLMs for Goal-Oriented Planning in Instructional Videos
+0	Goal-oriented planning, or anticipating a series of actions that transition an agent from its current state to a predefined objective, is crucial for developing intelligent assistants aiding users in daily procedural tasks.
+1	The problem presents significant challenges due to the need for comprehensive knowledge of temporal and hierarchical task structures, as well as strong capabilities in reasoning and planning.
+2	To achieve this, prior work typically relies on extensive [training|STAGE] on the target dataset, which often results in significant dataset bias and a lack of generalization to unseen tasks.
+3	In this work, we introduce [VidAssist|MODEL], an integrated framework designed for zero/few-shot goal-oriented planning in instructional videos.
+4	[VidAssist|MODEL] leverages large language models (LLMs) as both the knowledge base and the assessment tool for generating and evaluating action plans, thus overcoming the challenges of acquiring procedural knowledge from small-scale, low-diversity datasets.
+5	Moreover, [VidAssist|MODEL] employs a breadth-first search algorithm for optimal plan generation, in which a composite of value functions designed for goal-oriented planning is utilized to assess the predicted actions at each step.
+6	Extensive experiments demonstrate that [VidAssist|MODEL] offers a unified framework for different goal-oriented planning setups, e.g., visual planning for assistance (VPA) and procedural planning (PP), and achieves remarkable performance in zero-shot and few-shot setups.
+7	Specifically, our few-shot model outperforms the prior fully supervised state-of-the-art method by +[7.7%|VALUE] in [VPA|METRIC] and +[4.81%|VALUE] [PP|METRIC] task on the [COIN|DATASET] dataset while predicting 4 future actions.
+8	Code, and models are publicly available at [URL] .
+9	This work addresses goal-oriented planning, a task that requires forecasting action plans to achieve a given goal based on the current observations.
+10	Depending on the specifications of the current observation and the desired goal, the task can be instantiated in two different setups, both of which have been independently explored in prior literature: (a) Visual Planning for Assistance (VPA) [CITE], where the current observation involves an untrimmed video history of the user's progress and the goal is described in natural language; and (b) Procedural Planning (PP) [CITE], where the initial and goal states are presented with images (Figure 1).
+11	Both setups are of great interest in developing intelligent embodied systems capable of understanding human decision-making processes and assisting humans in solving procedural tasks, such as cooking or assembling furniture.
+12	Goal-oriented planning can be viewed as a sequential decision-making process[CITE], in which a goal-conditioned policy sequentially predicts the next action based on the observed states.
+13	However, learning such a policy from video data poses significant challenges, as it requires a comprehensive understanding of procedural tasks, including the temporal and hierarchical interconnections between action steps.
+14	To achieve this, prior work typically relies on extensive [training|STAGE] on target datasets, utilizing full supervision from action labels, visual representations [CITE], or text description [CITE].
+15	These methods share a common limitation – procedural knowledge, when derived from strong supervision, exhibits a significant bias towards the training dataset, particularly when the scale of annotation and the diversity of tasks are limited.
+16	This hinders the model's ability to generalize across new data distribution (, action plans of varying granularity) and to adapt to unseen tasks.
+17	Note that the capability for zero/few-shot learning in a planning system is essential for its deployment within intelligent embodied assistants or robots [CITE].
+18	In this paper, we propose [VidAssist|MODEL], an integrated framework that tackles goal-oriented planning in a zero- or few-shot learning scenario.
+19	Drawing inspiration from human decision-making process [CITE] and research in robot planning [CITE], we design a search-based framework that facilitates deliberate decision-making at each prediction step and ultimately generates the optimal action plan based on search heuristics.
+20	Furthermore, our framework leverages [pretrained|STAGE] large language models (LLMs) for generating and evaluating action plans, serving as the knowledge base and the tool for assessment.
+21	We hypothesize that LLMs, [pretrained|STAGE] with a wealth of Internet-sourced text including web knowledge bases (, wikiHow [CITE]), inherently possess extensive knowledge about a variety of procedural tasks and robust reasoning capabilities.
+22	The [VidAssist|MODEL] model first processes visual observations and goals through a [Socratic|MODEL] approach [CITE], , by converting visual inputs into textual descriptions using video/image understanding models.
+23	Afterward, we predict the optimal action plan consisting of the future action steps by three key processes.
+24	(i) Propose – prompting LLMs to predict K probable subsequent actions in free-form language, conditioned on the information grounded from visual observations/goals as well as the action plan predicted in prior steps.
+25	This allows us to leverage the procedural knowledge embedded within LLMs while also accounting for the inherent uncertainty of procedural tasks.
+26	(ii) Assess – evaluating each proposed action through a mixture of value functions specifically designed for goal-oriented planning.
+27	The value functions assess the coherence and viability of the trajectory of predicted actions utilizing an LLM.
+28	They also evaluate the confidence of language generation and its alignment with admissible actions.
+29	(iii) Search – identifying the optimal action plan based on the assessment scores employing a breadth-first search (BFS) algorithm.
+30	Low-scoring action proposals are pruned dynamically to improve the efficiency of the search algorithm from a potentially very large search tree.
+31	The proposed [VidAssist|MODEL] framework offers enhanced planning capabilities than the standard LLM-prompt-based baseline, particularly for long-horizon planning.
+32	On the VPA task, our zero-shot model outperforms the LLM baseline by [12.9%|VALUE] and [6.6%|VALUE] [success rate|METRIC] on [COIN|DATASET] and [CrossTask|DATASET] datasets while predicting 3 future actions (i.e., planning horizon 3).
+33	Similarly, on the PP task, zero-shot [VidAssist|MODEL] achieves [7.41%|VALUE] and [6.62%|VALUE] higher success rates on [COIN|DATASET] and [CrossTask|DATASET] datasets for a planning horizon 4. Finally, our few-shot model achieves state-of-the-art performance on the [COIN|DATASET] dataset, surpassing the prior best method by [7.7%|VALUE] in VPA and 4.81% in PP for a planning horizon 4.
+34	Planning in instructional videos.
+35	The task of procedural planning (PP) in instructional videos was first introduced in [CITE], where given the start and the end goal image of a task, the model needs to output intermediate steps to achieve the goal.
+36	Since then, many follow-up works have been proposed for the procedural planning task by leveraging supervision from action labels and visual features of the intermediate steps [CITE].
+37	However, such supervision requires expensive annotation efforts to localize the intermediate steps within a video, which is challenging to extend to large-scale datasets.
+38	Recent work instead relies on language representation for supervision [CITE].
+39	Moreover, recent work [CITE] has introduced another setting for goal-oriented planning in instruction videos, called visual planning for assistance (VPA), where given the goal and video history of the completed actions, the model needs to output the future steps to complete the task.
+40	They proposed a fully supervised language model-based approach for the VPA task.
+41	Most prior works in this area developed specialized, fully supervised architectures for different goal-oriented planning tasks (e.g., PP and VPA tasks) in instructional videos.
+42	On the contrary, we propose a unified model for various goal-oriented planning tasks (e.g., PP and VPA tasks), which shows strong performance with limited annotated data.
+43	LLMs for task planning.
+44	[Socratic|MODEL] Models [CITE] pioneered the use of LLMs for multimodal reasoning in a zero-shot/few-shot manner.
+45	Inspired by this work, several subsequent works [CITE] have been proposed for future action anticipation and forecasting from videos.
+46	These methods follow a common high-level approach - translating videos into text descriptions using various video understanding models (action recognition, captioning, etc.) and utilizing LLMs to forecast future actions from the translated text descriptions.
+47	Furthermore, utilizing language as an intermediate representation allows efficient processing for long-range videos [CITE].
+48	However, these methods do not incorporate any deliberate planning mechanism specifically tailored for procedural videos.
+49	On the other hand, several works [CITE] in the robotics domain have explored generating action plans for robots and general problem-solving utilizing deliberate planning mechanisms.
+50	Drawing motivation from both streams of research, we have developed a unified framework for goal-oriented planning in instructional videos.
+51	Our model leverages a [Socratic|MODEL] approach for visual understanding and incorporates a deliberate planning mechanism using the introduced propose, assess, and search techniques.
+52	In this section, we provide a detailed description of our framework for goal-oriented planning in instructional videos.
+53	We first present a baseline method in Section 3.2, which leverages LLMs to generate action plans.
+54	The baseline demonstrates promising results in anticipating short-horizon actions, but its performance significantly diminishes for planning over a long horizon.
+55	In Section 3.3, we introduce our framework, [VidAssist|MODEL], which combines LLMs with a search-based algorithm to achieve superior results in long-horizon planning.
+56	Given the current observation O and the goal G, goal-oriented planning requires the model to generate an action plan, , a sequence of actions A = {a1, …, aT }, that transforms the current state to the goal state, where T is the planning horizon.
+57	Here, each action atRC is a categorical label with corresponding text description (, "break eggs"), and C indicates the total number of admissible actions.
+58	Moreover, we focus on zero-shot and few-shot setups since they are more practical in embodied AI applications [CITE].
+59	Only action supervision A is available during [training|STAGE], and it is limited to N samples per task ([N|HPARAM_NAME]=[0|HPARAM_VALUE] and 10 for zero-shot and few-shot learning, respectively).
+60	In real-world scenarios, both O and G can take various forms, including video, image, or text.
+61	For example, a user can describe their desired goal in language (, "I want to make pancakes"), or simply show an image describing the goal state (, and image of cooked steak, as shown in Figure 1).
+62	In this paper, we consider the following two types of goal-oriented planning.
+64	In this setup, the observation O is presented as an untrimmed video history capturing the user's progress: O = {v-H, …, v0 }, where H denotes the number of clips.
+65	The user's goal is specified through natural language description G = {d}.
+67	In this setup, both the initial and goal state is specified with an image: O = {v0}, G ={ vT}.
+68	Prior research has shown that large language models (LLMs), [pre-trained|STAGE] on colossal amounts of Internet-sourced data, inherently possess extensive world knowledge which enables them to engage in problem solving and reasoning without the need for additional training [CITE].
+69	To investigate how LLMs can be applied for goal-oriented planning in instructional videos, we develop a baseline system that first converts visual observations O and goals G into text descriptions and then prompts LLMs to generate action plans accordingly.
+70	We consider the [Socratic|MODEL] model [CITE], a predominant approach for visual understanding and grounding, to represent visual observations and goals for LLM-based planning.
+71	The main idea is to convert non-textual modalities (, images, videos) into text for downstream LLMs.
+72	Specifically, for visual observations presented as video history, we follow the prior work [CITE] to divide the raw video into fixed-length window clips [CITE] and predict the action category of each clip using an action recognition model [Fvideo|MODEL] [CITE].
+73	If consecutive clips have the same predicted action category, we consolidate them into one prediction.
+74	Consequently, we create an action history sequence O = Fvideo({v-H, …, v0 }) = {a-H, …, a0 } comprising textual descriptions of predicted actions.
+75	For visual observations/goals that are specified with images, we use an image-based step classifier [Fimage|MODEL] [CITE] to predict the initial state O = Fimage({v0}) = {a0} and the goal state G = Fimage({vT}) = {aT}, represented in textual description.
+76	Note that in VPA, the desired goal is already provided through a language description, thus eliminating the need for visual understanding: G = G = { d}.
+77	Inspired by prior work on LLM-based task planning for embodied AI [CITE], we prompt a state-of-the-art LLM (, [Llama-2|MODEL] [CITE]) to predict the most probable subsequent action, taking advantage of the procedural knowledge embedded within the [pretrained|STAGE] model.
+78	We employ [Llama-2|MODEL] since it is the best open-source LLM for diverse tasks; however, our framework can easily incorporate other LLMs.
+79	Rather than generating the entire action plan in one run, we employ an autoregressive approach to generate subsequent actions step-by-step until the given goal is achieved.
+80	As shown in Figure 3, our LLM prompt includes (i) the initial observation O, (ii) the goal state G, and (iii) the predicted action plan up to the current step t: At = {a1, …, at }, all in text format.
+81	In the few-shot setup, we augment the prompt by appending a set of in-context examples containing goals and their corresponding action plans.
+82	One challenge arises when naively employing LLM-based predictions as the action plan: the output space of LLM is unconstrained, and the prediction expressed in free-form language often cannot be translated to admissible actions.
+83	This leads to suboptimal action plans, especially for predicting longer horizon action steps.
+84	To address this issue, similar to the previous studies [CITE], we map the free-form LLM output to the most semantically similar admissible action using an off-the-shelf text embedding model (, [Sentence-BERT|MODEL] [CITE]).
+85	The admissible action that exhibits the highest cosine similarity with the LLM output will then be included in the predicted action plan.
+86	While the baseline method already demonstrates promising planning results in zero-/few-shot settings, especially for short-term anticipation, its performance diminishes significantly for planning over a long horizon.
+87	We hypothesize that deliberate planning mechanisms to explore a combinatorial space of partial solutions and assessment of partial plans with problem-specific heuristic functions are essential to finding the optimal action plan for the procedural tasks [CITE].
+88	We propose [VidAssist|MODEL], a search-based framework for optimal plan generation.
+89	Figure 2 presents an overview of our framework.
+90	At each step, we first propose K probable subsequent actions using the method described for the baseline in Section 3.2. We sample K times from the LLM with the same prompt to capture the uncertainty inherent to the procedural tasks [CITE].
+91	Then, we assess each proposed action using a composite of value functions specifically tailored for the task of goal-oriented planning.
+92	The value functions entail evaluating the coherence and viability of the entire trajectory of predicted actions, leveraging procedural knowledge inherent in the LLM or a task graph derived from few-shot examples.
+93	It is noteworthy that this assessment process is crucial to our framework, as it facilitates informed and deliberate decision making [CITE] and extends beyond the conventional token-level generation process typically used in LLM [inference|STAGE].
+94	Finally, we employ a breadth-first search (BFS) algorithm to identify the optimal action plan according to the assessment scores.
+95	A set of the K most promising actions per step is maintained for future evaluation (K < K), while the others are pruned to enhance efficiency.
+96	Once the best-predicted action at step, T is determined, the optimal action plan can be obtained by backtracking the sequence of predicted actions that led to the generation of a*T. Below, we detail the value functions that contribute to determining the assessment score.
+97	Let us denote the K sampled outputs of the LLM during the t-th "propose" step as {st,1, …, st,K }, and the projected admissible actions are {at,1, …, at,K } (Section 3.2).
+98	Our assessment score is a weighted sum of four components, each evaluating a different aspect of the action plan:
+99	This function evaluates the probability of an LLM generating a given description.
+100	Intuitively, descriptions of unlikely subsequent actions will yield lower scores.
+101	Similar to [CITE], we compute the mean log probability of the proposed action descriptions as their likelihood scores:
+102	where nk is the number of tokens in sk, θ parameterizes the LLM, and sk, <i denotes the concatenation of the prompt with previously generated tokens.
+103	This function assesses the confidence of mapping a free-form description generated by the LLM to an admissible action.
+104	Since this mapping is achieved by identifying the admissible action with the highest cosine similarity to the generated description, we use this similarity value as the confidence score:
+105	where Emb(·) is a text embedding function (, [Sentence-BERT|MODEL] [CITE]), and ak the admissible action corresponding to highest similarity.
+106	This function evaluates the coherence and viability of a partially generated plan up to step t.
+107	In particular, we repurpose LLMs as the assessment tool by creating a dedicated prompt that requests the LLMs to assess the soundness of the partial plan in order to achieve the given goal (Figure 3).
+108	Unlike the text generation score that emphasizes token-level evaluation, this function evaluates the semantic action phrases and takes into account the entire prediction trajectory.
+109	This allows the LLM to self-evaluate the progress it makes towards solving the planning problem through a deliberate reasoning process [CITE].
+110	To get the evaluation score, we extract the logits of the "YES" and "NO" tokens from the output of the LLM, followed by softmax normalization:
+111	Here, Lθ denotes the logit values generated by the LLM, and p denotes the prompt, including the partially generated plan (Figure 3).
+112	This function provides task-specific prior knowledge to our assessment method.
+113	In particular, we construct a first-order task graph from the few-shot examples by counting the frequencies of the consecutive action step pairs.
+114	Then, we assign a probability value to a partially generated plan At = {a1, …, at } using the following equation.
+115	Note that we do not use this value function for zero-shot setup.
+116	Here, Gθ is the few-shot task graph which captures the transitional probabilities of different actions, and Gθ(at,i | at, i-1)= f(ai-1, ai)/ ay f(ai-1, ay), where f(ax, ay) is the frequencies of the consecutive actions steps (ax, ay) calculated from the few-shot examples.
+117	We use the [Llama-2-70B|MODEL] [CITE] as our default Large Language Model.
+118	In the visual planning for assistance task, we segment the video history into 1-second clips and utilize [VideoCLIP|MODEL] [CITE] to predict the action category of each clip, following prior works [CITE].
+119	Conversely, for the procedural planning task, we adopt the [CLIP|MODEL] [CITE]-based double retrieval model to predict the initial and goal states from the given images, following the previous work [CITE].
+120	In the few-shot setup, we incorporate 3 in-context examples from the training set for the VPA task and 10 in-context examples from the training set for the PP task.
+121	We conduct our experiments on two widely used instructional video datasets, [COIN|DATASET] [CITE] and [CrossTask|DATASET] [CITE].
+122	[COIN|DATASET] is a large-scale dataset containing 11,827 videos with 180 different procedural tasks.
+123	On the other hand, [CrossTask|DATASET] contains 2,750 videos from 18 procedural tasks.
+124	We use the standard train/val/test splits and follow the preprocessing steps of prior works to generate samples with input-output pairs for both [VPA|MODEL] [CITE] and [PP|MODEL] [CITE] tasks.
+125	Following prior works [CITE], we use three evaluation metrics.
+126	[Success Rate|METRIC] ([SR|METRIC]) considers an action plan successful only if the predicted action steps and the order match exactly with the ground truth.
+127	Mean [Accuracy|METRIC] ([mAcc|METRIC]) evaluates the [accuracy|METRIC] of individual predicted action steps of a procedural plan compared to their corresponding ground-truth steps at each timestamp.
+128	Mean Intersection Over Union ([mIoU|METRIC]) considers predicted and ground-truth action plans as two sets and measures the overlap between them.
+129	For the VPA task, evaluation is conducted for planning horizons of [T|HPARAM_NAME]=[1|HPARAM_VALUE], 3, and 4, where the model outputs T future steps given the video history and goal.
+130	For the PP task, evaluation is performed for planning horizons of [T|HPARAM_NAME]=[3|HPARAM_VALUE] and 4, where the model outputs the start step, end step, and the T-2 intermediate steps given the task name, start and goal images of a task.
+131	Fully Supervised Baselines.
+132	For the VPA task, we compare with prior state-of-the-art supervised approaches [DDN|MODEL] [CITE] and [VLaMP|MODEL] [CITE].
+133	Following prior works [CITE], we also compare with a most probable baseline, which selects the most probable next action given the previous action, and a most probable w/ goal baseline, which chooses the most probable action given the previous action from the actions of a particular task.
+134	These two baselines obtain such conditional probabilities by counting frequencies from the training set.
+135	On the other hand, for the procedural planning task, we compare against strong supervised methods such as [DDN|MODEL] [CITE], [PlaTe|MODEL] [CITE], [Ext-GAIL|MODEL] [CITE], [P3IV|MODEL] [CITE], [E3P|MODEL] [CITE], and [LFP|MODEL] [CITE].
+136	We consider four zero-shot baselines that do not use annotated data for the action plan prediction.
+137	(1) A Random baseline selects an action randomly from the particular dataset at each step.
+138	(2) Random w/ goal selects an action randomly from the applicable actions to that goal at each step.
+139	(3) [LLM Baseline|MODEL] [CITE] described in 3.2, provides goal and action history to an LLM as input prompts and outputs the future action plan.
+140	(4)[LLM Agent Baseline|MODEL] [CITE], an improved version of the [LLM Baseline|MODEL] which also generates multiple candidate actions at each step as our model.
+141	However, it lacks the deliberate planning mechanism utilizing the propose-assess-based search framework.
+142	Both [LLM Baseline|MODEL] and [LLM Agent Baseline|MODEL] use the same LLM and video history understanding model as [VidAssist|MODEL].
+143	We provide a few in-context examples of action plans from the training set for the LLM [CITE] and the [LLM Agent|MODEL] [CITE] baselines.
+144	The prompt for the VPA is longer than the PP task because additional action history information is included.
+145	Thus, we can accommodate more in-context examples for the PP task (up to 10) while limiting to 3 examples for the VPA task.
+146	We conduct experiments on both the [COIN|DATASET] [CITE] and [CrossTask|DATASET] [CITE] datasets for the VPA task, with results presented in Table 1 and Table 2. Our analysis reveals several noteworthy findings.
+147	Firstly, our proposed [VidAssist|MODEL] model demonstrates superior performance across all metrics in both zero-shot and few-shot setups.
+148	In the zero-shot scenario, [VidAssist|MODEL] surpasses the [LLM Baseline|MODEL], by [12.9%|VALUE]/[5.4%|VALUE] [SR|METRIC] on [COIN|DATASET] and [6.6%|VALUE]/[4.4%|VALUE] [SR|METRIC] on [CrossTask|DATASET] for predicting [T|HPARAM_NAME]=[3|HPARAM_VALUE]/4 future steps.
+149	In the few-shot setting, [VidAssist|MODEL] outperforms [LLM Baseline|MODEL] by 11.6%/7.7% [SR|METRIC] on [COIN|DATASET] and 7.4%/6.3% [SR|METRIC] on [CrossTask|DATASET] for [T|HPARAM_NAME]=[3|HPARAM_VALUE]/4. This demonstrates the inadequacy of the simple LLM prompt-based techniques for this task, and highlights the effectiveness of the deliberate planning mechanism of our model.
+150	Secondly, our model consistently outperforms the [LLM Agent|MODEL] baseline by a considerable margin across all metrics in both datasets.
+151	Specifically, [VidAssist|MODEL] achieves a [12.2%|VALUE] higher [SR|METRIC] on [COIN|DATASET] and [5.6%|VALUE] higher [SR|METRIC] on [CrossTask|DATASET] in the zero-shot setting for predicting [T|HPARAM_NAME]=[3|HPARAM_VALUE] future steps.
+152	This shows the significance of the search-based planning mechanism of our model.
+153	Lastly, [VidAssist|MODEL] outperforms the state-of-the-art fully supervised method [VLaMP|MODEL] [CITE] using only 3 examples by 3.5%/4.8% [SR|METRIC] on [COIN|DATASET] and 1.7%/3.0% [SR|METRIC] on [CrossTask|DATASET] for [T|HPARAM_NAME]=[3|HPARAM_VALUE]/[4|HPARAM_VALUE] [steps|HPARAM_NAME].
+154	This highlights the superior planning ability of our framework for the VPA task, even with limited annotated samples.
+155	We conduct experiments on both the [COIN|DATASET] [CITE] and [CrossTask|DATASET] [CITE] datasets for the PP task and show the results in Table 3 and Table 4. Similar to the VPA task, our model performs strongly in both zero-shot and few-shot scenarios.
+156	Specifically, in the zero-shot setting, [VidAssist|MODEL] surpasses the standard LLM baseline, [LLM Baseline|MODEL], by 5.40%/7.41% [SR|METRIC] in [COIN|DATASET] and 5.56%/6.62% [SR|METRIC] in [CrossTask|DATASET] datasets for action horizon [T|HPARAM_NAME]=[3|HPARAM_VALUE]/4. This highlights the efficacy of our search-based deliberate planning mechanism compared to the standard LLM baseline.
+157	Furthermore, our model outperforms the [LLM Agent Baseline|MODEL] baseline by [4.29%|VALUE] [SR|METRIC] in [COIN|DATASET] and [3.39%|VALUE] [SR|METRIC] in [CrossTask|DATASET] for [T|HPARAM_NAME]=[3|HPARAM_VALUE] [steps|HPARAM_NAME] in zero-shot setups, demonstrating the effectiveness of our explicit planning technique.
+158	Finally, compared to the state-of-the-art supervised model [LFP|MODEL], our few-shot (10 examples) [VidAssist|MODEL] achieves comparable performances, even outperforming in several cases (e.g., +4.81% boost in [T|HPARAM_NAME]=[4|HPARAM_VALUE] [steps|HPARAM_NAME] for the [COIN|DATASET] dataset).
+159	In this section, we conduct an ablation study to evaluate the significance of four value functions in our goal-oriented planning framework for instructional videos: text generation score, text mapping score, partial plan evaluation, and few-shot task graph (detailed explanations can be found in 3.3).
+160	The performance of different value functions and their combinations is presented in Table 5. First, we observe that the LLM-based partial plan evaluation function achieves the highest [success rate|METRIC] when using only one value function as the assessment method (rows 1-4).
+161	Additionally, when using a combination of three value functions, the removal of the partial plan evaluation function results in the largest drop in performance (-4.12%/5.31% [SR|METRIC] in VPA/PP for [T|HPARAM_NAME]=[3|HPARAM_VALUE] [steps|HPARAM_NAME]) (rows 5-9).
+162	This highlights the efficacy of utilizing LLM as the assessment tool for evaluating action plans in goal-oriented tasks.
+163	Moreover, we note that the combination of text generation score, text mapping score, and partial plan evaluation yields the second-highest performance across all metrics.
+164	Finally, the combination of all four value functions leads to the highest overall performance, demonstrating the importance of each proposed value function for goal-oriented planning tasks.
+165	In this section, we investigate the performance of our model using ground-truth action steps instead of predicted action steps of visual observations.
+166	Specifically, we use ground-truth action history and the goal as input prompts for the LLM in the VPA task.
+167	On the other hand, for the PP task, we employ ground-truth start and end action steps as input prompts for the LLM.
+168	The results in Table 6 indicate that ground-truth observations yield significantly better performance than predicted observations.
+169	For the VPA task, [VidAssist|MODEL] achieves improvements of [13.16%|VALUE], [19.53%|VALUE], and [11.89%|VALUE] in [SR|METRIC] for [T|HPARAM_NAME]=[1|HPARAM_VALUE], 2, and [3|HPARAM_VALUE] [steps|HPARAM_NAME], respectively, when using ground-truth action history instead of predicted action history.
+170	On the other hand, in the PP task, the [SR|METRIC] improves by [36.93%|VALUE] and [17.41%|VALUE] for [T|HPARAM_NAME]=[3|HPARAM_VALUE] and [4|HPARAM_VALUE] [steps|HPARAM_NAME] by using ground-truth start and goal steps instead of predicted steps.
+171	These findings suggest that improving the visual understanding model can further enhance the performance of our framework.
+172	Table 7 presents the [success rate|METRIC] of our few-shot model on the [COIN|DATASET] dataset [CITE] using different LLMs.
+173	Firstly, we note that even the smallest [Llama-2-7B|MODEL] LLM, [VidAssist|MODEL] demonstrates good performance.
+174	For instance, it surpasses the fully supervised state-of-the-art model [VLaMP|MODEL] [CITE] by [1.31%|VALUE] and [2.71%|VALUE] [SR|METRIC] for [T|HPARAM_NAME]=[3|HPARAM_VALUE] and 4 in the VPA task while utilizing only 3 examples.
+175	Secondly, we observe a consistent improvement in performance with increasing LLM sizes.
+176	This indicates that leveraging more powerful LLMs has the potential to further improve the performance of the [VidAssist|MODEL] framework.
+177	Finally, we present the performance ([SR|METRIC]) of our model with varying numbers of in-context examples in Table 8. We observe a consistent increase in performance with the increase in the number of training examples.
+178	This suggests that while our zero/few-shot framework demonstrates strong performance in goal-oriented planning tasks, utilizing more annotated training data can lead to even better results.
+179	We introduced [VidAssist|MODEL], a goal-oriented planning framework designed for challenging zero/few-shot learning settings in instructional videos.
+180	Our framework integrates LLMs and search-based techniques for superior long-horizon planning, achieving competitive or even better results than fully supervised approaches.
+181	In the future, we will extend our framework to even more complex tasks and video inputs that may last several hours.
+182	Furthermore, we will explore the design of more sophisticated search algorithms and value functions for improved zero-shot performance of our system.
+183	Acknowledgements.
+184	We thank Yan-Bo Lin, Feng Cheng, Ce Zhang, Yue Yang, and Soumitri Chattopadhyay for their helpful discussions.
+185	This work was supported by the Sony Faculty Innovation Award, Laboratory for Analytic Sciences via [NC|METRIC] State University, ONR Award N00014-23-1-2356.
+186	Supplementary Material
+187	Our supplementary material includes additional related works, additional implementation details, and qualitative results.
+188	We will release the code upon acceptance of the paper.

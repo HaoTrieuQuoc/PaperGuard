@@ -1,0 +1,193 @@
+# dev paper 92: 978-3-031-72989-8_22 | Soft Shadow Diffusion (SSD): Physics-inspired Learning for 3D Computational Periscopy
+0	Conventional imaging requires a line of sight to create accurate visual representations of a scene.
+1	In certain circumstances, however, obtaining a suitable line of sight may be impractical, dangerous, or even impossible.
+2	Non-line-of-sight (NLOS) imaging addresses this challenge by reconstructing the scene from indirect measurements.
+3	Recently, passive NLOS methods that use an ordinary photograph of the subtle shadow cast onto a visible wall by the hidden scene have gained interest.
+4	These methods are currently limited to 1D or low-resolution 2D color imaging or to localizing a hidden object whose shape is approximately known.
+5	Here, we generalize this class of methods and demonstrate a 3D reconstruction of a hidden scene from an ordinary NLOS photograph.
+6	To achieve this, we propose a novel reformulation of the light transport model that conveniently decomposes the hidden scene into light-occluding and non-light-occluding components to yield a separable non-linear least squares (SNLLS) inverse problem.
+7	We develop two solutions: A gradient-based optimization method and a physics-inspired neural network approach, which we call Soft Shadow diffusion ([SSD|MODEL]).
+8	Despite the challenging ill-conditioned inverse problem encountered here, our approaches are effective on numerous 3D scenes in real experimental scenarios.
+9	Moreover, [SSD|MODEL] is trained in simulation but generalizes well to unseen classes in simulation and real-world NLOS scenes.
+10	[SSD|MODEL] also shows surprising robustness to noise and ambient illumination.
+11	Computational imaging Machine learning 3D generative models Diffusion models Separable non-linear least squares
+12	Collision avoidance systems in autonomous navigation, detection of hidden adversaries in military operations, danger assessment in search-and-rescue operations, and arterial blockage assessment in biomedical imaging are examples of applications that will benefit from the ability to form images of scenes beyond an observer’s line of sight.
+13	Because of its breadth of potential applications, this field called non-line-of-sight (NLOS) imaging continues its rapid growth.
+14	The fundamental underlying goal is to infer information about the NLOS scene from measurements of signals, such as light [CITE], sound [CITE], heat [CITE], or other modality [CITE], that reach the observer after being diffusely reflected or emitted from the NLOS scene.
+15	In this work, we demonstrate 3D NLOS imaging from measurements of the light reaching a surface that is visible to the observer and the hidden scene.
+16	Prior methods that similarly rely on measurements of light fall into either of two categories: active methods, which exploit controlled illumination of the hidden scene [CITE]; or passive methods, which exploit already existing light without any control over the hidden scene illumination [CITE].
+17	Active methods have demonstrated remarkable success in achieving high-resolution 3D NLOS imaging [CITE], by using ultrafast pulsed-laser illumination, and time-resolved single-photon detection.
+18	Despite these advances, the complexity and cost of the equipment required by active methods can be a limiting factor in several applications.
+19	In contrast, passive methods offer a simpler alternative but are currently limited to low-resolution 1D [CITE] or 2D [CITE] reconstructions of hidden scenes.
+20	A recent method [CITE] exploits two orthogonal edges of a door frame to achieve remarkable 3D imaging of non-occluding, hidden-scene objects.
+21	However, the exploited shadows are cast by the visible, known door frame occluder.
+22	Here, we generalize occluder-aided passive methods to include 3D imaging of occluders that are hidden or otherwise unknown.
+23	Contributions:In this paper, we propose a reformulation of the computational periscopy as a separable non-linear least squares (SNLLS) inverse problem that enables 3D reconstructions from a single penumbra photograph, and we offer a gradient-based optimization to solve it.
+24	In addition, we introduce Soft Shadow Diffusion ([SSD|MODEL]) a novel generative model based on denoising probabilistic diffusion for reconstructing 3D shapes, as high-resolution 3D point clouds, from a single photograph of their soft shadows.
+25	Finally, we experimentally demonstrate the first joint reconstructions of the 3D occluding and the 2D non-occluding objects in a real experimental scene.
+26	Figure 1(a) shows a photograph of the NLOS imaging scenario considered here and by prior related works (e.g., [CITE]).
+27	In this scenario, a preexisting ambient light source illuminates the hidden scene area (and the visible wall in the observer's LOS).
+28	Light reflected, toward the visible wall, from some parts of the hidden scene (here, the chair and basketballs) is partially occluded by other hidden scene objects (here, the spade-like shape) producing a penumbra (or soft shadow) on the visible wall.
+29	From simple photographs of penumbra, Saunders et al. [CITE] and Baradad et al. [CITE] produce reconstructions of the light-reflecting (non-light-occluding) portions of the hidden scene by assuming that the light-occluding hidden scene structures have a known shape but unknown location, or that projections of the occluder on the visible wall are available from a prior calibration step.
+30	Furthermore, by assuming that the occluder is approximately planar, Yedidia et al. [CITE] reconstruct its 2D projection and a 2D video of the non-light-occluding portion of the hidden scene from a video of the visible penumbra.
+31	In this paper, we develop a new computational strategy to reconstruct the 3D structure of the light-occluding objects from a 2D photograph of penumbra.
+32	Hence, the output computed by our method can augment these prior approaches by providing the necessary prior knowledge about the hidden occluders.
+33	Instead of reconstructing its image, directly inferring the contextual properties of a hidden scene may be important in various applications.
+34	Along those lines, Sharma et al. proposed learning-based methods for accurately determining human activity or classifying the number of people in an unknown room from a video recording of penumbra [CITE].
+35	Medin et al. further showed that a single penumbra encodes enough information for biometric identification of an individual without a line of sight [CITE].
+36	Although direct photographs of sharp human silhouette shadows have long been explored for biometrics [CITE], Medin et al. [CITE] consider a challenging variation: The observed shadow is instead of an object that occludes light reflected by the face of the hidden individual.
+37	Rather impressively, both methods [CITE] demonstrate accurate [inference|STAGE] without prior knowledge of the hidden occluder or scene geometry.
+38	[Shape|DATASET] from shading [CITE] and shape-from-shadow [CITE] are areas of longstanding and broad interest to the computer vision community.
+39	[Shape|DATASET] from shading reconstructs a 3D shape from its 2D image by analyzing variations in brightness (shading) across the image, to deduce the orientation of each point on the object's surface.
+40	In contrast, shape from shadow reconstructs a 3D shape from several (binary) shadow images, created by varying the illumination direction, by analyzing the darkest parts across the image stacks to deduce the depth and surface orientations.
+41	Recent approaches have exploited data-driven approaches to yield impressive reconstructions [CITE], even in a monocular setting [CITE].
+42	These prior works, exploit cues from shading due to direct illumination and sharp shadows caused by mutual occlusion under known or possibly unknown illuminations.
+43	Here, we use a single image of the soft shadow created on a nearby surface, by hidden 3D occluding objects partially blocking a complex, diffuse, and hidden illumination both lying outside the image's field of view.
+44	Generative diffusion probabilistic models [CITE].
+45	These models have demonstrated high-quality image generation [CITE], rivaling generative adversarial networks (GANs)[CITE].
+46	Their application has broadened to include tasks such as time-series forecasting [CITE], audio generation [CITE], text-to-speech [CITE].
+47	Several works have explored these models for point cloud reconstructions via a two-stage generation using flow models [CITE] or diffusion priors [CITE].
+48	To reduce generation latency, Zhou et al. [CITE] proposed PVD, a single-stage diffusion prior for generating point clouds.
+49	Beyond point clouds, text-conditional 3D generation has advanced with methods like [DreamFields|MODEL] [CITE] and [CLIP-guided|MODEL] mesh optimization [CITE].
+50	Other approaches focus on reconstructing 3D from multi-view images using diffusion-based priors [CITE].
+51	This work is a novel extension of diffusion models to generate 3D point clouds from a 2D soft shadow photograph.
+52	We subsequently use a trained regression model to generate a 3D mesh representation of the object casting the shadow.
+53	Building on prior work that performs diffusion over individual points, our approach conditions the diffusion process on soft shadow images.
+54	Consider the configuration shown in Figure 1(a) and let x denote any point in the hidden scene volume.
+55	A hidden scene point whose light paths to the visible wall portion within the camera's FOV are (un)occluded along some directions, but not all, is well-conditioned for recovery.
+56	The set X of all such hidden scene points forms the computational FOV (CFOV) of the imaging system [CITE].
+57	Let f(x) denote the unknown radiosity distribution at a hidden scene point x, then the irradiance i(p) of a visible wall point p is[CITE]:
+58	where g(p, x) = ((x -p, nx)) ((p- x, np)) models Lambertian reflection and foreshortening with np and nx representing the surface normals at p and x, respectively.
+59	The function v(x, p; θo) models the visibility between p and x for an unknown occluding object whose shape is implicitly parameterized by θo; v(x, p; θo) = 1 when the ray from x to p is unoccluded, otherwise it is 0. Finally, b(p) models contributions due to noise, and other sources of illumination–-predominantly any existing visible side illumination sources and illumination from hidden scene points outside the CFOV, i.e.x X g(p, x) x - p22 f(x) dx–-that do not form penumbra.
+60	The recoverable hidden scene X is typically assumed to be a single plane at a known depth [CITE], or a few planes [CITE] at known depths, from the visible wall.
+61	Discretizing the measurement plane and the hidden scene plane(s) into pixels gives the discrete forward model:
+62	where y RM is a vectorization of the measured photograph, f RN is the vector containing the unknown radiosities of the hidden scene pixels, and A(θo)RM× N is the light transport matrix given θo (which implicitly represents the shape and position of the occluding objects).
+63	Saunders et al. [CITE] assume a known occluder shape but use θo to represent its location.
+64	This work considers the case where the occluder's shape is also unknown and uses θo as an implicit representation for the 3D shape of an unknown occluder.
+65	Estimating the unknowns θo, f and b using (2) is an ill-conditioned separable nonlinear inverse problem.
+66	In 4 we present two solutions for this inverse problem by building on our model and explicitly delineating the hidden scene as comprising two components: those that act as occluders of light, and those that act only as emitters/reflectors of light.
+67	We aim to reconstruct simultaneously a 3D image of the hidden occluders and a 2D image of the hidden non-occluders (i.e., emitters/reflectors of light).
+68	To obtain a feasible inverse problem and facilitate accurate reconstructions, we must restrict the reconstruction volume to include only hidden scene portions that can cast penumbra somewhere within the photographed portion of the visible wall.
+69	The 2D image of the non-occluders is assumed to be the radiosity of a plane of fixed size Wx × Hx at a depth D from the visible wall (see Figure 5).
+70	Then, as illustrated in Figure 5, the occluding volume is then defined by the frustum whose edges coincide with the lines formed by connecting each vertex of the camera FOV to each vertex of the non-occluding hidden scene plane.
+71	For our problem setting, the 3D occluding volume and the chosen 2D non-occluding plane, are collectively referred to as the computational FOV (CFOV).
+72	This represents a natural extension of the CFOV concept [CITE] from 2D to 3D.
+73	To facilitate 3D reconstruction using our new reformulation, we consider two different representations of 3D structures.
+74	The first, presented in 3.2, is an explicit representation that uses a uniform voxelization of the occluding frustum portion of the CFOV.
+75	The second, presented in 3.4, is an implicit neural point cloud-based representation, which imposes a deep prior for 3D shapes.
+76	Each representation inspires a corresponding reconstruction method presented in 4 and builds upon a simple pinspeck occluder.
+77	A pinspeck (or anti-pinhole) occluder [CITE] is the optical complement of a pinhole.
+78	Thus, a single pinspeck at u = (ux, uy, uz) blocks all rays that reach the point u such that the visibility between a point p = (px, 0, pz) on the visible wall, and a point x = (x, y, z) on the non-occluding hidden scene plane is
+79	where δ(·) is the Dirac delta function, and m = 1 - y/uy .
+80	Imposing the optical complementarity property [CITE], gives the following expression for the (negative) image formed on the visible plane:
+81	where the pinhole visibility vph(p,x;u) = 1 - vps(p,x;u).
+82	Following our prior work [CITE], assume the light-occluding frustum is uniformly discretized into K voxels whose centers are located at {uk}k=1K, then with a dense discretization, arbitrary 3D shapes can be well-approximated by a subselection of voxels identified by their indices.
+83	In this scenario, v(x,p;θo) = 1 -k=1K αk vph(p,x;uk) where the binary-valued scalar αk indicates the presence (1) or absence (0) of a pinspeck at uk, such that the visible wall irradiance is approximately:
+84	We discretize the non-occluding plane into N = (Nx × Nz) pixels and represent the unknown radiosity of the n-th pixel by fn and the collection of all N radiosities by f RN.
+85	Additionally, we define {pm}m=1M as the locations of pixels on the visible wall that are captured by the M = (Mx × Mz) camera pixels.
+87	where y RM is the vectorized penumbra photograph, Vk RM× N is the matrix corresponding to visibility of a pinhole at uk.
+88	Reconstructing the 3D shape is, thus, equivalent to computing θodef=α = (α1, α2,…, αK)T from y.
+89	While a uniform voxelization has the potential to provide accurate scene representations with finer discretizations; it, however, leads to increased computational complexity, memory requirements, and poor conditioning.
+90	Furthermore, a binary constraint on α yields a nonconvex optimization.
+91	In contrast, a point cloud representation deviates from the uniform grid-based, directly optimizing the vector locations uk instead of the binary vector α.
+92	It also provides a lower-dimensional representation that effectively captures a wide range of 3D shapes while being compatible with our pinspeck-based model (4).
+93	Thus, we aim to solve y = A(θo)f, where θodef={uk}k=1K.
+94	Directly optimizing the locations of K points is challenging.
+95	Nonetheless, to facilitate accurate and high-resolution reconstructions, we develop and exploit a learned point cloud shape prior, which we call soft shadow diffusion.
+96	Our proposed soft shadow diffusion ([SSD|MODEL]) model adapts the state-of-the-art denoising diffusion models [CITE] to conditional point cloud generation.
+97	Here, the denoising diffusion process is conditioned on a latent representation y of a measured soft shadow photograph y.
+98	Our motivation is to leverage [SSD|MODEL] as a powerful learned prior for high-resolution 3D point clouds that explain the soft shadows in a penumbra photograph.
+99	Once trained, our [SSD|MODEL] model Gw(y) is used to generate a denoised point cloud { uk0}k=1K by iteratively reversing a Markov forward process, as depicted in Figure 8. Specifically, conditioned on a soft shadow photograph latent y, the model iteratively reduces the noise from an initial point cloud {ukT}k=1K that is a random realization of a Gaussian noise process.
+100	The training process (see Figure 8) begins by setting {uk0}k=1K to be a random sample from our dataset of noise-free point clouds.
+101	Then, a series of progressively noisier point clouds {ukt}k=1K for t = 1, 2, …, T are computed from {uk0}k=1K using ukt = αtuk0 + 1 - αtε for k=1,2,…, K, where ε is zero-mean white Gaussian noise with unit variance, and the coefficient αt gradually decreases as the time step t increments.
+102	With these noisy samples, the weights w of the underlying neural network are updated by minimizing the following loss function [CITE]:
+103	We provide additional details on training and sampling from our [SSD|MODEL] model in the supplement.
+104	Assuming background contributions to the term b is small, a solution to (2) can be obtained by solving the Tikhonov-regularized minimization
+105	where · 2 is the 2-norm, and λ>0 is the regularization parameter.
+106	An alternating approach for the minimization (7) is,
+107	Moreover, by replacing f in (7) with its closed-form estimate, we obtain the minimization problem:
+108	In principle, reconstructing θo from penumbra measurement y is feasible without explicitly forming estimates of f as an intermediate step.
+109	We use this observation in a physics-inspired neural network inversion model outlined in 4.2.
+110	Using the uniform voxels representation (described in 3.2), we wish to estimate θo def= { αk}k=1K and f from y such that (2) holds.
+111	To that end, we allow the background to be non-negligible and solve the equivalent Tikhonov-regularized minimization problem:
+112	To impose convexity, the binary constraint is relaxed by using σ(zk), where σ(·) is the sigmoid function, as a proxy for the binary-valued αk.
+113	Hence, we instead optimize zk using gradient descent.
+114	This approach demonstrates robust performance on simulated datasets.
+115	In real experiments, we found that incorporating a positivity constraint when background and noise contributions are not negligible is more effective.
+116	? summarizes the steps of our voxelized optimization-based approach.
+117	Empirical results (see supplementary material) show superior convergence properties when directly optimizing for f, z, b and λ in an alternating fashion using ?, compared to assuming a negligible background.
+118	Alternating Minimization Method A, [V1, V2, V3, ..., VK], y, numIter Initialize z0 randomly, [b0|HPARAM_NAME] = [0|HPARAM_VALUE], and [λ0|HPARAM_NAME] = [1|HPARAM_VALUE] Initialize step sizes ηb, ηz, and ηλ i = 1 to numIter Av = A (1 - 1Kk=1KVk · σ(zik)) Impose binary constraint f* = (AvTAv + λi-1I)-1 AvTy Estimate 2D non-occluding scene fi = (f* + bi-1, 0) L(y, Avfi) = 1M j=1M yj - (Avfi)j 22 bi ← bi-1 - ηb L(y, Av fi) bi-1 Update background contribution estimate zi ← zi-1 - ηz L(y, Av fi) zi-1 Update occluder estimate λi ← λi-1 - ηλ L(y, Av fi) λi-1 Update estimation of the regularization constant Return f = fi , α = σ(zi ) > 0.5
+119	The alternating minimization algorithm (?) is implemented in PyTorch.
+120	The occluder region is discretized into Nx × Ny × Nz uniform voxels.
+121	A high discretization is required for occluders.
+122	The required computation and memory are high, even for coarse discretizations like 10×5×10.
+123	To alleviate the high complexity and memory needed to precompute the matrix Vk for all possible pinspeck contributions, we employ a sparse matrix representation for Vk.
+124	This approach stores only the specific pixel locations to which each pinspeck contributes.
+125	The required gradient updates (for all pinspeck proxies {zk}k) are computed in this new representation.
+126	(See supplementary material for more details and simulated examples.)
+127	Here, we propose a reconstruction approach that unifies our physics-based separable model with [SSD|MODEL] as a learned shape prior.
+128	Specifically, because [SSD|MODEL] generates plausible point clouds of 3D shapes alone and not their locations in the NLOS scene, we augment our estimation pipeline with an adaptation of the location estimation algorithm in [CITE].
+129	Our entire reconstruction pipeline, which includes estimation of f, proceeds as follows:
+130	[Stage 1|STAGE]: Conditional generation of 3D shapes.
+131	Sample the 3D shape from a conditional diffusion model given the soft shadow photograph y.
+132	[Stage 2|STAGE]: Localization of generated 3D shapes.
+133	Estimate the occluding object's spatial location by finding the 3D translation vector, δu, with:
+134	δu = arg maxδu H({uk0 + δu}k=1K) y 22, where H(·) = A(·) ( A(·)T A(·) )-1 A(·)T.
+135	[Stage 3|STAGE]: Reconstruction of the non-occluding component.
+136	We convert the properly translated occluder point cloud {uk0 + δu}k=1K, and compute its mesh representation to obtain θo.
+137	We then formulate and solve the following TV regularized problem: f = farg min||y - A(θo)f||22 + λ||f||TV2.
+138	We implement our physics-inspired neural network model, which includes the [SSD|MODEL] network, in PyTorch.
+139	We [train|STAGE] our [SSD|MODEL] model on thousands of 3D models.
+140	We rendered all 3D models in the [ShapeNet|DATASET] [CITE] dataset from 3 random camera angles as RGB images using [Blender|MODEL] [CITE].
+141	These images depict the non-occluding objects confined on the 2D plane, while the 3D models are the light-occluding structures.
+142	Our [Blender|DATASET] script normalizes each 3D model to a bounding unit cube, configures a standard lighting setup, and exports RGB images using [Blender|DATASET]’s built-in real-time rendering engine.
+143	We then utilized the rendering equation in (2) on all possible pairs of rendered images and 3D models; and randomly selected pairs to simulate a diverse set of training examples.
+144	To produce point clouds of a 3D model, we first constructed a dense point cloud for each object by sampling 50,000 points along the 3D object's surface.
+145	The dense point cloud of unevenly spaced points is then resampled to produce a point cloud of 2,048 evenly spaced points.
+146	Our dataset is roughly 260,000 simulated instances of various object categories.
+147	To encode the soft shadow photographs into latent representation, y, we employed the CrossFormer architecture [CITE] and [trained|STAGE] it jointly with the diffusion process.
+148	CrossFormer introduces a cross-scale attention mechanism crucial for processing visual inputs.
+149	In addition, unlike traditional vision transformers, CrossFormer effectively captures the correlation between features of different scales, which is vital for understanding complex visual inputs like our penumbra photographs.
+150	Deviating from previous work on point cloud reconstructions that often employed specialized 3D architectures [CITE] or transformer-based [CITE] models, we take advantage of a simpler yet effective UNet-based architecture [CITE] with 1D convolutions.
+151	Our model allows fast sampling of more points than the model was [trained|STAGE] on, and is designed to predict the mean μ of the noise in (?), from the inputs y, t, and {utk}k=1K, i.e., the encoded representation of a soft shadow 2D photograph, current time step t during the diffusion process, and the intermediate noisy point cloud, respectively.
+152	The entire model architecture is illustrated in Figure 8 and additional details are provided in the supplementary document.
+153	Reconstructing the non-occluding portion of the hidden scene f requires accurate rendering of soft shadow images of the estimated occluding objects.
+154	Sparse point clouds may lead to inaccuracies that yield poor approximations of the soft shadows.
+155	Hence, we convert the generated point clouds from soft shadow diffusion into meshes.
+156	Using the entire [ShapeNet|DATASET] [CITE] dataset, we [train|STAGE] a signed distance field (SDF) neural network model to predict the SDF of the reconstructed point cloud.
+157	The SDF model follows the autoencoder architecture [CITE].
+158	We then apply the marching cubes algorithm [CITE] to the computed SDF to generate a mesh representation of the light-occluding object.
+159	The mesh representations facilitate higher fidelity renders of the soft shadows.
+160	Experimental results for real and synthetic data are presented to demonstrate the efficacy of our proposed methods.
+161	Because prior methods focus on different acquisition scenarios (such as access to video frames [CITE], pre-calibrated occluder visibility functions [CITE], known occluder shapes [CITE], or even fully known occluders [CITE]) direct and fair comparisons are not possible.
+162	These prior techniques focus on reconstructing the light-emitting portion of the hidden scene alone, whereas our approach is the first to seek, in addition, a 3D reconstruction of hidden occluders.
+163	We are considering a much harder problem and as such the 2D reconstructions achievable will, in expectation, be no better than existing methods.
+164	Real experimental examples of the soft shadow diffusion are presented in Figure 1, Figure 11, and the real experimental examples of the gradient-based method are shown in Figure 14. Figure 11, Figure 14 depicts the non-occluding portion of the hidden scene on a monitor at a distance of 1.08 meters to the visible wall, and 3D occluders placed between them.
+165	Measurements were obtained by photographing the visible wall with a 4-megapixel camera.
+166	The measurements were inputs to our physics-inspired neural network inversion method or Algorithm ? for the gradient-based inversion method.
+167	In the [final stage|STAGE] of [SSD|MODEL], we reconstruct each channel of the 2D non-occluding portion using TV regularization.
+168	The reconstructions show good qualitative agreement with the ground truth hidden scenes.
+169	However, the gradient-based method does not scale well for more complex occluder shapes requiring finer discretizations (as shown in the supplementary document).
+170	Even when the non-occluding hidden scene portion reflects light (rather than being self-luminous) and spans a large depth (instead of being confined to a plane), the reconstructed 3D image of the occluder and 2D image of the non-occluders are remarkably accurate as shown in Figure 1. This experiment further highlights the surprising generalizability of the proposed SSD-based method, which was [trained|STAGE] using only simulated data.
+171	Additional qualitative results with real experiments and simulations are given in the supplement.
+172	Here, we investigate the robustness of our approach to increasing levels of background illumination (Figure 17), while reconstructions obtained under varying levels of measurement noise are presented in the supplementary document (Supplementary Section 4.1).
+173	In the real experimental result, we introduce an additional external light source that increases the overall brightness of the captured photograph but does not cast penumbra.
+174	We report the mean squared error ([MSE|METRIC]) for the 2D reconstructions, and [Chamfer Distance|METRIC] (CD) for the 3D occluding object reconstructions.
+175	Our approach degrades slowly for reasonable SBRs in simulated experiments, with the 3D reconstructions remaining accurate even in SBRs of around 10 dB, 2D reconstructions degrade gradually for SBRs below 20 dB.
+176	Similar trends are observed for real data reconstructions.
+177	The surprising stability of the 3D reconstructions even at very low SBRs demonstrates the utility of the strong shape prior imposed by the proposed [SSD|MODEL] network.
+178	[SSD|MODEL] demonstrates similar robustness to measurement noise, with 3D reconstruction quality relatively unaffected even at signal-to-noise ratios as low as 10 dB.
+179	Additional experiments, shown in Supplementary Section 4.2, suggest that [SSD|MODEL] also generalizes well to reconstructing unseen 3D shape classes.
+180	We introduced a formulation of computational periscopy that enables 3D reconstructions.
+181	Our formulation inspired a physics-based algorithm, and a physics-inspired neural network for computing 3D reconstructions of light-occluders, in addition to 2D reconstructions of the light-reflecting structures in the hidden scene.
+182	This demonstrates an advance over prior techniques in occluder-aided passive NLOS imaging that relied on a priori known information about the light-occluders in the scene.
+183	Central to our physics-inspired neural network model is a novel soft shadow diffusion ([SSD|MODEL]) network, which reconstructs point clouds from soft shadows and extends denoising diffusion models to interpret soft shadows.
+184	Although [SSD|MODEL] was trained in simulations, both approaches were successful in real experiments.
+185	[SSD|MODEL] was further shown to degrade gracefully with noise and additional background.
+186	Notwithstanding, some aspects of our work warrant further investigation: First, our gradient-based method is limited to reconstructing simple shapes due to the computational demand of higher discretization.
+187	Although a sparse matrix approach mitigated this limitation in simulations, it was less effective in real-world scenarios (as shown in the supplementary material).
+188	Second, our [SSD|MODEL] model predicts a view-consistent 3D point cloud without information about the true location of the points in the NLOS configuration.
+189	To facilitate recovery of the non-occluding object, we partition the occluder space into multiple 3D bounding boxes of the occluder size.
+190	The subsequent step involves a grid search over these bounding boxes to position the occluder accurately within the hidden area.
+191	However, the size of the occluding object is typically unknown in real-world uncontrolled scenarios.
+192	These shortcomings are avenues for future research. splncs04

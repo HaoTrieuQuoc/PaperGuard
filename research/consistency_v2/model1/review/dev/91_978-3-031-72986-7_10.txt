@@ -1,0 +1,310 @@
+# dev paper 91: 978-3-031-72986-7_10 | SuperFedNAS: Cost-Efficient Federated Neural Architecture Search for On-Device Inference
+0	Neural Architecture Search (NAS) for Federated Learning (FL) is an emerging field.
+1	It automates the design and training of Deep Neural Networks (DNNs) when data cannot be centralized due to privacy, communication costs, or regulatory restrictions.
+2	Recent federated NAS methods not only reduce manual effort but also help achieve higher [accuracy|METRIC] than traditional FL methods like [FedAvg|MODEL].
+3	Despite the success, existing federated NAS methods still fall short in satisfying diverse deployment targets common in on-device [inference|STAGE] like hardware, latency budgets, or variable battery levels.
+4	Most federated NAS methods search for only a limited range of neuro-architectural patterns,
+5	repeat them in a DNN, thereby restricting achievable performance.
+6	Moreover, these methods incur prohibitive training costs to satisfy deployment targets.
+7	They perform the training and search of DNN architectures repeatedly for each case.
+8	[SuperFedNAS|MODEL] addresses these challenges by decoupling the training and search in federated NAS.
+9	[SuperFedNAS|MODEL] co-[trains|STAGE] a large number of diverse DNN architectures contained inside one supernet in the FL setting.
+10	Post-training, clients perform NAS locally to find specialized DNNs by extracting different parts of the trained supernet with no additional training.
+11	[SuperFedNAS|MODEL] takes O(1) (instead of O(N)) cost to find specialized DNN architectures in FL for any N deployment targets.
+12	As part of [SuperFedNAS|MODEL], we introduce MaxNet–-a novel FL training algorithm that performs multi-objective federated optimization of a large number of DNN architectures (≈ 5*108) under different client data distributions.
+13	Overall, [SuperFedNAS|MODEL] achieves upto [37.7%|VALUE] higher [accuracy|METRIC] for the same [MACs|METRIC] or upto [8.13x|VALUE] reduction in [MACs|METRIC] for the same [accuracy|METRIC] than existing federated NAS methods.
+14	Federated Learning (FL) is increasingly used in numerous applications [CITE].
+15	In FL, a large number of clients collaboratively participate in a distributed training of a deep neural network (DNN) while keeping their data private [CITE].
+16	FL offers three key benefits: a) smaller communication costs, b) massive parallelism, and c) privacy preservation.
+17	Despite achieving notable success, the majority of FL works [CITE] rely on manually designed predefined DNN architectures, a practice that can often be sub-optimal.
+18	These predefined architectures often struggle to adapt to the nuances present in diverse data distributions across clients [CITE], leading to sub-optimal [accuracy|METRIC].
+19	When these DNN architectures get optimal [accuracy|METRIC], it comes at the expense of increased model complexity [CITE] as they are primarily designed to increase [accuracy|METRIC].
+20	This makes manually designed DNNs unfit for clients' on-device [inference|STAGE]: they don't provide optimal [accuracy|METRIC] under different deployment targets such as battery conditions, hardware, latency/[MACs|METRIC], memory constraints prevalent in on-device [inference|STAGE] [CITE].
+21	To perform efficient [inference|STAGE], there is a need to automate the design and training of DNN architectures in FL.
+22	Recent FL works partially address these limitations by proposing neural architecture search (NAS) methods [CITE].
+24	automatically find the most accurate DNN.
+25	By adapting the DNN architecture to different clients' data distributions, these methods improve [accuracy|METRIC] over traditional FL methods like [FedAvg|MODEL] [CITE].
+26	However, when it comes to providing optimal DNN architectures for efficient [inference|STAGE], these methods face the following challenges:
+27	(C1) Existing federated NAS methods are prohibitively expensive to satisfy multiple deployment targets in on-device [inference|STAGE].
+28	The existing federated NAS methods [CITE] only satisfy one deployment target at a time (Fig. fig:overlldataflow).
+29	These methods perform the search and training procedures simultaneously [CITE].
+30	In the end, the output is a single best-performing architecture subject to a deployment target.
+31	Therefore, for N deployment targets, they need to repeat the entire process of search and training N times.
+32	Hence, their communication and computational cost in [training|STAGE] becomes O(N).
+33	These methods are simply not scalable to satisfy increasingly diverse deployment targets.
+34	This motivates the need to make federated NAS methods scalable.
+35	Indeed, diverse deployment targets at [inference|STAGE] are increasingly common [CITE].
+36	For instance, the GBoard application [CITE] that uses the FL-trained DNNs for next-word prediction runs on a range of hardware from Apple's M-series chips with a dedicated neural engine [CITE] to old hardware like Pixel XL (gen1) [CITE].
+37	Even on the same hardware, variable resource availability (e.g., battery levels) at [inference|STAGE] makes optimal DNN architectures significantly different.
+38	(C2) Existing federated NAS methods struggle to produce optimal DNN architectures under [inference|STAGE] deployment targets.
+39	Federated NAS methods like [FedNAS|MODEL] [CITE] tend to sub-optimally increase latency/[MACs|METRIC] or memory to achieve better [accuracy|METRIC].
+40	Precisely, these methods only search for a building block in the DNN architecture and then repeatedly stack the most performing block to create the final DNN.
+41	Repeated stacking not only restricts the block diversity but also sub-optimally inflates latency or memory.
+42	Instead, to find optimal DNNs under deployment constraints, the federated NAS methods need to support rich diversity in DNN architectures, including diversity in blocks.
+43	This implies that federated NAS methods need to search for optimal DNNs from a larger search space of DNN architectures.
+44	To solve the aforementioned challenges (C1, C2), we propose [SuperFedNAS|MODEL] : a federated method that performs NAS over a rich diversity of DNN architectures for efficient on-device [inference|STAGE] (Fig. fig:overlldataflow).
+45	Taking inspiration from centralized NAS techniques [CITE], [SuperFedNAS|MODEL] addresses C1 by decoupling the training and search of DNN architectures in FL.
+46	[SuperFedNAS|MODEL] has one FL [training stage|STAGE] that co-[trains|STAGE] a large number of DNNs simultaneously.
+47	It achieves this by performing [FL-training|MODEL] of the supernet [CITE]: a DNN that contains multiple smaller DNNs (subnets) with varied shapes and sizes within it.
+48	These subnets partially share their weights.
+49	Post the FL [training stage|STAGE], a client performs NAS locally without any additional training, and thereby has negligible cost.
+50	Given a deployment target, local NAS finds specialized DNNs (subnets) using predictor-guided search [CITE].
+51	Overall, [SuperFedNAS|MODEL] reduces the cost to find specialized DNNs in FL for N deployment targets to O(1).
+52	[SuperFedNAS|MODEL] solves C2 as its DNN architectures support different depths and block diversity.
+53	In fact, [SuperFedNAS|MODEL] performs federated NAS over ≈ 5*108 diverse DNN architectures.
+54	However, decoupling the training and search of DNN architectures in federated NAS is non-trivial.
+55	It involves federated co-training of a large number of subnets in the supernet across multiple clients.
+56	Such training needs to perform multi-objective federated optimization of the shared weights in the supernet and optimize the [accuracy|METRIC] of each subnet.
+57	Minimizing naive proxy objectives for the multi-objective federated optimization doesn't address challenges C1, C2. For instance, a straightforward proxy objective to [train|STAGE] the supernet in FL is a linear combination of subnets' losses across all the data partitions.
+58	However, minimizing this objective leads to interference: a phenomenon where smaller subnets interfere with larger subnets.
+59	The interference results in sub-optimal [accuracy|METRIC] of subnets and doesn't solve C2. Moreover, it also leads to slow convergence increasing the training cost (doesn't solve C1).
+60	To efficiently perform multi-objective federated optimization of a large number of subnets, we propose MaxNet: an FL training algorithm in [SuperFedNAS|MODEL] that trains supernets with reduced interference for better [accuracy|METRIC] (for C2) in a single FL [training stage|STAGE] with lower communication/computation costs (for C1).
+61	The key idea in MaxNet is to optimize a novel objective that explicitly minimizes the loss of worst-performing subnets on each data partition.
+62	Optimizing this objective enables MaxNet to adapt DNN architectures to different client data distributions.
+63	Moreover, improving the worst-performing subnets on each data partition improves performance of best-performing subnets on every data partition due to weight-sharing and reduces interference.
+64	To effectively optimize this novel objective, MaxNet innovates on subnet sampling and supernet's parameter aggregation.
+65	In summary, our contributions are as follows: [SuperFedNAS|MODEL]: A one-stage federated NAS method that [trains|STAGE] a rich diversity of DNN architectures for efficient on-device [inference|STAGE].
+66	[SuperFedNAS|MODEL] produces specialized DNN architectures for N deployment (hardware/latency/MAC) targets
+67	with O(1) cost.
+68	Post the [training stage|STAGE] of [SuperFedNAS|MODEL], the search doesn't require any additional training.
+69	MaxNet: An FL training algorithm that optimizes a novel objective to train supernets in FL and reduce interference.
+70	[SuperFedNAS|MODEL] outperforms existing federated NAS methods across multiple image ([CIFAR10|DATASET]/100, CINIC-10) and text datasets (Shakespeare derived from [LEAF|MODEL] [CITE]), degrees of non-iidness, and client participation.
+71	It achieves upto [37.7%|VALUE] higher [accuracy|METRIC] for the same [MACs|METRIC] or upto [8.13x|VALUE] [MACs|METRIC] reduction for the same [accuracy|METRIC] than existing federated NAS methods with 11x training cost reduction to satisfy 20 deployment targets.
+72	Tab. 1 compares [SuperFedNAS|MODEL] with existing FL approaches.
+74	Existing federated NAS [CITE] methods simultaneously search and train DNN architectures, which becomes prohibitively expensive to satisfy multiple [inference|STAGE] deployment targets (Fig. fig:overlldataflow).
+75	[SuperFedNAS|MODEL] decouples the [training|STAGE] from search.
+76	It only performs training once and enables training-free search to scale to multiple deployment targets.
+77	Apart from this key difference, existing federated NAS approaches also differ DNN architectures.
+78	The architecture search space of [FedNAS|MODEL] [CITE] remains considerably restricted:
+79	its architecture space does not include DNNs that differ per layer or in depth due to repeated stacking (§sec:intro).
+80	[FedNASMobile|MODEL] [CITE] uses DNN pruning.
+81	Its DNN architectures only differ in width and not depth.
+82	[FedPNas|MODEL] [CITE] keeps the base architecture the same among all clients, but supports the DNNs that differ in local layers appended to the base architecture.
+83	The common base architecture shared by all DNNs restricts architecture diversity.
+84	In contrast, [SuperFedNAS|MODEL]'s architecture space allows DNNs to differ at layer granularity by supporting different width per layer and varied [number of layers|HPARAM_NAME] per stage.
+85	The resulting diverse architecture space is essential to produce [MACs|METRIC]/latency-efficient DNNs for different hardware (C2).
+86	NAS in Centralized Setting.
+87	Recent centralized NAS methods [CITE] produce DNNs suited for [inference|STAGE].
+88	They find the most accurate DNN architectures under latency/[FLOPs|METRIC] targets on different hardware.
+89	Among these methods, Once-for-all NAS methods like [OFA|MODEL] [CITE] and [CompOFA|MODEL] [CITE] reduce the training cost to find optimal DNNs by decoupling the training and search stages.
+90	In the [training stage|STAGE], OFA jointly optimizes many DNN architectures (subnets) contained inside the supernet with a multi-staged training algorithm.
+91	Once the supernet is trained, OFA performs a search with no additional training to find specialized DNN architectures for target latency/[FLOPs|METRIC].
+92	However, all these NAS methods are designed to work in centralized data settings where there are no communication cost restrictions, and techniques like [OFA|MODEL] [CITE] can afford to have multi-staged training (doesn't target C1).
+93	In contrast, [SuperFedNAS|MODEL] performs NAS in a single-stage [FL-training|MODEL] setting and incurs less communication cost.
+94	System Heterogeneity in FL.
+95	Many works in FL support system heterogeneity [CITE].
+96	These works perform federated optimization under training time constraints like low bandwidth etc. This goal is complementary to [SuperFedNAS|MODEL]'s goal that targets satisfying deployment targets at [inference|STAGE] (post training).
+97	Fundamentally, these works don't perform NAS (as done in [SuperFedNAS|MODEL]): they don't search for optimal DNN architectures based on clients' data distributions and latency/MAC deployment targets at [inference|STAGE].
+98	Incorporating training time constraints in [SuperFedNAS|MODEL] is left as future work.
+99	[SuperFedNAS|MODEL] consists of an FL [training stage|STAGE] that co-trains many subnets contained inside the supernet cost efficiently (for C1).
+100	Once the supernet is globally FL-trained, the clients perform NAS locally to extract optimal subnets (DNN architectures) subject to their diverse deployment targets (for C2) with no additional training.
+101	Since the local NAS does not require any training and is decoupled, [SuperFedNAS|MODEL]'s search is significantly faster than prior federated NAS methods.
+102	We begin this section with the description of [SuperFedNAS|MODEL]'s [training stage|STAGE] including its problem formulation.
+103	We explain MaxNet: a training technique that co-trains subnets in [SuperFedNAS|MODEL] with reduced interference and compare it with other naive supernet [FL-training|MODEL] approaches.
+104	Later, we dive deeper into [SuperFedNAS|MODEL]'s local NAS stage.
+105	[SuperFedNAS|MODEL]'s DNN Architecture Space.
+106	In [SuperFedNAS|MODEL], DNN architectures differ in depth and width and share their weights as part of a single supernet.
+107	These DNN architectures are formally defined by the elastic dimensions of the supernet namely elastic depth and width.
+108	Following the common practice of many DNN models [CITE], the supernet consists of multiple stages and each stage consists of multiple blocks.
+109	Fig. fig:WSConcept illustrates a stage in the supernet.
+110	Elastic depth decides the number of blocks selected in each stage for a specific DNN architecture.
+111	Elastic width decides the width (e.g number of convolution channels) selected in each block.
+112	In our experiments, the supernet has four stages, the depth in each stage is chosen from {1,2,3}, the width expand ratio is chosen from {0.1, 0.14, 0.18, 0.22, 0.25} that roughly equals (51 + 52 + 53)4 ≈ 5*108 diverse DNN architectures.
+113	We use A = {α1, α2, ..., αM} to denote the ordered set of M DNN architectures (subnets, M≈ 5*108 ) [MACs|METRIC].
+114	These subnets share the same weights (W) and only require 287.1 MB for storage.
+115	Prior NAS (Supernet Training) Formulation.
+116	With the [SuperFedNAS|MODEL]'s architecture space defined, we first elaborate on the prior formulation used in centralized NAS techniques [CITE] that train supernets in non-federated settings.
+117	The objective of centralized NAS techniques [CITE] is formalized as follows:
+118	where G(W, αi) denotes a selection (subset) of αi's parameters from shared weights W. L(G(W, αi)) denotes the loss of subnet αi on a central dataset.
+119	Centralized NAS techniques minimize the expected loss of all DNN architectures.
+121	K clients have their own data partition Pk.
+122	The size of the partition is denoted by nk ( where n=k=1K nk is the total number of data points).
+123	Lk(w) = i Pk li(w) denotes the loss for data points of partition Pk.
+124	[SuperFedNAS|MODEL]'s [Training Stage|STAGE] Naive Formulation.
+125	[SuperFedNAS|MODEL]'s [training stage|STAGE] performs the federated optimization of the shared weights (W) of the architecture space A. Thus, the objective function of such training is:
+126	Obj. eq:objective finds the weights of the supernet (W) that minimize the expected loss of all the DNN architectures in A on all data partitions { P1, P2, ..., PK }.
+127	Clearly, Obj. eq:objective differs from
+128	Obj. eq:objectiveofa, and can be viewed as a multi-objective federated optimization with the sub-objective as loss minimization of a subnet on every data partition.
+129	Obj. eq:objective is different from the objective of personalized [FL|MODEL] [CITE] that doesn't train DNN architectures globally on all the data partitions.
+130	The training algorithms that [train|STAGE] the supernet in FL need to optimize Obj. eq:objective.
+131	However, optimizing Obj. eq:objective is non-trivial due to the expensive expectation over all the DNN architectures' losses on all data partitions.
+132	Aggregating gradients of all architectures from all clients is prohibitively expensive and doesn't solve C1, especially for the large architecture space considered in [SuperFedNAS|MODEL] (≈ 1018).
+133	We first propose two fundamentally distinct naive methods that reformulate Obj. eq:objective differently to make it tractable:
+134	Multi-Staged Supernet FL-Training (PS + FL).
+135	This method optimizes the following objective:
+136	Obj. eq:objectivepsfl is equivalent to Obj. eq:objective, however, it is easier to approximate the expectation on a given partition using existing NAS methods.
+137	Therefore, this naive method uses OFA's training algorithm Progressive Shrinking (PS) [CITE] and locally runs it in clients to optimize the inner term in Obj. eq:objectivepsfl (Fig. fig:multistage).
+138	It has been shown in prior works [CITE] that PS effectively approximates the inner term in Obj. eq:objectivepsfl by sampling larger subnets initially and gradually sampling smaller subnets in multiple phases.
+139	To adapt PS to the FL setting, we employ multi-stage FL training such that the server provides the entire supernet to each client participating in an FL round along with the PS [training phase|STAGE] information (depth, width, etc.).
+140	The client [trains|STAGE] the supernet locally via PS on its data partition based on the phase provided by the server, updates the supernet's parameters, and sends the locally trained supernet to the server.
+141	The server aggregates the supernet parameters from participating clients using the [FedAvg|MODEL] [CITE] algorithm.
+142	Overall, we call this method PS+FL as this method adapts Progressive Shrinking to FL.
+143	Single-Staged Supernet FL-Training.
+144	To achieve supernet's [FL-training|MODEL] in a single stage, this method optimizes the following objective:
+145	Obj. eq:singlestagefl minimizes the expected loss of any K ordered DNN architectures selected from A (M DNN architectures) mapped to their specific data partition (ak is uniquely mapped to Lk).
+146	Note that the probability of selecting K-ordered DNN architectures is uniform all permutations (P(AK A) = 1N kk!).
+147	Therefore, in this method, the server uniformly samples K DNN architectures from the architecture space A. Then, it randomly assigns the sampled architectures (subnets) to each participating client and sends subnets' partial parameters (G(W, αk)), illustrated in Fig. fig:singlestage.
+148	On receiving a specific subnet from the server, the client [trains|STAGE] the subnet locally on its data partition and sends it back to the server.
+149	The server receives different subnets that vary in shape and size from different clients.
+150	The subnets' parameters partially overlap with each other due to weight-sharing.
+151	Therefore, the server performs cardinal averaging: for each supernet parameter, only the clients' subnets that share that parameter are averaged.
+152	Comparing Naive Supernet FL-Training Methods.
+153	We compare the two naive federated supernet training methods.
+154	To meaningfully understand the [accuracy|METRIC] gaps, the naive methods are also compared with [FedAvg|MODEL] [CITE] which [trains|STAGE] the smallest and largest subnets (no weight-sharing).
+155	The smallest/largest subnets in A represent the lower and upper bound of [accuracy|METRIC] reached by all DNNs in A. Tab. tab:naivecomparison describes the FL setting.
+156	Training Costs Comparison.
+157	The takeaways training cost are as follows:
+158	The multi-stage naive method incurs more communication/computation cost than the single-stage naive method (left, middle plot in Fig. fig:naivecomparison:costconvergence).
+159	This is because the multi-stage method sends the entire supernet (|W|) back and forth to each participating client in each round, whereas, the single-stage method only sends partial weights of the supernet (in the form of subnets) to each client that leads to communication cost savings (|G(W , αi)| ≤ |W|).
+160	The multi-stage method has more computational cost as PS that runs locally samples more than one architecture in each iteration
+161	([PS|MODEL] [CITE] samples 4 subnets in each minibatch), while, single-stage method trains only one architecture locally (Fig. fig:overalldataflow).
+162	Multi-stage method's communication cost is the same as the cost of [training|STAGE] the largest network using [FedAvg|MODEL].
+163	This is because the largest subnet subsumes all parameters of the supernet ( αi |G(W, αi)| = W) and clients receive all parameters of the supernet in both the methods.
+164	Single-stage naive method's communication cost lies between the cost of [FedAvg|MODEL] training of the smallest/largest subnet as partial parameters are sent to clients in each round ( αi |G(W, αi)| < 1/M * αi|G(W, αi)| < αi |G(W, αi)|).
+165	[Accuracy|METRIC] Comparison.
+166	As seen in Tab. tab:naivecomparison, both the naive supernet [FL-training|MODEL] methods fail to match the test [accuracy|METRIC] of the smallest or largest subnets trained without weight sharing using [FedAvg|MODEL].
+167	Hence, the naive methods don't provide optimal DNN architectures (don't solve C2).
+168	We attribute the following reasons to the sub-optimal [accuracy|METRIC] of naive supernet [FL-training|MODEL] methods: Interference.
+169	The [accuracy|METRIC] of the largest subnet in naive supernet [FL-training|MODEL] methods is sub-par [accuracy|METRIC] compared to [FedAvg|MODEL].
+170	We argue this is because of interference: phenomena also observed in centralized supernet training methods [CITE] where smaller subnets affect the [accuracy|METRIC] of larger subnets.
+171	Slow Convergence.
+172	Both the naive methods converge slowly compared to [FedAvg|MODEL] as seen in Fig. fig:naivecomparison:costconvergence (right plot).
+173	The multi-stage method suffers from slow convergence due to the multi-phase approach.
+174	It introduces smaller subnets progressively which makes the convergence of smaller subnets slow.
+175	The naive single-stage method suffers from slow convergence as all the supernet's parameters (W) may not get updated in every FL round, leading to staleness.
+176	This is because the method that optimizes Obj. eq:singlestagefl randomly samples K architectures in each round, which may not span the entire supernet parameters AK s.t. αk AKG(W, αk) ≠ W.
+177	MaxNet is a supernet FL training algorithm that produces optimal DNN architectures (for C2) and [trains|STAGE] the supernet in a single stage.
+178	The single-stage training offers lower training cost (for C1) compared to multi-stage supernet FL training methods (§sec:method:naivesupernetfl).
+179	MaxNet produces optimal DNN architectures as it optimizes a fundamentally different objective to reduce interference:
+180	Obj. eq:proposedstagefl minimizes the expected loss of worst-performing DNN architectures on each data partition. γik is an indicator that represents the DNN architecture αi evaluated on data partition Pk.
+181	The maximum over γ picks worst-performing DNN architectures (maximum loss) on each data partition.
+182	The constraint i=1M [γik|HPARAM_NAME] = [1|HPARAM_VALUE] ensures that only one architecture gets assigned to kth data partition.
+183	Therefore, in MaxNet, each client (data partition) receives one DNN architecture (in expectation) similar to single-staged method in §sec:method:naivesupernetfl.
+184	Overall, Obj. eq:proposedstagefl has two key features: Improving Worst-Performing DNN Architectures on each Data Partition.
+185	The key insight of MaxNet is that improving [accuracy|METRIC] (by minimizing loss) of worst-performing DNN architectures on each data partition has a potential to improve the [accuracy|METRIC] of best performing DNN architectures across all the data partitions as the weights are shared.
+186	This optimization is particularly helpful in non-iid settings where each data partitions differs significantly.
+187	Due to the data heterogeneity, arbitrarily different DNN architectures may perform worse on different partition.
+188	Under such settings, Obj. eq:proposedstagefl enables DNN architectures to adapt to different data distributions by explicitly minimizing the loss of worst performing DNN architectures on each data partition.
+189	Weight-Shared Based Sampling Probability.
+190	Instead of uniform sampling, Obj. eq:proposedstagefl prioritizes sampling the DNN architectures that share their weights most with the supernet (P(αi A) = |G(W , αi)|i=1M|G(W , αi)|).
+191	This ensures that most of the supernet's parameters get updated as part of the optimization, mitigating the staleness observed in naive single-staged supernet [FL-training|MODEL] method (§sec:method:naivesupernetfl).
+192	However, optimizing Obj. eq:proposedstagefl remains prohibitively expensive due to [SuperFedNAS|MODEL]'s large architecture space (§sec:method:problemformulation).
+193	To make the optimization tractable, MaxNet innovates on DNN architecture sampling and parameter aggregation:
+194	MaxNet's Subnet Sampling.
+195	MaxNet approximates subnet selection (αi) in Obj. eq:proposedstagefl.
+196	While, γ enables selection of smaller subnets as smaller subnets typically have high loss, the weight-shared based probability prioritizes the sampling of larger subnets.
+197	To approximate this, MaxNet samples the largest, smallest and random subnets (uniformly) in A in each FL round.
+198	The largest and smallest subnets explicitly sampled in MaxNet act as lower/upper bounds of [accuracy|METRIC].
+199	Optimizing both the bounds improves performance of other subnets due to weight-sharing.
+200	To improve worst-performing DNN architectures on different data partitions, MaxNet gives the smallest/largest subnets to the clients that have received these subnets the least in each FL-round.
+201	MaxNet approximates γ in Obj. eq:proposedstagefl as the clients that receive largest/smallest subnets the least have high loss these subnets on their data partitions.
+202	MaxNet's Parameter Aggregation.
+203	The parameter aggregation in MaxNet is based on the optimization dynamics of Obj. eq:proposedstagefl.
+204	Initially, when the loss of all the subnets in A is roughly equal, larger subnets get optimized due to weight-shared based probability.
+205	As the optimization progresses, the smaller subnets have higher loss and get optimized due to γ.
+206	To emulate this optimization dynamics, MaxNet performs weighted parameter aggregation.
+207	It assigns a weight of β (0,1) to largest subnet's parameters and (1-β) to the parameters of rest of the subnets.
+208	Initially, β is assigned a high value ([β0|HPARAM_NAME] = [0.9|HPARAM_VALUE]) to prioritize updates from the largest subnet.
+209	As FL-rounds progress, β is decayed to make smaller subnets contribute more in the supernet FL training.
+210	We provide an extensive evaluation on both the initial β-value and its decay function in §sec:experiments.
+211	MaxNet's performance is shown in Tab. tab:naivecomparison.
+212	MaxNet achieves superior performance compared to the naive supernet FL training methods even under extreme non-iidness (0.1).
+213	MaxNet benefits from optimizing Obj. eq:proposedstagefl and improving worst-performing subnets on each data partition (helpful in non-iid settings).
+214	Once the supernet is trained in FL using MaxNet, [SuperFedNAS|MODEL]'s search stage finds the optimal DNN architectures subject to client's deployment targets (C2).
+215	[SuperFedNAS|MODEL]'s search stage is formulated as a constraint optimization problem:
+216	W* is supernet's parameters [trained|STAGE] using MaxNet and θ is the MAC (Multiply-and-Add) constraint (or any other depl. target).
+217	Lval represents loss on either a local or global (if available) validation dataset.
+218	Finding optimal DNN architecture (α*) doesn't require any re-training.
+219	Optimizing Obj. eq:proposedsearch is fast as it simply involves evaluating subnets for accuracy/[FLOPs|METRIC].
+220	Applying Obj. eq:proposedsearch to multiple deployment targets (θi's) doesn't add any training cost.
+221	This makes MaxNet O(1) deployment targets.
+222	To speed-up the search, [SuperFedNAS|MODEL] uses predictors (three layer MLPs) for estimating [accuracy|METRIC] and latency of subnets, similar to [OFA|MODEL][CITE].
+223	[SuperFedNAS|MODEL] uses predictor-guided evolutionary search [CITE] to optimize Obj. eq:proposedsearch.
+224	We evaluate whether [SuperFedNAS|MODEL] produces efficient DNN architectures (solves C2, §sec:intro) and generalizes on various FL scenarios: (1) real-world text/image datasets (2) non-iidness (3) client participation ratio (C) under multiple MAC targets.
+225	We also analyze [SuperFedNAS|MODEL]'s scalability to satisfy multiple deployment scenarios by reporting its training cost (C1, §sec:intro).
+226	We perform a detailed ablation study on MaxNet's hyper-parameters and its ability to specialize DNN architectures on different hardware/latency targets.
+228	We compare [SuperFedNAS|MODEL] with [FedAvg|MODEL] [CITE] and existing federated NAS methods: [FedNAS|MODEL] [CITE], [FedPNAS|MODEL] [CITE].
+229	The comparisons are done over four deployment targets (Multiply-and-Additions ([MACs|METRIC]) constraints).
+230	The baselines are run repeatedly for each deployment target, [SuperFedNAS|MODEL] is run only once.
+231	Dataset and Models.
+232	Experiments are done on three images and one text datasets: [CIFAR10|DATASET]/100 [CITE], [CINIC-10|MODEL] [CITE], and Shakespeare derived from LEAF benchmark [CITE].
+233	For image datasets, [SuperFedNAS|MODEL]'s supernet is a [ResNet|MODEL] [CITE] based architecture, containing ResNet-10/26 as the smallest/largest subnets respectively.
+234	For the text dataset, the base supernetwork is a [TCN|MODEL] [CITE] based architecture.
+235	For [FedAvg|MODEL], the DNNs are manually chosen following the scaling rule in [CITE].
+236	The DNN-archs of FedNAS, FedPNAS are kept the same as described in their method.
+237	The validation dataset is used for the search phase in all federated NAS methods including [SuperFedNAS|MODEL], the setting is the same as [FedNAS|MODEL] [CITE].
+238	Non-iid Setting.
+239	Similar to [CITE], we use the Dirichlet distribution for non-iid training data.
+240	The non-iid degree=100 is close to the uniform distribution of classes.
+241	Lower non-iid degree (like 0.1) increases per-class differences in data.
+242	Training Hyper-params.
+243	For image datasets, [SuperFedNAS|MODEL]'s setting is similar to [CITE] using local [SGD|OPTIMIZER] [CITE] with no [weight decay|HPARAM_NAME] and a constant [learning rate|HPARAM_NAME].
+244	Comparison on [Image|MODEL] Datasets.
+245	Tab. tab:NAScomparisonimagedataset compares [SuperFedNAS|MODEL] with the baselines on three image datasets.
+246	For this experiment, we keep the client participation as [C|HPARAM_NAME]=[0.4|HPARAM_VALUE] and non-iid degree=100. CINIC10/[CIFAR10|DATASET]/100 are run for [R|HPARAM_NAME]=[1000|HPARAM_VALUE]/1500/2000 communication rounds.
+247	CINIC10 is divided into [K|HPARAM_NAME]=[100|HPARAM_VALUE] partitions (#. clients) and [CIFAR10|DATASET]/100 are divided into [K|HPARAM_NAME]=[20|HPARAM_VALUE] partitions.
+249	[SuperFedNAS|MODEL] achieves upto [13.1%|VALUE] more [accuracy|METRIC] for target [MACs|METRIC].
+250	It finds better DNN architectures across multiple MAC targets compared to the baselines on different datasets.
+251	Specifically, [SuperFedNAS|MODEL] outperforms the baselines at lower [MACs|METRIC] and tougher dataset ([CIFAR100|DATASET]).
+252	[SuperFedNAS|MODEL]'s superior performance comes from co-[training|STAGE] a large number of diverse DNN architectures.
+253	This enables the search for DNN architectures with arbitrary width and depth to satisfy MAC targets.
+254	This DNN architecture diversity remains restrictive in existing federated NAS methods and leads to sub-optimal performance.
+255	Comparison on Text Dataset.
+256	We evaluate [SuperFedNAS|MODEL] on a tough FL setting: text dataset, non-iidness, large number of clients (data partitions) [K|HPARAM_NAME]=[660|HPARAM_VALUE], and 4% client participation.
+257	Tab. tab:Shakespearedataset compares [SuperFedNAS|MODEL] with [FedAvg|MODEL] on Shakespeare dataset derived from [LEAF|MODEL] [CITE].
+259	[SuperFedNAS|MODEL] outperforms [FedAvg|MODEL] on shakespeare dataset, is upto [1.29%|VALUE] more accurate.
+260	Even under tough FL settings, [SuperFedNAS|MODEL] benefits from automating the design and training of DNN architectures (§sec:intro).
+261	Comparison on Non-iidness.
+262	We evaluate if [SuperFedNAS|MODEL] adapts to different data distributions in FL.
+263	Tab. tab:NAScomparisonalphas compares [SuperFedNAS|MODEL] with the baselines on different degrees of non-iidness ([0.1|VALUE], 1, 100).
+264	We use [CIFAR10|DATASET] dataset for this experiment divided into [K|HPARAM_NAME]=[20|HPARAM_VALUE] partitions with 40% client participation.
+266	[SuperFedNAS|MODEL] outperforms the baselines on varied degrees of non-iidness at multiple MAC targets.
+267	Particularly, the superiority of [SuperFedNAS|MODEL] [accuracy|METRIC] is more at extreme non-iidness ([0.1|VALUE]).
+268	This is because [SuperFedNAS|MODEL] benefits from adapting its DNN architectures to different data distributions by optimizing Obj. eq:proposedstagefl and explicitly improving the worst-performing subnets (§sec:method:proposed).
+269	Effect of Client Participation.
+270	We evaluate the efficacy of [SuperFedNAS|MODEL] under different client participation in FL ([C|HPARAM_NAME]=[0.2|HPARAM_VALUE],0.4) on [CIFAR10|DATASET] divided into [K|HPARAM_NAME]=[20|HPARAM_VALUE] partitions.
+271	We intend to establish whether MaxNet can approximate Obj. eq:proposedstagefl under low client participation.
+272	Tab. tab:NAScomparisonclientparticipation compares [SuperFedNAS|MODEL] with the baselines.
+274	[SuperFedNAS|MODEL] achieves better [accuracy|METRIC] than the baselines for different MAC targets even under low client participation ([20%|VALUE]).
+275	This is because MaxNet's subnet sampling effectively approximates Obj. eq:proposedstagefl under different client participation.
+276	It sends the smallest/largest subnets to the participating clients that have received these subnets the least (§sec:method:proposed).
+277	Training Cost Comparison.
+278	We assess whether [SuperFedNAS|MODEL] is scalable to multiple deployment (solves C1, §sec:intro).
+279	We report the [SuperFedNAS|MODEL]'s training cost to satisfy multiple deployment targets.
+280	Fig. fig:exp:costcomparison compares [SuperFedNAS|MODEL]'s training cost with baselines #. computations required to satisfy 20 depl. targets.
+282	[SuperFedNAS|MODEL]'s training cost remains O(1) number of deployment targets and is upto 6x less than the baselines.
+283	This is because [SuperFedNAS|MODEL] decouples [training|STAGE] from the search in federated NAS, enables search without additional training (§sec:method:search).
+284	In contrast, both FedNAS and FedPNAS are run repeatedly to satisfy multiple deployment targets as they train and search simultaneously.
+285	This leads to a linear increase in [training|STAGE] cost with deployment targets for the baselines.
+286	Specialized DNNs for Target [Inference|STAGE] Deployments.
+287	We evaluate [SuperFedNAS|MODEL]'s ability to specialize DNNs for diverse [inference|STAGE] deployment targets.
+288	We use the supernet [trained|STAGE] on [CIFAR10|DATASET] dataset divided into k=20 partitions (an experiment in Tab. tab:NAScomparisonimagedataset).
+289	We use [SuperFedNAS|MODEL]'s search stage (§sec:method:search) to find specialized subnets on two different hardware/latency targets: 18.2 ms on RTX 2080Ti GPU and 112 ms on an AMD CPU.
+290	As the search doesn't require re-training, we create a dataset by sampling different subnets and getting their [accuracy|METRIC] and latency.
+291	We train two different 3-layer MLPs on this dataset that predict [accuracy|METRIC]/latency respectively for a given subnet.
+292	The MLP takes the subnet's DNN architecture flattened into a vector as input.
+293	Using these predictors the search time reduces to just 2 minutes.
+295	Fig. fig:nasviz shows two different DNN architectures found by [SuperFedNAS|MODEL]'s search stage.
+296	For AMD CPU as the target hardware, [SuperFedNAS|MODEL] finds a shallow and thin DNN at 112 ms latency target.
+297	For RTX 2080Ti as the target hardware, [SuperFedNAS|MODEL] finds a deep and wide DNN at 18.2 ms latency target.
+298	As RTX 2080Ti offers more floating point operations per second than AMD CPU, [SuperFedNAS|MODEL] finds a more accurate specialized DNN for RTX 2080Ti ([91.56%|VALUE]) compared to the specialized DNN for the AMD CPU ([85.25%|VALUE]).
+299	[SuperFedNAS|MODEL] finds specialized DNNs
+300	as it supports both depth and block diversity.
+301	MaxNet's Hyperparameters.
+302	We provide ablation on MaxNet
+303	that emulates optimization dynamics of Obj. eq:proposedstagefl.
+304	MaxNet introduces two hyperparameters: the weight provided to maximum subnet's parameter in aggregation (β) and the decay function that decays β with FL-rounds (§sec:method:proposed).
+305	Fig. fig:eval:maxnet compares test [accuracy|METRIC] at multiple MAC targests for different intial β values and decay functions on [CIFAR10|DATASET] dataset divided into [K|HPARAM_NAME]=[20|HPARAM_VALUE] partitions with non-iid degree=100.
+307	The initial value of β has a major effect on test [accuracy|METRIC] of subnets (Fig. fig:eval:maxnet:beta).
+308	Higher initial [β|HPARAM_NAME]=[0.9|HPARAM_VALUE] approximates the dynamics introduced via weight-shared sampling probability in Obj. eq:proposedstagefl better, resulting in better [accuracy|METRIC].
+309	Moreover, decaying β using the cosine function outperforms other decay functions (Fig. fig:eval:maxnet:decay-fn).
+310	This is because the smaller subnets gradually get high loss, and therefore, get optimized in Obj. eq:proposedstagefl due to γ.
+311	This optimization dynamic is emulated by a [cosine|HPARAM_VALUE] decay function over β, which gradually increases the importance of updates from smaller subnets.
+312	[SuperFedNAS|MODEL] is a scalable federated NAS method that provides efficient DNN architectures for [inference|STAGE] deployment targets.
+313	It takes O(1) training cost to satisfy N deployment targets.
+314	[SuperFedNAS|MODEL] achieves this by decoupling the training of DNN architectures from their search.
+315	[SuperFedNAS|MODEL]'s [training stage|STAGE] uses MaxNet to co-[train|STAGE] a large number of diverse DNN architectures (subnets) as part of a supernet in FL.
+316	Once the supernet is trained in FL, clients perform NAS locally with no additional training.
+317	MaxNet optimizes a novel objective that improves the performance of worst-performing subnets on each data partition.
+318	[SuperFedNAS|MODEL] is shown to surpass existing federated NAS methods.
+319	It provides optimal DNN architectures for diverse MAC targets with less training cost.

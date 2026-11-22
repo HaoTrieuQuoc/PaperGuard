@@ -1,0 +1,279 @@
+# val paper 0: 978-3-031-72624-8_19 | DreamDrone: Text-to-Image Diffusion Models are Zero-shot Perpetual View Generators
+0	We introduce [DreamDrone|MODEL], a novel zero-shot and [training-free|MODEL] pipeline for generating unbounded flythrough scenes from textual prompts.
+1	Different from other methods that focus on warping images frame by frame, we advocate explicitly warping the intermediate latent code of the [pre-trained|STAGE] text-to-image diffusion model for high-quality image generation and generalization ability.
+2	To further enhance the fidelity of the generated images, we also propose a feature-correspondence-guidance diffusion process and a high-pass filtering strategy to promote geometric consistency and high-frequency detail consistency, respectively.
+3	Extensive experiments reveal that [DreamDrone|MODEL] significantly surpasses existing methods, delivering highly authentic scene generation with exceptional visual quality, without training or [fine-tuning|STAGE] on datasets or reconstructing 3D point clouds in advance.
+4	Recent advances in vision and graphics have enabled the synthesis of multi-view consistent 3D scenes along extended camera trajectories [CITE].
+5	This emerging task, termed perpetual view generation [CITE], involves synthesizing views from a flying camera along an arbitrarily long trajectory, starting from a single RGBD image.
+6	Previous methodologies predominantly engage in warping images frame by frame with traditional 3D geometric knowledge when given RGBD images and subsequent camera extrinsic.
+7	However, this operation often leads to blurriness and distortion in images, which arises from inaccurate interpolation, the mismatch between discrete pixels and continuous transformations, and inaccurate depth data.
+8	Moreover, such blurriness and distortion tend to amplify with the accumulation of warp operations.
+9	To further alleviate the errors caused by frame-by-frame warp operations, two primary paths have been proposed. i) Some methods [CITE] try to [train|STAGE] a refiner on natural scene datasets.
+10	The advantage of this frame-by-frame approach is that it allows for arbitrary changes in camera trajectory during the scene generation process, offering users a higher degree of freedom and enabling infinite generation.
+11	However, this [training-based|MODEL] method can only be used in natural scenes and cannot be generalized to arbitrary indoor/outdoor scenes or scenes of various styles. ii) Another solution is to first reconstruct the 3D scene model using text prompts, then render 2D RGB images according to the camera trajectory [CITE].
+12	Although this solution yields more coherent 2D image sequences, the quality of the rendered images highly depends on the quality of the 3D scene model.
+13	This method cannot guarantee good rendering effects from every viewpoint.
+14	Additionally, since this method requires the reconstruction of 3D point clouds, it cannot achieve "infinite" scene generation in the same way as the frame-by-frame strategy.
+15	In this paper, we advocate that a more general and flexible perpetual view generation pipeline should possess the following capabilities:
+16	i) are versatile across diverse scenes, including indoor and outdoor scenes, as well as scenes depicted in various styles; ii) allow users to interactively control the camera trajectory during the process of scene generation, while ensuring the high quality of the generated images and the semantic consistency between adjacent frames; and iii) enable seamless transitions from one scene to another.
+17	To this end, we introduce [DreamDrone|MODEL], a novel zero-shot, [training-free|MODEL], infinite scene generation pipeline from text prompts, which does not require any optimization or [fine-tuning|STAGE] on any dataset.
+18	A core principle of our approach is to warp the latent code of a [pre-trained|STAGE] text-to-image diffusion model rather than the frames, enriching it with temporal and geometric consistency.
+19	To be specific, given RGBD image I of the current view and camera rotation R and translation T for the next view (which is interactively defined by users), we first obtain the latent code xt1 of the diffusion model at timestep t1, warp it to latent code of the next view x't1 based on R and T, and denoise x't1 to the image I' of the next view.
+20	To ensure geometry consistency across adjacent views, we propose a novel feature-correspondence-guidance diffusion process when denoising from x't1 to image at the next view I'.
+21	Moreover, we propose a novel high-pass filter mechanism when warping the latent code xt1, for preserving high-frequency details across adjacent views.
+22	Our experiments demonstrate that the proposed [DreamDrone|MODEL] effectively leads to high-quality and geometry-consistent scene generation.
+23	Quantitative and qualitative results demonstrate our comparable, even superior performance compared with other [training-based|MODEL] and [training-free|MODEL] methods from the aspects of temporal consistency and image quality.
+24	Moreover, the significant advantage of [DreamDrone|MODEL] is its versatility: it is adept not only at generating real-world scenarios but also shows promising capabilities in creating imaginative scenes.
+25	Additionally, users can interactively control the camera trajectory (Figure 4) and shuttle from one scene to another (Figure 3).
+26	Our contributions are summarized as follows: To our best knowledge, we are the first attempt to generate novel views by explicitly warping the latent code of the [pre-trained|STAGE] diffusion model.
+27	A novel feature-correspondence-guidance diffusion process is proposed to enforce geometry consistency across adjacent views.
+28	Moreover, a high-pass filtering strategy is introduced to preserve high-frequency details for novel views.
+29	Extensive experiments demonstrate that our method generates high-quality and geometry-consistent novel views for any scene, from realistic to fantastical.
+30	More interestingly, our method realizes the scene shuttle, i.e., travels from one scene to another when the user controls the camera trajectory.
+31	Perpetual view generation extrapolates unseen content outside a single image.
+32	[InfNat|MODEL] [CITE], [InfNat-0|MODEL] [CITE], and [DiffDreamer|MODEL] [CITE] use iterative [training|STAGE] for long-trajectory perpetual view extrapolation.
+33	[InfNat|MODEL] [CITE] pioneered the perpetual view generation task with a database for infinite 2D landscapes.
+34	[InfNat-0|MODEL] [CITE] adapted this to 3D, introducing a render-refine-repeat phase for novel views.
+35	[DiffDreamer|MODEL] [CITE] improved consistency with image-conditioned diffusion models.
+36	However, these methods lack robustness in complex and urban environments.
+37	In very recent concurrent work, [SceneScape|MODEL] [CITE] and [WonderJourney|MODEL] [CITE] firstly generate 3D point cloud for scene by zoom-out and inpainting strategy. 2D image sequences are further rendered based on the reconstructed 3D point cloud.
+38	However, the [accuracy|METRIC] of the 3D model critically impacts performance, particularly with novel camera trajectories.
+39	Several text-to-3D generation methods [CITE] apply text-3D pair databases to learning a mapping function.
+40	However, supervised strategies remain challenging due to the lack of large-scale aligned text-3D pairs.
+41	[CLIP-based|MODEL] [CITE] 3D generation methods [CITE] apply [pre-trained|STAGE] [CLIP|METRIC] model to create 3D objects by formulating the generation as an optimization problem in the image domain.
+42	Recent text-to-3D methods like [CITE] blend text-to-image diffusion models [CITE] with neural radiance fields [CITE] for [training|STAGE]-free 3D object generation.
+43	Other approaches [CITE] focus on novel view synthesis from a single image, often limited to single objects or small camera motion ranges.
+44	[Text2room|MODEL] [CITE] generates 3D indoor scenes from text prompts, but is confined to room meshes.
+45	Generating videos from textual descriptions [CITE] poses significant challenges, primarily due to the scarcity of high-quality, large-scale text-video datasets and the inherent complexity in modeling temporal consistency and coherence.
+46	[CogVideo|MODEL] [CITE] addresses this by incorporating temporal attention modules into the [pre-trained|STAGE] text-to-image model [CogView2|MODEL] [CITE].
+47	The video diffusion model [CITE] employs a space-time factorized [U-Net|MODEL], utilizing combined image and video data for [training|STAGE].
+48	Video [LDM|MODEL] [CITE] adopts a latent diffusion approach for generating high-resolution videos.
+49	However, these methods typically do not account for the underlying 3D scene geometry in scene-related video generation, nor do they offer explicit control over camera movement.
+50	Additionally, their reliance on extensive [training|STAGE] with large datasets can be prohibitively costly.
+51	While T2V-0 [CITE] introduced the concept of zero-shot text-to-video generation, its capability is limited to generating a small number of novel frames, with diminished quality in longer video sequences.
+52	We formulate the task of perpetual view generation as follows: given a starting image I, we generate the next view image I' corresponding to an arbitrary camera pose {R,T }, where the camera pose can be specified or via user's control.
+53	We implement our method based on the recent state-of-the-art text-to-image diffusion model (i.e. [Stable Diffusion|MODEL] [CITE]).
+54	Stable diffusion is a latent diffusion model ([LDM|MODEL]), which contains an autoencoder D(E(· ))) and a [U-Net|MODEL] [CITE] denoiser.
+55	Diffusion models are founded on two complementary random processes.
+56	The [DDPM|MODEL] forward process, in which Gaussian noise is progressively added to the latent code of a clean image: x0:
+57	where z~ N(0, I) and { αt } are the noise schedule.
+58	The backward process is aimed at gradually denoising xT, where at each step a cleaner image is obtained.
+59	This process is achieved by a [U-Net|MODEL] εθ that predicts the added noise z.
+60	Each step of the backward process consists of applying εθ to the current xt, and adding a Gaussian noise perturbation to obtain a cleaner xt-1.
+61	Classifier-guided [DDIM|MODEL] sampling [CITE] aims to generate images from noise conditioned on the class label.
+62	Given the diffusion model εθ, the latent code xt at timestep t, the classifier pθ(y|xt), and the gradient scale s, the sampling process for obtaining xt-1 is formulated as:
+64	where α is the denoise schedule.
+65	In the self-attention block of the [U-Net|MODEL], features are projected into queries Q, keys K, and values V. The output of the block o is obtained by:
+66	The self-attention operation allows for long-range interactions between image tokens.
+67	Perpetual view generation as the camera moves presents a complex challenge.
+68	This process involves seamlessly filling in unseen regions caused by image warping, adding details to objects as they come closer, while ensuring the imagery remains realistic and diverse.
+69	Prior works [CITE] have focused on [training|STAGE] a refiner to enhance details and create new content for areas requiring inpainting or outpainting.
+70	These efforts have shown promising outcomes, yet the effectiveness of the refiner is generally limited to scenarios that align with the training dataset.
+71	Since diffusion models can generate high-quality large-variety images from random latent code, a direct solution arises: can we modify the powerful [pre-trained|STAGE] text-to-image diffusion model as a refiner?
+72	Empirically, [DDIM|MODEL] inversion strategy [CITE] can obtain the intermediate latent code at each timestep and the image can be reconstructed by those latent codes.
+73	To this end, we attempt to explicitly warp the latent code of the current view and generate the novel view by the [pre-trained|STAGE] text-to-image diffusion model.
+74	Our overall pipeline is illustrated in Fig. 1. Initially, we obtain the latent code xt1 of the current view's RGB image I at timestep t1 through the [DDIM|MODEL] inversion process.
+75	We then warp the current frame's latent code xt1 to the next view x't1 using depth information and camera extrinsic parameters.
+76	However, directly denoising from x't1 to the image also suffers from blurry, which results in the non-integer pixel coordinates and the interpolation operation.
+77	More noise is added from x't1 at timestep t1 to x't2 at timestep t2 by [DDPM|MODEL] forward operation, for generating high-quality images.
+78	The side effect of [DDPM|MODEL] is the geometry inconsistency between adjacent views.
+79	To this end, we propose a feature-correspondence-guidance denoising strategy to enforce geometry consistency.
+80	Moreover, a high-pass filtering strategy is proposed to maintain the consistency of high-frequency details between adjacent views.
+81	Please refer to Figure 2 for the motivation of our proposed modules.
+82	Our overall pipeline requires only a [pre-trained|STAGE] text-to-image diffusion model and a depth estimation model, eliminating the need for any additional training or [fine-tuning|STAGE].
+83	0.1cm Warping latent code with high-pass filter xt latent code at timestep t of current view c F(xt) FFT(xt) Apply Fast Fourier Transform Split F(xt) into [Flow|MODEL] and Fhigh using threshold σ xtlow IFFT([Flow|MODEL]) Inverse FFT on low-frequency component xtlow-warped warp(xtlow) warp the low-frequency content Fwarped FFT(xtlow-warped) FFT on warped content F' Fwarped+Fhigh Combine low-frequency of warped content with high-frequency of original content xt' IFFT(F') Inverse FFT to get latent code for next view c'
+84	xt' warped latent code at timestep t for next view c'
+85	The results in the right side of Figure 1 reveal that directly warping images based on camera intrinsics K, extrinsics {R,T }, and depth information leads to regions of distortion in the images.
+86	Additionally, the use of inpainting [CITE] and outpainting [CITE] models to fill these gaps does not achieve satisfactory outcomes.
+87	In pursuit of photo-realistic images, we opt to edit the latent code corresponding to timestep t.
+88	[PnP|MODEL] [CITE] and [DIFT|MODEL] [CITE] have shown that the features of diffusion possess strong semantic information, with semantic parts being shared across images at each step.
+89	The simplest method for warping the latent code follows the same approach as warping the image.
+90	The only difference between warping the latent code and warping the image is a slight modification in the camera intrinsics; this entails scaling the camera intrinsics proportionally based on the different resolutions of the image and latent code.
+91	The overall procedure for warping the latent code is illustrated in Alg. ?.
+92	Initially, a latent code xt is obtained and transformed via Fast Fourier Transform (FFT) to F(xt) .
+93	This is divided into low-frequency [Flow|MODEL] and high-frequency Fhigh components, segregated at threshold σ .
+94	The key step involves warping the Inverse FFT (IFFT) processed low-frequency component xtlow = IFFT([Flow|MODEL]) , warping to the next view xtlow-warped .
+95	Merging FFT(xtlow-warped ) with Fhigh , we obtain F' , from which the final latent code xt' = IFFT(F') is reconstructed.
+96	This approach efficiently preserves high-frequency details, enabling high-fidelity scene generation aligned with text prompts.
+97	After obtaining the latent code xt' corresponding to the next frame, we employ the [DDPM|MODEL] (Denoising Diffusion Probabilistic Models) method to increase the degrees of freedom of the latent code, enabling the generation of richer image details.
+98	However, increasing freedom introduces a challenge: the correlation between frames.
+99	An unconstrained diffusion denoising process can result in poor semantic correlation between adjacent frames.
+100	To address this, we propose a feature-correspondence guidance strategy with a cross-view self-attention mechanism.
+101	We introduce these approaches in detail below.
+102	To maintain consistency between the generated result and the original image, inspired by recent image and video editing works [CITE], we modify the process of the self-attention module of [U-Net|MODEL] when denoising the latent code xt'.
+103	Specifically, we denoise the views for the current and next view together.
+104	The key and value of the self-attention modules from the next view are replaced by that of the current view.
+105	To be specific, for obtaining the original view, the self-attention module is defined the same as (4).
+106	The modified cross-view self-attention for generating a novel view is defined as:
+107	where Q', A', and o' are query, attention matrix, and output features for the novel views.
+108	K and V are injected keys and values obtained from the self-attention module for generating the original view.
+109	Please note that the K and V are also warped before injection.
+110	Maintaining geometry consistency between adjacent views using the cross-view self-attention mechanism presents challenges, especially in preserving high-frequency details as the camera moves forward.
+111	The recent [DIFT|MODEL] [CITE] highlights the potential of using intermediate features of diffusion models for accurate point-to-point image matching [CITE].
+112	Additionally, the concept of vanilla classifier guidance [CITE] steers the diffusion sampling process using [pre-trained|STAGE] classifier gradients towards specific class labels.
+113	Building on these ideas, we integrate feature correspondence guidance into the [DDIM|MODEL] sampling process to enhance consistency between adjacent views, addressing the challenge of detail preservation in dynamic scenes.
+114	Specifically, we obtain the features of the current and next view at each timestep t of the [DDIM|MODEL] process and calculate the cosine distance between the warped original features and features from the next novel views:
+115	where ft and ft' are intermediate features extracted from [pre-trained|STAGE] [U-Net|MODEL] εθ at timestep t and warp is the warping functions.
+116	The lower Lsimt, the higher the similarity.
+117	We further introduce the similarity score Lsimt to the [DDIM|MODEL] sampling process, for generating novel views with geometry consistency.
+118	The predicted noise ε is formulated as:
+119	where λ is the constant hyper-parameter and latent code xt-1 is calculated by (3)
+120	We take [Stable Diffusion|MODEL] [CITE] with the [pre-trained|STAGE] weights from version 2.1 as the basic text-to-image diffusion and [MiDas|MODEL] [CITE] with weights dpt_beit_large_512. The overall diffusion timesteps is 1000. We warp the latent code at timestep [t1|HPARAM_NAME]=[21|HPARAM_VALUE] and add more degrees of noise to timestep t2=441. The threshold σ for the high-pass filter is 20 and the hyper-parameter λ for feature-correspondence guidance is 300. Due to the page limit, please refer to the supplementary material (supp.) for details.
+121	We compare against 1) two supervised methods for perpetual view generation: [InfNat|MODEL] [CITE] and [InfNat-0|MODEL] [CITE]. 2) one text-conditioned 3D point cloud-based scene generation: [SceneScape|MODEL] [CITE]. 3) two supervised methods for text-to-video generation: [CogVideo|MODEL] [CITE] and [VideoFusion|MODEL] [CITE]. 4) one method for zero-shot text-to-video generation: [T2V-0|MODEL] [CITE].
+122	We evaluate our zero-shot perpetual scene generation into two aspects: 1) the quality of generated images and text-image alignment, and 2) the temporal consistency of generated image sequences.
+123	We evaluate [CLIP|METRIC] score [CITE], which indicates text-scene alignment for quantitative comparisons.
+124	A high average [CLIP|METRIC] score indicates not only that the generated images are more aligned with the corresponding prompts but also that they consistently maintain high quality [CITE].
+125	[CogVideo|MODEL] [CITE], [VideoFusion|MODEL] [CITE], [SceneScape|MODEL] [CITE], and [T2V-0|MODEL] [CITE] are all engaged in text-conditioned generation tasks.
+126	We generated 50 scene-related text prompts using [GPT-4|MODEL] and then created videos using each of the three methods.
+127	For the [InfNat|MODEL] [CITE] and [InfNat-0|MODEL] [CITE] methods, we used [Stable Diffusion|MODEL] to generate the initial frame, followed by subsequent frame generation based on this initial frame.
+128	We calculated the distance between each generated frame and the text embedding, known as the [CLIP|METRIC] score.
+129	Considering that the [InfNat|MODEL] [CITE] and [InfNat-0|MODEL] [CITE] methods [trained|STAGE] on natural scene datasets, we further provided 10 very general prompts such as `an image of the landscape' and `an image of the mountain' for these methods, and then selected the highest [CLIP|METRIC] score as the [CLIP|METRIC] score for the current frame.
+130	We demonstrate our advancements in temporal consistency against other SOTA methods by calculating average [PSNR|MODEL] and [SSIM|METRIC] scores across adjacent frames for generated videos with different lengths.
+131	The higher scores demonstrate the superiority in terms of cross-view consistency.
+132	We perform ablation studies on our three proposed modules: 1) warping latent with high-pass filter, 2) cross-view self-attention module, and 3) feature-correspondence guidance.
+133	The quantitative ablation results are shown in Table 1 and we visualize the ablation samples in Figure 2.
+134	The simplest method for infinite scene generation tasks is frame-by-frame image warping, but this approach is unfeasible, as is directly warping the latent code.
+135	Warping images leads to non-integer pixel coordinates, resulting in interpolation-induced blurring and distortion.
+136	Moreover, these errors accumulate with each frame generated, leading to a collapse in quality.
+137	The first two rows of Table 1 show that directly warping images or warping latent codes (i.e., removing [DDPM|MODEL]) results in very low [CLIP|METRIC] scores, indicating poor quality of the generated images.
+138	The generated images becoming progressively blurred can also be observed in the first two rows of Figure 2. We introduce [DDPM|MODEL] to increase the degrees of freedom of the diffusion model, thereby generating high-quality images.
+139	However, the introduction of [DDPM|MODEL] has the side effect of worsening the semantic consistency between adjacent frames (3rd row in Table 1 and Figure 2).With the help of [DDPM|MODEL], the [CLIP score|METRIC] increases from [0.125|VALUE] to [0.308|VALUE] when generating 32 images.
+140	Please refer to the supp. for the generated results with different scales of the [DDPM|MODEL] forward process.
+141	To ensure the quality of image generation while also maintaining consistency with adjacent views, we propose a feature-correspondence guidance strategy.
+142	Comparing the third and fourth rows of Figure 2, it is evident that the semantic consistency between adjacent frames is significantly enhanced after adding guidance, with noticeable improvements in both [PSNR|MODEL] and [SSIM|METRIC] scores in Table 1. To further enhance cross-view consistency, we adopted cross-view attention modules and high-pass filtering.
+143	From the visualized results at the 5th and 6th rows in Figure 2, it is clear that the semantic consistency of adjacent camera perspectives is further strengthened after incorporating the cross-view attention module.
+144	The operation of the high-pass filter further preserves the high-frequency details of the current frame, thereby further enhancing the semantic consistency of high-frequency details between adjacent frames.
+145	For instance, comparing the left side house at the 4th, 5th, and 6th rows in Figure 2, the cross-view consistency is enhanced after adding the proposed modules.
+146	In addition to conducting ablation experiments on the modules we propose, we continue to explore two more questions:
+147	Q1: Can [DreamDrone|MODEL] shuttle from one scene to another by changing text prompts?
+148	During the frame-by-frame process, we changed the textual prompts, with the generated results shown in Figure 3. The visualized results demonstrate that [DreamDrone|MODEL] can smoothly complete the scene travel (from streets in Inazuma City to urban art street) or the transition of scene styles (from realistic to Lego style) while ensuring the semantic consistency of adjacent views, according to the changes in textual prompts.
+149	Q2: Can explicitly warping the latent code control the trajectory of camera perspective movement?
+150	Since our method generates image sequences frame by frame, we can freely adjust the camera's flight angle by altering the camera's extrinsic parameters.
+151	In Figure 4, we provide sequences of images generated under different camera trajectories.
+152	The results show that our method possesses a high degree of freedom, allowing for the free customization of the camera's trajectory.
+153	Other state-of-the-art methods cannot achieve this functionality.
+154	In our comparison with [InfNat-0|MODEL] [CITE] (Figure 5), focusing on various scenes including coastlines, rivers, Van Gogh-style landscapes, and city streetscapes, we identified four main differences: Firstly, [InfNat-0|MODEL] shows proficiency in coastline scenes, a reflection of its training data, but our [training-free|MODEL] [DreamDrone|MODEL] surpasses it in later frames due to [InfNat-0|MODEL]'s cumulative errors over time.
+155	Secondly, in natural scenes with closer objects, [InfNat-0|MODEL]'s flawed generation becomes more apparent, whereas our method maintains consistency.
+156	Thirdly, [InfNat-0|MODEL]'s limited approach to gap filling leads to poor performance in stylized scenes, in contrast to [DreamDrone|MODEL] which preserves high-frequency details and frame correspondence.
+157	Finally, in urban environments, [InfNat-0|MODEL] struggles significantly, while [DreamDrone|MODEL] achieves realistic and geometry-consistent views, demonstrating its versatility across varied scenarios.
+158	[T2V-0|MODEL] [CITE] introduces unsupervised text-conditioned video generation using stable diffusion.
+159	[SceneScape|MODEL] [CITE] focuses on `zoom out' effects during backward camera movement.
+160	However, as seen in Figure 6, both methods have limitations.
+161	[SceneScape|MODEL] struggles with outdoor scenes and forward camera movement, leading to blurred and distorted results after [8|HPARAM_VALUE] [steps|HPARAM_NAME] due to its reliance on a [pre-trained|STAGE] inpainting model.
+162	T2V-0 displays a drop in quality beyond the third frame in complex environments like Lego-style cities, likely from its latent code editing approach that compromises frame continuity and geometric consistency.
+163	Conversely, our [DreamDrone|MODEL] excels across various scenes.
+164	It maintains detail, continuity, and quality in advancing camera scenarios, evident in even simpler landscapes like mountains where T2V-0 and [SceneScape|MODEL] cannot effectively portray dynamic elements like cloud movement.
+165	Our approach ensures the preservation of fine details such as shadows and sunlight, creating a more dynamic and realistic video experience.
+166	Please refer to supp. for more comparisons.
+167	As our task bears similarities to text-to-video generation, we further provide qualitative comparisons with [VideoFusion|MODEL] [CITE].
+168	Due to the page limit, please refer to supp. for detailed comparisons.
+169	Table 2 offers a detailed comparison of various SOTA methods for generating image sequences, including our method, [DreamDrone|MODEL].
+170	When compared to other [training-based|MODEL] methods, [DreamDrone|MODEL], despite being [training-free|MODEL], consistently achieves higher [CLIP scores|METRIC] across all frame lengths ([0.320|VALUE], [0.318|VALUE], [0.319|VALUE] for 8, [16|VALUE], and [32 frames|METRIC] respectively).
+171	This is particularly noteworthy as the [CLIP|METRIC] scores for [training|STAGE]-based methods generally degrade as the number of generated frames increases.
+172	For instance, [VideoFusion|MODEL]’s [CITE] [CLIP scores|METRIC] decrease from [0.281|VALUE] for [8 frames|METRIC] to [0.272|VALUE] for [32 frames|METRIC].
+173	This trend suggests a decline in the quality of generated images with an increase in sequence length for [training|STAGE]-based methods.
+174	In contrast, [DreamDrone|MODEL] maintains high [CLIP|METRIC] scores even as the sequence length increases, indicating superior image quality.
+175	When compared to other [training-free|MODEL] methods, [DreamDrone|MODEL] also stands out.
+176	For example, while [T2V-0|MODEL]’s [CITE] [CLIP scores|METRIC] decrease from [0.312|VALUE] for [8 frames|METRIC] to [0.287|VALUE] for [32 frames|METRIC], [DreamDrone|MODEL]’s [CLIP scores|METRIC] remain relatively stable, further demonstrating its robustness in maintaining image quality across varying sequence lengths.
+177	This analysis underscores the effectiveness of [DreamDrone|MODEL] in generating high-quality, temporally coherent image sequences without the need for [training|STAGE].
+178	In this work, we propose [DreamDrone|MODEL], a novel approach for generating flythrough scenes from textual prompts without the need for [training|STAGE] or [fine-tuning|STAGE].
+179	Our method explicitly warps the intermediate latent code of a [pre-trained|STAGE] text-to-image diffusion model, enhancing the quality of the generated images and the generalization ability.
+180	We propose a feature-correspondence-guidance diffusion process and a high-pass filtering strategy to ensure geometric and high-frequency detail consistency.
+181	Experimental results indicate that [DreamDrone|MODEL] surpasses current methods in terms of visual quality and authenticity of the generated scenes.
+182	This project is supported by the Ministry of Education, Singapore, under its Academic Research Fund Tier 2 (Award Number: MOE-T2EP20122-0006).
+183	[DreamDrone|MODEL]: Text-to-Image Diffusion Models are Zero-shot Perpetual View Generators –- Supplement Material –-
+185	Hanyang Kong10000-0002-5895-5112 Dongze Lian10000-0002-4947-0316 Michael Bi Mi20009-0000-4930-1849 Xinchao Wang10000-0003-0057-1404
+187	National University of Singapore, Singapore Huawei International Pte.
+188	Ltd., Singapore hanyang.k@u.nus.edu, dzlianx@gmail.com, xinchao@nus.edu.sg
+189	In this supplementary material, we provide more comprehensive ablation studies, comparisons of visual results with text-to-video methods, and additional visual results of our method.
+190	Finally, we discuss the limitations and social impact of this approach.
+191	We take [Stable Diffusion|MODEL] [CITE] with the [pre-trained|STAGE] weights from version 2.1 as the basic text-to-image diffusion and [MiDas|MODEL] [CITE] with weights dpt_beit_large_512. The overall diffusion timesteps is 1000. We warp the latent code at timestep [t1|HPARAM_NAME]=[21|HPARAM_VALUE] and add more degrees of noise to timestep t2=441. The threshold σ for high-pass filter is 20 and the hyper-parameter λ for feature-correspondence guidance is 300. We conducted the experiments on Titan-RTX GPU.
+192	The generated speed is roughly 15 seconds per image.
+193	In this section, we first provide additional ablation results for Figure 7 as referenced from Fig. 3 in the main text.
+194	To enhance the robustness of our ablations, we include one example for each experimental setup.
+195	The comprehensive results of the ablation study for each component are illustrated in Figure 7. For quantitative results, please refer to Tab. 1 in the main text.
+196	The simplest method for tasks involving infinite scene generation is frame-by-frame image warping.
+197	However, this approach is impractical, as is the direct warping of the latent code.
+198	Warping images results in non-integer pixel coordinates, which leads to interpolation-induced blurring and distortion.
+199	Furthermore, these errors accumulate with each generated frame, causing a significant degradation in quality, with the images becoming progressively blurred, as shown in warp image and warp latent in Figure 7.
+200	To address these challenges, we introduce [DDPM|MODEL] to increase the degrees of freedom for the diffusion model, facilitating the generation of high-quality images (warp latent + [DDPM|MODEL]).
+201	With the incorporation of [DDPM|MODEL], the [CLIP score|METRIC] improves from [0.125|VALUE] to [0.308|VALUE] for a series of 32 images.
+202	Nevertheless, the introduction of [DDPM|MODEL] inadvertently affects the semantic consistency between adjacent frames.
+203	To maintain the integrity of image content, and inspired by previous methods [CITE], we integrate cross-view attention modules into our framework.
+204	As demonstrated in warp latent + [DDPM|MODEL] + cross attn. in Figure 7, the consistency of geometries across views is significantly improved compared to warp latent + [DDPM|MODEL].
+205	To ensure high-quality image generation while also maintaining consistency across adjacent views, we propose a feature-correspondence guidance strategy.
+206	Comparing warp latent + [DDPM|MODEL] + guidance with warp latent + [DDPM|MODEL] + guidance + cross view attn., it is evident that semantic consistency between adjacent frames is significantly enhanced after incorporating guidance, as indicated by the noticeable improvements in both [PSNR|MODEL] and [SSIM|METRIC] scores in Table 1 of the main text.
+207	To further improve the cross-view consistency of high-frequency details, we have employed high-pass filtering.
+208	This approach aids in preserving the high-frequency details of the current frame, thus enhancing the semantic consistency of high-frequency details between consecutive frames.
+209	For instance, the enhanced cross-view consistency, particularly of the house on the left side in Figure 7, illustrates the effectiveness of adding the proposed modules.
+210	Then, we conduct more detailed ablation studies on each proposed module in a Q&A manner.
+211	Does [DDIM|MODEL] inversion limit the reconstruction fidelity?
+212	Before warping latent, the most important thing is to ensure we can reconstruct the original image without any editing of the intermediate latent code.
+213	To this end, we establish a simple experiment.
+214	We obtain the intermediate latent code xt1 at different timestep t1, denoising the noise, and decode the reconstructed image.
+215	In Figure 8, the left side is the pipeline of this experiment and the right side is the reconstructed images at different timestep t1. We take two sample images as examples.
+216	From the results, we can figure out that the images can be reconstructed at different timestep t1.
+217	Based on the former discussion, regarding the top branch in Fig. 2 in the main text, the image at the current view can be reconstructed.
+218	The reconstruction of the top branch is the foundation of the feature-correspondence guidance and cross-view attention.
+219	Why do the image sequences become blurrier when generating more images, no matter whether warping the image or warping the latent code?
+220	The 1st and 2nd rows in Fig. 3 in the main text show that the images become blurrier when generating more images.
+221	Besides, the reconstruction results in Figure 8 show that [DDIM|MODEL] inversion can reconstruct original images if there is no editing for the intermediate latent code, i.e., warping.
+222	It is straightforward that when we fly through, in other words, zoom in, the images, the images will become much blurrier.
+223	This is because the warping operation leads to non-integer pixel coordinates.
+224	Previous SOTA methods [CITE] [train|STAGE] a refiner to add the details and inpainting or outpainting the missing region when the camera is moving.
+225	In this paper, we serve the [pre-trained|STAGE] text-to-image diffusion model as a `refiner' due to its powerful generation capacity.
+226	Why [DDPM|MODEL] forward is needed?
+227	Now we analyze the necessity of the [DDPM|MODEL] forward process.
+228	As illustrated in Fig. 2 in the main text, we further apply [DDPM|MODEL] forward after warping the latent code.
+229	Comparing the 5th and 6th rows in Figure 7, we can figure out that the image quality improves a lot after [DDPM|MODEL] is applied.
+230	The details are enhanced and there is no distortion.
+231	The side effect of [DDPM|MODEL] forward is that the correlation between adjacent views degrades because more degrees of freedom are introduced by [DDPM|MODEL].
+232	To evaluate how [DDPM|MODEL] affects the generation results, we fix the warping timestep t1 and illustrate the generated image sequences with [DDPM|MODEL] at various timesteps t2. The pipeline of this ablation experiment is shown in Figure 9. The results are shown in Figure 10. A smaller t2 means less degree of freedom for the diffusion model, which can result in blurring and distortion.
+233	As shown in the first two rows in Figure 10, the generated images become blurrier when generating more images.
+234	A proper t2 makes the geometry between adjacent views more consistent.
+235	In the 3rd and 4rd rows in Figure 10, the geometry layout in the image sequences becomes consistent.
+236	For instance, the geometry of the house on the left side of the image looks roughly consistent.
+237	Moreover, the image quality is satisfied.
+238	As t2 becomes larger, more random noise are added to the warped latent code.
+239	Though the image quality is promising, the consistency degrades a lot.
+240	As shown in the 5th and 6th rows, the consistency across adjacent views is much worse than 3th and 4th rows.
+241	This ablation demonstrates that the [DDPM|MODEL] forward module with a proper timestep t2 improves the image quality.
+242	But the consistency is still not satisfied.
+243	That's the reason why we further propose the feature-correspondence guidance strategy.
+244	Moreover, since the high-pass filter preserves details from the previous view, is it possible to remove [DDPM|MODEL] forward and only use the high-pass filter?
+245	To this end, we further conduct an ablation experiment.
+246	The pipeline for this ablation is shown in Figure 11. In this pipeline, we remove [DDPM|MODEL] forward operation and add the high-pass filter when warping the latent code.
+247	The experimental results are shown in Figure 12. We show two results for each σ.
+248	No matter how large the threshold σ is, the high-pass filter cannot help to preserve the details from previous view.
+249	The reason is that the high-pass filter can only preserve high-frequency details from the previous view, rather than the low-frequency content.
+250	Combined with the results shown in Figure 13, the low-frequency information dominants the content when combining frequencies from different images.
+251	As discussed before, the content would become much blurrier when warping the latent code, which motivates us to propose the feature-correspondence guidance strategy.
+252	Will the combination of low and high frequencies from different images break up the correlation of the frequency of the original image and introduce more errors?
+253	To evaluate the feasibility of the frequency combination, we conduct a toy experiment, which is shown in Figure 13. In this experiment, we first obtain the frequency from two different images and combine the frequencies given different threshold σ.
+254	As shown on the right side in Figure 13, the content of Elon Musk does not change much with different σ, which demonstrates the feasibility of frequency combination.
+255	An extremely small σ, for instance, [σ|HPARAM_NAME] = [10|HPARAM_VALUE], introduces excessive details from van Gogh's portrait.
+256	In this toy experiment, the content of the two images is extremely different.
+257	However, regarding the perpetual view generation task, the content of the adjacent view would not be so different.
+258	Now we analyze how different σ affects the generation results.
+259	We apply all the proposed modules in this experiment and change the σ value.
+260	The comparison results are shown in Figure 14. As shown in Figure 14, a small σ neglects more low-frequency content from the previous view, which results in an inconsistency between images.
+261	A large σ introduces less high-frequency details from the previous view.
+262	Though looks consistent, the generated images look not as realistic as [σ|HPARAM_NAME]=[20|HPARAM_VALUE].
+263	Our task bears similarities to text-to-video generation, with the key difference being that text-to-video generation cannot be controlled by camera pose, and the quality significantly diminishes as the number of generated frames increases.
+264	[VideoFusion|MODEL] [CITE], one of the state-of-the-art methods for video generation tasks, has been visually compared with our method, which is illustrated in Figure 15. It is evident that [VideoFusion|MODEL]'s generated results become blurry with an increase in frame count, and the effect of camera movement is less pronounced.
+265	In contrast, our method not only generates high-quality continuous scenes but also ensures geometric consistency between frames, clearly conveying the camera's forward movement.
+266	Generating scenes in constrained environments like caves is more challenging.
+267	[VideoFusion|MODEL] does not perform well under such prompts, whereas our method effectively demonstrates the effect of the camera advancing forward.
+268	In this section, we provide more visualization results.
+269	We generate 120 images for each prompt and visualize one image from every third frame.
+270	Please refer to Figure 16, Figure 17 for details.
+271	Given a prompt, our method can infinitely extend a scene without any training or [fine-tuning|STAGE].
+272	However, there are some limitations to our approach.
+273	Firstly, as our method is zero-shot and [training-free|MODEL], even with the introduction of feature-correspondence guidance and cross-frame self-attention modules, the correspondence of high-frequency details between adjacent frames is not yet perfect.
+274	Secondly, our method heavily relies on the [accuracy|METRIC] of depth estimation.
+275	Although the stable diffusion model exhibits some robustness, for scenes with special styles, the entirely incorrect depth information leads to unsatisfactory generation results.
+276	We plan to address these shortcomings in our future work.
+277	We introduce a new method for creating perpetual scenes from text descriptions, making it easier for people to generate high-quality images without needing complex training or data.
+278	This breakthrough can help in various areas, such as making educational content more engaging, aiding in environmental planning, and giving creative professionals new tools to express their ideas.
+279	As this technology becomes available, it's important to use it wisely, ensuring it benefits society and does not contribute to misinformation or unethical use.
+280	In essence, [DreamDrone|MODEL] offers exciting possibilities for innovation while emphasizing the need for responsible use.

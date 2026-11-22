@@ -1,0 +1,188 @@
+# test paper 36: 978-3-031-73254-6_13 | Can OOD Object Detectors Learn from Foundation Models?
+0	Out-of-distribution (OOD) object detection is a challenging task due to the absence of open-set OOD data.
+1	Inspired by recent advancements in text-to-image generative models, such as [Stable Diffusion|MODEL], we study the potential of generative models [trained|STAGE] on large-scale open-set data to synthesize OOD samples, thereby enhancing OOD object detection.
+2	We introduce SyncOOD, a simple data curation method that capitalizes on the capabilities of large foundation models to automatically extract meaningful OOD data from text-to-image generative models.
+3	This offers the model access to open-world knowledge encapsulated within off-the-shelf foundation models.
+4	The synthetic OOD samples are then employed to augment the training of a lightweight, plug-and-play OOD detector, thus effectively optimizing the in-distribution ([ID|DATASET])/OOD decision boundaries.
+5	Extensive experiments across multiple benchmarks demonstrate that SyncOOD significantly outperforms existing methods, establishing new state-of-the-art performance with minimal synthetic data usage.
+6	OOD object detection Synthetic data Open-world data
+7	Modern object detectors, [trained|STAGE] on closed-set data, have achieved remarkable success.
+8	However, they often incorrectly and confidently classify out-of-distribution (OOD) object categories as in-distribution ([ID|DATASET]) categories in open-world applications [CITE], raising concerns about their reliability for deployment.
+9	To enhance the trustworthiness of object detection, researchers have studied the OOD object detection task, which aims to identify and flag unknown or novel objects as distinct from [ID|DATASET] ones [CITE].
+10	The vulnerability of these models to OOD samples stems from their lack of awareness of the unknown open data distribution during [training|STAGE].
+11	Consequently, synthesizing OOD samples for model learning has emerged as a major research direction for this task [CITE].
+12	Most existing studies [CITE] concentrate on generating OOD objects in the latent space of an object detection model [trained|STAGE] on [ID|DATASET] data.
+13	These synthesized samples are then used to optimize the decision boundary between [ID|DATASET] and OOD data.
+14	Alternative approaches include directly synthesizing images by injecting adversarial noise [CITE] or identifying OOD instances from video data [CITE].
+15	While these methods have yielded promising results, they remain limited to a closed-set setting, where the latent space for synthesizing outliers or the data is derived from a closed-set data distribution.
+16	Consequently, they may be biased towards the [ID|DATASET] dataset, leading to suboptimal performance.
+17	Besides, effectively handling the unknown may appear unattainable when the unknown is never fully exploitable.
+18	Beyond that, is it possible to learn them from massive open-world data knowledge condensed in foundation models?
+19	To this end, we investigate text-to-image generation models [trained|STAGE] on a large amount of open-set data, which have demonstrated a superior ability to capture the distribution of data across a wide range of visual concepts, in order to synthesize novel data samples for enhancing OOD detection.
+20	Nonetheless, automatically extracting meaningful data from generative models for OOD object detection remains challenging due to the extensive vocabulary space to be explored, the complex scene-level synthesis problem, the need for object-level annotations, and potential distractions from contextual cues.
+21	We introduce SyncOOD, an automatic data curation process that leverages foundation models as tools to harvest meaningful data from text-to-image generation models for OOD object detection (see Figure 1).
+22	The process is based on two key observations: 1) Hard OOD samples that are close to the [ID|DATASET] data contribute more to learning a better OOD detector, and 2) Context may become a distracting cue for OOD object detection tasks, leading to bias towards contexts.
+23	With these observations in mind, the outlier synthesis process is formulated as box-conditioned image in-painting, and driven by [Stable Diffusion|MODEL] [CITE] for high-quality controllable editing.
+24	The concepts to replace with are imagined by a Large Language Model (LLM) [CITE] with the aim of semantic novelty, and the associated bounding box is further refined with [SAM|MODEL] [CITE].
+25	Automated by foundation models, this data collection pipeline requires minimal human labor, while producing high-quality OOD data.
+26	In comparison to existing methods for OOD object detection, our core insight is to broaden the model's exposure to a more extensive range of open-set data and circumvent dataset biases by tapping into the open-world knowledge found in off-the-shelf foundation models.
+27	Utilizing generative models also provides us with control over the context of synthesized images and the data distribution.
+28	Our comprehensive experiments demonstrate superior performance, emphasizing the untapped potential of text-image-generation models in the context of OOD object detection.
+29	Our key contributions are summarized as follows:
+30	We investigate and unlock the potential of text-to-image generative models [trained|STAGE] on large-scale open-set data for synthesizing OOD objects in object detection tasks.
+31	We introduce an automated data curation process for obtaining controllable, annotated scene-level synthetic OOD images for OOD object detection, which utilizes LLMs for novel concept discovery and visual foundation models for data annotation and filtering.
+32	We discover that maintaining [ID|DATASET]/OOD image context consistency and obtaining more accurate OOD annotation bounding boxes are crucial for synthesized data to be effective in OOD object detection.
+33	Comprehensive experiments on multiple benchmarks demonstrate the effectiveness of our method, as we significantly outperform existing state-of-the-art approaches while using minimal synthetic data.
+34	For detecting OOD objects in scene-level images, unlike earlier works that constrain [ID|DATASET] samples to a hypothetical distribution [CITE], it has become a recent trend to explicitly synthesize the outlier data, and incorporate them into training to adjust models' decision boundaries.
+35	However, due to the complexity of scene-level images, all previous works bypassed photo-realistic outlier synthesis in pixel space, and worked on generating outliers from the model's latent space [CITE], adversarial attack [CITE], or utilizing video data in the wild [CITE].
+36	In the former, outliers can be sampled from the latent space using a simple Gaussian prior [CITE], or more advanced generative models like [VAE|MODEL] [CITE] or diffusion model [CITE].
+37	Yet their upperbound are commonly limited by the quality of the latent space, and synthesized samples lack interpretability.
+38	Despite this, adversarial samples [CITE] lack semantic diversity, and auxiliary pseudo supervision from videos [CITE] introduces additional requirements to the setting.
+39	Unlike all above, our method applies LLM for OOD concept sampling, and [Stable Diffusion|MODEL] for controllable image editing.
+40	This decouples the sampling and generation processes, elevates both parts to an unprecedented level, and achieves photo-realistic scene-level OOD image synthesis for the first time.
+41	The fact that real-world applications require object detectors the ability to tackle open categories is also considered in open-world object detection.
+42	The focus of this field includes generalization to domain shifts [CITE], incremental learning of novel classes [CITE], and zero-shot classification of open-vocabularies [CITE].
+43	Meanwhile, some works [CITE] require to distinguish known objects well, be able to detect unknown objects, and finally be able to incrementally learn new objects.
+44	These works provide different perspectives on facing the challenges of real-world applications, which complement OOD object detection as a joint effort, but are out of the scope of this paper.
+45	Earlier paradigms for OOD image classification either post hoc adjust models' confidence score at the [testing phase|STAGE], or apply regularization at models' [training phase|STAGE].
+46	The former line mainly focuses on the design of score functions, including confidence-based [CITE], energy-based [CITE], distance-based [CITE], gradient-based [CITE], and approximating [Bayesian|MODEL] [CITE] methods.
+47	The latter line of work includes regularizing models to produce lower confidence [CITE], higher energy [CITE], or directly shaping latent representations [CITE].
+48	While outlier synthesis has shown to be effective by [CITE], these are still generated in the latent space, and a parallel line study utilizing natural images [CITE] from the wild.
+49	Recently, photo-realistic outlier synthesis was first achieved by [CITE] with help from a text-conditioned diffusion model [CITE].
+50	However, it is not readily applicable for object detection due to the complexity of scene-level images and the requirement for object-level annotations.
+51	In contrast, our work studies under the detection setting and requires outlier synthesis at scene level.
+52	The evolution of large language models (LLMs) began with [training|STAGE] on web-scale datasets [CITE], leading to increasingly powerful foundation models [CITE] capable of harnessing vast open-world data.
+53	Notable advancements include models [CITE] that interact with users and perform complex tasks like question answering, significantly broadening access to global knowledge.
+54	In image generation, diffusion models [CITE] offer robust capabilities in synthesizing realistic content for applications such as image synthesis and inpainting.
+55	Additionally, segmentation foundation models like [SAM|MODEL] [CITE] represent a leap forward in precise image segmentation, benefiting from extensive data training.
+56	Foundation models provide diverse data, which provides unlimited potential for learning open-world knowledge from these models [CITE], where the effectiveness of data [CITE] is also crucial to the downstreaming tasks.
+57	For OOD object detection, the training set contains only [ID|DATASET] scene-level images xid with [ID|DATASET] objects, annotation bounding boxes bid, and semantic labels y, denoted as Did = {(xid, bid, yid)}.
+58	The labels of [ID|DATASET] objects always belong to a close set with K categories, denoted as yid Yid and Yid = {yid1,yid2,...,yidK}.
+59	During [inference|STAGE], for each proposed object from an input scene-level image, it is required to identify whether its category belongs to Yid or not.
+60	As illustrated in Figure 1, our outlier synthesis pipeline consists of (1) synthesizing a set of effective photo-realistic scene-level OOD images xedit, denoted as Dedit = {(xedit, bedit)}, which contains novel objects and corresponding annotation boxes bedit based on region-level editing from Did in a fully automated, labor-free way; and (2) select and use the efficient synthetic data to provide pseudo-OOD supervisions for [training|STAGE] OOD object detector together with the [ID|DATASET] samples in the training set.
+61	Further design of the pipeline requires answering the following questions: (1) how to distill the open-set knowledge embedded in foundation models to scene-level OOD data and (2) how to utilize the synthesized data to regularize the decision boundary and facilitate OOD object detection.
+62	We discuss them accordingly in 3.1 and 3.2.
+63	As shown in Figure 2(a), based on the [ID|DATASET] labels Yid in training set Did, we consider that novel concepts that are different from [ID|DATASET] categories can be potential candidates for generating OOD objects.
+64	The next is to discover novel concepts that offer hard OOD samples sharing high visual similarity with [ID|DATASET] samples and being contextually compatible with the scene context for object detection.
+65	Rather than relying on human labor to investigate all potential candidates, we leverage the vast knowledge and reasoning capabilities of LLM, [GPT-4|MODEL] [CITE] to check the visual similarity and contextual compatibility.
+66	This allows us to associate [ID|DATASET] objects and promote the conceptualization of possible novel objects to replace existing [ID|DATASET] objects through the use of a prompt with in-context examples [CITE] as:
+67	Here is a list containing several objects Yid.
+68	Now, if I provide you an object name, you should return to me objects that are similar to the usage scenario and volume of the provided object but are not in the previous object list.
+69	For example, if I give you the word: person, you should respond and only respond: `mannequin', `sculpture', `scarecrows', `doll', `puppet'.
+70	With its robust logical foundation and rich knowledge, the LLM envisions a collection of novel objects for each [ID|DATASET] object label, denoted as Ynovel, while maintaining the semantic separability between imagined objects and [ID|DATASET] objects.
+71	We empirically find one in-context example that is sufficient for us to discover novel concepts.
+72	For each [ID|DATASET] label i, we discover M novel concepts using LLM ynoveli of M concepts.
+73	With the discovered novel concepts Ynovel ={ynovel1, ynovel2,...,ynovelK}, the next step is to use them as prompts for the text-to-image generation model to generate an image.
+74	To generate a new image with novel concepts yj ynoveli, we choose to replace existing [ID|DATASET] objects in existing images with label yiid instead of finding new locations or generating one image from scratch.
+75	By doing so, we can ensure context compatibility and eliminate distractions from the scene context as it is preserved.
+76	As illustrated in Figure 2 (b), we use [Stable-Diffusion-Inpainting|MODEL] [CITE], denoted as SDI(·), to perform region-level editing on [ID|DATASET] images.
+77	The [ID|DATASET] object is denoted as xid, with its corresponding annotation box bid serving as the editing mask, and the associated imagined novel concept ynovel are provided as inputs to the SDI, which is one of the most successful models for conditional image generation and editing.
+78	Thus, an edited image xedit containing a novel object is obtained as:
+79	Due to the randomness in diffusion models, the attributes of edited objects, such as their quality, volume, and localization, may not match the original object box.
+80	To address this issue, as depicted in Figure 2 (c), we design an efficient and effective refiner based on [SAM|MODEL] [CITE] to obtain refined accurate bounding boxes on novel objects.
+81	First, for an edited image xedit with the editing mask bid, we use a padding area extended from bid as the prompt and employ [SAM|MODEL] to output the instance mask with highest confidence mSAM for the novel object in the area:
+82	where e represents the range of padding.
+83	Then, we convert obtained masks mSAM to boxes bSAM, and calculate [IoU|MODEL] between bSAM and the corresponding bid to filter out novel objects that vary highly in scale:
+84	where γ denotes a threshold value on [IoU|MODEL].
+85	It ensures a high enough [recall|METRIC] rate to rule out the instability of [Stable Diffusion|MODEL] and [SAM|MODEL] and uncontrollable localization of the edited objects.
+86	Thus we obtain the synthetic outlier data Dedit as illustrated in Figure 1.
+87	We consider the novel objects that are most likely to be confused with the corresponding [ID|DATASET] objects by the object detector as the most effective ones.
+88	We thus aim to find synthetic OOD samples that are most easily confused as [ID|DATASET] to participate in [training|STAGE] based on pairwise similarity in the latent space of the [pre-trained|STAGE] object detector.
+89	For each novel object with bounding box bedit in the synthetic data Dedit, we construct it with the corresponding original [ID|DATASET] object with its bounding box as a pair: {(bedit,xedit),(bid, xid)}.
+90	For an off-the-shelf object detector, denoted by Fdet, we extract latent features, zedit and zid, for each pair:
+91	The most effective novel objects are those with visual patterns that can be easily mistaken for their corresponding [ID|DATASET] objects by an object detector.
+92	Therefore, we filter these novel objects based on their similarity to provide pseudo-OOD supervision:
+93	where the similarities are computed between latent object features of edit-ID pairs.
+94	Here sim(·) denotes cosine similarity calculating and εlow, εup stand for the lower/upper similarity thresholds.
+95	Once we have obtained the [ID|DATASET] and synthetic OOD objects, we employ a lightweight MLP, denoted as [Food|DATASET], as the OOD detector optimized with a bi-classify loss:
+96	The aforementioned design ensures both semantic separability and pattern similarity for the chosen synthetic samples.
+97	As a result, our proposed method elegantly optimizes the decision boundary using only a limited number of samples.
+98	It is further demonstrated and validated in the following experiments.
+99	Following OOD object detection setting [CITE], we use the [PASCAL-VOC|DATASET] [CITE] and Berkeley DeepDrive (BDD-100K) [CITE] as the [ID|DATASET] training datasets, which consist of 20 and 10 [ID|DATASET] categories, respectively.
+100	Meanwhile, we evaluate the performance of our approach on two OOD datasets: [MS-COCO|DATASET] [CITE] and [OpenImages|DATASET] [CITE] respectively.
+101	Categories from the OOD datasets that overlapped with the [ID|DATASET] datasets are removed to guarantee the absence of [ID|DATASET] categories.
+102	We report [ID|DATASET] categories, OOD categories, and texts used in driving image synthesis in the supplementary material.
+103	We primarily focus on reporting the [FPR95|METRIC] which represents the false positive rate of OOD samples when the true positive rate of [ID|DATASET] samples is at 95% and lower is better.
+104	[FPR95|METRIC] is widely used to assess the OOD object detection performance [CITE].
+105	Additionally, we present the Area Under the Receiver Operating Characteristic Curve ([AUROC|METRIC], higher is better) that is widely utilized to evaluate binary classification problems.
+106	Since we only [train|STAGE] a plugin MLP on top of existing object detectors for OOD detection, [ID|DATASET] performance, , mean Average [Precision|METRIC] ([mAP|METRIC]) is unchanged and thus omitted.
+107	For our synthetic data, in order to maintain the experimental setting of OOD object detection and avoid leaking prior knowledge of foundation models, we remove all imagined novel objects that have the same or similar meaning as the ground truth OOD data categories.
+108	For model training, we follow the architectures of the baseline method [CITE] to use a [Faster R-CNN|MODEL] [CITE] as the base object detector with [ResNet-50|MODEL] [CITE] firstly.
+109	Then we [trained|STAGE] a simple and lightweight 3-layer MLP.
+110	We follow [CITE] to extract multi-level features as training samples.
+111	[ID|DATASET] samples are extracted from [ID|DATASET] images and OOD samples are extracted from selected synthesized images with OOD bounding boxes.
+112	For [training|STAGE] on the [PASCAL-VOC|DATASET] dataset, we employ a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE], while for the BDD-100K dataset, we use a [learning rate|HPARAM_NAME] of [5e-5|HPARAM_VALUE]. Both training processes utilize a [momentum|HPARAM_NAME] of [0.9|HPARAM_VALUE], a [dropout rate|HPARAM_NAME] of [0.5|HPARAM_VALUE], and a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE]. All training is conducted on GeForce RTX 3090 GPUs.
+113	We evaluate the performance of the proposed method on different challenging benchmarks and obtain notable results (see Table 1).
+114	As the first work to introduce synthetic scene-level natural images as OOD samples, we incorporate our data-centric method to two off-the-shelf object detectors [CITE], achieving new state-of-the-art performance in OOD object detection.
+115	Compared with previous methods, we present comprehensive and substantial performance improvements on [FPR95|METRIC]. The encouraging outcomes clearly show that our synthetic data offers superior OOD supervision and are well-suited for forming a precise decision boundary between [ID|DATASET] and OOD samples as illustrated in Figure 1, which significantly reduces the interference caused by contextual information when optimizing the decision boundary.
+116	Bridged by our synthetic data, foundation models' extensive knowledge and powerful logic about novel concepts are effectively injected into our model through novel concept imagining and region-level editing.
+117	Furthermore, powered by the similarity-based filter, our synthetic data proves to be highly effective.
+118	Compared with [SAFE|MODEL] [CITE] which uses a similar framework, we only use around 25% (on [PASCAL-VOC|DATASET]) and 20% (on BDD-100K) of auxiliary data to achieve a significant performance improvement.
+119	Further analysis is presented in 4.2.
+120	We conduct an extensive ablation study on the quantity of synthetic data utilized, as illustrated in Table 2. We employ seven sets of synthetic data with varying quantities as OOD samples, using [PASCAL-VOC|DATASET] as the [ID|DATASET] dataset.
+121	Features are extracted and the OOD detector is trained based on the same Faster R-CNN checkpoint for each set.
+122	It is noteworthy that as the number of samples decreases from 14k to 2k, the performance does not deteriorate but rather maintains stable and superior results.
+123	This highlights our method's data efficiency ([SAFE|MODEL] used 16k samples).
+124	Combined with our feature similarity-based filtering strategy as in 3.2, a small number of high-quality OOD samples with visual similarity directly promotes the optimization of precise decision boundaries to achieve stable improvements.
+125	Meanwhile, we use the same detector checkpoint to assess the parallel baseline, [SAFE|MODEL] [CITE], and get the performance of [50.86|VALUE]/[23.60|VALUE] on [FPR95|METRIC] and [78.15|VALUE]/[91.42|VALUE] on [AUROC|METRIC].
+126	[SAFE|MODEL] augments about 16k images and extracts more than 100k instance-level features as OOD samples.
+127	In contrast, our approach utilizes fewer synthetic images and extracts only one instance-level feature from the edited novel object in each synthetic image as an OOD sample, resulting in significantly superior performance compared to [SAFE|MODEL] [CITE].
+128	We employ in-context learning to guide LLM in associating new objects for driving image editing.
+129	For each [ID|DATASET] obejct, the LLM connects a steady stream of novel objects.
+130	We further explore the impact of the number of corresponding novel objects for each [ID|DATASET] object on data performance.
+131	We randomly sample different numbers of novel objects from LLM's responses for each [ID|DATASET] object.
+132	As shown in Table 3, the performance remains stable despite changes in the number of concepts, further highlighting the stability and robustness of our synthetic data.
+133	As mentioned in 3.1, we propose to utilize SAM-based refiner to correct the bounding boxes of novel objects to obtain higher-quality instance-level OOD features.
+134	Therefore, we comparatively remove the proposed refiner and directly used the corresponding editing masks as bounding boxes to extract OOD features for [training|STAGE].
+135	Taking [PASCAL-VOC|DATASET] as the [ID|DATASET] dataset, after removing the refiner, we obtain [39.55|VALUE]/[13.72|VALUE] of [FPR95|METRIC] and [85.94|VALUE]/[95.37|VALUE] of [AUROC|METRIC] on [MS-COCO|DATASET]/[OpenImages|DATASET] datasets, which is better than previous methods but worse than the results (Faster R-CNN + Ours in Table 1) when using the refiner.
+136	This proves that OOD supervision signals contained in the synthetic data are already extracted and achieve good results under the localization of the fuzzy boxes, but more precise boxes mean higher quality features.
+137	More demos and analyses of the SAM-based refiner are shown in the supplementary material.
+138	The filter is designed to incorporate the most useful data into training, and avoid unnecessary noise.
+139	The design is reflected in two aspects: on one hand, the outlier object should process similar visual patterns to the original object, thus being confusing and can facilitate learning; on the other hand, over-high similarity may indicate failures of the editing process (, when the concept is not an object).
+140	These considerations are applied as thresholding on pairwise cosine similarity between object features, as in (5).
+141	As shown in Table 4, this filter brings a notable improvement across benchmarks.
+142	To provide more insights on the choices of filtering thresholds, we display some cases in different intervals of feature similarity in Figure 3. We show the synthetic images, the corresponding initial images, and the difference between feature maps (denoted as Diff-map), respectively.
+143	The Diff-maps prove that the edited area is sensitively attended to by the model.
+144	But for images with extremely high similarity (>0.9), they always contain some editing failures and blurs.
+145	As illustrated on the top of the first column in Figure 3, it is not intuitively evident what the ship has been edited into (the target object is a raft).
+146	Besides, as the similarity upperbound decreases, we progressively obtain more realistic and reasonable images.
+147	But note that when the similarity is excessively low, as seen in the last column of Figure 3, the objects are edited into the corresponding text or an unnatural object, leading to image distortion.
+148	This strongly supports the idea that the quality and usability of edited images are closely connected to visual similarity.
+149	More cases and analyses are presented in the supplementary material.
+150	Through regional-level editing, we replace the [ID|DATASET] object with a novel object with a bounding box and ensure consistent context information.
+151	However, some simpler methods based on foundation models also achieve the acquisition and use of OOD data.
+152	For example, [Dream-OOD|MODEL] [CITE] uses well-trained text-conditional space and diffusion model to synthesize realistic object-centric data for promoting OOD image classification.
+153	Similarly, keeping other settings unchanged, we use our novel concepts to drive Stable-Diffusion instead of [Stable-Diffusion-Inpainting|MODEL] [CITE] to synthesize novel images, which are also processed and filtered by our proposed refiner and filter (some synthesized images are shown in Table 5), thereby participating in the training as OOD supervision.
+154	However, as shown in Table 5 (object-centric images), the synthetic novel object-centric images do not aid in [training|STAGE] and result in poor performance, even though they possess high visual quality.
+155	This clearly validates our decision to edit scene-level images rather than composing new ones, and highlights the significance of maintaining contextual consistency.
+156	Additionally, we examine the possibility of using the edited scene-level image as a whole (ignoring the boxes) as OOD samples in the training process.
+157	The results, as depicted in Table 5 (scene-level w/o boxes), are significantly inferior compared to our method's performance.
+158	This demonstrates that controllable bounding boxes are indispensable in this task.
+159	Given the importance of scene-level synthesis as discussed in the previous paragraph, we study the factors that make scene-level editing indispensable, and find context consistency to be a crucial one.
+160	Besides calculating the similarity between [ID|DATASET]/OOD object pairs before/after box-conditioned editing, we also try further editing parts of the background of the already edited images, and also calculate its object similarity with the initial object.
+161	As shown in Figure 4, even small editing on parts of the background (out of the object boxes) can make foreground objects `look' notably different as perceived by the detector.
+162	This highlights the importance of keeping the context unchanged when synthesizing outlier samples, in that if the context is changed, the model easily identifies the object as OOD and cannot break the context bias.
+163	We are the first to explore how to edit scene-level images to include novel categories, which contain annotation boxes and ensure context consistency, facilitating OOD object detection.
+164	The achieved state-of-the-art performance (Table 1) benefits from the optimization of decision boundaries driven by high-quality OOD features.
+165	Our exploration demonstrates that annotation boxes and context consistency are particularly important for synthesizing high-quality OOD instances.
+166	On the one hand, high-quality annotation boxes provide the possibility to extract high-quality instance-level features from scene-level images, while unrefined boxes (4.2.3) or discarded boxes (Table 5) will have a negative impact on performance.
+167	On the other hand, context consistency ensures the most effective OOD features are not interfered by different contexts and selected for utilizing (Figure 4).
+168	We are the first to build an automatic, transparent, and low-cost pipeline (3.1) for synthesizing scene-level images containing novel objects with annotation boxes and context consistency.
+169	It benefits object detectors' robustness and reliability to unseen data and sets up clear state-of-the-art on multiple OOD object detection benchmarks.
+170	Specifically, we organically combine and cleverly use different foundation models [CITE] (3.1) to distill open-world knowledge and inpaint the existing scenes for simulating real OOD scenarios.
+171	In addition, our design takes into account the instability of the current foundation models and can release better potential performance in the future development of foundation models.
+172	We are the first to explicitly decouple OOD data synthesis and selection.
+173	On the one hand, we ensure the separability of the synthetic objects in semantic concepts through open-world knowledge provided by LLMs (3.1).
+174	On the other hand, we ensure the similarity of [ID|DATASET] and OOD objects in visual patterns (3.1), thereby optimizing the precise decision boundary.
+175	This line of thinking has the potential to facilitate more open-world solutions.
+176	Beyond showcasing engineering success via effectively combining specific foundation models, our work uncovers the untapped potential of the text-to-image generative models and visual foundation models in pushing forward the OOD object detection task to effectively leverage the off-the-shelf open-world data knowledge [CITE].
+177	More importantly, our work establishes a bridge between OOD object detection and the latest advancements in deep learning, enabling it to benefit from ongoing developments, go beyond isolated academic practice, and resolve practical challenges in open-world applications.
+178	Meanwhile, automating novel data generation and curation will inspire more tasks in more modalities, such as in visual-language [CITE] and 3D vision [CITE].
+179	In this paper, we investigate improving OOD object detection by distilling open-world data knowledge from text-to-image generative models.
+180	We develop an automatic and cost-effective data curation pipeline, SyncOOD, that leverages foundation models as tools to obtain meaningful open-set data from generative models.
+181	Through extensive studies, we discover that object boxes and context consistency of the generated data contribute to the improvement of OOD object detection performance.
+182	Our comprehensive experiments demonstrate that SyncOOD not only advances the state-of-the-art in OOD object detection but also emphasizes the untapped potential of utilizing large-scale generative models for enhancing the robustness of machine learning systems in open-world settings.
+183	As an initial exploration in leveraging foundation models for OOD object detection, we hope our promising results encourage further research in advancing this area in the future.
+184	This work has been supported by Hong Kong Research Grant Council - Early Career Scheme (Grant No. 27209621), General Research Fund Scheme (Grant No. 17202422), Theme-based Research (Grant No. T45-701/22-R) and RGC Matching Fund Scheme (RMGS).
+185	Part of the described research work is conducted in the JC STEM Lab of Robotics for Soft Materials funded by The Hong Kong Jockey Club Charities Trust.
+186	We would like to thank Chirui Chang, Xiaoyang Lyu, Haoru Tan, and Xiuzhe Wu for their insightful discussions.

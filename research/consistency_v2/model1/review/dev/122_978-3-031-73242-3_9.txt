@@ -1,0 +1,161 @@
+# dev paper 122: 978-3-031-73242-3_9 | ScanReason: Empowering 3D Visual Grounding with Reasoning Capabilities
+0	Although great progress has been made in 3D visual grounding, current models still rely on explicit textual descriptions for grounding and lack the ability to reason human intentions from implicit instructions.
+1	We propose a new task called 3D reasoning grounding and introduce a new benchmark [ScanReason|MODEL] which provides over 10K question-answer-location pairs from five reasoning types that require the synerization of reasoning and grounding.
+2	We further design our approach, [ReGround3D|MODEL], composed of the visual-centric reasoning module empowered by Multi-modal Large Language Model (MLLM) and the 3D grounding module to obtain accurate object locations by looking back to the enhanced geometry and fine-grained details from the 3D scenes.
+3	A chain-of-grounding mechanism is proposed to further boost the performance with interleaved reasoning and grounding steps during [inference|STAGE].
+4	Extensive experiments on the proposed benchmark validate the effectiveness of our proposed approach.
+5	3D reasoning grounding 3D visual grounding Multi-modal large language models
+6	Understanding and reasoning in the 3D visual world is critical for applications such as robotics and [AR|METRIC], where embodied agents are expected to understand the 3D layout and predict the 3D locations of objects based on human instructions.
+7	The example in Figure 1 demonstrates a scenario where the question can only be solved with a comprehensive understanding of the 3D scene and joint reasoning of the question and the 3D environment.
+8	However, current 3D visual grounding models [CITE] [trained|STAGE] on [CITE] localize objects based on explicit descriptions of the object category, attribute, and 3D spatial relationships, and lack the ability to reason the user intentions and predict object locations with implicit human instructions such as "I am thirsty, can I have something to drink?".
+9	To bridge the aforementioned gap and to push the boundaries of what embodied agents can understand and how they can interact with the 3D world, we propose a new task of 3D reasoning grounding and introduce a new benchmark named [ScanReason|MODEL].
+10	The task requires the model to conduct joint reasoning on the question and the 3D environment before predicting the 3D locations of target objects.
+11	We define five categories of 3D reasoning: spatial reasoning, functional reasoning, logical reasoning, emotional reasoning, and safety reasoning.
+12	The first two categories focus on the fundamental understanding of the 3D physical world, while the last three categories are built upon fundamental abilities to address user-centric real-world challenges.
+13	The benchmark comprises more than 10K question-answer-3D bounding box pairs from 2K scenes belonging to the five reasoning types mentioned above.
+14	The [GPT-4-assisted|MODEL] data annotation process largely increases the efficiency of curating such a dataset.
+15	We propose [ReGround3D|MODEL] as an initial attempt to the new task of 3D Reasoning Grounding.
+16	Intuitively, for 3D grounding with implicit instructions, we need to first conduct reasoning on the language instructions and the coarse visual environment.
+17	Then with the idea of which object we want to find in mind, we look back to the 3D scene and ground the target object.
+18	For complex instructions, we may need to alternate the reasoning and look-back process for multiple iterations.
+19	Inspired by this intuition, our framework is composed of a visual-centric reasoning module and 3D grounding with geometry-enhanced look-back module, with a [Chain-of-Grounding|MODEL] mechanism during [inference|STAGE] to alternately conduct reasoning and grounding for multiple rounds.
+20	Specifically, the visual-centric reasoning module conducts joint reasoning of the 3D scene and instructions with an MLLM.
+21	This module predicts a special token representing the semantic and location information of the target object, which is used for the grounding module.
+22	The 3D grounding module uses the output token embedding from the previous reasoning module to locate the target object by looking back at the fine-grained 3D scene representation.
+23	Unlike previous MLLMs attempting to directly predict bounding box coordinates, our look-back mechanism enables the model to capture more comprehensive 3D geometry and fine-grained object details for accurate 3D grounding.
+24	The [Chain-of-Grounding|MODEL] mechanism is proposed to synergize reasoning and grounding, which allows multiple rounds alternating between reasoning and grounding during [inference|STAGE].
+25	In summary, our contributions are threefold: 1) We propose a new task of 3D reasoning grounding which requires the model to synergize reasoning and grounding.
+26	We further introduce a new benchmark [ScanReason|MODEL], which comprises five reasoning types (spatial reasoning, functional reasoning, logical reasoning, emotional reasoning, and safety reasoning) for the task of 3D reasoning grounding in 3D scenes. 2) We design a new framework [ReGround3D|MODEL] with a visual-centric reasoning module and a 3D grounding module with geometry-enhanced look-back.
+27	We further introduce a [Chain-of-Grounding|MODEL] mechanism to boost the 3D reasoning grounding ability with a chain of interleaved reasoning and grounding steps. 3) Extensive experiments demonstrate the effectiveness of the our [ReGround3D|MODEL] on the [ScanReason|MODEL] benchmark for 3D reasoning grounding.
+28	3D Vision-language learning (3D-VL) is garnering increasing attention, with many 3D-VL tasks focusing on how to connect the 3D world with natural language.
+29	Among them, 3D Question Answering (3D QA) [CITE] aims to enable models to provide text answers based on natural language questions.
+30	Situation Question Answering in 3D Scenes (SQA3D) [CITE] requires an agent to first understand its location based on a text description, then provide a reasonable answer based on the surrounding environment, which can be seen as an extension of 3D QA in the embodied AI area. 3D [Visual Grounding|MODEL] [CITE] demands that models identify and locate target objects in a 3D scene based on given descriptions, outputting the objects' coordinates and 3D bounding boxes.
+31	These descriptions usually explicitly rely on the objects' attributes and their spatial relationships. 3D [Dense Captioning|MODEL] [CITE] requires models to output a series of object coordinates and corresponding scene-based descriptions based on a given scene.
+32	Different from these 3D-VL tasks, the questions in 3D reasoning grounding could be more implicit and complex.
+33	The task of 3D visual grounding is aimed at localizing the objects that are explicitly referred to by free-form guided language expressions in the 3D scene.
+34	Inspired by the success of transformers in natural language processing, recent 3D visual grounding approaches [CITE] have started to adopt transformer [CITE] architectures for handling the complex relationships between language descriptions and 3D visual data.
+35	These methods leverage the self-attention mechanism of transformers to dynamically weigh the importance of different parts of the input data, facilitating a more effective grounding of textual descriptions in the 3D environment.
+36	Recent method [CITE] proposes a Chain-of-Thoughts module that predicts a chain of anchor objects that are subsequently utilized to localize the final target object.
+37	Compared with 3D visual grounding, our proposed 3D reasoning grounding requires the model to reason the complex question, ground target objects, and give the explanation at the same time.
+38	Recently, there has been an increasing effort to extend the powerful complex reasoning and world knowledge capabilities of LLMs [CITE] to other modalities [CITE].
+39	Among these works, some have aimed to enable LLMs to understand the 3D world.
+40	[CITE] focus on delving into LLMs' ability to comprehend 3D objects, which can not be directly applied to 3D scenes. [3D-LLM|MODEL] [CITE] is the pioneering work that incorporates the 3D scene into LLM to carry out general 3D understanding tasks.
+41	However, by using 3D features constructed through projecting the 2D features of multi-view 2D images extracted by [pre-trained|STAGE] 2D Vision-Language Models into 3D space, [3D-LLM|MODEL] struggles to directly capture the complex spatial relationships between objects and the structure of 3D scenes.
+42	[CITE] directly extract 3D features from the reconstructed 3D point cloud and support multi-modal visual prompts (text, images, 3D objects) in an MLLM.
+43	To alleviate the difficulty LLMs face in understanding complex 3D scenes, [CITE] choose to first explicitly segment the objects in the 3D scene and then perform multi-stage object-aware scene-text alignment to achieve 3D scene understanding.
+44	However, due to the lack of large-scale 3D-language alignment data and the intricate content of 3D scenes, although current MLLMs can achieve favorable performance in 3D scene understanding tasks, their localization performance is still significantly behind the 3D localization specialists.
+45	Our approach seeks to address this issue by introducing a 3D grounding model to enhance the localization capability of MLLMs.
+46	Given a 3D scene and an implicit free-form query, 3D reasoning grounding requires the model to predict the 3D bounding boxes of the target objects as well as the textual answers and explanations.
+47	As shown in Figure 2, different from traditional 3D visual grounding, the queries of 3D reasoning grounding are implicit and complex, requiring strong reasoning, commonsense, and world knowledge.
+48	The number of target objects in 3D reasoning grounding is flexible and any object satisfying the requirements should be considered as the target object.
+49	To comprehensively evaluate the 3D reasoning grounding abilities, we define 5 types of questions depending on which type of reasoning is required.
+50	Spatial reasoning and functional reasoning require a fundamental understanding of the 3D physical world, while logical reasoning, emotional reasoning, and safety reasoning are high-level reasoning skills built upon the two fundamental reasoning abilities to address user-centric real-world applications, as shown in Figure 2.
+51	Spatial Reasoning measures models' understanding of 3D spatial relationships among objects in 3D scene.
+52	It encompasses the ability to comprehend the layout of the 3D scene and the 3D location of objects within it, which could serve as the foundation for navigating or planning movements in the 3D environment.
+53	Functional Reasoning involves understanding and inferring the purpose, function, or affordance of objects within the 3D scene.
+54	For example, functional reasoning allows an embodied agent to recognize that a chair is for sitting, a lamp is for lighting, and a refrigerator is for storing food at low temperatures.
+55	Such understanding enables the embodied agent to assist users and to perform complex tasks more effectively (e.g., turning on a lamp when the room gets dark, or navigating to a refrigerator to fetch a drink).
+56	Logical Reasoning allows an embodied agent to not only understand its environment but also to interact with it in a goal-directed manner.
+57	For example, given a question shown in Figure 2: "If I’m cooking dinner in the kitchen, where is the nearest place to throw the rubbish?", an agent needs to use such reasoning ability to infer the location of objects (in this question, a rubbish bin) based on their function and spatial relationships under the specific setting (the kitchen).
+58	Emotional Reasoning plays a critical role in human-robot interaction, where the target objects are determined by understanding human emotions, preferences, and behavioral patterns.
+59	This ability makes the embodied agents more attuned to the emotional and psychological states of humans, allowing them to provide more personalized, empathetic, and contextually appropriate responses and solutions, such as: "I'm very sad, is there something that can make me feel happy?" shown in 2.
+60	Safety Reasoning focuses on preventing harm and ensuring the well-being of humans in the 3D environment.
+61	It requires the embodied agent to identify and assess the risk and make safety-aware decisions, such as: "Where should first aid kits be placed for easy access but out of reach of children?".
+62	We leverage the 3D scenes and bounding box annotations from the EmbodiedScan dataset [CITE] and apply [GPT-4|MODEL] [CITE] to automatically generate question-answer-location pairs for the five question types respectively.
+63	Specifically, we provide [GPT-4|MODEL] with the categories and bounding box locations of all objects in the scene, and ask [GPT-4|MODEL] to generate questions and answers with the target object ids of the provided objects.
+64	The details can be found in the Appendix.
+65	In total, our [ScanReason|MODEL] dataset consists of 12929 complex reasoning question-answer-location pairs from 1456 scenes, which are split into 11455 training pairs and 1474 validation pairs.
+66	All 1474 validation question-answer pairs have been manually verified, including 342 spatial reasoning questions, 287 functional reasoning questions, 581 logical reasoning questions, 211 emotional questions, and 53 safety reasoning questions.
+67	We provide detailed statistics and more examples of our dataset in the Appendix.
+68	To evaluate the [accuracy|METRIC] of predicted objects and their locations for a flexible number of ground-truth objects, we follow the evaluation metric of 3D object detection tasks.
+69	Specifically, we adopt [Acc|METRIC]@kIoU as our metric, where k is the threshold for the Intersection of Union ([IoU|MODEL]) between positive predictions and ground truths.
+70	We evaluate the performance under k=0.25 in our experiments.
+71	Solving the task of 3D reasoning grounding requires the synergization of the perception, reasoning, and grounding capability of the embodied agent.
+72	Intuitively, we can first conduct reasoning based on implicit instruction such as "where should first aid kits be placed?" and the visual environment.
+73	The reasoning process provides us with information about the rough location and semantics of the object we are looking for.
+74	Then keeping that information in mind, we look back to the 3D environment to precisely locate the object.
+75	For complex scenarios, alternate reasoning and looking back are required for multiple rounds until we obtain the final answer.
+76	Inspired by this intuition, we propose [ReGround3D|MODEL], consisting of a visual-centric reasoning module and a 3D grounding module with geometry-enhanced look-back, as illustrated in Figure 3. The visual-centric reasoning module ([4.1|VALUE]) performs joint reasoning of language instruction and visual scene, and predicts a special <LOC> token representing the grounding information.
+77	The 3D grounding module (4.2) looks back to the original 3D scene with comprehensive geometry information and fine-grained details.
+78	It takes the hidden embedding of the <LOC> token containing grounding-related information from the 3D features and eventually predicts the 3D locations of the target objects.
+79	Furthermore, we propose a [Chain-of-Grounding|MODEL] mechanism (CoG) ([4.3|VALUE]), , a chain of interleaved reasoning and grounding steps, to further synergize the grounding and reasoning capability for the 3D reasoning grounding task, as illustrated in Figure 4.
+80	Due to the complexity of the 3D scene and user instructions, particularly given the implicit intention behind the human instruction, [ReGround3D|MODEL] starts with a visual-centric reasoning module that can perceive the scene, comprehend the human instructions, and conduct joint reasoning of 3D scene and instructions.
+81	We believe the reasoning process eventually implies the grounding intention, , implicitly encodes the information indicating the target object to solve the task.
+82	Thus, we design the visual-centric reasoning module to predict grounding queries for localizing the target objects in the following 3D grounding module.
+83	Specifically, for simplicity, we leverage [3D-LLM|MODEL] to serve as the visual-centric reasoning module because of its strong reasoning abilities inherited from the LLM.
+84	Based on the [BLIP2|MODEL] architecture [CITE], [3D-LLM|MODEL] uses [pre-trained|STAGE] image encoders to extract multi-view 2D image features and back-project them into 3D spaces.
+85	The visual features are encoded by the [Q-Former|MODEL] to produce 32 tokens as the visual input to the LLM.
+86	By leveraging the [pre-trained|STAGE] image encoders and the [Q-Former|MODEL], the visual tokens encode rich semantics but lack the 3D structures, spatial interactions, and fine-grained details.
+87	Therefore, instead of directly predicting the object locations by the [3D-LLM|MODEL], we ask the [3D-LLM|MODEL] to predict the feature representation as the output of the reasoning process, and the predicted feature is further used to ground the target object in the grounding module.
+88	To enable the prediction of the grounding feature, we expand the original vocabulary of the [3D-LLM|MODEL] with a special <LOC> token.
+89	The <LOC> token is laden with the contextual scene and the target object information which can guide the 3D grounding module to accurately localize target objects.
+90	Once obtaining the <LOC> token, [ReGround3D|MODEL] extracts the last-layer embedding hloc of the <LOC> token and sends it into the 3D grounding module to predict the 3D bounding boxes.
+91	The 3D grounding module is devised with a "look-back" mechanism which allows the model to access the 3D geometry and fine-grained details from a 3D point cloud encoder.
+92	The fine-grained geometry-enhanced 3D visual features and hloc are sent into a query selection module to retrieve the most relevant object features.
+93	Those features are further decoded into 3D bounding boxes with the 3D box decoder.
+94	3D Visual Encoder Unlike the 2D image encoder used for [3D-LLM|MODEL], the 3D visual encoder directly extracts features from 3D point clouds to capture more geometric and spatial information about the 3D structures and fine-grained details.
+95	The powerful 3D visual encoder which captures comprehensive geometry, structure, layout, and fine-grained information is critical to accurate 3D grounding.
+96	Subsequently, the 3D features fscene produced by the 3D visual encoder and the grounding feature hloc from [3D-LLM|MODEL] are sent to the query selection module.
+97	Query Selection Module We adopt a cross-attention mechanism, where we treat fscene as Q (Query), and hloc as both K (Key) and V (Value), to implicitly obtain a feature-level reasoning activation heatmap.
+98	During this scene look-back process, this module roughly locates scene features that have a high response to the <LOC> token.
+99	We then select the k most relevant features as the object query fquery.
+100	3D Box Decoder is a classical transformer decoder, which consists of M transformer decoder layers, In each decoder layer, the object queries fquery go through the text feature hloc cross-attention layer and scene feature fscene cross-attention layer.
+101	Finally, the prediction head takes the updated object queries as input and predicts the final 3D locations and matching score.
+102	Discussion In comparison to previous works [CITE] that directly predicts the bounding boxes by the LLM, the extra grounding module has the following advantages: 1) Based on the MLLM reasoning results, it allows the grounding module to perceive the scene again and focus on the region under the implicit guidance of MLLM, adapted to the user queries and the reasoning results. 2) The scene representation perceived in the grounding module can be more precise and fine-grained, which is complementary to the visual-centric reasoning module. 3) The two-step reasoning-grounding pipeline is flexible and can generalized to other types of predicting formats such as segmentation masks (by simply replacing the 3D box decoder with a 3D mask decoder).
+103	The existing design conducts the reasoning and grounding process sequentially, , the reasoning process is finished before grounding.
+104	We argue that the grounding results can also facilitate the reasoning process, especially for those requiring spatial information.
+105	Thus, to further synergize the reasoning and grounding process, inspired by chain-of-thought (CoT) [CITE], we propose [Chain-of-Grounding|MODEL] (CoG), which introduces a chain of interleaved steps of reasoning and grounding to find the targeted objects during [inference|STAGE], as shown in Figure 4. Such a process allows the model to actively find relevant objects that help solve the problem, and then conduct reasoning with the assistance of the additional information of these relevant objects so that the model can more precisely find the target objects.
+106	Specifically, given a question provided by users, CoG translates it into another question of finding the explicitly mentioned objects in the original question.
+107	The generated new question is sent into [ReGround3D|MODEL] to ground the objects mentioned in the original question in the 3D scene with corresponding confidence scores.
+108	An object can be seen as a successfully located object when its confidence score is above the threshold, and the located object information could serve as explicit guidance for [3D-LLM|MODEL] in the next reasoning stage.
+109	As shown in Figure 4, after obtaining the 3D information of objects explicitly mentioned in the original question, the located object information is inserted to update the question.
+110	The updated question is then sent to [ReGround3D|MODEL] to perform reasoning and grounding to output the target object locations.
+111	We use the [pre-trained|STAGE] weights of [3D-LLM|MODEL] as the initialization for the visual-centric reasoning module.
+112	Except for freezing the 3D visual encoder [pre-trained|STAGE] on [CITE], the rest of the parameters in the visual-centric reasoning module and 3D grounding module in our framework are trained in an end-to-end manner.
+113	The training supervision is a weighted sum of the next token prediction loss from [3D-LLM|MODEL] and the 3D detection loss from the 3D grounding module.
+114	The 3D detection loss is defined following:
+115	We load the [pre-trained|STAGE] weights of [3D-LLM|MODEL] and the 3D visual encoder, and [finetune|STAGE] the [LoRA|MODEL] of [3D-LLM|MODEL], the query selection module, and the 3D box decoder with an [instruction tuning|STAGE] dataset.
+116	To construct the [instruction tuning|STAGE] dataset, we reformulate the data annotations from existing 3D datasets into question-answer or question-answer-bounding-box pairs.
+117	Specifically, the 3D visual grounding data from [ScanRefer|MODEL] [CITE], SR3D, [NR3D|MODEL] [CITE] and the 3D object detection data from [EmbodiedScan|MODEL] [CITE] are formulated into question-answer-bbox pairs, and the 3D/spatial question answering data from [SR3D|MODEL] [CITE], [CLEVR3D|MODEL] [CITE], [SQA3D|MODEL] [CITE] are formulated into question-answer pairs without bounding boxes.
+118	The information shown in Table 1 illustrates how we unify the instruction and output with task-specific templates.
+119	More details can be found in the Appendix.
+120	The reformulated data combined with our proposed [ScanReason|MODEL] dataset, serve as the [instruction tuning|STAGE] dataset.
+121	For the 3D grounding module, we adopt the [pre-trained|STAGE] point cloud encoder as the 3D visual encoder.
+122	During the [training stage|STAGE], We use [LoRA|MODEL] to efficiently [finetune|STAGE] the [3D-LLM|MODEL] to preserve the original 3D scene understanding capability and reduce the computation costs.
+123	The number of object queries k in the query selection module is set to 256.
+124	The training is done on 8 NVIDIA A100 GPUs.
+125	We adopt the [AdamW|OPTIMIZER] optimizer with a [learning rate|HPARAM_NAME] of [3e-4|HPARAM_VALUE] and use a [learning rate|HPARAM_NAME] scheduler WarmupDecayLR with the warmup steps of 100. The total [batch size|HPARAM_NAME] is set to be 16. The loss weight parameters λtext and λdet in total loss L are set to [1.0|VALUE] and 1.0, respectively, and the weight λ[IOU|MODEL] and λcontrast in Ldet are set to [1.0|VALUE] and 1.0.
+126	In order to verify the superiority of our model in grounding ability and facilitate comparison between current models, we report the explicit grounding performance on the existing 3D visual grounding task.
+127	Since the evaluation settings of Nr3D and [Sr3D|MODEL] [CITE] are based on ground-truth object proposals, while [ScanRefer|MODEL] [CITE] requires models to output 3D bounding boxes, we choose ScanRefer as our benchmark for comparison.
+128	We divide the existing methods into two categories, one is the grounding model designed specifically for the 3D visual grounding task, and the other is generalist MLLMs which can understand a variety of 3D vision-language tasks.
+129	The original [3D-LLM|MODEL] embeds 3D locations in the vocabularies and represents the grounded 3D bounding boxes by a sequence of discrete location tokens.
+130	However, since the [fine-tuned|STAGE] model of [3D-LLM|MODEL] on ScanRefer and related location tokens implementation are not accessible, we adapt [3D-LLM|MODEL] to directly output 3D numerical coordinates representing 3D bounding boxes by [fine-tuning|STAGE] the [pre-trained|STAGE] model on our reformulated 3D visual grounding data, denotes as [3D-LLM|MODEL] (vg).
+131	As shown in Table 2, current generalist MLLM models still lag behind the specialist models in terms of grounding ability.
+132	By incorporating the 3D grounding module into MLLM, [ReGround3D|MODEL] shows the SOTA performance on the traditional 3D visual grounding task.
+133	The various visual grounding models rely on explicit text-object alignment in the input object expression to achieve localization, which falls to be applied to 3D reasoning grounding task.
+134	We performed a comparison between our proposed method [ReGround3D|MODEL] and existing MLLM methods, including [3D-LLM|MODEL](vg) and [Chat3D-v2|MODEL] [CITE].
+135	Besides, inspired by [Chat-3D|MODEL] v2, which first segments objects, then equips them with unique object identifiers to conduct effective object grounding, we set up a LLM-based 3D reasoning grounding baseline: We first segment the objects from the scene using a 3D instance segmentor [CITE], then convert the segmented object information including their categories and 3D bounding boxes into text as input of LLM ([InternLM2-7B|MODEL] [CITE]).
+136	Besides, to better validate the performance of our model and ensure a fair comparison, we remove the [ScanReason|MODEL] dataset from the training data, denoted as [ReGround3D|MODEL]*.
+137	As shown in Table 3, the LLM-based reasoning method ([Mask3D|MODEL] [CITE] + [InternLM2-7B|MODEL] [CITE]) possesses a very strong functional reasoning ability, but struggles to understand of 3D spatial relationship.
+138	Additionally, irrespective of whether [ScanReason|MODEL] is used in [training|STAGE], our model significantly outperforms the existing MLLMs.
+139	By synergizing the reasoning and grounding process utilizing the [Chain-of-Grounding|MODEL] (CoG) mechanism, the 3D reasoning grounding performance of [ReGround3D|MODEL] can be further improved (from [28.98|VALUE] to [30.62|VALUE]), especially on the spatial reasoning and logical reasoning questions.
+140	The qualitative results comparison shown in Figure 5 demonstrates the superiority of our method in reasoning human complex instruction based on the 3D scene.
+141	In this section, we conduct an extensive ablation study to verify the effectiveness of each component.
+142	In order to more comprehensively verify the effectiveness of the 3D grounding module we proposed, we step by step verify the performance changes from [3D-LLM|MODEL] to [ReGround3D|MODEL].
+143	Apart from the [3D-LLM|MODEL](vg), we [fine-tuned|STAGE] the [3D-LLM|MODEL] model respectively on full reformulated existing data and all [instruction tuning|STAGE] data, including [ScanReason|MODEL], denoted as [3D-LLM|MODEL] (full) and [3D-LLM|MODEL] (full+sr).
+144	All the <LOC> tokens in answers of the data used for [fine-tuning|STAGE] [3D-LLM|MODEL] have been converted to the numerical coordinates of the corresponding boxes.
+145	The results in Table 4a show that with the same tuning dataset, our [ReGround3D|MODEL] achieves far superior performance to [3D-LLM|MODEL] ([28.98|VALUE] vs. [19.21|VALUE]) by introducing the 3D grounding module.
+146	Table 4b showcases the impact of different training data types on 3D visual grounding performance. 3D Object Detection (3D OD) provides the explicit 3D semantic category and visual alignment whereas 3D Question Answering (3D QA) data injects the basic 3D scene understanding ability into the model, which has certain benefits for the visual grounding ability of the model.
+147	In addition, we find that [training|STAGE] with 3D reasoning grounding dataset can further improve the performance on 3D visual grounding.
+148	While the CoG Mechanism boosts the performance with interleaved reasoning and grounding steps during [inference|STAGE], it uses the relevant object information explicitly presented in the question to help find the target objects.
+149	A natural question arises: if we input the information of all the objects instead of relevant objects into [ReGround3D|MODEL] during CoG, will this make the model more accurately find the target objects?
+150	We first use the existing 3D [Segmentor|MODEL] [CITE] to segment all objects in the scene, then update the original question using all the object 3D bounding boxes information according to the template in 4.3 and send into [ReGround3D|MODEL].
+151	However, experiments show that using all the object information will instead reduce the 3D reasoning grounding performance from [28.98|VALUE] to [27.67|VALUE]. One possible reason could be the model's attention is dispersed by too many irrelevant objects.
+152	This paper introduces a new 3D vision language learning task: 3D reasoning grounding, which requires the model to perform active reasoning over complex and implicit human instruction, localize the target objects, and give corresponding explanations.
+153	Furthermore, we propose [ScanReason|MODEL], a new dataset and benchmark to further unlock and thoroughly evaluate the 3D reasoning grounding capability.
+154	Based on this dataset, we propose a novel approach: [ReGround3D|MODEL], which utilizes the strong reasoning capability of MLLM guiding the 3D grounding module to obtain accurate object locations, and a Chain of [Grounding|MODEL] (CoG) mechanism is presented to further boost the performance with interleaved reasoning and grounding steps during [inference|STAGE].
+155	We believe that our work will further the natural interaction between embodied agents and humans in open 3D environments.
+156	For the current [ScanReason|MODEL] benchmark, we find that the questions in three high-level 3D reasoning categories may have overlaps.
+157	For a certain reasoning question, similar questions may appear in one or two other categories.
+158	We leave the problem as a future challenge for better reasoning grounding ability evaluation.
+159	This work is supported in part by HKU Startup Fund, HKU Seed Fund for Basic Research, HKU Seed Fund for Translational and Applied Research, HKU IDS research Seed Fund, and HKU Fintech Academy R&D Funding.

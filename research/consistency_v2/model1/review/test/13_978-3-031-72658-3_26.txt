@@ -1,0 +1,207 @@
+# test paper 13: 978-3-031-72658-3_26 | DG-PIC: Domain Generalized Point-In-Context Learning for Point Cloud Understanding
+0	Recent point cloud understanding research suffers from performance drops on unseen data, due to the distribution shifts across different domains.
+1	While recent studies use Domain Generalization (DG) techniques to mitigate this by learning domain-invariant features, most are designed for a single task and neglect the potential of testing data.
+2	Despite In-Context Learning (ICL) showcasing multi-task learning capability, it usually relies on high-quality context-rich data and considers a single dataset, and has rarely been studied in point cloud understanding.
+3	In this paper, we introduce a novel, practical, multi-domain multi-task setting, handling multiple domains and multiple tasks within one unified model for domain generalized point cloud understanding.
+4	To this end, we propose Domain Generalized Point-In-Context Learning ([DG-PIC|MODEL]) that boosts the generalizability across various tasks and domains at [testing|STAGE] time.
+5	In particular, we develop dual-level source prototype estimation that considers both global-level shape contextual and local-level geometrical structures for representing source domains and a dual-level test-time feature shifting mechanism that leverages both macro-level domain semantic information and micro-level patch positional relationships to pull the target data closer to the source ones during the testing.
+6	[Our DG-PIC|MODEL] does not require any model updates during the testing and can handle unseen domains and multiple tasks, i.e., point cloud reconstruction, denoising, and registration, within one unified model.
+7	We also introduce a benchmark for this new setting.
+8	Comprehensive experiments demonstrate that [DG-PIC|MODEL] outperforms state-of-the-art techniques significantly.
+9	Point Cloud Understanding Test-time Domain Generalization In-Context Learning
+10	Recent advancements in 3D point cloud understanding, pioneered by classical works like [CITE], have revolutionized 3D vision, facilitating applications in autonomous driving, robotics, and augmented reality.
+11	Despite significant development in this line of direction, current methods mainly focus on a single domain (i.e., training and testing on a single dataset) and have difficulties in addressing distribution shifts (i.e., training and testing on multiple datasets), known as the domain gap in point cloud learning.
+12	For instance, models [trained|STAGE] on well-structured synthetic data like [ModelNet40|MODEL] [CITE] may struggle to generalize to complex and noisy real-world data such as [ScanObjectNN|MODEL] [CITE].
+13	Researchers have attempted to bridge this gap using Domain Adaptation (DA) techniques, with some studies [CITE] utilizing generative models to synthesize diverse training data to improve the model's adaptability toward target domains.
+14	Nevertheless, these methods still face challenges in handling the unseen target domains that are infeasible to acquire in the training.
+15	Thus, Domain Generalization (DG) was introduced for 3D point cloud understanding.
+16	These DG studies [CITE] concentrate on learning domain-invariant representations by training models to be more adaptable to unseen domains.
+17	However, as illustrated in Figure 1, they involve two primary limitations: 1) They are specifically designed for one task and lack the capacity to handle multiple tasks simultaneously. 2) They mainly emphasize learning domain-invariant features at [training|STAGE]-time, while neglecting the potential of testing data as valuable resources in enhancing the generalizability, leading to less-desirable results.
+18	In-Context Learning (ICL) stands out as a crucial technique for multi-task learning.
+19	It [trains|STAGE] a single model to perform multiple tasks using contextual information from input data [CITE], applying the adaptive learned knowledge across various tasks and eliminating the need for distinct models for each different task.
+20	However, ICL has been rarely studied in point cloud understanding.
+21	Point In-Context ([PIC|MODEL]) [CITE], a specific form of ICL on 3D point clouds, aims to handle multiple point cloud tasks using a unified model.
+22	Nonetheless, [PIC|MODEL] suffers from its dependence on input data quality and diversity to provide meaningful contexts.
+23	Also, [PIC|MODEL] is constrained to a single dataset, potentially hindering the model's ability to generalize across different datasets and perform effectively on new unseen data deviating significantly from the trained data.
+24	As such, while ICL including [PIC|MODEL] present advanced strategies for multi-task learning, they are intricately tied to the nature of the training data and have limited ability in mitigating the domain gaps between diverse datasets.
+25	Motivated by the above analysis, we propose a novel setting that is practical and important in the real world, i.e., handling multiple domains and tasks within a unified model for point cloud learning.
+26	To this end, we introduce an innovative framework, namely Domain Generalized Point In-Context Learning ([DG-PIC|MODEL]), for point cloud understanding.
+27	In particular, we employ [PIC|MODEL] during [pre-training|STAGE] to gather rich, generalizable information across all source domains, creating an off-the-shelf [pre-trained|STAGE] model, and introduce test-time DG to enhance the model's generalizability by aligning the unseen target features with source domains without any model updates during the testing.
+28	[Our DG-PIC|MODEL] comprises two key, novel modules.
+29	Firstly, we design a dual-level module to estimate the source prototypes, considering both global-level and local-level features.
+30	This dual-context learning strategy ensures a comprehensive understanding of the source domain, through capturing rich shape patterns and fine geometric structure details.
+31	Secondly, during [testing|STAGE] time, we design the dual-level feature shifting scheme to push the target data towards the source domains, leveraging both macro-level domain-aware semantic information and micro-level patch-aware positional structures.
+32	Subsequently, we select the most similar sample from the nearest source domain to generate the query-prompt pair.
+33	In this manner, our [DG-PIC|MODEL] effectively bridges the gap between the source and target domains without requiring model updates at [testing|STAGE] time, and handles multiple tasks, within a unified model, leading to strong generalization ability and superior performance in terms of the new multi-domain and multi-task setting.
+34	In addition, we introduce a new benchmark for evaluating performance in this proposed setting.
+35	We meticulously select a total of 30,954 point cloud samples from 4 distinct datasets, including 2 synthetic datasets ([ModelNet40|MODEL] [CITE] and [ShapeNet|DATASET] [CITE]) and 2 real-world datasets ([ScanNet|DATASET] [CITE] and [ScanObjectNN|MODEL] [CITE]), encompassing 7 same object categories, and generate corresponding ground truth for 3 different tasks (reconstruction, denoising, and registration).
+36	Our main contributions are summarized as follows: We introduce a novel and practical multi-domain multi-task setting in point cloud understanding and propose the [DG-PIC|MODEL], the first network to handle multiple domains and tasks within a unified model for test-time domain generalization in point cloud learning.
+37	We devise two innovative dual-level modules for [DG-PIC|MODEL], i.e., dual-level source prototype estimation that considers global-level shape and local-level geometry information for representing source domain, and the dual-level test-time target feature shifting that pushes the target data towards the source domain space with leveraging macro-level domain information and micro-level patch relationship information.
+38	We introduce a new benchmark for the proposed multi-domain and multi-task setting.
+39	Comprehensive experiments show that our [DG-PIC|MODEL] achieves state-of-the-art performance on three different tasks.
+40	[Point|MODEL] cloud learning has become increasingly important in 3D vision [CITE].
+41	Pioneering works include [PointNet|MODEL] [CITE], which directly processes point clouds by learning spatial encodings with pooling operation, and [PointNet++|MODEL] [CITE], which employs hierarchical processing to capture local structures at multiple scales.
+42	In addition, [DGCNN|MODEL] [CITE] updates the graph in feature space to capture dynamic local semantic features, while [PCT|MODEL] [CITE] addresses global context and dependencies within point clouds using an order-invariant attention mechanism.
+43	Recently, methods like [Point-BERT|MODEL] [CITE] and [Point-MAE|MODEL] [CITE] have revolutionized point cloud learning by integrating strategies from Natural Language Processing (NLP).
+44	They introduced the Masked Point Modeling ([MPM|MODEL]) framework as a pre-text task for reconstructing masked point clouds, with Point-BERT employing a BERT-style [pre-training|STAGE] approach to enhance performance in downstream tasks and [Point-MAE|MODEL] utilizing masked autoencoders for self-supervised learning to obtain rich representations without labeled data.
+45	In-Context Learning (ICL) [CITE], popular in NLP, has significantly influenced the field of deep learning, particularly with Transformer-based models like [GPT|MODEL] [CITE] and [BERT|MODEL] [CITE], which enables auto-regressive language models to infer unseen tasks by conditioning inputs on specific query-prompt pairs, i.e., the contexts.
+46	The principles of ICL, primarily learning from the given data context without explicit task-specific instructions, have been extended beyond NLP, into computer vision and 3D data analysis.
+47	For instance, [SupPR|MODEL] [CITE] delved into the importance of in-context examples in enhancing the [inference|STAGE] abilities of large-scale vision models for unseen tasks, presenting a prompt retrieval framework that automates prompt selection.
+48	[Painter|MODEL] [CITE] generalized visual ICL, facilitating the model to paint an image through various task prompts.
+49	In 3D, [PIC|MODEL] [CITE] investigated the ICL paradigm for enhancing the 3D point cloud understanding, revealing the model's applicability for conducting multi-tasks concurrently.
+50	Though these methods showcase the generalizability across various tasks to some extent, they all focus on a single dataset (i.e., single domain), overlooking the disparities between different domains.
+51	In fact, it is common and practical to have different domains in point cloud learning.
+52	This essentially motivates the design of our method: a unified model for multi-domain, multi-task point cloud learning.
+53	Domain Adaptation (DA) [CITE] and Domain Generalization (DG) [CITE] are introduced to enhance the adaptability and generalizability of models across diverse datasets.
+54	In point cloud analysis, [DA|MODEL] [CITE] focuses on transferring knowledge from a labeled source domain to an unlabeled target domain, often employing unsupervised learning techniques to tackle challenges posed by the sparse and irregular nature of point cloud data [CITE].
+55	[PointDAN|MODEL] [CITE] addressed domain shift among the local-level geometric structures, while [GLRV|MODEL] [CITE] presented a self-supervised learning strategy and a pseudo-labeling method for point cloud adaptation.
+56	Differently, [DG|MODEL] [CITE] aims to train models that perform effectively across various unseen point cloud datasets, thereby enhancing generalizability [CITE].
+57	[SemanticSTF|MODEL] [CITE] used random data augmentation across geometry styles and applied contrastive learning to learn general features.
+58	[DGLSS|MODEL] [CITE] simulated the unseen domain during [training|STAGE] and built domain-invariant scene-wise class prototypes.
+59	The methods mentioned above typically introduce known target domains directly during [training|STAGE] or mimic them, struggling to handle diverse unseen test data.
+60	In contrast, test-time DG methods [CITE] shifted testing sample features to the nearest source domain without additional model updates at test-time, improving robustness and performance on previously unseen domains.
+61	These advancements are useful in addressing the domain gap between synthetic and real-world data.
+62	However, they are usually task-specific and lack generalization capabilities on multi-task learning in which a unified network model tackles different tasks.
+63	By contrast, we consider both different domains and different tasks.
+64	We propose a new multi-domain and multi-task setting for test-time domain generalized point cloud understanding aimed at attaining a universally generalized model.
+65	As shown in Figure 2, we design an innovative method that accommodates both Domain Generalization and Point In-Context Learning, namely [DG-PIC|MODEL].
+66	In [DG-PIC|MODEL], we devise dual-level source prototype estimation and dual-level test-time feature shifting modules, allowing the [pre-trained|STAGE] model to generalize to unseen domain data by aligning the test data toward the source ones, without requiring any model updates at [testing|STAGE] time.
+67	Lastly, we introduce a new benchmark for evaluating performance in this new setting.
+68	[PIC|MODEL] is a 3D point cloud In-Context Learning (ICL) procedure inspired by 2D visual ICL principles.
+69	Through the Masked Point Modeling ([MPM|MODEL]) framework [CITE], point clouds are converted into a sentence-like format, which is then encoded into tokens.
+70	Tokens are then reconstructed to generate diverse task-specific outputs.
+71	In-Context Learning in 3D.
+72	During the training, each input sample comprises two pairs of point clouds: the input point clouds and their corresponding targets addressing the same task.
+73	Following previous works [CITE], [PIC|MODEL] [CITE] employs the [MPM|MODEL] framework, using a Transformer model for masked point cloud reconstruction.
+74	In the [inference|STAGE] stage, the input comprises the query point cloud and the prompt point cloud, while the output point clouds, i.e., the target of the given task, include the prompt target along with the query masked tokens.
+75	Within the [MPM|MODEL] framework, the Transformer generates masked point cloud patches based on various task prompts, and the corresponding point cloud is derived from a unified model.
+76	Thus, [PIC|MODEL] deduces query results for various downstream point cloud tasks, achieving multi-task objectives through a unified model.
+78	The [Chamfer Distance|METRIC] (CD) serves as the training loss, comparing the predicted masked patch P with its corresponding ground truth G:
+79	While [PIC|MODEL] investigated the capability of a multi-task generalized model within a single domain, it remains unexplored for multiple domains.
+80	Meanwhile, significant differences exist between various data sources, like diverse data distributions and resolutions, making it challenging for the model to uniformly handle all different data, and leading to limited generalization ability.
+81	Problem Setting: Test-time DG in [PIC|MODEL].
+82	Our innovation lies in test-time DG for [PIC|MODEL] to tackle discrepancies among different domains.
+83	During the [pre-training|STAGE] stage, we employ [PIC|MODEL] to acquire rich information that is generalizable across all source domains, treating it as the off-the-shelf [pre-trained|STAGE] model.
+84	The test-time DG is to facilitate the model's generalizability by aligning the unseen target domain Dt towards source domains Ds that share correlative features without any model update at [testing|STAGE] time.
+85	We define {Iq, Ip}, {Tqk, Tpk} as the input and target point clouds pair, where k represents the task index while q and p indicate the query and prompt sample, respectively.
+86	Suppose we have R source domains Ds = {Ds1, Ds2, …, DsR} that are available at [pre-training|STAGE] stage.
+87	Let , τ denote samples from two different domains.
+88	In practice, the feature gap ||Fθ() - Fθ(τ)||, where Fθ(·) is the shared feature encoder parameterized by θ, calculated by a unified model, might be large, especially when one new domain serves as the target domain, as the model is unfamiliar with the new data.
+89	Thereby, we aim to minimize performance degradation caused by domain gaps in the unified model and maximize its potential for [testing|STAGE] target data.
+90	Multi-task Setup.
+91	ICL requires maintaining the consistency between inputs and outputs within the same space, i.e., the task involves XYZ coordinate regression.
+92	Thus, following [PIC|MODEL] [CITE], we undertake three distinct tasks on the point cloud, including: 1) Reconstruction, aiming at reconstructing a dense point cloud from a sparse point set. 2) Denoising, striving to obtain a clear object shape by removing Gaussian noise from the input point cloud. 3) Registration, focusing on restoring the original orientation from a randomly rotated point cloud.
+93	Multi-domain Multi-task Benchmark.
+94	We propose a new setting, namely, the multi-domain and multi-task setting.
+95	To the best of our knowledge, there are no available benchmarks for performance evaluation.
+96	Therefore, we introduce a new benchmark wherein we meticulously curate and select data from 4 distinct datasets (comprising 2 synthetic and 2 real-world datasets) with 7 same object categories, and generate the corresponding ground truth based on 3 different tasks.
+97	Specifically, for the synthetic datasets, we employ [ModelNet40|MODEL] [CITE] and [ShapeNet|DATASET] [CITE], with ModelNet40 choosing 3,713 samples for [training|STAGE] and 686 for [testing|STAGE], and [ShapeNet|DATASET] selecting 15,001 training samples and 2,145 testing samples.
+98	As for real-world data, we use [ScanNet|DATASET] [CITE] and [ScanObjectNN|MODEL] [CITE].
+99	[ScanNet|DATASET] provides annotations for individual objects in the real scan 3D scenes, we select 5,763 samples for [training|STAGE] and 1,677 for [testing|STAGE].
+100	ScanObjectNN contains 1,577 training samples and 392 testing samples, and we merge `desk' and `table' in the dataset as `table'.
+101	Following [PIC|MODEL], we normalize both the inputs and targets to only contain 1,024 points with XYZ coordinates, and all data are conducted with various random operations, including rotation, scaling, and perturbation.
+102	Test-time DG should attempt to mitigate the domain gap and shift the testing data at the testing time to boost the generalizability.
+103	Given that 3D point clouds mainly have global shape information and local geometric structures, i.e., dual-level features, we propose a novel dual-level source-domain prototype estimation module along with a dual-level target feature shifting strategy, to enable the network to generalize to previously unseen target domains.
+104	Multi-domain Prompt Pairing.
+105	During the training of [PIC|MODEL], the process begins with selecting another point cloud pair to serve as a prompt, guiding the model in performing a specific task.
+106	Both the prompt point cloud pair and the query point cloud pair are required to execute the same task.
+107	Unlike [PIC|MODEL] which selects a prompt from a single training set (i.e., single domain), we randomly collect samples from various source domains, reinforcing the correlation between these domains.
+108	Let Trans(·) denote as the Transformer blocks in the [MPM|MODEL] framework, and query point clouds belonging to Dsi as {Ii, Tik} and prompt point clouds in other domain Dsj(j≠ i) as {Ij, Tjk}.
+109	Then the predicted masked patch P can be depicted as:
+110	where represents the concatenate operation that merges all point cloud tokens, and [Mask|MODEL] denotes the masked token utilized to replace the invisible token.
+111	Dual-level Source Prototype Estimation.
+112	As for test-time DG, it is essential to estimate the prototype Z for each source domain.
+113	For this estimation, we propose to respectively average global and local features across all data within the domain, as shown in Figure 3 (a).
+114	Specifically, we treat the patch-wise tokens {Fθ(P1), Fθ(P2), …, Fθ(PM)} as the local features of each patch Pm (m[1, M], where M is the patch number), which can be derived from the [MPM|MODEL] encoder.
+115	Thereby, the local-level prototype ZlocalRC× M of Dsi is formulated as:
+116	where NDsi denotes the sample number of Dsi.
+117	Following previous work [CITE], we use the pooling operation to extract the global feature of the point cloud, and we can obtain the global-level prototype Zglobali RC as:
+118	where max indicates the max pooling over the point number channel.
+119	We need to [pre-train|STAGE] the model under the multi-domain pairing settings and store all source prototypes from the final epoch.
+120	In this way, we regard the source prototypes as the shared common information available to the target domain during [testing|STAGE].
+121	Given a test sample It in the target domain Dt, we can obtain its local features {Flocalm Fθ(Pm), m[1, M]} along with its global feature Fglobal through the max pooling.
+122	We then calculate the feature Euclidean distances E between the test sample and each source domain prototype at both global and local levels:
+123	Then, we retrieve the similarities between each source domain and the testing sample by comparing the global-local feature distances and consider their prototypes Z as anchors to align the testing features closer to the source domains.
+124	Dual-level Test-time Target Feature Shifting.
+125	We introduce a macro-level semantic coefficient α, derived from the domain-aware shape information, i.e., the source domain feature similarities Eglobal, to regulate the impact from various source domains on feature shifting.
+126	Since the [MPM|MODEL] framework models point cloud with tokens (i.e., at the patch level), the shifting can be depicted as:
+127	To consider the micro-level geometric structure of the point cloud, as illustrated in Figure 3 (b), we further propose a patch-aware positional coefficient β to investigate the feature relationships within point cloud patches from different domains at each patch position in 3D space.
+128	If two point clouds have high semantic similarity, their corresponding patches occupying the same location should hold highly similar geometrical structures, even from different domains.
+129	For instance, in table point clouds derived from either real scans or synthetic data, the outer regions typically feature sharper edge structures, whereas the interior regions consist of surface planes.
+130	The designed positional coefficient is dedicated to aligning the test sample patches towards the source domains located at the same position, aiming to mitigate the discrepancies between them.
+131	Based upon this, we design the test sample feature shifting as:
+132	Through shifting, the target data is pulled closer to source domains, facilitating the model to achieve comparable performance to that observed on sources.
+133	Test-time Prompt Selection.
+134	Upon computing the feature distances at both global and local levels between the test sample and each source domain, we can simply identify the closest source domain Dst by:
+135	where λ, default to 0.5, serves as a balancing factor for adjusting the two parts in the equation.
+136	Therefore, the most similar sample {Is, Tsk} within this source domain can be easily identified through feature distance.
+137	This similarity usually manifests similar global shapes or local geometrical structures.
+138	We select this sample as the prompt for the current test data, and thus the patch (forms the query output) predicted by the [MPM|MODEL] framework can be represented by:
+139	In this manner, the divergence between the source-target domain can be mitigated by leveraging the source prototype at test-time, considering both the point cloud low-level feature and high-level task aspects.
+140	[Our DG-PIC|MODEL] is a unified multi-domain and multi-task model for point cloud learning.
+141	In contrast, existing methods rely solely on source data or focus on a single task, often demonstrating poor generalization in this practical multi-domain and multi-task setting.
+142	We implement our method using PyTorch and conduct experiments on two TITAN RTX GPUs.
+143	Following [PIC|MODEL] [CITE], we set the training [batch size|HPARAM_NAME] to [128|HPARAM_VALUE] and utilize [AdamW|OPTIMIZER] optimizer [CITE].
+144	The [learning rate|HPARAM_NAME] is set to [0.001|HPARAM_VALUE], with the cosine learning scheduler and a [weight decay|HPARAM_NAME] of [0.05|HPARAM_VALUE]. All models are [trained|STAGE] for [300|HPARAM_VALUE] [epochs|HPARAM_NAME].
+145	We sample each point cloud to 1,024 points and split it into [G|HPARAM_NAME]=[64|HPARAM_VALUE] point patches, and each patch has 32 points.
+146	We set the [mask ratio|HPARAM_NAME] to [0.7|HPARAM_VALUE], which is similar to previous works [CITE].
+147	Since there exists no prior work on point cloud understanding in terms of multi-domain multi-task learning, we reproduce some state-of-the-art point cloud learning methods and DG techniques based on the following three schemes.
+148	In-Context Learning Models.
+149	While ICL [CITE] handles multi-task learning, it lacks the capability to tackle multi-domain generalization.
+150	In comparison, we compile the source domains in our benchmark into an extensive dataset, serving as the training set for [PIC|MODEL].
+151	Subsequently, we transfer the trained model to the target domain for [inference|STAGE], thus realizing multi-domain learning.
+152	Similar to [PIC|MODEL] [CITE], we consider the baseline methods that utilize the prompt target point cloud as its prediction and the same training settings as [PIC|MODEL].
+153	[Task-specific Models|METRIC].
+154	We select 7 representative methods, [PointNet|MODEL] [CITE], [PointNet++|MODEL] [CITE], [DGCNN|MODEL] [CITE], [PCT|MODEL] [CITE], [Point-MAE|MODEL] [CITE], [Pointmixup|MODEL] [CITE], and [PointCutMix|MODEL] [CITE] and implement them for multi-task multi-domain learning.
+155	In this setting, these methods share a backbone network while having independent task-specific heads designed for different tasks.
+156	Aligning with our method, we replicate the augmentation-based methods [Pointmixup|MODEL] and [PointCutMix|MODEL] as a DG model, where each sample is mixed with another random source domain.
+157	Multi-task Models.
+158	For a fair comparison, we also designed a multi-task model for the 5 above-mentioned methods, i.e., utilizing a shared backbone network and head to simultaneously learn all 3 tasks.
+159	Table 1 presents comprehensive experimental results for our [DG-PIC|MODEL] model and other methods across diverse tasks on the novel benchmark we introduced, including reconstruction, denoising, and registration.
+160	As we can see, our method demonstrates remarkable performance on different tasks, outperforming all compared methods.
+161	Moreover, multi-domain also brings new challenges to the model's generalization ability, but our unified model can fulfill this without requiring additional training.
+162	As shown in Figure 4, we visualize the results of our [DG-PIC|MODEL] model, from which we can find that our model can generate quality predictions of the unseen target domain by employing distinct prompts from its closest source domain among 3 different tasks.
+163	In this section, we adopt the ScanObjectNN dataset as the target domain unless otherwise stated.
+164	Comparison to Conventional Methods.
+165	Several conventional point cloud learning methods, such as [PointNet|MODEL] [CITE], [DGCNN|MODEL] [CITE], and [PCT|MODEL] [CITE], often struggle with achieving generalization.
+166	Despite incorporating individual heads for these methods to suit diverse tasks (i.e., task-specific scheme), our method consistently outperforms them across all tasks.
+167	They exhibit inferior performance with a shared network in a multi-task scheme.
+168	Our method is characterized as a fully unified model, capable of overcoming domain gaps through the multi-task in-context learning setting.
+169	Notably, these selected models suffer from significant performance drops when applying to the new dataset, demonstrating the superiority and better generalization capacity of our method.
+170	This is mainly due to our proposed test-time DG feature shifting module and ICL strategy.
+171	Comparison to DG Methods.
+172	We compare our DGPIC with a widely-used DG strategy, specifically the mix strategy.
+173	We adopt representative works [Pointmixup|MODEL] [CITE] and [PointCutMix|MODEL] [CITE], by employing mixing data from various source domains during [training|STAGE].
+174	However, as shown in Table 1, these methods usually explore generalization between domains while overlooking task-specific differences, as indicated by the consistently high [Chamfer Distance|METRIC] results with minimal variance across all tasks.
+175	This shows the limitation of relying solely on DG and proves insufficient for addressing multi-domain multi-task scenarios.
+176	Comparison to ICL Method.
+177	ICL methods such as [PIC|MODEL] [CITE] are effective for multi-task scenarios using a unified model but struggle with generalization across different domains.
+178	They perform poorly when faced with unseen data, failing to perform the specified task with the provided prompt in existing source domains.
+179	In contrast, our proposed test-time DG module effectively addresses this difficulty by aligning the test data features with familiar source domains.
+180	In addition, utilizing the most similar source sample as the prompt pair effectively mitigates the gap between the source and target.
+181	This enables our unified model to enjoy multi-domain generalizability.
+182	Please refer to the supplementary for more results.
+183	Our two novel dual-level modules, i.e., global-local source prototype estimation and macro-micro target feature shifting, are pivotal for aligning the test data feature toward the source domains.
+184	To verify the effectiveness of these components, we conduct the ablation studies, and the results are shown in Table 2.
+185	Prototype Estimation: Global-Local Levels.
+186	We consider both global and local prototypes when calculating the distance from the target sample to the source domain, allowing our model to understand sample data comprehensively by considering both global shape information and local geometric structure.
+187	We first take the prototype estimation out of our dual-level design by adopting a straightforward averaged shifting approach to align the target feature towards only one domain (Models A-D).
+188	We determine the anchor source by measuring the feature distance from the target sample to each source domain prototype.
+189	An intuitive alternative would involve randomly selecting the anchor domain.
+190	As depicted in Table 2 (Model A), the random feature shift may result in ambiguous features, leading to the loss of significant features inherent in the test sample and consequently yielding inferior results.
+191	We also compare results using only the global or local features and find that incorporating both global and local levels captures richer features, leading to superior results.
+192	Anchor Source Domains: One or All?
+193	We observe that pushing the target sample towards only one nearest anchor source domain may result in less abundant source domain information within the model.
+194	Consequently, we delve into the superior option of shifting target samples towards all source domains to comprehensively maximize the model's generalizability.
+195	As shown in Table 2 (Models D and E), aligning target samples to all source domains leads to only a marginal improvement.
+196	We attribute this to the fact that equally pulling target sample features towards all prototypes tends to flatten features across all test data, potentially leading to less discriminative features for the test sample.
+197	By contrast, our dual-level target feature shifting mechanism enables the model to mimic prior information about new test samples, achieving much better results.
+198	Feature Shifting: Macro-Micro Levels.
+199	To distinguish the degree of contributions from different source domains in feature shifting, as shown in Eq. ((7)), we implicitly utilize the feature similarity between the target samples and the global-local prototype of each source domain, allowing the model to derive informative coefficients that facilitate shifting.
+200	The comparison in Table 2 (Models E-G and ours) manifests that incorporating semantic information among all domains at the macro-level and considering the positional relationships of the point cloud patches at the micro-level both contribute to the final model, assisting in alleviating the domain discrepancy between sources and targets.
+201	In this paper, we introduce the multi-domain multi-task setting that handles multiple domains and tasks within a unified model.
+202	We propose Domain Generalized Point-In-Context ([DG-PIC|MODEL]), boosting the generalizability across different domains and tasks.
+203	Specifically, we devise dual-level source prototype estimation, capturing global and local-level features to comprehensively represent source domains, and a dual-level test-time feature shifting strategy that aligns target data with source domains at both macro and micro-level during [testing|STAGE].
+204	Extensive experiments demonstrate that [DG-PIC|MODEL] outperforms state-of-the-art techniques.
+205	Jincen Jiang is supported by the China Scholarship Council (Grant Number 202306300023), and the Research and Development Fund of Bournemouth University.
+206	Meili Wang is supported by the National Key Research and Development Program of China (Grant Number 2022YFD1300201),

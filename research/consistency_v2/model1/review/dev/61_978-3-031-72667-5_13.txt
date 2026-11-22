@@ -1,0 +1,205 @@
+# dev paper 61: 978-3-031-72667-5_13 | [-50]R-0.1em A-0.1em PiD-Seg: Range-Aware Pointwise Distance Distribution Networks for 3D LiDAR Segmentation
+0	[-4] 3D point clouds play a pivotal role in outdoor scene perception, especially in the context of autonomous driving.
+1	Recent advancements in 3D [LiDAR|MODEL] segmentation often focus intensely on the spatial positioning and distribution of points for accurate segmentation.
+2	However, these methods, while robust in variable conditions, encounter challenges due to sole reliance on coordinates and point intensity, leading to poor isometric invariance and suboptimal segmentation.
+3	To tackle this challenge, our work introduces Range-Aware Pointwise Distance Distribution ([R-0.1em A-0.1em|MODEL] PiD) features and the associated [R-0.1em A-0.1em PiD-Seg|MODEL] architecture.
+4	Our [R-0.1em A-0.1em|MODEL] PiD features exhibit rigid transformation invariance and effectively adapt to variations in point density, with a design focus on capturing the localized geometry of neighboring structures.
+5	They utilize inherent [LiDAR|MODEL] isotropic radiation and semantic categorization for enhanced local representation and computational efficiency, while incorporating a 4D distance metric that integrates geometric and surface material reflectivity for improved semantic segmentation.
+6	To effectively embed high-dimensional [R-0.1em A-0.1em|MODEL] PiD features, we propose a double-nested autoencoder structure with a novel class-aware embedding objective to encode high-dimensional features into manageable voxel-wise embeddings.
+7	Additionally, we propose [R-0.1em A-0.1em PiD-Seg|MODEL] which incorporates a channel-wise attention fusion and two effective [R-0.1em A-0.1em PiD-Seg|MODEL] variants, further optimizing the embedding for enhanced performance and generalization.
+8	Our method outperforms contemporary [LiDAR|MODEL] segmentation work in terms of [mIoU|METRIC] on [SemanticKITTI|DATASET] ([76.1|VALUE]) and [nuScenes|DATASET] ([83.6|VALUE]) datasets.
+9	Semantic Segmentation Point Cloud Invariance Features
+10	LiDAR-based point clouds, characterized by pointwise 3D positions and [LiDAR|MODEL] intensity/reflectivity [CITE], play a pivotal role in outdoor scene understanding, particularly in perception systems for autonomous driving.
+11	Recent literature in the domain of 3D [LiDAR|MODEL] segmentation has witnessed significant strides, with myriad approaches attempting pointwise 3D semantic scene labeling [CITE].
+12	Leveraging color [CITE], range imagery [CITE], and Birds Eye View (BEV) projections [CITE], multi-modal methods integrate diverse data streams from [LiDAR|MODEL] and other sensors to enhance feature representation and segmentation [accuracy|METRIC].
+13	Single-modal (LiDAR-only) methods [CITE] effectively exploit spatial data interpretation and avoid multi-modal issues, , modality heterogeneity and limited sensor field of view intersection [CITE].
+14	figure[-10]Left: [R-0.1em A-0.1em|MODEL] PiD exhibits excellent viewpoint invariance and geometric stability, visualizing comparable features around the vehicle door structure at varying ranges and viewpoints (feature matrix plots inset).
+15	Middle: [R-0.1em A-0.1em|MODEL] PiD is distinctive in different semantic classes, as visualized by the matrices.
+16	Embedded [R-0.1em A-0.1em|MODEL] PiD patterns corresponding to different points are visualized using a spectrum of colors, showcasing their capacity to represent different classes.
+17	Right: Our [R-0.1em A-0.1em PiD-Seg|MODEL] achieves superior results over SoTA methods on [nuScenes|DATASET] [CITE] and [SemanticKITTI|DATASET] [CITE].
+18	[-13]Despite these advancements, a common challenge inherent to these methods is their poor isometric invariance, characterized by heavy reliance on solely coordinates and intensity data, which often results in suboptimal segmentation outcomes [CITE]; this is primarily due to poor translational invariance and visibility (, occlusions), or sparse observations (, at long range) [CITE], affecting data spatial distribution.
+19	In this work, we seek features that are (1) capable of capturing the localized geometric structure of neighboring points, (2) invariant to rotation and translation, and (3) applicable in noisy [LiDAR|MODEL] outdoor environments.
+20	While numerous methods fulfill some of these requirements individually [CITE], they fall short of addressing them all [CITE].
+21	Recognizing the need for higher-level features capable of capturing local geometry while potentially incorporating [LiDAR|MODEL] point-specific attributes (, intensity and reflectivity), we instead turn our attention to pointwise Distance Distribution ([PDD|MODEL]) features [CITE].
+22	They are recognized for their remarkable efficacy in providing a robust and informative geometric representation of point clouds, excelling in both rotational and translational invariance while including intricate local geometry details.
+23	[-8]However, directly employing [PDD|MODEL] features is impractical due to their high-dimensional nature, and their significant memory and storage requirements for large-scale point clouds.
+24	[PDD|MODEL] also overlooks local features, as including distant points subsequently dilutes the focus on immediate neighborhoods.
+25	[-12]As an enabler, we propose the Range-Aware Pointwise Distance Distribution ([R-0.1em A-0.1em PiD-Seg|MODEL]) solution for [LiDAR|MODEL] segmentation.
+26	As shown in ?, it utilizes invariance of [R-0.1em A-0.1em|MODEL] PiD features to rigid transformations and point cloud sparsity variations, while concentrating on compact features within specific local neighborhoods.
+27	Specifically, our method leverages inherent [LiDAR|MODEL] isotropic radiation and semantic categorization for enhanced local representations while reducing computational burdens.
+28	Moreover, our formulation computes a 4D distance, incorporating both 3D geometric and reflectivity differences to enhance semantic segmentation fidelity.
+29	To compress high-dimensional [R-0.1em A-0.1em|MODEL] PiD features into tractable voxel-wise embeddings, we propose a novel embedding approach with our class-aware double-nested AutoEncoder ([AE|MODEL]) module.
+30	We further incorporate a channel-wise attention fusion and a two-stage training strategy to optimize the [AE|MODEL] independently before integrating into the full network, enhancing performance and generalization capability.
+31	[-5]We conduct extensive experiments on [SemanticKITTI|DATASET] [CITE] and [nuScenes|DATASET] [CITE] datasets, upon which our approach surpasses the state-of-the-art (SoTA) segmentation performance.
+32	Overall, as shown in Figure 1, our contributions can be summarized as follows: [-10] [ ■ ] A novel Range-Aware Pointwise Distance Distribution feature ([R-0.1em A-0.1em|MODEL] PiD) for 3D [LiDAR|MODEL] segmentation that ensures robustness to rigid transformations and viewpoints through isometry-invariant metrics within specific Regions of Interest, , intra-ring ([R-R-0.1em A-0.1em PiD|MODEL]) and intra-class ([C-R-0.1em A-0.1em PiD|MODEL]).
+33	[ ■ ] A novel method for embedding [R-0.1em A-0.1em|MODEL] PiD with class-aware double nested [AE|MODEL] (RAPiD AE) to optimize the embedding of high-dimensional features, balancing efficiency and fidelity.
+34	[ ■ ] A novel open-source network architecture [R-0.1em A-0.1em PiD-Seg|MODEL] and supporting training methodology, to enable modular [LiDAR|MODEL] segmentation that achieves SoTA performance on [SemanticKITTI|DATASET] ([mIoU|METRIC]: [76.1|VALUE]) and [nuScenes|DATASET] ([mIoU|METRIC]: [83.6|VALUE]).
+35	[LiDAR-Based Semantic Segmentation|MODEL] [CITE] is fundamental for LiDAR-driven scene perception, aiming to label each point in a point cloud sequence.
+36	The majority of the approaches [CITE] solely rely on the point-based features of the point cloud, such as [SPVCNN|MODEL] [CITE] which introduces a point-to-voxel branch, using combined point-voxel features for segmentation.
+37	[Cylinder3D|MODEL] [CITE] proposes cylindrical partitioning with a [UNet|MODEL] [CITE] backbone variant.
+38	[LiM3D|MODEL] [CITE] utilizes coordinates combined with surface reflectivity attributes.
+39	Overall, such prior work relies solely on point-based features such as coordinates and intensity of the points, lacking an effective fusion mechanism, resulting in suboptimal performance [CITE].
+40	They are also susceptible to changes in viewpoint, distance, and point sparsity [CITE] due to the lack of isometry across all inter-point distances.
+41	Pointwise Distance Distribution ([PDD|MODEL]) captures the local context of each point in a unit cell by enumerating distances to neighboring points in order.
+42	It is an isometry invariant proposed by Widdowson & [Kurlin|MODEL] [CITE] to resolve the data ambiguity for periodic crystals, demonstrated through extensive pairwise comparisons across atomic 3D clouds from high-level periodic crystals of periodic structures [CITE].
+43	Though the effectiveness of [PDD|MODEL] in periodic crystals and atomic clouds has been proved by the aforementioned studies, to date, no work has applied [PDD|MODEL] features to outdoor 3D point clouds.
+44	In outdoor settings, common invariant features [CITE] and Azimuth-normalized method [CITE] often face issues due to the irregular and sparse nature of the data, which is compounded by increased noise and environmental complexities [CITE].
+45	Furthermore, the computational demands make them less suitable for the vast scale of outdoor settings [CITE].
+46	For instance, [Melia|MODEL] [CITE] introduce a rotation-invariant feature that struggles with generalization across diverse point cloud densities and scales due to its computational cost and susceptibility to outdoor noise.
+47	Recognizing these limitations, we identify an opportunity to leverage the [PDD|MODEL] features in a new domain, where representing the local context of neighboring points in a transformation invariant and geometrically robust manner is crucial.
+48	Drawing from the advantages of the [PDD|MODEL] design, we propose the [R-0.1em A-0.1em|MODEL] PiD feature, tailored specifically for LiDAR-based point clouds, to capture the localized geometry of neighboring structures.
+49	Point Cloud Representations and Embeddings are fundamental for LiDAR-driven tasks. 3D point cloud can be represented either as point-based [CITE] or voxel-based [CITE], each serving different purposes rooted in their unique characteristics.
+50	Voxel-based representation involves dividing the 3D space into grids of voxels, which provides a structured way of handling sparse and irregular [LiDAR|MODEL] data [CITE].
+51	Previous work often utilizes Feedforward Neural Network (FNN) [CITE] to facilitate the conversion of pointwise features into structured voxel-wise features by projecting them onto voxel grids and generating dense embeddings.
+52	The primary drawback of FNN conversion is the potential loss of fine-grained details inherent in the original point cloud [CITE].
+53	FNN may also struggle with the high dimensionality and sparsity of voxelized data, leading to computational inefficiency [CITE].
+54	Our method addresses these issues by partitioning the point cloud into voxel grids and applying a novel class-ware double nested [AE|MODEL] with self-attention mechanisms [CITE].
+55	This approach not only retains more detailed information by focusing on local structures but also introduces high-dimensional feature compression, thereby improving computational efficiency.
+56	In the context of [LiDAR|MODEL] segmentation, a principal challenge lies in the lack of robustness against rigid transformations such as rotation and translation, as well as against variations in viewpoint, points sparsity, and occlusion [CITE].
+57	Traditional methods predominantly leverage 3D point coordinates to furnish spatial information [CITE]; however, they may be inadequate in the scenes with poor visibility (, occlusions) or sparse observations (, at long range) [CITE].
+58	Such reliance on coordinates alone could lead to inaccuracies in recognizing object transformations or occlusions [CITE].
+59	Data augmentation, , random geometric transformation can improve robustness under rigid transformations [CITE], but fail to guarantee comprehensive coverage of all potential transformations, resulting in vulnerability to previously unseen variations.
+60	To achieve a transformation-invariant 3D data representation, we observe that distances within rigid bodies (, vehicles, roads, and buildings) remain constant under rigid transformations.
+61	[-12]In light of this, we focus on assimilating the principle of the isometric invariant into the LiDAR-driven point cloud perception.
+62	Specifically, we delve into the [PDD|MODEL] [CITE] — an isometry invariant that quantifies distances between adjacent points.
+63	For outdoor point clouds, vanilla [PDD|MODEL] features are computationally intensive and susceptible to noise and sparsity.
+64	Our Range-Aware Pointwise Distance Distribution ([R-0.1em A-0.1em|MODEL] PiD), specifically designed for [LiDAR|MODEL] data, instead calculates the [PDD|MODEL] features for each point within specific Regions of Interest (RoI), which are typically associated with the intrinsic structure of [LiDAR|MODEL] data.
+65	Mathematical Formulation: Given a fixed number k>0 representing the fixed number of point neighbors and a u-point cluster PRoI comprising no fewer than k points based on RoI, the [R-0.1em A-0.1em|MODEL] PiD is a u × k matrix, which retains both spatial distances and [LiDAR|MODEL] reflectivity [CITE] disparities between points.
+66	[R-0.1em A-0.1em|MODEL] PiD are adapted to [LiDAR|MODEL] sparsity at different distances by using range-specific parameters kclose, kmid, kfar for close, mid, and far ranges, respectively.
+67	The k-point [R-0.1em A-0.1em|MODEL] PiD in region PRoI is defined as:
+68	l {1, …, k}, j {1, …, u}, ρj, l is given by:
+69	where pj and pj, l denote the 3D coordinates of the j-th point and its l-th nearest neighbor within PRoI, respectively; rj and rj, l represent the reflectivity values of pj and pj, l, correspondingly; ·2 is the Euclidean norm. g: R →[D, D] is the reflectivity mapping function that maps the numerical range of reflectivity onto a consistent scale with the range of Euclidean distances between points:
+70	where [D, D] is the range of the Euclidean norms of coordinate differences for all considered point pairs.
+71	0.8cm The 4D distance in (2) integrates material reflectivity [CITE] into [R-0.1em A-0.1em|MODEL] PiD features, enhancing feature representation and aiding in the discrimination of various materials and surfaces, which is crucial for accurate semantic segmentation.
+72	[-5]For convenience to facilitate feature normalization and data alignment, we arrange [R-0.1em A-0.1em|MODEL] PiD lexicographically by sorting (1), where sort(·) on the inner and outer brackets sorts the elements ρj, l within each row j, and the sorted rows based on their first differing elements, both in ascending order [CITE].
+73	It treats [R-0.1em A-0.1em|MODEL] PiD matrices with the same geometric structure but different orders as identical.
+74	To improve the data robustness, we normalize ρj,l after excluding outliers exceeding a distance threshold δ, substituting these entries with the maximum of the normalized distribution to represent significant inter-point distances.
+75	To enhance the [R-0.1em A-0.1em|MODEL] PiD ability to capture local context, we propose [R-R-0.1em A-0.1em PiD|MODEL] and [C-R-0.1em A-0.1em PiD|MODEL], based on the inherent structure of [LiDAR|MODEL] data.
+76	The key benefit of [C-R-0.1em A-0.1em PiD|MODEL] is its capacity to underscore the inherent traits of points within the same semantic class, achieved based on semantic labels before distance calculation.
+77	As a complementary, [R-R-0.1em A-0.1em PiD|MODEL] is versatile, regardless of semantic label availability.
+78	Intra-Ring [R-0.1em A-0.1em|MODEL] PiD ([R-R-0.1em A-0.1em PiD|MODEL]) is a specialized variant of [R-0.1em A-0.1em|MODEL] PiD, which confines the RoI to the ring encompassing the anchor points, thereby serving to economize on computational overhead while capitalizing on the inherent structural characteristics of [LiDAR|MODEL] data (Figure 1 ).
+79	Given [LiDAR|MODEL] sensors with fixed beam counts [CITE], , B {32, 64, 128} , beams radiate isotropically around the vehicle at set angles.
+80	We segment the m-point [LiDAR|MODEL] point cloud CB, s by beams, where m = s × B, with s representing measurements within a scan cycle and B the number of laser beams.
+81	Suppose pi with Cartesian coordinate (xi, yi, zi) is a point within CB,s, its transformation to cylindrical coordinates (θi,φi) is formulated as:
+82	where Δ θ and Δ φ denote the mean angular resolutions horizontally and vertically between adjacent beams, and 2(·) is the 2-argument (·) function.
+83	[-20]CB, s is then partitioned to B rings based on φb, , CB, s = b=0B-1 Rb , where each ring Rb = { ( θb,i, φb,i ) φb,i = φb, i ≤ m }; signifies the cumulative union.
+84	[R-R-0.1em A-0.1em PiD|MODEL] is thus defined as the cumulative concatenate of [R-0.1em A-0.1em|MODEL] PiD in each ring Rb,
+85	Intra-Class [R-0.1em A-0.1em|MODEL] PiD ([C-R-0.1em A-0.1em PiD|MODEL]) concentrates on extracting point features within the confines of each semantic class (Figure 1 ).
+86	It is complementary to [R-R-0.1em A-0.1em PiD|MODEL], preserving the embedding fidelity within individual semantic class.
+87	Specifically, [C-R-0.1em A-0.1em PiD|MODEL] concatenates [R-0.1em A-0.1em|MODEL] PiD for each point pj and its coresponding semantic label yj within semantic class i, across [Nc|METRIC] total classes:
+88	where Si = {pj yj = i, j ≤ m}, Y = [yj]j=1m .
+89	The direct utilization of high-dimensional [R-0.1em A-0.1em|MODEL] PiD features imposes a substantial computational burden.
+90	Efficient processing of large data volumes requires methods that can condense dimensionality while preserving data integrity [CITE].
+91	We explore data embedding methods to reduce computational costs while providing feature learning capacity.
+92	[AE|MODEL] is efficient in embedding high-dimensional features utilizing the reconstruction loss [CITE].
+93	However, conventional [AE|MODEL], limited by their sensitivity to input order and reliance on fixed-size misinputs [CITE], struggle to align with the unordered and variable size inherent in point clouds [CITE].
+94	We propose a double nested [AE|MODEL] structure with a novel class-aware embedding objective, using the Voxel-based Set Attention (VSA) module [CITE] as a building block.
+95	This facilitates superior contextual awareness and adaptability to unordered and variably-sized point cloud data.
+96	Nested [R-0.1em A-0.1em|MODEL] PiD [AE|MODEL], illustrated in Figure 1 and Figure 2, is composed of two modules: the outer module is constituted by a VSA AE, primarily responsible for the point-to-voxel conversion.
+97	Within the inner module, which focuses on voxel-wise representation, we employ an additional [AE|MODEL] specifically designed for dimensionality reduction.
+98	Specifically, considering an input of m-point [R-0.1em A-0.1em|MODEL] PiD features G Rm × d, where each point encompasses d features.
+99	We compress pointwise G into a voxel-wise representation Hv Rc × l × d by an outer VSA Voxel Encoder (with c reduced voxel-wise dimension and l latent codes), then further reduces it to a compressed embedding Rc × l × d' with d' features via an inner Encoder.
+100	The inner and outer VSA Point Decoders then reconstruct the output feature set G akin to G .
+101	Inner Voxel-Wise Representation is conducted via an inner [AE|MODEL], which takes Hv from outer VSA AE as the input, yielding a lower-dimensional embedding (dimension reduced from d to d' ).
+102	This process involves u × convolutional layers and a batch normalization layer [CITE]:
+103	where (0) = Hv, (u-1) = .
+104	The Convolutional Feed-Forward Network (ConvFFN) then promotes voxel-level information exchange, enhancing spatial feature interactivity.
+105	It maps reduced hidden features to a 3D sparse tensor, indexed by voxel coordinates Xv , and employs dual depth-wise convolutions (DwConv) for spatial interactivity:
+106	where and SpT(·) represents the non-linear activation and sparse tensor construction.
+107	Subsequently, Rc× l × d' is reconstructed into Hv Rc × l × d through an inner Decoder, consisting of multiple DeConv Layers.
+108	Outer VSA AE consists of a voxel encoder and point encoder.
+109	The voxel encoder project [R-0.1em A-0.1em|MODEL] PiD features into key-value spaces, forming K and V , followed by a cross-attention mechanism with a latent query L , producing an attention matrix A .
+110	The voxel-wise representation Hv is the scatter sum [CITE] of pointwise H to aggregate the value vectors V :
+111	where Proj(·) represents the linear projection, and Iv is the voxel indices.
+112	The Point Decoder reconstructs the output set from the enriched hidden features Hv.
+113	We start by broadcasting Hv based on Iv, resulting in H Rm× l × d.
+114	The output G is analogous to the operational paradigm of Voxel Encoder:
+115	Class-Aware Embedding Objective addresses the issue of non-uniqueness in embeddings produced by the [AE|MODEL], where various distinct inputs yield approximately the same embedding, leading to inaccurate representation [CITE].
+116	Our objective aims to facilitate the generation of [AE|MODEL] embeddings that demonstrate robust semantic class discriminability.
+117	Specifically, we introduce a novel class-aware contrastive loss Lcontr in (15), which aims to maximize the distance between embeddings of different semantic classes while minimizing the distance of the same class.
+118	[-5]where i represents the point index; P(i) and N(i) are the indices of the nearest point in the same (Positive) and different class (Negative) relative to point i, respectively; sim(·) is a similarity measure; αp and αn is the positive and negative margin controlling separation between classes, respectively.
+119	The pointwise representations Hi, Hp, and Hn are broadcasted from based on voxel indices Iv.
+120	We further combine this with the [MSE|MODEL] [CITE] reconstruction loss in (15).
+121	The overall loss function, with λ balancing the fidelity of reconstruction with the distinctiveness of the embeddings, is formulated as: Ltotal = Lrecon + λ Lcontr.
+122	[-10]We present [R-0.1em A-0.1em PiD-Seg|MODEL], a 3D [LiDAR|MODEL] segmentation network leveraging [R-0.1em A-0.1em|MODEL] PiD features.
+123	It incorporates multiple complementary features via the channel-wise fusion mechanism [CITE].
+124	[R-0.1em A-0.1em PiD-Seg|MODEL] takes point cloud as input and performs single-modal (LiDAR-only) 3D semantic segmentation.
+125	Specifically, the input point cloud has three types of point-wise features: (a) coordinates-based features FC = { pC pC=(x,y,z) }; (b) intensity-based features FI = { pI pI=(I, J) }, where I and J are intensity and reflectivity; (c) RAPiD features FR = { pR pR=RAPiD(PRoI;k) }.
+126	The RoI varies depending on whether it is R- or C-RAPiD.
+127	As shown in Figure 1, FC FI and FR are fed to a VSA voxel encoder and RAPiD AE for voxelization, resulting in voxel-wise representation EC, EI and ER.
+128	Subsequently, we incorporate the complementary voxel-wise features via the channel-wise fusion mechanism (5.1).
+129	The backbone net takes in them for [LiDAR|MODEL] segmentation prediction.
+130	Additionally, we introduce two effective [R-0.1em A-0.1em PiD-Seg|MODEL] variants to expedite the convergence of the extensive segmentation network towards an optimal solution.
+131	To combine various [LiDAR|MODEL] point attributes, a highly efficient method for feature fusion is still a research topic [CITE].
+132	Current methods, which typically concatenate different [LiDAR|MODEL] attributes (, intensity [CITE], reflectivity [CITE], [PLS|MODEL] [CITE]) face issues with increased dimensionality and complexity, and the need for balancing weights to avoid biased training towards dominant attributes.
+133	[-25]We thus propose a novel [R-0.1em A-0.1em|MODEL] PiD Fusion with Attention module (FuAtten), pioneering application of channel-wise attention mechanism [CITE] in [LiDAR|MODEL] point attribute fusion.
+134	With FuAtten, we effectively fuse EC, EI and ER, emphasizing informative features adaptively while suppressing less relevant ones across different channels.
+135	[-10]As shown in Figure 1 and Figure 3, we initially concatenate EC, EI and ER along the voxel dimension, resulting in E. In the squeeze operation, Global Average Pooling (GAP) [CITE] condenses each channel f' of the tensor into a representative channel descriptor.
+136	These descriptors form a channel-level embedding z = [zf']f'=1f*:
+137	where f* is the dimension of the concatenated feature.
+138	A channel-wise attention az [R1|METRIC] × 1 × f* is then computed through the excitation step: az = σ(W2 δ(W1 z)), where δ and σ represent the ReLU and Sigmoid activation.
+139	With each element in az reflects the attention allocated to the corresponding feature of the voxel, the channel-wise fused features E' = az · E.
+140	The complexity inherent in 3D LiDAR-driven networks typically exacerbates the end-to-end training process [CITE], since the extensive parameter space increases the propensity for overfitting, slow convergence, and the possibility of settling into local minima [CITE].
+141	As shown in Figure 4, we propose two novel and effective variants of [R-0.1em A-0.1em PiD-Seg|MODEL] for quicker and better performance.
+142	[R-R-0.1em A-0.1em PiD-Seg|MODEL] involves [AE|MODEL] [training|STAGE] from scratch, followed by [C-R-0.1em A-0.1em PiD-Seg|MODEL] utilizing [C-R-0.1em A-0.1em PiD|MODEL] features with the [pre-trained|STAGE] [AE|MODEL] and backbone for enhanced performance.
+143	[R-R-0.1em A-0.1em PiD-Seg|MODEL].
+144	We first construct the lightweight [R-R-0.1em A-0.1em PiD-Seg|MODEL] (Figure 4 (a)) for fast 3D segmentation.
+145	[R-R-0.1em A-0.1em PiD-Seg|MODEL] adopts an early fusion scheme utilizing [LiDAR|MODEL] original points and [R-R-0.1em A-0.1em PiD|MODEL] features.
+146	Specifically, 3D coordinate FC and intensity-based features FI are voxelized to voxel-wise representations Rv=EC EI based on VSA voxelization [CITE].
+147	We get the compressed d'-dimension voxel-wise [R-R-0.1em A-0.1em PiD|MODEL] representations (?) from RAPiD AE. is then fused into the voxel-wise representations Rv* = FuAtten(Rv, ), where FuAtten(·) is Fusion with Attention in 5.1. The fused voxel-wise features are taken into the backbone network for 3D segmentation.
+148	[C-R-0.1em A-0.1em PiD-Seg|MODEL].
+149	To facilitate the embedding fidelity within individual semantic classes, we also design a class-aware framework with [C-R-0.1em A-0.1em PiD|MODEL] features, , [C-R-0.1em A-0.1em PiD-Seg|MODEL] (Figure 4 (b)).
+150	Specifically, we fuse the voxel-wise C-R-0.1em A-0.1em PiD C into the representations Rv* = FuAtten(Rv, C).
+151	[C-R-0.1em A-0.1em PiD|MODEL] requires class labels to compute the features regarding the semantic categories.
+152	Since the ground-truth labels are missing during the test time, we generate the reliable pseudo labels Y with a [pretrained|STAGE] [R-R-0.1em A-0.1em PiD-Seg|MODEL] based on confidence (Figure 4 (b) blue dotted arrow ).
+153	Subsequently, the pseudo voxel-wise C-R-0.1em A-0.1em PiD C are generated through Y. We fuse them into the voxel-wise representations for 3D segmentation with the bonebone network.
+154	Following the popular practice of [LiDAR|MODEL] segmentation methods [CITE], we evaluate our proposed [R-0.1em A-0.1em PiD-Seg|MODEL] network against SoTA 3D [LiDAR|MODEL] segmentation approaches on the [SemanticKITTI|DATASET] [CITE] and [nuScenes|DATASET] [CITE] datasets.
+155	Datasets: [SemanticKITTI|DATASET] [CITE] comprises 22 point cloud sequences, with sequences 00-10, 08, and 11-21 for [training|STAGE], validation, and testing. 19 classes are chosen for [training|STAGE] and evaluation by merging classes with similar motion statuses and discarding sparsely represented ones.
+156	Meanwhile, [nuScenes|DATASET] [CITE] has 1000 driving scenes; 850 are for [training|STAGE] and validation, with the remaining 150 for [testing|STAGE]. 16 classes are used for [LiDAR|MODEL] semantic segmentation, following the amalgamation of akin classes and the removal of rare ones.
+157	Evaluation Protocol: Following the popular practice of [CITE], we adopt the Intersection-over-Union ([IoU|MODEL]) of each class and mean [IoU|MODEL] ([mIoU|METRIC]) of all classes as the evaluation metric.
+158	The [IoU|MODEL] of class i is defined as IoUi = TPi / (TPi+FPi+FNi), where TPi, FPi and FNi denote the true positive, false positive and false negative of class i, respectively.
+159	Implementation Details: We construct the point-voxel backbone based on the [Minkowski-UNet34|MODEL] [CITE] (re-implemented by [PCSeg|MODEL] [CITE] codebase), which is the open-access backbone with SoTA results to date.
+160	Before the [AE|MODEL] [training stage|STAGE], we first generate pointwise [R-0.1em A-0.1em|MODEL] PiD features (3), which yield three [R-0.1em A-0.1em|MODEL] PiD outputs for each frame, corresponding to different k values based on range.
+161	Notably, this stage does not impose additional burdens on the subsequent overall training.
+162	The number of maximum training epochs for [AE|MODEL] and the whole network is set as 100 and the [initial learning rate|HPARAM_NAME] is set as [10|HPARAM_VALUE]-3 with [SGD|OPTIMIZER] optimizer.
+163	We use [2|HPARAM_VALUE] [epochs|HPARAM_NAME] to warm up the network and adopt the [cosine|HPARAM_VALUE] [learning rate|HPARAM_NAME] schedule for the remaining epochs.
+164	All experiments are conducted on 4× NVIDIA A100 GPUs (1× for [inference|STAGE]).
+165	In Table 1 and Table 2, we showcase the performance of our [R-0.1em A-0.1em PiD-Seg|MODEL] LiDAR segmentation method on [SemanticKITTI|DATASET] and [nuScenes|DATASET] test set in comparison with published leading contemporary SoTA approaches to demonstrate its superior efficacy (top 10 results shown; full rankings in Supplementary Material).
+166	[-6]Our method significantly outperforms others, especially for rigid object categories (, [-20]truck, o.veh, park, ), primarily due to our fusion of both localized 3D geometry and material reflectivity within [R-0.1em A-0.1em|MODEL] PiD features, which enable segmentation based on material properties and local rigid structures.
+167	Remarkably, our single-modal methodology outperforms multi-modal approaches [CITE], suggesting superior efficacy of our [R-0.1em A-0.1em|MODEL] PiD features over alternative modalities like RGB and range images.
+168	Our [inference|STAGE] time (105ms per frame) is comparable to other contemporary approaches [CITE].
+169	Furthermore, we present supporting qualitative results in Table 4. Whereas the baseline method struggles with accurate vehicle type differentiation, ours achieves consistent segmentation (more visualization results in the supplementary materials).
+170	Effectiveness of Components: In Table 3, we ablate each component of [R-0.1em A-0.1em PiD-Seg|MODEL] step by step and report the performance on the [SemanticKITTI|DATASET] validation set.
+171	We start from a baseline model, achieving an [mIoU|METRIC] of [70.04|VALUE] on validation set.
+172	Incorporating the [R-0.1em A-0.1em|MODEL] PiD features leads to a notable increase in [mIoU|METRIC] (+[1.17|VALUE]), underscoring the efficacy of [R-0.1em A-0.1em|MODEL] PiD in enhancing segmentation performance.
+173	Building upon the [R-0.1em A-0.1em|MODEL] PiD framework, the integration of reflectivity further elevates our [mIoU|METRIC] to [71.93|VALUE], with an overall improvement of +[1.89|VALUE] from the baseline.
+174	This significant gain illustrates the critical role of reflectivity in capturing different object materials.
+175	Utilizing [R-0.1em A-0.1em|MODEL] PiD [AE|MODEL] to get the voxel-wise representation, we observe an additional improvement, taking the [mIoU|METRIC] to [72.15|VALUE] (+[2.11|VALUE] compared to the baseline), which demonstrates its capability in processing feature representations.
+176	We subsequently performed a module-by-module reduction to analyze the model performance.
+177	Specifically, without RAPiD-related modules (Geometric/Reflectivity/Embedding), [mIoU|METRIC] drops from [73.02|VALUE] to [70.46|VALUE] - attributable to the lack of RAPiD features, which are robust to transformation and noise.
+178	Our ablation studies show that while disabling individual components leads to some improvement over the baseline, the peak performance is only attained when all components function together.
+179	This highlights the indispensable contribution of each component in maximizing segmentation [accuracy|METRIC].
+180	[-10]Effectiveness of [R-0.1em A-0.1em|MODEL] PiD and Reflectivity Features: In Table 5, we validate the efficacy of the proposed [R-0.1em A-0.1em|MODEL] PiD features.
+181	The direct application of [PDD|MODEL] results in a substantial [mIoU|METRIC] decrease of [3.8|VALUE], with most category IoUs falling below those of the baseline method.
+182	This indicates vanilla [PDD|MODEL] features are not well-suited for [LiDAR|MODEL] segmentation.
+183	While our proposed [R-0.1em A-0.1em|MODEL] PiD (without reflectivity disparities in (2)) demonstrates an improvement of [1.4|VALUE] in [mIoU|METRIC] over the baseline.
+184	Moreover, the integration of reflectivity with [R-0.1em A-0.1em|MODEL] PiD features significantly enhances performance, yielding [2.6|VALUE] [mIoU|METRIC] increase over the baseline.
+185	Notably, our approach exhibits superior performance in the segmentation of most rigid object categories compared to other configurations.
+186	Table 7 further shows the [R-0.1em A-0.1em|MODEL] PiD outperforms [PDD|MODEL] in varying k values at different ranges on [SemanticKITTI|DATASET] validation set, with non-uniform k configurations yielding the most significant improvements in [mIoU|METRIC] for both datasets, highlighting the effectiveness of the range-aware design of [R-0.1em A-0.1em|MODEL] PiD.
+187	Effectiveness of [R-0.1em A-0.1em|MODEL] PiD AE and Architecture Variants: In Table 3, we replace our [R-0.1em A-0.1em|MODEL] PiD AE with a commonly-used [ConvFNN|MODEL] [CITE] to generate voxel-wise embeddings.
+188	Our [AE|MODEL] demonstrated a [0.24|VALUE] [mIoU|METRIC] improvement over the FNN.
+189	In Table 6, we investigate the impact of the variant architectures, , [R-R-0.1em A-0.1em PiD-Seg|MODEL] and [C-R-0.1em A-0.1em PiD-Seg|MODEL].
+190	Utilizing R-R-0.1em A-0.1em PiD features, [R-R-0.1em A-0.1em PiD-Seg|MODEL] yields an [mIoU|METRIC] of [72.3|VALUE], which outperforms the baseline method by +[2.3|VALUE] [mIoU|METRIC].
+191	Concurrent fusing of both R- and [C-R-0.1em A-0.1em PiD-Seg|MODEL] features in [R-R-0.1em A-0.1em PiD-Seg|MODEL] improves performance by +[0.7|VALUE] [mIoU|METRIC], which shows a +[3.0|VALUE] overall [mIoU|METRIC] enhancement.
+192	Effectiveness of Feature Fusion with Channel-wise Attention: In Table 3, we assess the prevalent approach of direct feature concatenation.
+193	Our method, employing feature fusion with channel-wise attention, enhances [mIoU|METRIC] by [0.87|VALUE], thereby conclusively demonstrating its effectiveness.
+194	Effectiveness of Backbone Networks: In Table 8, we evaluate the performance across multiple backbone networks to demonstrate the versatility and ease of integration of our modules.
+195	The results highlight the adaptability and effectiveness of our approach on both pointwise (P) and Voxel-wise (V) backbone architectures.
+196	Specifically, the point-based [PTv2|MODEL] backbone achieves an [mIoU|METRIC] of [72.6|VALUE], showing strong performance, particularly in the [-50]car and [-50]other ground categories.
+197	Among the voxel-based methods, [Minkowski-UNet|MODEL] stands out with the highest overall [mIoU|METRIC] of [73.0|VALUE], excelling in the [-50]pedestrian and [-50]pole categories.
+198	This paper presents a novel Range-Aware Pointwise Distance Distribution ([R-0.1em A-0.1em|MODEL] PiD) feature and the [R-0.1em A-0.1em PiD-Seg|MODEL] network for [LiDAR|MODEL] segmentation, adeptly overcoming the constraints of single-modal [LiDAR|MODEL] methods.
+199	The rigid transformation invariance and enhanced focus on local details of [R-0.1em A-0.1em|MODEL] PiD significantly boost segmentation [accuracy|METRIC].
+200	[R-0.1em A-0.1em PiD-Seg|MODEL] integrates a two-stage training approach with reflectivity-guided 4D distance metrics and a class-aware nested [AE|MODEL], achieving SoTA results on the [SemanticKITTI|DATASET] and [nuScenes|DATASET] datasets.
+201	Notably, our single-modal method surpasses the performance of multi-modal methods, indicating the superior efficacy of [R-0.1em A-0.1em|MODEL] PiD features even compared to other modalities, including RGB and range images.
+202	[-20]Our [R-0.1em A-0.1em|MODEL] PiD features hold significant potential for application in various tasks such as object detection [CITE], point cloud registration, semi-/weakly- supervised learning, and extend to promising applications in multi-modal research in the future.
+203	colorlinks=true, urlcolor=black splncs04

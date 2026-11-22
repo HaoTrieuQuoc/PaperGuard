@@ -1,0 +1,207 @@
+# val paper 7: 978-3-031-72646-0_10 | MapDistill: Boosting Efficient Camera-based HD Map Construction via Camera-LiDAR Fusion Model Distillation
+0	Online high-definition (HD) map construction is an important and challenging task in autonomous driving.
+1	Recently, there has been a growing interest in cost-effective multi-view camera-based methods without relying on other sensors like LiDAR.
+2	However, these methods suffer from a lack of explicit depth information, necessitating the use of large models to achieve satisfactory performance.
+3	To address this, we employ the Knowledge Distillation ([KD|MODEL]) idea for efficient HD map construction for the first time and introduce a novel KD-based approach called [MapDistill|MODEL] to transfer knowledge from a high-performance camera-LiDAR fusion model to a lightweight camera-only model.
+4	Specifically, we adopt the teacher-student architecture, , a camera-LiDAR fusion model as the teacher and a lightweight camera model as the student, and devise a dual BEV transform module to facilitate cross-modal knowledge distillation while maintaining cost-effective camera-only deployment.
+5	Additionally, we present a comprehensive distillation scheme encompassing cross-modal relation distillation, dual-level feature distillation, and map head distillation.
+6	This approach alleviates knowledge transfer challenges between modalities, enabling the student model to learn improved feature representations for HD map construction.
+7	Experimental results on the challenging [nuScenes|DATASET] dataset demonstrate the effectiveness of [MapDistill|MODEL], surpassing existing competitors by over [7.7|VALUE] [mAP|METRIC] or [4.5×|VALUE] speedup.
+8	HD Map Construction Knowledge Distillation Lightweight
+9	Online high-definition (HD) map provides abundant and precise static environmental information about the driving scenes, which is fundamental for planning and navigation in autonomous driving systems.
+10	Recently, multi-view camera-based [CITE] HD map construction has gained increasing attention thanks to the significant progress of Bird’s-Eye-View (BEV) perception.
+11	Compared with LiDAR-based [CITE] and Fusion-based methods [CITE], multi-view camera-based methods can be deployed at low cost, while the lack of depth information makes current approaches adopt large models for effective feature extraction and good performance achievement.
+12	Therefore, it is crucial to trade off the performance and efficiency of the camera-based model for practical deployment.
+13	To achieve this goal, Knowledge Distillation ([KD|MODEL]) [CITE] has drawn great attention in related fields since it is one of the most practical techniques for [training|STAGE] efficient yet accurate models.
+14	KD-based methods usually transfer knowledge from a large well-trained model (teacher) to a small model (student) [CITE], which has made remarkable progress in many fields, such as image classification [CITE], 2D object detection [CITE], semantic segmentation [CITE] and 3D object detection [CITE].
+15	Previous methods follow the well-known teacher-student paradigm [CITE], which forces the logits of the student network to match those of the teacher network.
+16	Recently, [BEV-based KD|MODEL] methods have advanced the field of 3D object detection, which unify the image and LiDAR features in the Bird-Eye-View (BEV) space and adaptively transfer knowledge across non-homogenous representations in a teacher-student paradigm.
+17	Existing works use a strong LiDAR teacher model to distill a camera student model, such as [BEVDistill|MODEL] [CITE], [UVTR|MODEL] [CITE], [BEVLGKD|MODEL] [CITE], [TiG-BEV|MODEL] [CITE] and [DistillBEV|MODEL] [CITE].
+18	Furthermore, the latest work [UniDistill|MODEL] [CITE] proposes a universal cross-modality knowledge distillation framework for 3D Object Detection.
+19	Compared to these methods, BEV-based HD map construction [KD|MODEL] method differs in two crucial aspects: Firstly, the detection head (DetHead) produces the output of classification and localization for objects, while the output of the map head (MapHead) from a vectorized map construction model, [MapTR|MODEL] [CITE], is the classification and point regression result.
+20	Secondly, existing [BEV-based KD|MODEL] methods for 3D object detection typically focus on aligning foreground objects' features to mitigate the background environment's adverse impact, which is obviously unsuitable for HD map construction.
+21	Therefore, directly applying the [BEV-based KD|MODEL] method for 3D object detection to HD map construction fails to achieve satisfying results (see the experiment results in Tab. 1) due to the inherent dissimilarity between the two tasks.
+22	To the best of our knowledge, [BEV-based KD|MODEL] methods for HD map construction are still under exploration.
+23	To fill this gap, we propose a novel KD-based method named [MapDistill|MODEL] to transfer the knowledge from a high-performance teacher model to an efficient student model.
+24	First, we adopt the teacher-student architecture, i.e., a camera-LiDAR fusion model as the teacher and a lightweight camera model as the student, and devise a dual BEV transform module to facilitate cross-modal knowledge distillation while maintaining cost-effective camera-only deployment.
+25	Building upon this architecture, we propose a comprehensive distillation scheme encompassing cross-modal relation distillation, dual-level feature distillation, and map head distillation, to mitigate the knowledge transfer challenges between modalities and help the student model learn improved feature representations for HD map construction.
+26	Specifically, we first introduce the cross-modal relation distillation loss for the student model to learn better cross-modal representations from the fusion teacher model.
+27	Second, to achieve better semantic knowledge transfer, we employ the dual-level feature distillation loss on both the low-level and high-level feature representations in the unified BEV space.
+28	Last but not least, we specifically introduce a map head distillation loss tailored for the HD map construction task, including classification loss and point-to-point loss, which can make the final predictions of the student closely resemble those of the teacher.
+29	Extensive experiments on the challenging [nuScenes|DATASET] dataset [CITE] demonstrate the effectiveness of [MapDistill|MODEL], surpassing existing competitors by over [7.7|VALUE] [mAP|METRIC] or [4.5×|VALUE] speedup as shown in Fig. 1.
+30	The contributions of this paper are mainly three-fold: We present an effective model architecture for distillation-based HD map construction, including a camera-LiDAR fusion teacher model, a lightweight camera-only student model, and a dual BEV transform module, which facilitates knowledge transfer within and between different modalities while enjoying cost-effective camera-only deployment.
+31	We introduce a comprehensive distillation scheme that supports cross-modal relation distillation, dual-level feature distillation, and map head distillation simultaneously.
+32	By mitigating the knowledge transfer challenges between modalities, this distillation scheme helps the student model learn better feature representation for HD map construction.
+33	[MapDistill|MODEL] achieves superior performance than state-of-the-art (SOTA) methods, which could serve as a strong baseline for KD-based HD map construction research.
+34	Camera-based HD Map Construction.
+35	HD map construction is a prominent and extensively researched area within the field of autonomous driving.
+36	Recently, camera-based methods [CITE] have increasingly employed the Bird's-eye view (BEV) representation as an ideal feature space for multi-view perception due to its remarkable ability to mitigate scale-ambiguity and occlusion challenges.
+37	Various techniques have been proposed and utilized to project perspective view (PV) features into the BEV space by leveraging geometric priors, such as [LSS|MODEL] [CITE], [Deformable Attention|MODEL] [CITE] and [GKT|MODEL] [CITE].
+38	Furthermore, camera-based methods have come to rely on higher resolution images and larger backbone models to achieve enhanced [accuracy|METRIC] [CITE], a practice that introduces substantial challenges for practical deployment.
+39	For example, [HDMapNet|MODEL] [CITE] and [VectorMapnet|MODEL] [CITE] employ the Efficient-B0 model [CITE] and [ResNet50|MODEL] model, respectively, as backbones for feature extraction.
+40	Additionally, [MapTR|MODEL] [CITE] explores the impact of various backbones, including the [Swin Transformer|MODEL] [CITE], [ResNet50|MODEL] [CITE], and [Resnet18|MODEL] [CITE].
+41	Experimental results demonstrate a direct correlation between the backbone's representation capability and model performance, , larger models generally yield better results.
+42	Yet, using larger models leads to slower [inference|STAGE], compromising the cost advantage of camera-based methods.
+43	In this paper, we introduce an effective yet efficient camera-based method tailored for practical deployment via knowledge distillation.
+44	Fusion-based HD Map Construction.
+45	LiDAR-based methods [CITE] provide precise spatial data for creating the BEV feature representation.
+46	Recently, camera-LiDAR fusion methods [CITE] leverage the semantic richness of camera data and the geometric information from LiDAR in a collaborative manner.
+47	This fusion at the BEV level incorporates distinct streams, encoding camera and LiDAR inputs into shared BEV features, surpassing unimodal input approaches in performance.
+48	However, this integration may impose significant computational and cost burdens in practical deployment.
+49	To address this issue, we leverage [KD|MODEL] techniques for efficient HD map construction and introduce a novel approach called [MapDistill|MODEL] to transfer knowledge from a high-performance camera-LiDAR fusion model to a lightweight camera-only model, yielding a cost-effective yet accurate solution.
+50	Knowledge Distillation.
+51	[KD|MODEL] refers to transferring knowledge from a well-trained, larger teacher model to a smaller student [CITE], which has been widely applied across diverse tasks, such as image classification [CITE], 2D object detection [CITE], semantic segmentation [CITE] and 3D object detection [CITE].
+52	Recently, [BEV-based KD|MODEL] methods have gained increasing attention in the field of 3D object detection.
+53	Several existing works have adopted cross-modality knowledge distillation frameworks for 3D object detection, including [BEVDistill|MODEL] [CITE], [UVTR|MODEL] [CITE], [BEV-LGKD|MODEL] [CITE], [TiG-BEV|MODEL] [CITE], [DistillBEV|MODEL] [CITE], and [UniDistill|MODEL] [CITE].
+54	Despite the numerous [KD|MODEL] methods for 3D object detection, KD-based HD map construction remains relatively under-explored.
+55	In this paper, we fill this gap by proposing a novel KD-based approach called [MapDistill|MODEL] to boost efficient camera-based HD map construction via camera-LiDAR fusion model distillation.
+56	In this section, we describe our proposed [MapDistill|MODEL] in detail.
+57	We first give an overview of the whole framework in Fig. 2 and clarify the model designs of the teacher and student models in Sec. 3.1. Then, we elaborate details of [MapDistill|MODEL] objectives in Sec. 3.2, such as the cross-modal relation distillation, the dual-level feature distillation, and the map head distillation.
+58	Finally, we present the overall training procedure in Sec. 3.3.
+59	Fusion-based Model ([Teacher|MODEL]).
+60	To enable the knowledge transfer from the camera-LiDAR fusion teacher model to the student model, we first establish a baseline of fusion-based HD map construction based on the state-of-the-art [MapTR|MODEL] [CITE] model.
+61	The fused [MapTR|MODEL] model has two branches, as depicted in the top part of Fig. 2. For the camera branch, it firstly utilizes [Resnet50|MODEL] [CITE] as the backbone to extract multi-view features.
+62	Next, it uses [GKT|MODEL] [CITE] as the 2D-to-BEV transformation module to convert the multi-view features into the BEV space.
+63	The generated camera BEV features can be denoted as FCbevT RH× W× C, where H, W, C represents the height, width and the number of channels of BEV features respectively, and the superscript T is short for "teacher".
+64	For the LiDAR branch, it adopts [SECOND|MODEL] [CITE] for point cloud voxelization and LiDAR feature encoding.
+65	The LiDAR features are projected to BEV space using a flattening operation as in [CITE], to obtain the LiDAR BEV representation FLbevT RH× W× C. Then, [MapTR|MODEL] concatenates FCbevT and FLbevT and processes the features with the fully convolutional network to produce the fused BEV features FfusedT RH× W× C.
+66	The following step is to use a Map Encoder (MapEnc), which takes the fused BEV features FfusedT as input, to further generate the high-level feature FhighT:
+67	Then, the teacher [Map|METRIC] head (MapHead) employs the classification and point branches to produce the final predictions of map elements categories FclsT and point positions FpointT:
+68	During the overall training procedure, the teacher model will continuously produce diverse features FCbevT, FLbevT, FfusedT, FhighT, FclsT and FpointT.
+69	Camera-based Model ([Student|MODEL]).
+70	To realize real-time [inference|STAGE] speed for practical deployment, we adopt [MapTR|MODEL]'s camera branch as the base for the student model.
+71	Note that we employ [Resnet18|MODEL] [CITE] as the backbone to extract the multi-view features, which can make the network lightweight and easy to deploy.
+72	On the base from [MapTR|MODEL], to mimic the multimodal fusion pipeline of the teacher model, we propose a Dual BEV Transform module to convert the multi-view features into two distinct BEV subspaces, whose effect will be verified in the ablation experiments.
+73	Specifically, we firstly use [GKT|MODEL] [CITE] to generate BEV features in the first subspace FCsub1S RH× W× C, where the superscript S is short for "student".
+74	Then, we utilize [LSS|MODEL] [CITE] to generate BEV features in the second subspace FCsub2S RH× W× C. Then, we concatenate FCsub1S and FCsub2S and process the features with the fully convolutional network to produce the fused BEV features FfusedS RH× W× C.
+75	Then, employing the same process as the teacher model, we can generate FhighS, FclsS and FpointS from FfusedS with Eq. (1) and Eq. (2).
+76	Therefore, the student model will consistently produce FCsub1S, FCsub2S, FfusedS, FhighS, FclsS and FpointS during the procedure of map construction.
+77	The teacher model, a camera-LiDAR fusion model, combines semantic-rich information from camera data with explicit geometric data from LiDAR.
+78	In contrast, the student model, a camera-based model, focuses mainly on capturing semantic information from the camera.
+79	The essential factor contributing to the teacher model's superior performance is cross-modal interaction, which the student model lacks.
+80	Therefore, we encourage the student model to develop this cross-modal interaction capability through imitation.
+81	To this end, we introduce a cross-modal attention distillation objective.
+82	The core idea is to let the student model imitate the cross-modal attention of the teacher model during [training|STAGE].
+83	More specifically, for the teacher model, we begin by reshaping the camera BEV features FCbevT RH× W× C and the LiDAR BEV features FLbevT RH× W× C into sequences of 2D patches represented as FpCbevT RN× (P2C) and FpLbevT RN× (P2C), respectively.
+84	Here, the [patch size|HPARAM_NAME] is denoted as P× P, and the number of patches is given by N = HW/P2.
+85	Then, we calculate the cross-modal attention from the teacher, including camera-to-lidar attention Ac2lT RN× N and lidar-to-camera attention Al2cT RN× N as follows:
+86	where 1Dk is a scaling factor for preventing the softmax function from falling into a region with extremely small gradients when the magnitude of dot products grow large.
+87	For the student model, we adopt the same operation as the teacher model to generate FpCsub1S RN× (P2C) and FpCsub2S RN× (P2C) from FCsub1S and FCsub2S, respectively, and then compute the cross-modal attention of the student Ac2lS, Al2cS as follows:
+88	To this end, we propose the cross-modal relation distillation and employ a KL-divergence loss to align the cross-modal attention Ac2lS and Al2cS of the student with Ac2lT and Al2cT of the teacher model:
+89	To facilitate the student model to absorb the rich semantic/geometric knowledge from the teacher model, we take advantage of the fused BEV features for the feature-level distillation.
+90	Specifically, we leverage the low-level fused BEV feature of the teacher FfusedT as the supervisory signal for learning the counterpart of the student FfusedS via an [MSE|METRIC] loss, i.e.,
+91	In addition, we further propose the high-level feature distillation Lhigh to align FhighT and FhighS, which are generated by the Map Encoder.
+92	Lhigh is defined as:
+93	Formally, the dual-level feature distillation loss Lfeatures is the sum of low-level distillation loss Llow and high-level distillation loss Lhigh, i.e.,
+94	We use Lfeature as one of the distillation objectives to enable the student model to benefit from the teacher model implicitly during [training|STAGE].
+95	After the Map Encoder, the high-level BEV feature in the student model is fed into the HD Map Head to produce the prediction in the same way as the teacher model.
+96	To make the final prediction of the student close to that of the teacher, we further propose the map head distillation.
+97	Specifically, we use the predictions generated by the teacher model as pseudo labels to supervise the student model via the Lhead loss.
+98	To achieve the goal, we need to construct the correspondence between the predictions of the student and the teacher.
+99	Suppose the classification and point predictions from the teacher model are FclsT and FpointT respectively, and those from the student can be represented as FclsS and FpointS respectively.
+100	The Lhead loss consists of two parts, i.e., the classification loss Lcls for map elements classification and the point2point loss Lpoint for point position regression:
+101	where LFocal denotes the Focal loss [CITE] and Lp2p denotes the Manhattan distance [CITE] between FpointT and FpointS.
+102	To facilitate knowledge transfer from the multi-modal fusion-based teacher model to the camera-based student model, we integrate the map loss Lmap with the above distillation losses, including the cross-modal relation distillation loss (Lrelation), the dual-level feature distillation loss (Lfeature), and the map head distillation loss (Lhead).
+103	The overall training objective can be formulated as:
+104	where λ1, λ2 and λ3 are hyper-parameters for balancing these terms.
+105	The map loss Lmap is calculated following [CITE], which is composed of three parts, i.e., classification loss, point2point loss, and edge direction loss.
+107	We evaluate our method on the widely-used challenging [nuScenes|DATASET] [CITE] dataset following the standard setting of previous methods [CITE].
+108	The [nuScenes|DATASET] dataset contains 1,000 sequences of recordings collected by autonomous driving cars.
+109	Each sample is annotated at 2Hz and contains 6 camera images covering 360° horizontal FOV of the ego-vehicle.
+110	Following [CITE], three kinds of map elements are chosen for fair evaluation – pedestrian crossing, lane divider, and road boundary.
+111	Evaluation Metrics.
+112	We adopt the evaluation metrics used in previous works [CITE].
+113	Specifically, average [precision|METRIC] ([AP|METRIC]) is used to evaluate the map construction quality.
+114	[Chamfer distance|METRIC] DChamfer is used to determine whether the prediction and GT are matched or not.
+115	We calculate the [AP|METRIC]τ under several DChamfer thresholds (τ T ={0.5,1.0,1.5} ), and then average across all thresholds as the final mean [AP|METRIC] ([mAP|METRIC]) metric:
+116	The perception ranges are [-15.0m, 15.0m]/[-30.0m, 30.0m] for X/Y-axes.
+117	Model and Training Details.
+118	[MapDistill|MODEL] is [trained|STAGE] with 8 NVIDIA RTX A6000 GPUs.
+119	For the teacher model, we first establish a baseline method of fusion-based HD map construction based on [MapTR|MODEL] [CITE].
+120	The fused [MapTR|MODEL] model uses [ResNet50|MODEL] [CITE] and [SECOND|MODEL] [CITE] as the backbone and employ [GKT|MODEL] [CITE] as the default 2D-to-BEV module.
+121	For the student model, we adopt [MapTR|MODEL]'s camera branch as the base, and introduce the dual BEV transform module to facilitate cross-modal knowledge distillation.
+122	Note that, the student model adopts [ResNet18|MODEL] [CITE] as the backbone.
+123	Moreover, we adopt the [AdamW|OPTIMIZER] optimizer [CITE] for all our experiments.
+124	The setting of hyper-parameters λ1, λ2, and λ3 is discussed extensively in the ablation studies.
+125	We set the [mini-batch size|HPARAM_NAME] to [64|HPARAM_VALUE], and use a step-decayed [learning rate|HPARAM_NAME] with an initial value of 4e-3.
+126	We compare our method with several state-of-the-art baselines across two categories, i.e., camera-based HD map construction methods, and customized [KD|MODEL] methods which were originally designed for BEV-based 3D object detection.
+127	For camera-based HD map construction methods, we directly report the results from the corresponding papers.
+128	For KD-based methods, we implement three methods for BEV-based 3D object detection and modify them for the HD map construction task, including [BEV-LGKD|MODEL] [CITE], [BEVDistill|MODEL] [CITE], and [UnDistill|MODEL] [CITE].
+129	For fairness, we use the same teacher and student models as our method.
+130	Tab. 1 shows that: (1) [KD|MODEL] methods originally designed for BEV-based 3D object detection fail to achieve satisfying results due to task discrepancies between 3D object detection and HD map construction.
+131	(2) Intra-modal distillation between camera-only teacher and student models cannot learn accurate 3D information due to the limited capacity of the teacher model for inferring 3D geometry, and the gain is only [0.6|VALUE] [mAP|METRIC] by [BEV-LGKD|MODEL] and [2.1|VALUE] [mAP|METRIC] by our [MapDistill|MODEL].
+132	(3) Cross-modal distillation between the LiDAR teacher and the camera student enables learning useful 3D information from the teacher but suffers from the large cross-modal gap, achieving the improved gain of [1.2|VALUE] [mAP|METRIC] by [BEVDistill|MODEL] and [4.2|VALUE] [mAP|METRIC] by our [MapDistill|MODEL].
+133	(4) Our [MapDistill|MODEL] with the fusion-based teacher enables effective knowledge distillation within/between modalities while enjoying cost-effective camera-only deployment, achieving the most significant gain of [7.7|VALUE] [mAP|METRIC] and surpassing [UniDistill|MODEL] by [5.4|VALUE] [mAP|METRIC].
+134	Effect of Lrelation, Lfeature, and Lhead.
+135	We conduct an ablation study on the components in [MapDistill|MODEL] and summarize our results in Tab. 2. We evaluate model variants using different combinations of the proposed distillation losses, including Lrelation, Lfeature, and Lhead.
+136	We first investigate the effect of each distillation loss function.
+137	In model variants (a), (b), and (c), we use different distillation losses to distill the student model separately.
+138	The experimental results show that all model variants get improved performance compared to the baseline model, verifying the effectiveness of the proposed distillation losses.
+139	Moreover, the results of model variants (d), (e), and (f) prove that different distillation losses are complementary to each other.
+140	Finally, using all the proposed distillation losses together, we arrive at the full [MapDistill|MODEL] method, which achieves the overall best performance of [53.6|VALUE] [mAP|METRIC], significantly surpassing the baseline's performance of [45.9|VALUE] [mAP|METRIC].
+141	The ablation study results show that each of the distillation losses in MapDistll provides a meaningful contribution to improving the student model performance.
+142	Notably, these losses are only calculated during [training|STAGE], which brings no computational overhead during [inference|STAGE].
+143	Ablations on the cross-modal relation distillation.
+144	We investigate the choice of relation distillation loss in our method.
+145	The ablation variants include training without relation distillation loss ([MapDistill|MODEL] (w/o Lrelation)), uni-modal relation distillation (Uni-modal Rel.), cross-modal relation distillation (Cross-modal Rel.), and the hybrid relation distillation (hybrid Cross-modal and Uni-modal).
+146	Note that uni-modal relation distillation means replacing the cross-modal attention matrices Ac2lS/T and Al2cS/T in Eq. (7) with the uni-modal ones Ac2cS/T and Al2lS/T. We explore which relation (cross-modal or uni-modal) is more critical.
+147	As shown in Tab. 3a, employing cross-modal relation distillation achieves more improvements.
+148	Furthermore, we find that using only cross-modal relation for distillation performs better than using both cross-modal and uni-modal relations.
+149	These observations validate that cross-modal interactions encode useful knowledge and can be transferred to the student model for improving [HD Map|MODEL] construction.
+150	Ablations on the dual-level feature distillation.
+151	To explore the impact of BEV feature distillation at different levels, we [train|STAGE] the model by using low-level or high-level feature distillation solely and present the results in Tab. 3b.
+152	We design the following model variants: (1) [MapDistill|MODEL] (w/o Lfeature): we remove the feature distillation loss from [MapDistill|MODEL].
+153	(2) Low-level (only) and High-level (only) mean that the [MapDistill|MODEL] model is trained only using low-level BEV feature distillation or high-level BEV feature distillation, respectively.
+154	(3) Dual-level (ours): we use dual-level feature distillation (the default setting in our [MapDistill|MODEL]) to [train|STAGE] the model.
+155	The results of Low-level (only) and High-level (only) are inferior to the Dual-level (ours), verifying the effectiveness of distilling both low-level and high-level BEV features simultaneously.
+156	Ablations on the map head distillation.
+157	In this ablation, we conduct detailed experiments on the loss selection for both map elements classification and point position regression.
+158	We design the following model variants: (1) [MapDistill|MODEL] (w/o Lhead): we [train|STAGE] the model without the map head distillation loss; (2) Lhead (w/o Lpoint): we remove the point2point loss from the map head distillation loss; (3) Lhead (w/o Lcls): we remove the classification loss from the map head distillation loss; (4) Using both Lcls and Lpoint (the default setting in our [MapDistill|MODEL]).
+159	As shown in Tab. 3c, the results of Lhead (w/o Lcls) and Lhead (w/o Lpoint) are inferior to the default setting, verifying the effectiveness of transferring knowledge of both map elements categories and point positions from the teacher to the student.
+160	table Ablation study of Dual BEV Transform Module.
+161	& subspace1& subspace2 & APped. &APdiv.&APbou.&[mAP|METRIC]
+162	(a)& GKT& & 44.9 &49.6&52.8&49.1 (b)& [LSS|MODEL]& [LSS|MODEL]& 45.9 &51.2&54.4&50.5 & GKT& GKT& 46.7 &51.6&54.5&50.9 & Deform.& Deform.& 46.8 &51.6&54.6&51.0
+163	(c) & GKT& Deform.& 47.1 &53.2&56.2&52.1 & Deform.& GKT& 47.3 &53.4&56.1&52.3
+164	& [LSS|MODEL]& Deform.& 48.9 &53.9&56.2&53.0 & Deform.& [LSS|MODEL]& 48.7 &53.8&55.9&52.8
+165	&[LSS|MODEL]& GKT& 49.1 &54.2&56.7&53.3 & GKT& [LSS|MODEL]& 49.2 &54.5&57.1&53.6
+166	figure Sensitivity of hyper-parameters.
+167	Ablation study of the Dual BEV Transform Module.
+168	We further conduct ablation studies on the design choice of the Dual BEV Transform Module, i.e., using different 2D-to-BEV methods to obtain subspace BEV features, to verify which combination performs most effectively.
+169	We choose three state-of-the-art 2D-to-BEV methods in this study, including [LSS|MODEL] [CITE], [Deformable Attention|MODEL] [CITE] and [GKT|MODEL] [CITE].
+170	The experiment consists of two groups, (1) both subspaces use the same 2D-to-BEV method, and (2) the two subspaces use different 2D-to-BEV methods.
+171	As shown in Tab. ?, the experimental results reveal some interesting findings: (1) Using the same 2D-to-BEV method only slightly outperforms the single-branch baseline in (a), implying that using the homogeneous BEV feature space makes it difficult to imitate the cross-modal interactions in the teacher model.
+172	(2) Using different 2D-to-BEV methods consistently outperforms the baseline and all model variants in (b).
+173	It is reasonable since the cross-modal relation of the teacher is calculated based on BEV features from different modalities, using heterogeneous BEV feature spaces makes it possible to learn distinct BEV features and thus could imitate the cross-modal interactions.
+174	Specifically, the combination of [LSS|MODEL] and GKT achieves the best results.
+175	These observations validate the motivation for devising dual BEV spaces using different 2D-to-BEV methods.
+176	Ablation study of various HD map construction methods.
+177	To explore the compatibility of [MapDistill|MODEL] with different HD map construction methods, we comprehensively investigate two popular methods and show the results in Tab. 4a.
+178	Specifically, [Teacher model-1|MODEL] and [Teacher model-2|MODEL] mean the [MapTR|MODEL] variant model whose camera branch uses Swin-Tiny backbone to extract image features and the most advanced [MapTRv2|MODEL] (improving [MapTR|MODEL] with both network design and training strategy techniques), respectively.
+179	Note that, both student models employ Resnet18 as the backbone to extract the multi-view features.
+180	The experimental results demonstrate that "Great teachers spawn exceptional students".
+181	As the proficient teacher model has acquired valuable knowledge for HD map construction, the student model can effectively leverage this knowledge through [KD|MODEL] techniques (e.g., the proposed [MapDistill|MODEL]), enhancing its ability to perform the same task.
+182	Moreover, the results of consistent performance improvements show that our method is effective with different teacher models.
+183	Ablation study of various student models.
+184	To explore the generalization capability of [MapDistill|MODEL] with different student models, we comprehensively investigate two popular backbone networks as the backbone of the student model and show the results in Tab. 4b.
+185	Specifically, [Student model-1|MODEL] and [Student model-2|MODEL] mean that the student model employs Resnet50 and Swin-Tiny as the backbone to extract the multi-view features, respectively.
+186	And here we use [MapTR-Teacher|MODEL], which is the [R50|METRIC]&Sec fusion model in Tab. 1, as the teacher model.
+187	Experimental results show that our method consistently achieves excellent results, proving the effectiveness and generalization ability of our method.
+188	Sensitivity of hyper-parameters.
+189	We conduct experiments to investigate the impact of different hyper-parameter settings and report results on [nuScenes|DATASET] val set, as shown in Fig. ?.
+190	When one hyper-parameter is varied within a feasible range, the remaining hyper-parameters retain their default values: [λ1|HPARAM_NAME]=[0.3|HPARAM_VALUE], [λ2|HPARAM_NAME]=[0.6|HPARAM_VALUE], and [λ3|HPARAM_NAME]=[0.9|HPARAM_VALUE]. The results indicate that the performance remains relatively stable across a wide range (0.1 to 0.9) of values for λ1, λ2, and λ3, suggesting its robustness to different hyper-parameters.
+191	Note that, "Baseline" indicates the directly trained camera-based student model.
+192	We present visualizations of vectorized HD map predictions to demonstrate the efficacy of [MapDistill|MODEL].
+193	As depicted in Fig. 3, we compare predictions from various models, namely, the camera-LiDAR-based teacher model, the camera-based student model without [MapDistill|MODEL] (referred to as "Baseline"), and the camera-based student model with [MapDistill|MODEL].
+194	The [mAP|METRIC] values of these models are [62.5|VALUE], [45.9|VALUE], and 53.6 respectively, as shown in Tab. 1. Note that a common threshold, which is set to [0.4|VALUE], is employed to filter low-confidence map elements for visualizing the prediction results of all models.
+195	We observe significant inaccuracies in the predictions made by the Baseline model.
+196	However, employing the [MapDistill|MODEL] method substantially corrects these errors and enhances prediction [accuracy|METRIC].
+197	In this paper, we present a novel method called [MapDistill|MODEL] for boosting efficient camera-based HD map construction via camera-LiDAR fusion model distillation, yielding a cost-effective yet accurate solution.
+198	[MapDistill|MODEL] is built upon a camera-LiDAR fusion teacher model, a lightweight camera-only student model, and a specifically designed Dual BEV Transform module.
+199	In addition, we present a comprehensive distillation scheme encompassing cross-modal relation distillation, dual-level feature distillation, and map head distillation, which facilitates knowledge transfer within and between different modalities and helps the student model achieve better performance.
+200	Extensive experiments and analysis validate the design choice and the effectiveness of our [MapDistill|MODEL].
+201	Limitations and Societal Impact.
+202	With the [KD|MODEL] methodology, the student model may inherit the weakness of the teacher model.
+203	More specifically, if the teacher model is biased, or not robust to adverse weather conditions and/or long-tail scenarios, the student model is likely to behave similarly.
+204	[MapDistill|MODEL] enjoys cost-effective camera-only deployment, showing great potential in practical applications, such as autonomous driving.
+205	Acknowledgement.
+206	This work was supported by the National Natural Science Foundation of China No.62106259 and the Beijing Natural Science Foundation under Grant L243008.

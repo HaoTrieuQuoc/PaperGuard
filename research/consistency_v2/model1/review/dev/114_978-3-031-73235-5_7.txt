@@ -1,0 +1,270 @@
+# dev paper 114: 978-3-031-73235-5_7 | LN3Diff++: Scalable Latent Neural Fields Diffusion for Speedy 3D Generation
+0	The field of neural rendering has seen remarkable progress, driven by advancements in generative models and differentiable rendering techniques.
+1	While 2D diffusion has achieved notable success, the development of a unified 3D diffusion pipeline remains an open challenge.
+2	This paper presents a novel framework, [LN3Diff++|MODEL], designed to bridge this gap and facilitate fast, high-quality, and versatile conditional 3D generation.
+3	Our method leverages a 3D-aware architecture and a variational autoencoder (VAE) to encode input image(s) into a structured, compact 3D latent space.
+4	The latent representation is then decoded by a transformer-based decoder into a high-capacity 3D neural field.
+5	By [training|STAGE] a diffusion model on this 3D-aware latent space, our method achieves superior performance for category-specific 3D generation on [ShapeNet|DATASET] and [FFHQ|DATASET], as well as category-free image/text-conditioned 3D generation over [Objaverse|DATASET].
+6	Moreover, it surpasses existing 3D diffusion methods in [inference|STAGE] speed, requiring no per-instance optimization.
+7	Video demos can be found on our project webpage: [URL] .
+8	0 The advancement of generative models [CITE] and differentiable rendering [CITE] has nurtured a new research direction dubbed neural rendering [CITE], which keeps pushing the boundary of view synthesis [CITE], editing [CITE] and especially, 3D object synthesis [CITE].
+9	Though 2D diffusion models [CITE] have beaten GAN on image synthesis [CITE] over quality [CITE], controllability [CITE] and scalability [CITE], a unified 3D diffusion pipeline is still unsettled.
+10	The advancement of generative models [CITE] and differentiable rendering [CITE] has paved the way for a new research direction called neural rendering [CITE].
+11	This field is continuously pushing the limits of view synthesis [CITE], editing [CITE], and particularly 3D object synthesis [CITE].
+12	While 2D diffusion models [CITE] have outperformed generative adversarial networks (GANs)-based methods in image synthesis [CITE] in quality [CITE], controllability [CITE], and scalability [CITE], a unified 3D diffusion pipeline has yet to be established.
+13	0 3D object generation methods with diffusion models can be categorized into 2D-lifting and feed-forward 3D diffusion models.
+14	In 2D-lifting methods, score distillation sampling ([SDS|DATASET]) [CITE] and [Zero-123|MODEL] [CITE] conduct 3D generation by leveraging [pre-trained|STAGE] 2D diffusion model.
+15	However, SDS-based methods require costly per-instance optimization and are prone to multi-face Janus problem [CITE].
+16	Meanwhile, [Zero-123|MODEL] fails to impose strict view consistency.
+17	On the other hand, the feed-forward 3D diffusion models [CITE] enable speedy 3D synthesis without per-instance optimization.
+18	However, these methods typically require a two-stage pre-processing: in the data preparation stage, a shared decoder is first learned over vast quantities of instances to ensure a shared latent space, followed by per-instance optimization to convert each 3D asset in the datasets to neural fields [CITE].
+19	After that, the feed-forward diffusion model is trained over the prepared neural fields.
+20	3D object generation methods using diffusion models can be categorized into 2D-lifting and feed-forward 3D diffusion models.
+21	In 2D-lifting methods, score distillation sampling ([SDS|DATASET]) [CITE] and [Zero-123|MODEL] [CITE] achieve 3D generation by leveraging [pre-trained|STAGE] 2D diffusion models.
+22	However, SDS-based methods require costly per-instance optimization and are prone to the multi-face Janus problem [CITE], where models struggle to maintain consistency and fidelity across different views of the same face.
+23	Meanwhile, [Zero-123|MODEL] fails to enforce strict view consistency.
+24	On the other hand, feed-forward 3D diffusion models [CITE] enable fast 3D synthesis without per-instance optimization.
+25	However, these methods typically involve a two-stage pre-processing approach.
+26	First, during the data preparation stage, a shared decoder is learned over a large number of instances to ensure a shared latent space.
+27	This is followed by per-instance optimization to convert each 3D asset in the datasets into neural fields [CITE].
+28	After this, the feed-forward diffusion model is [trained|STAGE] on the prepared neural fields.
+29	While the pipeline above is straightforward, it poses extra challenges to achieve high-quality 3D diffusion:
+30	1) Scalability.
+31	In the data preparation stage, existing methods face scalability issues due to the use of a shared, low-capacity MLP decoder for per-instance optimization.
+32	This approach is data inefficient, requiring over 50 views per instance [CITE] during [training|STAGE].
+33	Consequently, the computation cost scales linearly with the size of the dataset, hindering scalability for large, diverse 3D datasets.
+35	0 Employing 3D-specific architecture [CITE] is computationally intensive and requires representation-specific design [CITE],
+36	compelling existing methods to compress each 3D assets into neural fields [CITE] before training.
+37	However, this compression introduces high-dimensional 3D latents, increasing computational demands and training challenges.
+38	Limiting neural field size [CITE] may mitigate these issues but at the expense of reconstruction quality.
+39	Additionally, the auto-decoding paradigm can result in an noisy latent space [CITE] unsuitable for 3D diffusion training [CITE].
+40	Employing 3D-specific architectures [CITE] is computationally intensive and necessitates representation-specific designs [CITE].
+41	Consequently, existing methods compress each 3D asset into neural fields [CITE] before training.
+42	However, this compression introduces high-dimensional 3D latent, increasing computational demands and training challenges.
+43	Limiting the neural field size [CITE] might mitigate these issues but at the cost of reconstruction quality.
+44	In addition, the auto-decoding paradigm can result in an unclean latent space [CITE], unsuitable for 3D diffusion training [CITE].
+45	3) Generalizability.
+46	Existing 3D diffusion models primarily focus on unconditional generation over single classes, neglecting high-quality conditional 3D generation (e.g, text-to-3D) across generic category-free 3D datasets.
+47	Furthermore, projecting monocular input images into the diffusion latent space is crucial for conditional generation and editing [CITE], but this is challenging with the shared decoder designed for multi-view inputs.
+48	In this study, we propose a novel framework called Latent Neural fields 3D Diffusion ([LN3Diff++|MODEL]) to address these challenges and enable fast, high-quality and generic conditional 3D generation.
+49	Our method involves [training|STAGE] a variational autoencoder [CITE] (VAE) to compress input images into a lower-dimensional 3D-aware latent space, which is more expressive and flexible compared to pixel-space diffusion [CITE].
+50	From this space, a 3D-aware transformer-based decoder gradually decodes the latent into a high-capacity 3D neural field.
+51	This autoencoding stage is trained amortized with differentiable rendering [CITE], incorporating novel view supervision for multi-view datasets [CITE] and adversarial supervision for monocular datasets [CITE].
+52	Thanks to the high-capacity model design, our method is more view efficient, requiring only two views per instance during [training|STAGE].
+53	After training, we leverage the learned 3D latent space for conditional 3D diffusion learning, ensuring effective utilization of the trained model for high-quality 3D generation.
+54	The [pre-trained|STAGE] encoder can amortize the data encoding over incoming data, thus streamlining operations and facilitating efficient 3D diffusion learning while remaining compatible with advances in 3D representations.
+55	To enhance efficient information flow in the 3D space and promote coherent geometry reconstruction, we introduce a novel 3D-aware architecture tailored for fast and high-quality 3D reconstruction while maintaining a structured latent space.
+56	Specifically, we employ a convolutional tokenizer to encode the input image(s) into a KL-regularized 3D latent space, leveraging its superior perceptual compression ability [CITE].
+57	We employ transformers [CITE] to enable flexible 3D-aware attention across 3D tokens in the latent space.
+58	Finally, we up-sample the 3D latent and apply differentiable rendering for image-space supervision, making our method a self-supervised 3D learner [CITE].
+59	An earlier version of this work appeared in Lan et al [CITE], which focuses on unconditional generation over [ShapeNet|DATASET] and preliminary study over category-free text-conditioned 3D generation.
+60	Besides, [U-Net|MODEL] and [DDPM|MODEL] framework is adopted following the conventions [CITE].
+61	To further improve the flexibility of 3D generation, this journal extension further explores the architecture of image-conditioned 3D generation based on the modern diffusion transformer (DiT) [CITE] architecture.
+62	Besides, the well-established flow matching (FM) [CITE] framework is incorporated for scalable diffusion training.
+63	Motivated by recent evidence that pairing FM with Diffusion Transformers (DiT) advances video generation [CITE], we replace the [DDPM|MODEL]+[U-Net|MODEL] paradigm with FM+DiT.
+64	This change improves both generation quality and training efficiency in our method and situates our 3D generative model within a unified image–video framework, potentially enabling joint reasoning and generation as demonstrated in state-of-the-art image diffusion models [CITE].
+65	Additionally, to enable high-quality mesh extraction, we [fine-tune|STAGE] the [NeRF-based|MODEL] 3D VAE with an SDF-based representation [CITE].
+66	Considering that SDFs can be readily converged into meshes, this design choice broadens the utility of our model for more downstream tasks.
+67	To demonstrate the effectiveness of our extension, we conduct comprehensive experiments to evaluate the newly extended [LN3Diff++|MODEL] framework, including qualitative and quantitative assessments of image-conditioned 3D generation, along with comparisons to recent competitive baselines.
+68	In summary, we contribute a 3D-representation-agnostic pipeline for building generic, high-quality 3D generative models.
+69	This pipeline provides opportunities to resolve a series of downstream 3D vision and graphics tasks.
+70	Specifically, we propose a novel 3D-aware reconstruction model that achieves high-quality 3D data encoding in an amortized manner.
+71	Learning in the compact latent space, our model demonstrates state-of-the-art 3D generation performance on the [ShapeNet|DATASET] benchmark [CITE], surpassing both GAN-based and 3D diffusion-based approaches.
+72	Our method shows superior performance in monocular 3D reconstruction and conditional 3D generation on [ShapeNet|DATASET], [FFHQ|DATASET], and [Objaverse|DATASET] datasets, with a fast [inference|STAGE] speed, i.e, 3× faster against existing latent-free 3D diffusion methods [CITE].
+73	3D-aware GANs. 0 GAN [CITE] has shown promising results in generating photorealistic images [CITE] and inspired researchers to put efforts on 3D aware generation [CITE].
+74	Motivated by the recent success of neural rendering [CITE],
+75	researchers introduce 3D inductive bias into the generation task [CITE] and show impressive 3D-awareness synthesis through a hybrid design [CITE], making it applicable to a series of downstream applications [CITE].
+76	However, GAN-based methods suffer from mode collapse [CITE] and fail to model datasets with larger scale and diversity [CITE].
+77	Besides, 3D reconstruction and editing of GANs require elaborately designed inversion algorithm [CITE].
+78	GANs [CITE] have shown promising results in generating photorealistic images [CITE], inspiring researchers to explore 3D-aware generation [CITE].
+79	Motivated by the recent success of neural rendering [CITE], researchers have introduced 3D inductive bias into the generation task [CITE], demonstrating impressive 3D-aware synthesis through hybrid designs [CITE].
+80	This has made 3D-aware generation applicable to a series of downstream applications [CITE].
+81	However, GAN-based methods suffer from mode collapse [CITE] and struggle to model datasets with larger scale and diversity [CITE].
+82	Besides, 3D reconstruction and editing with GANs require elaborately designed inversion algorithms [CITE].
+83	3D Generation via 2D Diffusion Models.
+84	The remarkable success of 2D diffusion models [CITE] has motivated their adaptation for 3D content generation.
+85	Early approaches, such as score distillation sampling [CITE], attempt to distill 3D structures from 2D diffusion models.
+86	However, these methods face significant challenges, including computationally expensive optimization, mode collapse, and the Janus problem.
+87	Some methods propose learning the 3D prior in a 2D manner [CITE].
+88	While these can produce photorealistic results, they lack view consistency and fail to fully capture the 3D structure.
+89	Recent advancements have shifted toward a two-stage pipeline: generating multi-view images [CITE], followed by feed-forward 3D reconstruction [CITE].
+90	While these approaches have demonstrated promising results, their performance is inherently limited by the quality of multi-view image generation.
+91	Issues such as inconsistent viewpoints [CITE] and difficulties in scaling to higher resolutions [CITE] often hinder the overall effectiveness.
+92	Furthermore, the reliance on a two-stage pipeline restricts 3D editing capabilities due to the absence of a unified, 3D-aware latent space, posing challenges for flexible and intuitive manipulation of 3D content.
+93	To exploit rich [pretrained|STAGE] 2D priors while ensuring geometric consistency, [CITE] synthesize splatter-based 3D representations directly with 2D diffusion models, thereby achieving 3D-consistent generation in a single 2D diffusion stage.
+94	Native 3D Diffusion Models.
+95	Recently, native 3D diffusion models [CITE] have been proposed to enable high-quality, efficient, and scalable 3D generation.
+96	These models follow a two-stage training process: first, encoding 3D objects into a latent space, and second, applying a latent diffusion model to the encoded latent codes.
+97	While this pipeline is conceptually straightforward, existing methods vary in their choice of VAE input formats, latent space structures, and output 3D representations.
+98	Previous 3D diffusion pipeline adopts multi-view supervised auto-decoder as the [stage-1|STAGE] encoding tool [CITE].
+99	Then, the encoded 3D latent codes serve as the training corpus for diffusion.
+100	However, the auto-decoding stage leads to an unclean latent space and limited scalability [CITE].
+101	Moreover, large latent codes, e.g, 256×256×96 [CITE], hinder efficient diffusion learning [CITE].
+102	Another line of work incorporates rendering operation into 3D diffusion training.
+103	[RenderDiffusion|MODEL] [CITE] and [DMV3D|MODEL] [CITE] propose latent-free 3D diffusion by integrating rendering into diffusion sampling.
+104	However, this approach involves time-consuming volume rendering at each denoising step, significantly slowing down sampling.
+105	[SSDNeRF|MODEL] [CITE] suggests a joint 3D reconstruction and diffusion approach, but requires a complex training schedule and shows performance only in single-category unconditional generation.
+106	[GaussianCube|MODEL] [CITE] proposes an optimal transport-driven [3DGS|MODEL] [CITE] encoding pipeline and leverages 3D-UNet for scalable 3D generation.
+107	However, it still leverages costly per-instance fitting before 3D diffusion training.
+108	3DShape2Vec [CITE] proposed the first vecset-based latent 3D generative model, and has been demonstrated scalable by recent industry efforts [CITE].
+109	However, these methods focus on 3D shape modeling and cannot generate colorful 3D mesh in a single stage.
+110	[OctFusion|MODEL] [CITE] presents a native 3D diffusion framework leveraging the compact octree latent representation, achieving both high-quality and efficient 3D generation.
+111	Nonetheless, its experiments are restricted to toy [ShapeNet|DATASET] datasets, in contrast to our method, which enables category-free object generation.
+112	Likewise, prior SDF-based 3D generative models [CITE] suffer from the same limitation, with no evidence of general 3D object generation.
+113	In contrast, our proposed [LN3Diff++|MODEL] trains 3D diffusion in a compressed [VAE|MODEL] [CITE] latent space without rendering operations.
+114	As shown in Section 4, our method outperforms others in 3D generation and monocular 3D reconstruction, achieving three times faster speed.
+115	Additionally, we demonstrate conditional 3D generation over diverse datasets, whereas RenderDiffusion and SSDNeRF focus on simpler classes.
+116	Other approaches, like 3DGen [CITE] and [VolumeDiffusion|MODEL] [CITE], perform diffusion in the 3D latent space but heavily rely on 3D data (e.g, point clouds and voxels) and do not support monocular datasets like [FFHQ|MODEL] [CITE].
+117	Moreover, their methods are designed for [U-Net|MODEL], whereas our DiT-based architecture offers greater scalability.
+118	Generalized 3D Reconstruction and View Synthesis.
+119	To bypass the per-scene optimization of [NeRF|MODEL], researchers have proposed learning a prior model through image-based rendering [CITE].
+120	However, these methods are primarily designed for view synthesis and lack explicit 3D representations.
+121	[LoLNeRF|MODEL] [CITE] learns a prior through auto-decoding but is limited to simple, category-specific settings.
+122	Moreover, these methods are intended for view synthesis and cannot generate new 3D objects.
+123	[VQ3D|MODEL] [CITE] adapts the generalized reconstruction pipeline to 3D generative models.
+124	However, it uses a 2D architecture with autoregressive modeling over a 1D latent space, ignoring much of the inherent 3D structure.
+125	[NeRF-VAE|MODEL] [CITE] directly models 3D likelihood with a VAE posterior but is constrained to simple 3D scenes due to the limited capacity of VAE.
+126	Concurrently, LRM-line of work [CITE] have proposed a feed-forward framework for generalized monocular reconstruction.
+127	However, they are still regression-based models and lack the latent space designed for generative modeling and 3D editing.
+128	Besides, they are limited to 3D reconstruction only and fail to support other modalities.
+129	This section introduces our latent 3D diffusion model, which learns efficient diffusion prior over the compressed latent space by a dedicated variational autoencoder.
+130	Specifically, the training goal is to learn a variational encoder Eφ that maps a set of posed 2D image(s) I = {Ii, ..., IV}, of a 3D object to a latent code z, a denoiser εθ(zt, t) to denoise the noisy latent code zt given diffusion time step t, and a decoder D (including a Transformer DT and an Upsampler DU) to map z0 to the 3D tri-plane X corresponding to the input object.
+131	Such a design offers several advantages: 1) By explicitly separating the 3D data compression and diffusion stage, we avoid the representation-specific 3D diffusion design [CITE] and achieve a 3D representation/rendering-agnostic diffusion, which can be applied to any neural rendering techniques.
+132	2) By leaving the high-dimensional 3D space, we reuse the well-studied Latent Diffusion Model (LDM) architecture [CITE] for computationally efficient learning and achieve better sampling performance with faster speed. 3) The trained 3D compression model in the [first stage|STAGE] serves as an efficient and general-purpose 3D tokenizer, whose latent space can be easily reused over downstream applications or extended to new datasets [CITE].
+133	In the following subsections, we first discuss the compressive stage with a detailed framework design in Sec. 3.1. Based on that, we introduce the 3D diffusion generation stage in Sec. 3.2 and present the condition injection in Sec. 3.3. The method overview is shown in Fig. 2.
+134	As analyzed in Sec. 1, directly leveraging neural fields for diffusion training hinders model scalability and performance.
+135	Inspired by previous work [CITE], we propose to take multi-view image(s) as a proxy of the underlying 3D scene and compress the input image(s) into a compact 3D latent space.
+136	Though this paradigm is well-adopted in the image domain [CITE] with similar trials in specific 3D tasks [CITE],
+137	we, for the first time, demonstrate that a high-quality compression model is feasible, whose latent space serves as a compact proxy for efficient diffusion learning.
+139	Given a set of image(s) I of an 3D object where each image within the set I RH × W × 3 is an observation of an underlying 3D object from viewpoints C = {c1, …, cV }, [LN3Diff++|MODEL] adopts a convolutional encoder Eφ to encode the image set I into a latent representation z ~ Eφ(I).
+140	To inject camera condition, we concatenate Plucker coordinates ri = (di, pi × di) R6 channel-wise as part of the input [CITE], where di is the normalized ray direction, pi is the camera origin corresponding to the camera ci, and × denotes the cross product.
+141	For challenging datasets like [Objaverse|MODEL] [CITE], we also concatenate the rendered depth map, making our input a dense 3D colored point cloud [CITE].
+142	Unlike existing works [CITE] that operate on 1D order latent and ignore the internal structure, we choose to output 3D latent z Rh × w × d × c to facilitate 3D-aware operations, where h=H/f, w=W/f are the spatial resolution with down-sample factor f, and d denotes the 3D dimension.
+143	Here we set [f|HPARAM_NAME]=[8|HPARAM_VALUE] and d=3 to make z Rh × w × 3 × c a tri-latent, which is similar to tri-plane [CITE] but in the compact 3D latent space.
+144	We further impose [KL-reg|MODEL] [CITE] to encourage a well-structured latent space to facilitate diffusion training [CITE].
+145	Decoder Transformer.
+146	The decoder aims to decode the compact 3D codes z for high-quality 3D reconstruction.
+147	Existing image-to-3D methods [CITE] adopt convolution as the building block, which lacks 3D-aware operations and impedes information flow in the 3D space.
+148	Here, we adopt [ViT|MODEL] [CITE] as the decoder backbone due to its flexibility and effectiveness.
+149	Inspired by [Rodin|MODEL] [CITE], we made the following reformulation to the raw [ViT|MODEL] decoder to encourage 3D inductive bias and avoid the mixing of uncorrelated 3D features:
+150	1) Self-plane Attention Block.
+151	Given the input z Rl × 3 × c where l = h × w is the sequence length, we treat each of the three latent planes as a data point and conduct self-attention within itself.
+152	This operation is efficient and encourages local feature aggregation.
+153	2) Cross-plane Attention Block.
+154	To further encourage 3D inductive bias, we roll out z as a long sequence l × 3 × c → 3l × c to conduct attention across planes, so that all tokens in the latent space could attend to each other.
+155	In this way, we encourage global information flow for more coherent 3D reconstruction and generation.
+156	Compared to Rodin, our design is fully attention-based and naturally supports parallel computing without the expensive axis pooling aggregation.
+157	Empirically, we observe that using [DiT|MODEL] [CITE] block and injecting the latent z as conditions yields better performance compared to the [ViT|MODEL] [CITE] block, which takes the latent z0 as the regular input.
+158	Specifically, the adaptive layer norm (adaLN) layer [CITE] fuses the input latent z with the learnable positional encoding for attention operations.
+159	Moreover, we interleave the two types of attention layers to make sure the overall parameters count consistent with the pre-defined DiT length, ensuring efficient training and [inference|STAGE].
+160	As all operations are defined in the token space, the decoder achieves efficient computation against [Rodin|MODEL] [CITE] while promoting 3D priors.
+161	Decoder Upsampler.
+162	After all the attention operations, we obtain the tokens from the last transformer layer z as the output.
+163	The context-rich tokens are reshaped back into spatial domain [CITE] and up-sampled by a convolutional decoder to the final tri-plane representation with shape H × W ×3C.
+164	Here, we adopt a lighter version of the convolutional decoder for efficient upsampling, where the three spatial latent of z are processed in parallel.
+165	Learning a Perceptually Rich and Intact 3D Latent Space.
+166	Adversarial learning [CITE] has been widely applied in learning a compact and perceptually rich latent space [CITE].
+167	In the 3D domain, the adversarial loss can also encourage correct 3D geometry when novel-view reconstruction supervisions are inapplicable [CITE], e.g, the monocular dataset such as [FFHQ|DATASET].
+168	Inspired by previous research [CITE], we leverage adversarial loss to bypass this issue.
+169	Specifically, we impose an input-view discriminator to maintain perceptually-reasonable input view reconstruction, and an auxiliary novel-view discriminator to distinguish the rendered images between the input and novel views.
+170	We observe that if asking the novel-view discriminator to differentiate novel-view renderings and real images instead, the reconstruction model will suffer from posterior collapse [CITE], which outputs input-irrelevant but high-fidelity results to fool the novel-view discriminator.
+171	This phenomenon has also been observed by Kato et al [CITE].
+173	After the decoder D decodes a high-resolution neural field z0 from the latent, we have I = R(X) = R(D(z)) = R(D(Eφ(I))), where R stands for differentiable rendering [CITE] and we take D(z)=R(D(z)) for brevity.
+174	Here, we choose X as tri-plane [CITE] and R as volume rendering [CITE] for experiments.
+175	Note that our compression model is 3D representations/rendering agnostic and new neural rendering techniques [CITE] can be easily integrated by alternating the decoder architecture [CITE].
+176	The final training objective reads as
+177	where Lrender is a mixture of L1 and perceptual loss [CITE], Lreg encourages smooth geometry [CITE], LKL is the loss KL-reg to regularize a structured latent space [CITE], and LGAN improves perceptual quality and enforces correct geometry for monocular datasets.
+178	Note that Lrender is applied to both input-view and randomly sampled novel-view images.
+179	To facilitate 3D mesh extraction, we further [finetune|STAGE] the model to the hybrid representation [Flexicubes|MODEL] [CITE] with the extra Lflex loss:
+180	where Lnormal is [MAE|MODEL] loss between rendered normal and ground truth, Lreg is regularization term for Flexicubes parameters [CITE].
+181	The corresponding loss weights are represented by λ*.
+182	Similar to [LATTE3D|MODEL] [CITE], we only [fine-tune|STAGE] the decoder of the 3D VAE at this stage for stabilized training.
+183	For category-specific datasets such as [ShapeNet|DATASET] [CITE], we only supervise one novel view, which already yields good enough performance.
+184	For category-free datasets with diverse shape variations, e.g, [Objaverse|MODEL] [CITE], we supervise four novel views.
+185	Our method is more data-efficient against the existing state-of-the-art 3D diffusion method [CITE], which requires 50 views to converge.
+186	The implementation details are included in the supplementary material.
+187	Latent Diffusion Models.
+188	[LDM|MODEL] [CITE] is designed to acquire a prior distribution pθ(z0) within the perceptual latent space, whose training data is the latent obtained online from the trained Eφ.
+189	Here, we use the score-based latent diffusion model [CITE], which is the continuous derivation of [DDPM|MODEL] variational objective [CITE].
+190	Specifically, the denoiser εθ parameterizes the score function score [CITE] as zt p(zt) := - εθ(zt, t)/σt, with continuous time sequence t.
+191	By training to predict a denoised variant of the noisy input zt, εθ gradually learns to denoise from a standard Normal prior N(0, I) by solving a reverse [SDE|MODEL] [CITE].
+192	Following LSGM [CITE], we formulate the learned prior at time t geometric mixing εθ(zt, t) := σt (1 - α) zt + α ε'θ(zt, t), where ε'θ(zt, t) is the denoiser output and α [0, 1] is a learnable scalar coefficient.
+193	Intuitively, this formulation can bring the denoiser input closer to a standard Normal distribution, on which the reverse SDE can be solved faster.
+194	Similarly, [Stable Diffusion|MODEL] [CITE] also scales the input latent by a factor to maintain a unit variance, which is pre-calculated on the billion-level dataset [CITE].
+195	The training objective reads as
+196	where t~ U[0, 1] and wt is an empirical time-dependent weighting function, c is the corresponding condition.
+197	The denoiser εθ is realized by a time-dependent [U-Net|MODEL] [CITE], as visualized in Fig. 2.
+198	During [training|STAGE], we obtain z0 online from the fixed Eφ, roll-out the tri-latent h × w × 3 × c → h × (3w) × c, and add time-dependent noise to get zt.
+199	Here, we choose the importance sampling schedule [CITE] with velocity [CITE] parameterization, which yields more stable behavior against ε parameterization for diffusion learning.
+200	3D Flow Matching.
+201	Beyond the vanilla LSGM framework, we also explore the flow matching [CITE]-based diffusion framework.
+202	Specifically, flow matching involves [training|STAGE] a neural network εθ to predict the velocity v of the noisy input zt with the straight-line trajectory.
+203	After training, εθ can sample from a standard Normal prior N(0, I) by solving the reverse [ODE/SDE|MODEL] [CITE].
+204	In our case, the training data point is the compact tri-plane latent code.
+205	Note that compared to [U-Net|MODEL] architecture that adopts roll-out tri-latent, in flow matching training, we opt for [DiT|MODEL] [CITE] with full attention [CITE] over L = h × w × 3, as detailed in Fig. 3. The training objective now reads as
+206	where λt:= at2bt2 denotes signal-to-noise ratio, and λt' denotes its derivative.
+207	By setting wt = t1-t with zt = (1-t) x0 + t ε, flow matching defines the forward process as a straight path between the data distribution and the Normal distribution.
+208	The network εθ directly predicts the velocity v, and please check the Sec.2 of [SD-3|MODEL] [CITE] for theoretical derivation.
+209	After training, the denoised samples will be decoded to the 3D neural field (i.e, tri-plane here) with a single forward pass through D, on which neural rendering can be applied.
+210	Compared to [LRM|MODEL] [CITE] line of work, which intrinsically relies on image(s) as the input, our native diffusion-based method enables more flexible 3D generation from diverse conditions.
+211	As shown in Fig. 2 and Fig. 3, we propose to inject [CLIP|MODEL] embeddings [CITE] and [DINO|MODEL] embeddings [CITE] into the latent 3D diffusion model to support image/text-conditioned 3D generation.
+212	Given the input condition y, the diffusion model formulates the conditional distribution p(z | y) with εθ(zt, t, y).
+213	The inputs y can be text captions for datasets like [Objaverse|DATASET], or images for general 3D datasets like [ShapeNet|DATASET], [FFHQ|DATASET], and [Objaverse|DATASET].
+214	Text Conditioning.
+215	For datasets with text captions, we follow [Stable Diffusion|MODEL] [CITE] to directly leverage the [CLIP|MODEL] text encoder [CLIPT|MODEL] to encode the text caption as conditions.
+216	All output tokens 77 × 768 are used and injected into the diffusion denoiser with cross attention blocks.
+217	For both [U-Net|MODEL] architecture and DiT architecture, the [CLIP|MODEL] text conditions are injected via cross attention.
+218	Image Conditioning.
+219	To support more flexible 3D content creation, [LN3Diff++|MODEL] further supports image conditions..
+220	Specifically, for category-specific 3D dataset, we first encode the input I corresponding to the latent code z0 using the [CLIP|MODEL] image encoder [CLIPI|MODEL] and adopt the output embedding as the condition.
+221	To support both image and text conditions, we re-scale the image latent code with a pre-calculated factor to match the scale of the text latent.
+222	Cross attention is also leveraged to inject [CLIP|MODEL] image features.
+223	For model [trained|STAGE] on category-free 3D dataset like [Objaverse|MODEL] [CITE], we further incorporate [DINO|MODEL] [CITE] features to improve the reconstruction fidelity.
+224	Rather than introducing another cross-attention module, we incorporate the [DINO|MODEL] features by pre-pending the patch tokens in the self-attention layers, similar to [SD-3|MODEL] [CITE].
+225	Compared to leveraging [CLIP|MODEL] features for image conditions, introducing low-level [DINO|MODEL] features improves the 3D generation faithfulness and fidelity in image-conditioned setting.
+226	Classifier-free Guidance.
+227	We adopt classifier-free guidance [CITE] for latent conditioning to support conditional and unconditional generation.
+228	During diffusion model training, we randomly zero out the corresponding conditioning latent embeddings with 15% probability to jointly train unconditional and conditional settings.
+229	During sampling, we perform a linear combination of the conditional and unconditional score estimates:
+230	where s is the [guidance scale|HPARAM_NAME] to control the mixing strength to balance sampling diversity and quality.
+231	Stable and Efficient Training.
+232	For efficient and scalable training, we leverage [BFloat16|MODEL] [CITE] with [FlashAttention|MODEL] [CITE] enabled.
+233	All conditioning transformer blocks follow a pre-norm design [CITE] with [QK-Norm|MODEL] [CITE] enabled.
+234	[RMSNorm|MODEL] [CITE] is leveraged for efficient AdaLN operation defined in diffusion transformer, following SD-3 [CITE].
+236	Following most previous work, we use [ShapeNet|DATASET] [CITE] to benchmark 3D generation performance.
+237	We use the Car, Chair, and Plane categories with 3514, 6700, and 4045 instances, respectively.
+238	Each instance is randomly rendered from 50 views following a spherical uniform distribution.
+239	Moreover, to evaluate the performance over diverse, high-quality 3D datasets, we also include experiments on [Objaverse|MODEL] [CITE], which is the largest 3D dataset with challenging categories and complicated geometry.
+240	We use the renderings provided by [G-Objaverse|MODEL] [CITE] and choose a high-quality subset with around 176K 3D instances, where each consists of 40 random views.
+241	Text prompts from [Cap3D|MODEL] [CITE] are used for text-conditioned 3D generation training.
+242	Training Details.
+243	For VAE [training|STAGE] with [ShapeNet|DATASET] and [FFHQ|DATASET], we adopt a monocular input setting with [V|HPARAM_NAME]=[1|HPARAM_VALUE] and target rendering size 128 × 128.
+244	For [Objaverse|DATASET], we adopt [V|HPARAM_NAME]=[6|HPARAM_VALUE] posed RGB-D renderings with 256×256 resolution as inputs to guarantee a thorough coverage of the 3D object.
+245	The target rendering size is set to 192 × 192.
+246	The encoder Eφ has down-sample factor [f|HPARAM_NAME]=[8|HPARAM_VALUE] and the decoder upsampler DU outputs tri-plane with size [H|HPARAM_NAME]=[W|HPARAM_NAME]=[128|HPARAM_VALUE] and C=32.
+247	To trade off rendering resolution and training [batch size|HPARAM_NAME], we impose supervision over 80×80 randomly cropped patches.
+248	For adversarial loss, we use [DINOv2|MODEL] [CITE] in vision-aided GAN [CITE] with non-saturating GAN loss [CITE] for discriminator training.
+249	For Flexicube [fine-tuning|STAGE], we directly render the whole image with resolution 256 × 256. We follow the same initialization strategy in [InstantMesh|MODEL] [CITE], where the weights of σ prediction MLP are flipped to accommodate for SDF prediction.
+250	On the generation side, for conditional diffusion training, we use [CLIP|MODEL] image embeddings for [ShapeNet|DATASET] and [FFHQ|DATASET], and [CLIP|MODEL] text embeddings from the official text caption for [Objaverse|DATASET].
+251	For image-conditioned training, we randomly select an image from the dataset corresponding to each 3D instance as the conditioning input.
+252	The DiT-based 3D generative model uses the DiT-L architecture [CITE], which consists of 24 transformer layers with 16 attention heads and 1024 latent dimensions.
+253	Both the autoencoding model and the diffusion model are [trained|STAGE] for [800K|HPARAM_VALUE] [iterations|HPARAM_NAME], which take around 7 days with 8 A100 GPUs in total.
+254	Evaluating Unconditional Generation.
+255	For unconditional 3D generation, we adopt category-specific [ShapeNet|DATASET] [CITE] and adopt state-of-the-art GAN-based methods: [EG3D|MODEL] [CITE], [GET3D|MODEL] [CITE] as well as recent diffusion-based 3D generative methods: [DiffRF|MODEL] [CITE], [RenderDiffusion|MODEL] [CITE] and [SSDNeRF|MODEL] [CITE] as baselines.
+256	We also include a canonical 3D shape generation method 3DShape2Vec [CITE] for geometry qualitative comparison.
+257	Since [LN3Diff++|MODEL] only leverages [V|HPARAM_NAME]=[2|HPARAM_VALUE] for [ShapeNet|DATASET] experiments, for SSDNeRF, we include both the official 50-views trained SSDNeRFV=50 version as well as the reproduced SSDNeRFV=3 for fair comparison.
+258	We find SSDNeRF fails to converge with V=2. We set the [guidance scale|HPARAM_NAME] in Eq. ((5)) to s=0 for unconditional generation, and s=6.5 for all conditional generation sampling.
+259	Regarding the metrics, following prior work [CITE], we adopt both 2D and 3D metrics to benchmark the generation performance: Fréchet Inception Distance ([FID|METRIC]@50K) [CITE] and Kernel Inception Distance (KID@50K) [CITE] to evaluate 2D renderings, as well as Coverage Score (COV) and Minimum Matching Distance ([MMD|MODEL]) to benchmark 3D geometry.
+260	We compute all metrics at 128 × 128 resolution to ensure fair comparisons across all baselines.
+261	Evaluating Text-to-3D Generation.
+262	Regarding text-conditioned 3D generation methods, we compare against [Point-E|MODEL] [CITE], [Shape-E|MODEL] [CITE], and 3DTopia [CITE].
+263	Moreover, we also include the comparison with the latest [3DGS-based|MODEL] text-to-3D generative model, [GaussianCube V1.1|MODEL] [CITE] for reference.
+264	Note that GaussianCube V1.1 is [trained|STAGE] on auxiliary data beyond [Objaverse|DATASET] and adopts 3D captions from proprietary language model [CITE], rather than Cap3D.
+265	The result is included here for reference, and we emphasize that the comparison is indeed unfair.
+266	[CLIP|MODEL] score [CITE] is reported following the previous works [CITE], with aesthetic scores [MUSIQ-AVA|MODEL] [CITE] and [Q-Align|MODEL] [CITE] also included.
+267	Evaluating Image-to-3D Generation.
+268	Regarding image-conditioned 3D generation methods, we compare the proposed method with three lines of methods: single-image to 3D methods: [OpenLRM|MODEL] [CITE], [Splatter Image|MODEL] [CITE], multi-view images to 3D methods: [One-2-3-45|MODEL] [CITE], [CRM|MODEL] [CITE], [Lara|MODEL] [CITE], [LGM|MODEL] [CITE], and native 3D diffusion models: [Shape-E|MODEL] [CITE].
+269	Quantitatively, we benchmark rendering metrics with [CLIP-I|MODEL] [CITE], [FID|METRIC] [CITE], [KID|MODEL] [CITE], and [MUSIQ-koniq|MODEL] [CITE].
+270	For 3D quality metrics, we adopt Point cloud [FID|METRIC] ([P-FID|METRIC]), Point cloud [KID|METRIC] (P-KID), Coverage Score (COV), and Minimum Matching Distance ([MMD|MODEL]) as the metrics.
+271	Following previous works [CITE], we adopt the [pre-trained|STAGE] [PointNet++|MODEL] provided by [Point-E|MODEL] [CITE] to calculate [P-FID|METRIC] and K-FID.
+272	Qualitatively, [GSO|DATASET] [CITE] dataset is used for visually inspecting image-conditioned generation.

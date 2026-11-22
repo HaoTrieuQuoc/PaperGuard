@@ -1,0 +1,210 @@
+# val paper 19: 978-3-031-73254-6_26 | Exploring Pre-trained Text-to-Video Diffusion Models for Referring Video Object Segmentation
+0	In this paper, we explore the visual representations produced from a [pre-trained|STAGE] text-to-video ([T2V|MODEL]) diffusion model for video understanding tasks.
+1	We hypothesize that the latent representation learned from a [pretrained|STAGE] generative [T2V|MODEL] model encapsulates rich semantics and coherent temporal correspondences, thereby naturally facilitating video understanding.
+2	Our hypothesis is validated through the classic referring video object segmentation (R-VOS) task.
+3	We introduce a novel framework, termed "[VD-IT|MODEL]", tailored with dedicatedly designed components built upon a fixed [pretrained|STAGE] [T2V|MODEL] model.
+4	Specifically, [VD-IT|MODEL] uses textual information as a conditional input, ensuring semantic consistency across time for precise temporal instance matching.
+5	It further incorporates image tokens as supplementary textual inputs, enriching the feature set to generate detailed and nuanced masks.
+6	Besides, instead of using the standard Gaussian noise, we propose to predict the video-specific noise with an extra noise prediction module, which can help preserve the feature fidelity and elevates segmentation quality.
+7	Through extensive experiments, we surprisingly observe that fixed generative [T2V|MODEL] diffusion models, unlike commonly used video backbones (e.g., Video [Swin Transformer|MODEL]) [pretrained|STAGE] with discriminative image/video pre-tasks, exhibit better potential to maintain semantic alignment and temporal consistency.
+8	On existing standard benchmarks, our [VD-IT|MODEL] achieves highly competitive results, surpassing many existing state-of-the-art methods.
+9	The code is available at [URL] .
+10	Text-to-Video Referring Segmentation Diffusion
+11	Recent studies on [pre-trained|STAGE] text-to-image diffusion models [CITE] have sparked growing interest in various image understanding tasks [CITE].
+12	These studies focus on analyzing and understanding the internal representations for individual images.
+13	Specifically, The benefits of [pre-trained|STAGE] diffusion models, particularly their ability to provide open vocabulary knowledge and improve semantic differentiation between objects in the same image, are well investigated.
+14	However, the potential of [pre-trained|STAGE] text-to-video diffusion models [CITE] in video understanding tasks [CITE] remains much less explored.
+15	Unlike image understanding, which primarily deals with single images, video comprehension necessitates the consideration of both spatial information within each frame and temporal information across all video frames, making it more challenging.
+16	Adhering to the principle of "what I cannot create, I do not understand", we hypothesize that a [pre-trained|STAGE] text-to-video diffusion model capable of generating coherent, high-quality video sequences based on text prompts inherently possesses sufficient requisite knowledge to help video understanding tasks.
+17	We validate our hypothesis based on a popular text-to-video model [ModelScopeT2V|MODEL] [CITE] for the classic task of Referring Video Object Segmentation (R-VOS).
+18	R-VOS, guided by descriptive natural language prompts, aiming to delineate a specific object within a video sequence in a temporally consistent way.
+19	It has a variety of applications, such as video Editing and Video Retrieval.
+20	Over recent years, many R-VOS methods [CITE] have been proposed and achieved state-of-the-art performance.
+21	But most video backbone (e.g., Video [Swin Transformer|MODEL] [CITE]) used in these methods are [pretrained|STAGE] with discriminative (e.g., classification) pre-tasks, and then need to be jointly [finetuned|STAGE] with the text-driven mask decoder.
+22	Different from these methods, we explore directly exploiting the latent feature representation of a fixed generative text-to-video diffusion model, offering a fresh perspective in this domain.
+23	In this paper, by analyzing the task characteristic of R-VOS, we propose a new R-VOS framework termed "[VD-IT|MODEL]," built upon the open-sourced text-to-video diffusion model [CITE].
+24	[VD-IT|MODEL] comprises two core components: video feature extraction and a mask decoder responsible for generating final object masks based on the provided text query and extracted video features.
+25	To ensure temporal consistency and enhance feature detail for high-quality mask generation, we incorporate two key designs in feature extraction from the text-to-video diffusion model: Text-Guided Image Projection and Video-specific Noise Prediction.
+26	Specifically, for Text-Guided Image Projection, we propose leveraging both referring text and visual tokens from each frame to guide the [T2V|MODEL] model in producing the latent feature, rather than solely relying on visual tokens.
+27	This approach not only ensures visual feature consistency across time, aiding temporal instance matching but also enriches feature detail for better spatial differentiation.
+28	The latter, Noise Prediction, diverges from the standard Gaussian noise commonly applied in diffusion, predicting specific noise patterns during the diffusion forward process to further preserve the fidelity of extracted video features.
+29	We evaluate the effectiveness of [VD-IT|MODEL] on four standard R-VOS benchmarks: [Ref-Youtube-VOS|MODEL] [CITE], [Ref-DAVIS17|MODEL] [CITE], [A2D-Sentences|MODEL] [CITE], and [JHMDB-Sentences|MODEL] [CITE].
+30	The quantitative and qualitative results demonstrate that our [VD-IT|MODEL] achieves highly competitive performances and outperforms previous state-of-the-art methods.
+31	More interestingly, through in-depth analysis, we observe that the visual features learned in [VD-IT|MODEL] exhibit significantly better temporal semantic consistency and spatial smoothness than existing methods [CITE] that employ discriminatively [finetuned|STAGE] video backbone (e.g., Video [Swin Transformer|MODEL]).
+32	In Figure 1, we present the K-Means clustering results of the visual features coming from our methods ([VD-IT|MODEL] and another variant [VD-I|MODEL] that only uses visual tokens as guide the latent feature extraction) and one existing method [CITE] that uses [fine-tuned|STAGE] Video [Swin Transformer|MODEL] ([V-Swin|MODEL]).
+33	It can be seen that the [V-Swin|MODEL] feature changes significantly due to variations in lighting, affecting feature consistency across frames and complicating segmentation tasks.
+34	In contrast, [VD-I|MODEL] and [VD-IT|MODEL] maintain strong temporal consistency, with [VD-IT|MODEL] further reducing internal noise through text guidance.
+35	We believe that the superior temporal consistency observed in the [T2V|MODEL] diffusion models can be attributed to the use of global text prompts as conditional inputs, which guides the generation of semantically consistent image frames throughout a video.
+36	This conditioning ensures that the semantic attributes across frames are aligned, enhancing temporal coherence.
+37	Additionally, the intrinsic denoising capability of the diffusion model bolsters its robustness against external disturbances like illumination changes and camera movement.
+38	By leveraging these mechanisms, the diffusion features exhibit enhanced temporal semantic consistency, proving advantageous for video understanding tasks.
+39	This idea is supported by analysis in following Section ? and Section ?.
+40	It is crucial to clarify that our contribution involves more than merely substituting a visual backbone from [V-Swin|MODEL] to a text-to-video diffusion model for enhanced performance.
+41	In fact, in the subsequent analysis section, we demonstrate that without our dedicated designs, simply utilizing the initial [T2V|MODEL] diffusion model cannot achieve superior performances compared to existing methods.
+42	The main contributions of this work are: To our knowledge, we are the first to explore the video prior (temporal consistency) acquired by [pre-trained|STAGE] text-to-video diffusion models for video understanding task.
+43	Our findings reveal that, compared to conventional discriminatively [fine-tuned|STAGE] video encoders, [pretrained|STAGE] text-to-video diffusion models exhibit superior temporal consistency.
+44	We propose a new R-VOS framework [VD-IT|MODEL] with several innovative designs, which significantly improves the extracted feature quality and boost the final performances.
+45	Extensive experiments and analysis on [Ref-Youtube-VOS|MODEL] [CITE], [Ref-DAVIS17|MODEL] [CITE], A2D-Sentences and [JHMDB-Sentences|MODEL] [CITE] show that [VD-IT|MODEL] can achieve super competitive results and outperform previous methods.
+46	Diffusion Model.
+47	In recent years, diffusion models have exhibited remarkable efficacy across various generative tasks, markedly enhancing generation quality, particularly in text-to-image [CITE] and text-to-video generation [CITE].
+48	Moreover, there have been recent endeavors to design specialized diffusion models tailored for diverse image and video understanding tasks [CITE].
+49	While these methods approach understanding tasks from a generative perspective, other works [CITE] directly leverage feature priors learned in [pretrained|STAGE] text-to-image models for image understanding, showcasing the discriminative capabilities of latent feature representations learned in [pretrained|STAGE] text-to-image models.
+50	However, to the best of our knowledge, our study marks the first exploration of temporal-consistency priors in [pre-trained|STAGE] text-to-video diffusion models for video understanding tasks.
+51	Referring Video Object Segmentation.
+52	In contrast to traditional semi-supervised video object segmentation methods [CITE], relying on ground-truth mask annotations in the initial frame for target identification, R-VOS aims to delineate the object based on textual queries, demanding a nuanced understanding of cross-modal sources—vision and language.
+53	Previous R-VOS approaches [CITE] leverage deep neural networks for vision-and-language interaction, enhancing visual features with linguistic information for pixel-level segmentation.
+54	For instance, [CITE] introduces a top-down R-VOS approach addressing limitations of bottom-up strategies, while [SgMg|MODEL] [CITE] performs direct segmentation on encoded features, refining masks to combat drift.
+55	Diverging from discriminative feature representation learning in these methods , this paper studies a new perspective, i.e., directly leverage the feature representation learned in generative text-to-video model for video understanding.
+56	And the technique advancements in previous methods (e.g., better mask decoder design) are complementary to our method.
+57	In this section, we provide a brief overview of [T2V|MODEL] diffusion models and describe how we extract features for video understanding tasks.
+59	Given a text prompt, [T2V|MODEL] diffusion models is designed to generate a coherent video based on the semantic meaning of the prompt.
+60	The overall architecture often consists of three parts: an encoder E, a decoder D that is derived from [VQGAN/VQVAE|MODEL] [CITE], translating image pixels into/back from latent spaces respectively, and a denoising [U-Net|MODEL] U functioning in the latent space.
+61	The training procedure of [T2V|MODEL] diffusion models is a forward-backward process.
+62	Specifically, the input video is first mapped to a latent vector.
+63	Then the latent vector is distorted by adding a small level of Gaussian noise.
+64	Meanwhile, the text prompt is encoded into a text embedding with a [pre-trained|STAGE] text encoder [CITE].
+65	The denoising [U-Net|MODEL] is optimised to predict the noise and recover the initial video signal, conditioned on the text embedding and the noised video.
+66	In the [inference|STAGE] stage, the denoising [U-Net|MODEL] takes video-shaped pure Gaussian noise and the text embedding of a user provided description as input, and progressively de-noises it to a realistic video through many iterations.
+67	Visual Representation Extraction.
+68	The denoising [U-Net|MODEL] architecture is structured with downsampling, spatio-temporal, and upsampling blocks.
+69	It integrates cross-attention [CITE] mechanisms that align text embeddings with [U-Net|MODEL] features across spatial dimensions, alongside self-attention [CITE] mechanisms that process these features through the temporal dimension for enhanced context comprehension.
+70	Thus the feature maps produced by each [U-Net|MODEL] block encapsulate semantically aligned and temporally consistent attributes.
+71	To generate the latent features of the denoising [U-Net|MODEL] for video understanding, it requires two inputs: the noise-added video and the text embedding.
+72	Following [CITE], we introduce a single step of low-intensity noise to the video, aiming to preserve the original video signal as much as possible.
+73	However, our approach diverges from them [CITE] for image segmentation, where image projection serves as an implicit text embedding to circumvent the necessity for explicitly captioned image data.
+74	In our case, we employ both referring text and image projection, where referring text is to ensure temporal consistency across visual features while image projection is utilized as a supplementary condition to enhance the richness and detail of these features.
+75	Furthermore, in contrast to the referenced methods [CITE] that add pure Gaussian noise into the image, we leverage an extra noise prediction module that learns video-specific noise, which can help retain the fidelity in the generated video feature.
+76	In this paper, we use the referring video segmentation task as an example to explore the potential of learned representation of generative text-to-video models for video understanding tasks.
+77	Considering the [pretrained|STAGE] text-to-video model [ModelScopeT2V|MODEL] [CITE] was open-sourced at the beginning of this project, we use it by default in all following experiments.
+78	Given a video clip I={It}t=1T comprising T frames, R-VOS task aims to generate T-frame binary segmentation masks for the referred object S={st}t=1T, st RH × W, guided by a referring expression E={el}l=1L consisting of L words, in an temporally coherent way.
+79	By analyzing the task characteristics of R-VOS, we propose a new framework named [VD-IT|MODEL], constructed upon ModelScopeT2V.
+80	Illustrated in Figure 2, [VD-IT|MODEL] initially generates visual features utilizing the fixed [pretrained|STAGE] text-to-video diffusion model, which are subsequently fed into the segmentation head for generating final object masks.
+81	As detailed earlier, [VD-IT|MODEL] operates as a [T2V|MODEL] diffusion model and requires two inputs for extracting the visual representation: a prompt as condition embedding and a noise-added video clip.
+82	In the below section, we will describe the corresponding designs in details.
+83	As introduced in Section ?, extracting diffusion features requires two inputs: the text prompt embedding as condition and the noise-added video.
+84	We use Text-Guided Image Projection to generate condition prompt embedding and Noise Prediction to predict the added noise.
+85	The methodologies for these two components are elaborated below.
+86	Text-Guided Image Projection.
+87	We investigate three distinct approaches for condition prompt embedding.
+88	The first straightforward way is directly using the referring text as the conditional prompt, denoted as "[VD-T|MODEL]".
+89	However, we observed that the resulting segmentation masks often lacked fine-grained details.
+90	Illustrated in Figure 3, despite identifying the target object, the mask quality around the object boundary is not precise enough.
+91	We hypothesize that the text prompt serving as a generalized condition and fails to furnish detailed instance-specific information of the [U-Net|MODEL] feature for each frame.
+92	To validate our guess, we visualize the low-level features of [VD-T|MODEL] in Figure 3 and show that these features indeed lack detail.
+93	Inspired by [CITE], we further try using the [CLIP|MODEL] vision model to extract the visual tokens of each frame followed by a learnable projection layer as an implicit text embedding, termed "[VD-I|MODEL]".
+94	Through further visualization, we find it can preserve the fine-grained details in low-level visual features.
+95	However, it will cause some confusion in differentiating object instances in high-level features.
+96	As demonstrated in Figure 3, the final mask erroneously incorporates elements of the background larger dog.
+97	We guess this confusion stems from the ignorance of referring text in feature extraction, thus introducing semantic noise into the features and increasing the risk of inaccurately including multiple instances during segmentation.
+98	Based on the above analysis, we propose to use both referring text tokens and visual tokens as prompts (our "[VD-IT|MODEL]").
+99	As shown in Figure 3, [VD-IT|MODEL] exhibits richer image details in its low-level features compared to [VD-T|MODEL], which leads to more precise mask boundaries.
+100	For high-level features, [VD-IT|MODEL] demonstrates better temporally aligned semantic visual features with the query text compared to [VD-I|MODEL], enabling accurate temporal matching of subjects, such as a puppy.
+101	More specifically, to extract visual tokens from video frames, we extract vectors using the [CLIP|MODEL] [CITE] vision model to get embedding vectors {pv,t}t=1T, pv,tRNp × C, where [Np|MODEL] denotes the number of tokens and C denotes the channel dimension.
+102	For referring text tokens, we utilize the text encoder provided by the text-to-video diffusion model to get the vectors peRL × C. We use text token vectors guided image token projection as final prompt, which is formulated by
+103	where WQ, WK, WV RC × dk are learnable parameters, dk is the number of channels and MLP denotes Multi-Layer Perception.
+104	The text tokens play the role of query in attention mechanism, and image tokens play the role of key and value.
+105	Therefore, the final prompt combining image and text tokens ensures that the text-to-video diffusion model generates features with both temporal semantic consistency and detailed [accuracy|METRIC].
+106	Noise Prediction.
+107	As described in Section 3, for a video clip I={It}t=1T, a text-to-video diffusion model first projects the clip into a latent space using an autoencoder.
+108	Then, it proceeds with the diffusion forward pass based on the latent vectors Fo = {fo,t}t=1T, foRH8 × W8 × 4. During the forward process, the diffusion model will gradually introduce Gaussian noise to the original video signals Fo based on the step.
+109	The higher the step, the more intense the noise.
+110	To maximize the preservation of the original video's visual signals in [VD-IT|MODEL], we set step = 0, thereby adding the least amount of noise.
+111	Moreover, to avoid blurring key details by using Gaussian noise like [CITE], we propose to predict video-correlated noise in place of independent Gaussian noise to retain more details in the features.
+112	Specifically, we first send latent vectors Fo into a convolution layer and get Fn = {fn,t}t=1T, fnRH8 × W8 × 4. The prediction of normalized noise N = {nt}t=1T, ntRH8 × W8 × 4 is formulated by
+113	where μ and σ represent the mean and standard deviation, respectively, and WNR4×4 is the trainable weight. ε is a small constant to prevent division by zero and set as 1e-5 in our experiments by default.
+114	With the prompts pve,t and predicted noise nt fed into the [pretrained|STAGE] text-to-video model, we extract side outputs from each intermediate layer of the diffusion [U-Net|MODEL] as visual features FvD.
+115	The formulation is
+116	where 1 - α0 denotes the noise strength of the 0-th step, determined by the noise schedule inherent to the diffusion model.
+117	FvD includes 3-level visual features downsampled by factors of 8× to 32×.
+118	By incorporating features downsampled by 4× from the intermediate layer of the autoencoder, we construct a 4-level hierarchy of visual features Fv, with downsampling rates from 4× to 32×.
+119	After obtaining the video feature representations, we follow the widely used query-based segmentation model design and propose a simple mask prediction head that first extracts instance queries from referring text tokens and then fuse there queries with visual features to produce the final segmentation masks.
+120	Text-Instance Matching.
+121	The mask prediction head first extracts instance queries from referring text tokens.
+122	Here, we first have Q learnable query instance vectors qoRQ × C which are randomly initialized, where Q represents the number of instance queries.
+123	These instance vectors undergo cross-attention with word vectors Fe = {fe,l}l=1L, fe,lRC extracted from the referring text by [RoBERTa|MODEL] [CITE].
+124	In detail, qo will serve as the query, while Fe serves as both the key and value.
+125	The updated query instance vectors qeRQ × C then represent the different objects described within the referring expression.
+126	Vision-Language Fusion.
+127	Then the segmentation head fuses instance queries and visual features to output final masks.
+128	Following the common practice [CITE], we feed the visual features Fv into a [Deformable Transformer|MODEL][CITE] encoder to deal with multi-scale features.
+129	Next, we use them as the key and value in a [Deformable Transformer|MODEL] decoder.
+130	Concurrently, instance query vectors qeRQ × C are replicated T times along the temporal dimension and introduced into the transformer decoder as query, resulting in the extraction of cross-modality features FveRT × H8 × W8 × Cd.
+131	Segmentation Head.
+132	With the cross-modality features Fve, the segmentation head sends it into three sub-heads: bounding box head, classification head and mask head.
+133	We configure the bounding box head as a 3-layer feed-forward network ([FFN|MODEL]) with ReLU activation for all except the final layer, while the classification head consists of a linear layer.
+134	These two heads process Fve, to produce final bounding box predictions, BRT × Q × 4 and classification predictions, CRT × Q. The classification head functions as a binary classifier, determining whether each frame contains the object of interest.
+135	Concurrently, dynamic convolution is performed between Fve and Fv to produce the segmented masks MoRT × Q × H8 × W8. Finally, the predicted masks are enlarged 8× through four times of upsampling to reach final masks MRT × Q × H × W. Before the first and third rounds of upsampling, they are combined with visual features Fv to achieve high-quality masks.
+136	To accurately identify each referred object in videos, we use Hungarian algorithm [CITE] to select the most suitable match from Q instance queries.
+137	For the matched instance, We adopt the same training losses and weights as used in [CITE] for a fair comparison.
+138	Specifically, we use [Dice|METRIC] loss [CITE] and Focal loss [CITE] for mask M, Focal loss [CITE] for confidence scores S, and L1 and [GIoU|MODEL] [CITE] loss for bounding boxes B. In [inference|STAGE], we choose the instance query which has the high confidence scores S as our final results.
+139	Datasets and Evaluation Metrics.
+140	We conduct evaluations on four popular R-VOS benchmarks.
+141	[Ref-Youtube-VOS|MODEL] [CITE] is the largest, with 3,978 videos and 15,000 language descriptions.
+142	[Ref-DAVIS17|MODEL] [CITE] includes descriptions for specific objects in 90 videos.
+143	[A2D-Sentences|MODEL] [CITE] has 3,782 videos and each video is annotated with 3-5 frames, totaling over 6,600 annotations.
+144	[JHMDB-Sentences|MODEL] [CITE] has 928 videos and corresponding descriptions, covering 21 action classes.
+145	On Ref-Youtube-VOS and [Ref-DAVIS17|DATASET], the performance is measured using standard metrics: region similarity (J), contour [accuracy|METRIC] (F), and their mean (J & F).
+146	We also report the frames per second ([FPS|METRIC]) achieved on Ref-Youtube-VOS.
+147	For A2D-Sentences and JHMDB-Sentences, we employ Overall [IoU|METRIC], Mean [IoU|METRIC], and [mAP|METRIC] within interval of [0.50|VALUE] to [0.95|VALUE], incremented by [0.05|VALUE].
+148	Training Details.
+149	Following common practices, we [train|STAGE] our models on the [Ref-YouTube-VOS|DATASET] training set and test them on the validation splits of [Ref-YouTube-VOS|DATASET] and [Ref-DAVIS17|DATASET]. Since some methods [CITE] report their results after [pre-training|STAGE] on [Ref-COCO|DATASET] [CITE], we also report our results on this setting followed by [fine-tuning|STAGE] on [Ref-YouTube-VOS|DATASET].
+150	The [pre-trained|STAGE] model is also [fine-tuned|STAGE] on the A2D-Sentences training set, and we then evaluate its performance on the validation splits of A2D-Sentences and JHMDB-Sentences.
+151	The number Q of queries across all datasets is set to 5. The training of the models utilizes two NVIDIA A100 GPUs, processing 5 frames per clip over the course of [9|HPARAM_VALUE] [epochs|HPARAM_NAME].
+152	To accommodate model requirements, all frames are adjusted to ensure the longest side to be 640 pixels.
+153	Additional training details can be found in the supplementary materials.
+154	[Ref-YouTube-VOS|DATASET] and [Ref-DAVIS17|DATASET]. We compare our method with other state-of-the-art methods in Table 1. It can be seen that our approach outperforms current methods on both datasets for all measured metrics.
+155	Specifically, on [Ref-YouTube-VOS|DATASET], [VD-IT|MODEL] achieves [64.8|VALUE] [J & F|METRIC] which is [3.2|VALUE] point higher than the previous state-of-the-art [SgMg|MODEL] [CITE].
+156	This indicates the effectiveness of our model in maintaining consistent performance over time and producing high-quality masks, leading to an overall improvement in segmentation results.
+157	When [pre-training|STAGE] with [RefCOCO/+/g|DATASET], on the [Ref-DAVIS17|DATASET] dataset, [VD-IT|MODEL] records a [J & F|METRIC] score of [69.4|VALUE], surpassing the previous state-of-the-art by [6.1|VALUE]. This significant improvement underscores the versatility and effectiveness of our approach.
+158	A2D-Sentences and JHMDB-Sentences.
+159	We further evaluate our method on the A2D-Sentences and JHMDB-Sentences datasets and compare its performance with other state-of-the-art methods in Table 2. In alignment with methodologies from recent studies [CITE], the approach involves [pre-training|STAGE] on the [RefCOCO/+/g|DATASET] datasets before [fine-tuning|STAGE] on A2D-Sentences, while JHMDB-Sentences is exclusively used for evaluation purposes.
+160	It shows that [VD-IT|MODEL] outperforms state-of-the-art methods by [2.9|VALUE] and [1.5|VALUE] in [mAP|METRIC] for [A2D-Sentences|DATASET] and [JHMDB-Sentences|DATASET], respectively.
+161	This performance advantages highlights the model's enhanced performance on datasets characterized by extensive action variations, showcasing a greater robustness to camera and object movements compared to conventional methods.
+162	In this section, we perform extensive ablation studies on Ref-Youtube-VOS to study the effect of different components in our model. "Image-Cond" and "Text-Cond" shown in Table 3 denotes only using visual token or text token in [VD-I|MODEL] and [VD-T|MODEL], while "[NP|MODEL]" denotes Noise Prediction.
+163	Component Analysis.
+164	As described in Section ?, we have tried three different settings for the prompt embedding to extract the feature representation and the corresponding ablation results are shown in Table 3. By comparing the results with the state-of-the-art results shown in Table 1, we can observe that just using visual tokens as the condition embedding like [CITE] cannot perform as well as [SgMg|MODEL] [CITE] that uses the discriminative Video [Swin|MODEL] model as the backbone.
+165	This also indicates that our state-of-the-art (SOTA) performance stems neither from increased capacity nor from more extensive data exposure in the text-to-video diffusion model.
+166	By considering temporal semantics provided by the referring text, [VD-T|MODEL] achieves a stronger performance with 2.2 point improvement.
+167	This supports our initial hypothesis that referring text plays a crucial role in enhancing visual features.
+168	The oversight of referring text in the visual encoders of previous methods is not optimal.
+169	However, relying solely on referring text for conditioning captures only temporal semantic consistency without extracting detailed visual features.
+170	By leveraging image tokens for detail alongside text tokens for semantic guidance, our final model sees a large performance boost.
+171	Besides the prompt embedding choice, in the forward process, we choose to predict video-specific noise instead of using normal Gaussian noise, further boosting the performance by 1.0 point.
+172	Temporal Consistency Analysis.
+173	To demonstrate that our [VD-IT|MODEL] offer better temporal consistency than [V-Swin|MODEL] as backbones, Table 5 presents the difference in [IoU|METRIC] between two frames, i.e., frame interval is 1 and 5. A smaller difference in [IoU|METRIC] indicates improved temporal coherence.
+174	When the visual encoder does not incorporate referring text, the distinction between [VD-I|MODEL] and [SgMg|MODEL] becomes less significant.
+175	The minor advantage observed with [VD-I|MODEL] is primarily due to its enhanced denoising capabilities, which improve resilience to various types of noise such as changes in lighting and camera movements.
+176	Consequently, the fluctuation in [IoU|METRIC] scores for [VD-I|MODEL] shows a reduction of about [0.7|VALUE] compared to [SgMg|MODEL]. reflecting a steadier performance across diverse scenarios.
+177	By incorporating referring text within the visual encoder to guide feature extraction, [VD-T|MODEL] and [VD-IT|MODEL] exhibit much improved temporal consistency.
+178	Their fluctuation in performance measures is around 2 point less than that observed with [SgMg|MODEL].
+179	This reduction in variability demonstrates that [VD-IT|MODEL] significantly enhances performance through better maintenance of temporal consistency.
+180	Enhancing Mask Quality.
+181	To further study our design in enhancing the model to generate high-quality masks, we use the ratio of masks with [IoU|METRIC] greater than [0.9|VALUE] to those with [IoU|METRIC] above [0.5|VALUE] as the metric.
+182	A higher ratio reflects a better capacity for generating more high-quality masks.
+183	As shown in Table 6, [VD-I|MODEL], when utilizing visual tokens as prompts, provides additional details to visual features compared to [VD-T|MODEL], which relies solely on referring text for prompts.
+184	Compared to only using visual tokens, combining referring text tokens with visual tokens will slightly worsen the high-quality mask generation.
+185	But by using our predicting noise module, our [VD-IT|MODEL] can extract finer features and produce slightly higher-quality masks.
+186	This ablation analysis underscores the significance of integrating detailed visual information through image tokens and the nuanced improvements afforded by noise prediction in refining the feature extraction process for superior mask generation.
+187	Discussion on Feature Behavior.
+188	In our previous experiments, we validated the good temporal consistency of the [T2V|MODEL] model through an analysis of the segmentation results.
+189	However, we did not confirm whether it was indeed the [prompt tuning|STAGE] that enabled the model to learn features with strong temporal semantic consistency, leading to temporally coherent outcomes.
+190	Therefore, we further test the temporal semantic similarity of the features.
+191	Figure 5 shows that both [VD-I|MODEL] and [VD-IT|MODEL] have a slower semantic decline, a phenomenon that visual features would gradually drift over consecutive video frames, compared to the [V-Swin|MODEL], indicating better temporal stability.
+192	Importantly, [VD-IT|MODEL] benefits from using referring text for semantic guidance, which results in higher semantic similarity than [VD-I|MODEL]. We hypothesize that the slower decline of [VD-I|MODEL] and [VD-It|MODEL] compared to [V-Swin|MODEL] is due to their stronger robustness to environmental variations in videos.
+193	Therefore, we evaluated the model performance under varying lighting conditions, as depicted in Figure 5. To make the results more convincing, we select [SgMg|MODEL] [CITE], a state-of-the-art method that previously utilized [V-Swin|MODEL] as the visual encoder, for comparison with [VD-I|MODEL] and [VD-IT|MODEL].
+194	Figure 5 shows that [VD-I|MODEL] and [VD-IT|MODEL] are more resistant to lighting noise, explaining their slower rate of semantic decline.
+195	Referring Image Segmentation Results.
+196	We implemented [VD-IT|MODEL] for referring image segmentation directly, comparing it to the current state-of-the-art methods on the [RefCOCO/+/g|DATASET] datasets, without making any changes to the architecture.
+197	According to the results shown in Table 4, [VD-IT|MODEL] achieves strong performance on all three datasets.
+198	Nonetheless, its performance is quite similar to that of [SgMg|MODEL], which highlights our progress on video R-VOS datasets due to our focus on maintaining temporal consistency, not just on improving single-frame image mask quality.
+199	If improving single-frame mask quality were our main achievement, we would expect much higher [IoU|METRIC] scores on [RefCOCO|DATASET] datasets compared to [SgMg|MODEL].
+200	This suggests our method's strength lies in enhancing performance through attention to time-based continuity rather than simply boosting the quality of individual image masks.
+201	Visualization Results.
+202	In Figure 6, we further provide some visual comparison results with the state-of-the-art method [SgMg|MODEL] [CITE].
+203	From the visual results, we can clearly see that our proposed [VD-IT|MODEL] can segment and track the referred object in a more temporally consistent way than the baseline method.
+204	This paper presents a pioneering exploration into leveraging feature representations learned in [pretrained|STAGE] generative text-to-video diffusion models for video understanding tasks.
+205	We take the classical referring video object segmentation task as the testbed, and design a new R-VOS framework with some dedicated designs.
+206	Through comprehensive experimentation, we validate the effectiveness of our proposed R-VOS framework, showcasing superior performance over existing state-of-the-art methods.
+207	Our findings underscore the capacity of latent representations learned in generative text-to-video models to encapsulate rich semantics and coherent temporal correspondence.
+208	Consequently, the segmentation results based on these latent features exhibit markedly improved temporal consistency compared to methods utilizing feature representations of video backbones [fine-tuned|STAGE] in a discriminative manner.
+209	We envision that our pioneering exploration will inspire further insightful research in this direction, propelling the unification of generative and discriminative models toward new horizons.

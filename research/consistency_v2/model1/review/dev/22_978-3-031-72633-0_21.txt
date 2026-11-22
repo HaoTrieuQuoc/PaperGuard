@@ -1,0 +1,212 @@
+# dev paper 22: 978-3-031-72633-0_21 | Image-Feature Weak-to-Strong Consistency: An Enhanced Paradigm for Semi-Supervised Learning
+0	Image-level weak-to-strong consistency serves as the predominant paradigm in semi-supervised learning (SSL) due to its simplicity and impressive performance.
+1	Nonetheless, this approach confines all perturbations to the image level and suffers from the excessive presence of naive samples, thus necessitating further improvement.
+2	In this paper, we introduce feature-level perturbation with varying intensities and forms to expand the augmentation space, establishing the image-feature weak-to-strong consistency paradigm.
+3	Furthermore, our paradigm develops a triple-branch structure, which facilitates interactions between both types of perturbations within one branch to boost their synergy.
+4	Additionally, we present a confidence-based identification strategy to distinguish between naive and challenging samples, thus introducing additional challenges exclusively for naive samples.
+5	Notably, our paradigm can seamlessly integrate with existing SSL methods.
+6	We apply the proposed paradigm to several representative algorithms and conduct experiments on multiple benchmarks, including both balanced and imbalanced distributions for labeled samples.
+7	The results demonstrate a significant enhancement in the performance of existing SSL algorithms.
+8	Feature-Level Perturbation Image-Feature Weak-to-Strong Consistency Naive Sample Identification
+9	Semi-supervised learning (SSL) [CITE], a research topic that aims to reduce manual labeling costs by capitalizing on unlabeled data, has received considerable attention in recent years.
+10	Among the proposed methods, the image-level weak-to-strong consistency paradigm introduced by [FixMatch|MODEL] [CITE] has proven highly effective in leveraging the potential of unlabeled data.
+11	Specifically, [FixMatch|MODEL] applies varying intensities of image-level perturbations to raw samples and encourages consistent predictions between corresponding weakly and strongly augmented views.
+12	Subsequent studies have refined this paradigm primarily in two aspects: (1) improving the utilization ratio of unlabeled data by replacing the constant threshold in [FixMatch|MODEL] with a dynamic threshold [CITE] and (2) facilitating balanced predictions across different classes via refining pseudo-labels based on historical predictions [CITE].
+13	Extensive experiments have demonstrated the effectiveness of these methods in enhancing the image-level weak-to-strong consistency paradigm.
+14	Despite the success of the established paradigm, two challenges persist.
+15	Firstly, the existing paradigm confines all perturbations to the image level, thus impeding the exploration of a broader augmentation space and consistency at non-image levels.
+16	Secondly, as revealed in [CITE], a notable proportion of samples, even undergoing strong image-level perturbation, continues to be accurately classified with high confidence, resulting in a loss close to zero.
+17	These instances (some examples are shown in Figure 5), referred to as naive samples, are well-learned and thus fail to boost the model's performance.
+18	Therefore, relying solely on image-level perturbation proves insufficient to fully exploit the potential of unlabeled data.
+19	To address the aforementioned challenges, we introduce a novel SSL paradigm named Image-Feature Weak-to-Strong Consistency ([IFMatch|DATASET]).
+20	An overview of the conventional and proposed approaches is shown in Figure 1. The primary innovation of our method lies in feature-level perturbation, which is motivated by earlier findings that regularizers effective in the input space can be extended to hidden representations [CITE].
+21	Specifically, feature-level perturbation randomly alters intermediate features in the backbone, establishing the basis for feature-level consistency regulation.
+22	Furthermore, to achieve effective feature-level perturbation, we present refined designs focusing on position and strategy.
+23	For the perturbation position, we identify two positions to induce weak and strong feature-level perturbations, respectively.
+24	Regarding the perturbation strategy, we develop a series of approaches from three perspectives (`movement', `[dropout|HPARAM_NAME]', and `value'), thereby comprehensively exploring the feature augmentation space.
+25	Note that the proposed feature-level perturbation is sample-agnostic and thus differs from previous class-based feature augmentation techniques [CITE].
+26	Building upon well-crafted augmentation techniques, we introduce the integration of two types of perturbations as another innovation.
+27	Our preliminary investigation (Table 3) reveals that a direct fusion of strong image-level and feature-level augmentation engenders destructive perturbations.
+28	To mitigate this issue, we propose a triple-branch structure to combine these two perturbation forms in a milder manner, as depicted in Figure 1. Specifically, the teacher branch, mirroring its counterpart in the existing paradigm, employs predictions from samples subjected to weak image-level perturbation as pseudo-labels.
+29	Moreover, the first student branch integrates weak image-level perturbation and strong feature-level perturbation to thoroughly explore the feature augmentation space.
+30	Given limited prior research on feature-level perturbation, we delve deeper into the optimal threshold for this branch, revealing a preference for a high constant threshold over a dynamic one.
+31	In the second student branch, we combine weak feature-level perturbation with strong image-level perturbation, posing additional challenges for recognizing naive samples.
+32	However, the fused perturbation proves excessively arduous for classifying hard samples.
+33	Accordingly, we devise a confidence-based identification strategy to dynamically distinguish between naive and challenging samples, thereby introducing weak feature-level perturbation exclusively for naive samples.
+34	As the second branch predominantly relies on image-level perturbation, it can seamlessly integrate with existing threshold mechanisms.
+35	Prior to our study, [UniMatch|MODEL] [CITE] uses feature-level perturbation and a multi-branch structure in semi-supervised semantic segmentation.
+36	However, their method is limited to the channel-wise [dropout|HPARAM_NAME] strategy and fails to achieve interactions between the two types of perturbations within a single branch, setting it apart from our paradigm.
+37	In summary, our contributions can be outlined as follows.
+38	(1) We introduce the image-feature weak-to-strong consistency paradigm for semi-supervised learning, where the feature-level perturbation and the integration of two types of perturbation within each branch serve as the fundamental enhancement compared to previous methods.
+39	(2) We meticulously design the position and strategy of feature-level perturbation to diversify its intensity and form.
+40	(3) We devise a confidence-based identification strategy to discriminate between naive and challenging samples, thereby introducing extra challenges solely for naive samples in the second student branch.
+41	(4) We conduct experiments on multiple benchmarks, including both balanced and imbalanced distributions for labeled samples.
+42	The results demonstrate significant promotion of existing algorithms when following our paradigm.
+43	Consistency regulation [CITE] represents a fundamental approach to leveraging the potential of unlabeled data.
+44	Its core objective is to ensure consistent predictions across diverse perturbed views of the same sample.
+45	Various perturbation methods have been explored, such as stochastic augmentation [CITE], adversarial attack [CITE], and mixup [CITE].
+46	Additionally, [FixMatch|MODEL] [CITE] applies strong data augmentation techniques [CITE] to raw images, establishing the image-level weak-to-strong consistency paradigm.
+47	This paradigm significantly streamlines the framework and marks a pivotal milestone in semi-supervised learning.
+48	Follow-up studies refine [FixMatch|MODEL] along two dimensions: the utilization ratio of unlabeled data and fairness considerations.
+49	Regarding the former, numerous dynamic threshold strategies have been proposed.
+50	For example, [FlexMatch|MODEL] [CITE] maps the predefined threshold to class-specific thresholds based on class-wise learning status.
+51	[SoftMatch|MODEL] [CITE] models sample weights by a dynamic Gaussian function, maintaining a soft margin between unlabeled samples of different confidence levels.
+52	[FreeMatch|MODEL] [CITE] utilizes the confidence on unlabeled data as the adaptive threshold.
+53	Moreover, the concept of fairness stems from entropy-based regulation [CITE].
+54	The most representative strategy in this context, [Distribution Alignment|MODEL] [CITE], encourages equal-frequency predictions across classes by refining pseudo-labels based on overall predictions within the unlabeled set.
+55	Concurrently, several studies express similar concerns to the old paradigm.
+56	[FeatMatch|MODEL] [CITE] and [ISDA|MODEL] [CITE] prevent the exclusive reliance on image-level perturbation by devising class-based feature augmentation approaches.
+57	In contrast, our proposed feature-level perturbation is sample-agnostic, circumventing harmful perturbations derived from erroneous pseudo-labels.
+58	Additionally, [UniMatch|MODEL] [CITE] uses channel-wise [dropout|HPARAM_NAME] to establish an auxiliary branch for feature-level perturbation.
+59	In comparison, we present feature-level perturbations with varying intensities and forms, further combining them with image-level perturbations within each branch to boost their synergy.
+60	Besides, [CITE] observes excessive naive samples and applies more aggressive image-level augmentation to these samples.
+61	To address this issue, we propose a confidence-based identification strategy to effectively distinguish between naive and challenging samples and introduce weak feature-level perturbation exclusively for naive samples.
+62	We begin by reviewing the image-level weak-to-strong consistency paradigm, as depicted in the left part of Figure 1. Let DL={(xi, yi)}i=1NL and DU={ui}i=1NU represent the labeled and unlabeled datasets, respectively.
+63	Here, xi and ui denote the labeled and unlabeled training samples, and yi refers to the one-hot label for the labeled sample xi.
+64	We denote the prediction of sample x as p(y|x).
+65	Given a batch of labeled and unlabeled data, the model is optimized with the objective L = Ls + λu Lu.
+66	Specifically, Ls indicates the cross-entropy loss (H) for the labeled batch of size BL.
+67	On the other hand, Lu signifies the image-level consistency regulation between the prediction of the strongly augmented view AIs(u) and the pseudo-label sourced from the corresponding weakly augmented view AIw(u).
+68	To mitigate incorrect pseudo-labels, [FixMatch|MODEL] [CITE] introduces a constant threshold, and subsequent studies propose various dynamic threshold strategies.
+69	Without loss of generality, we denote the threshold as τt and define Lu as follows.
+70	Here, pIwi is the abbreviation of DA(p(y|AIw(ui))), where DA indicates the distribution alignment strategy [CITE]. pIwi denotes the one-hot pseudo-label obtained from argmax(pIwi).
+71	Moreover, pIsi stands for p(y|AIs(ui)).
+72	Lastly, BU corresponds to the [batch size|HPARAM_NAME] of unlabeled data.
+73	To avoid the exclusive reliance on image-level perturbation, this paper introduces feature-level perturbation varied in intensity and form, thereby expanding the augmentation space.
+74	In the following parts, we will elaborate on the implementation of feature-level perturbation regarding its position and strategy.
+75	Position refers to where the feature-level perturbation is introduced.
+76	Given that [WideResNet|MODEL] [CITE] is the prevailing backbone in SSL, we employ its basic component, the residual block [CITE] with pre-activation, as an illustrative example.
+77	Building upon previous studies that exploit feature-level regularizers directly after the convolution [CITE], we identify two positions for introducing feature-level perturbation, as depicted in Figure 2. In position A, the method perturbs the summation of the residual and identity connections, , the output of the residual block.
+78	As position A acts as the bottleneck for feedforward, perturbation at position A exhibits high intensity and is therefore regarded as strong feature-level perturbation [AFs|MODEL].
+79	Additionally, position B perturbs the output of a random convolution within the residual component, which is relatively milder than position A. Therefore, perturbation at position B is considered as weak feature-level perturbation AFw.
+80	It is worth noting that both position choices are applicable to all residual blocks, and the algorithm randomly selects one position at each iteration to insert feature-level perturbation.
+81	Strategy denotes the operation of feature-level perturbation.
+82	We first review strong image-level perturbation strategies [AIs|MODEL] [CITE], which can be roughly divided into three groups: `movement', `[dropout|HPARAM_NAME]', and `value'.
+83	Specifically, `movement' comprises spatial perturbations like translation and shearing, `[dropout|HPARAM_NAME]' corresponds to the Cutout technique [CITE], and `value' represents operations that modify pixel values while preserving pixel relationships, such as adjusting contrast, brightness, and histogram.
+84	Considering the effectiveness of AIs, we develop feature-level perturbation strategies from the same perspectives.
+85	For `movement', we implement feature map translation and shearing along the X-axis and Y-axis.
+86	Regarding `[dropout|HPARAM_NAME]', we apply channel-wise and spatial-wise [dropout|HPARAM_NAME] on hidden representations.
+87	Concerning `value', we employ random-sized convolutions to achieve local smoothing, subsequently using the weighted sum of smoothed and input feature maps as the output.
+88	During [training|STAGE], the model randomly selects one candidate strategy at each iteration to perturb hidden representations at the selected position.
+89	For the detailed implementation of feature-level perturbation strategies, please refer to Appendix Sec.1.
+90	Building upon well-designed image-level and feature-level perturbations, we can integrate them to achieve consistency regulation in both dimensions.
+91	Intuitively, a trivial approach is combining strong image-level and feature-level perturbations in one branch to construct a dual-branch structure similar to the old paradigm.
+92	However, such a toy paradigm engenders destructive perturbations according to our pilot study (Table 3).
+93	Accordingly, we integrate these two forms of perturbations in a more moderate manner, developing the image-feature weak-to-strong consistency paradigm ([IFMatch|DATASET]) depicted in the right part of Figure 1.
+94	Our paradigm retains the traditional teacher branch, utilizing predictions pIw of samples subjected to weak image-level perturbation as pseudo-labels.
+95	Furthermore, we introduce two student branches to integrate both types of perturbations.
+96	Mathematically, given a batch of labeled and unlabeled data, the model is optimized using the objective L = Ls + λu (Lu1 + Lu2), where Ls denotes the cross-entropy loss for labeled data, and Lu1 and Lu2 represent the consistency regulation for unlabeled data in the two student branches respectively.
+97	In the first student branch, we integrate weak image-level perturbation AIw and strong feature-level perturbation [AFs|MODEL] to comprehensively explore the feature perturbation space.
+98	Furthermore, we employ the constant threshold τ adopted in [FixMatch|MODEL] to filter out incorrect pseudo-labels.
+99	This choice arises from the observation that existing dynamic threshold mechanisms are less suitable for [AFs|MODEL], especially in challenging tasks.
+100	Thus, the unsupervised loss Lu1 in the first student branch can be expressed as follows.
+101	Here, pIw,Fsi denotes the prediction of ui in the first branch.
+102	Image-Feature Weak-to-Strong Consistency ([IFMatch|DATASET]) labeled data DL={(xi, yi)}i=1NL, unlabeled data DU={ui}i=1NU, batch sizes BL and BU, loss weight λu, total iterations T, perturbations {AIw, AIs, AFw, [AFs|MODEL]}, constant threshold τ, threshold mechanism τt, target confidence {h1, h2, …, hNU}, mask {M1, M2, …, MNU } t ← 1 T
+103	the same parts as the old paradigm Compute supervised loss Ls, pseudo-labels pIw and pIw, and threshold τt
+104	the first student branch Compute predictions pIw, Fs and loss Lu1 using (3)
+105	the second student branch Decide whether to introduce AFw for ui in the second student branch according to the mask Mi using (6) and (6)
+106	Compute predictions pIs, Fw and loss Lu2 using (4)
+107	update model Back-propagate loss L = Ls + λu (Lu1 + Lu2) and update parameters
+108	Confidence-based identification strategy Record target confidence hi = pi, jIs, Fw (j=pIwi) and mask [Mi|HPARAM_NAME]=[1|HPARAM_VALUE](hi ≥ τt)
+109	In the second student branch, we combine strong image-level perturbation AIs and weak feature-level perturbation AFw to provide additional challenges in recognizing naive samples.
+110	However, a direct fusion of AIs and AFw poses obstacles in classifying hard samples.
+111	Accordingly, we present a confidence-based identification strategy to distinguish between naive and challenging samples, thus introducing extra challenges exclusively for naive samples, which will be detailed in 3.4. Moreover, given the central role of AIs, we leverage existing threshold mechanisms τt to exclude misleading pseudo-labels, facilitating seamless integration with previous algorithms.
+112	Consequently, the unsupervised loss Lu2 in the second branch can be defined as follows.
+113	where pIs,Fwi represents the prediction of sample ui in the second branch.
+114	Particularly, the use of distinct thresholds in the two student branches is motivated not only by experiments (Table 5) but also by an inherent rationale.
+115	Specifically, the threshold serves to balance the utilization ratio of unlabeled data and pseudo-label [accuracy|METRIC] [CITE].
+116	Furthermore, [AFs|MODEL] and AIs act as the central driving forces behind the respective student branch.
+117	Due to the unique characteristics of [AFs|MODEL] and AIs, they exhibit varying preferences in the trade-off between the utilization and pseudo-label [accuracy|METRIC], resulting in the different desired threshold mechanisms in the two student branches.
+118	For a further understanding of our paradigm, please refer to ?.
+119	As analyzed in 3.3, the combination of strong image-level perturbation AIs and weak feature-level perturbation AFw poses supplementary challenges for naive samples yet incurs exceeding difficulty for hard ones.
+120	Likewise, previous research has encountered similar challenges in expanding the augmentation space.
+121	For example, [UniMatch|MODEL] [CITE] observes a performance degradation caused by the concatenation of channel-wise [dropout|HPARAM_NAME] and AIs and finally denies the feasibility of combining AI and AF within one branch.
+122	Besides, [CITE] imposes more aggressive image-level perturbations exclusively on naive samples.
+123	To distinguish between naive and challenging samples, their approach records sample-wise loss and utilizes the [OTSU|MODEL] [CITE] method for distinction.
+124	However, OTSU is conventionally applied to the segmentation of bimodal gray-scale images, whereas the histogram of loss values typically exhibits a descending trend.
+125	As shown in Figure 4, their approach tends to produce identification biased toward naive samples.
+126	To effectively identify the naive samples, we propose a confidence-based identification strategy, which is depicted in Figure 3. Similar to the threshold-based rule for pseudo-label filtering that only predictions exceeding the confidence threshold qualify as pseudo-labels, the proposed strategy can be succinctly concluded as: `only strongly augmented samples AIs(u) with target confidence exceeding the threshold are considered naive and necessitate additional weak feature-level perturbation AFw'.
+127	Specifically, the approach comprises two steps.
+128	Firstly, we record the confidence linked to the pseudo-label within the predicted distribution of the second branch.
+129	Mathematically, the target confidence hi for sample ui in the second student branch can be obtained as follows.
+130	It is important to clarify that piIs, Fw solely represents the prediction of sample ui in the second branch and has nothing to do with the introduction of AFw for ui.
+131	Secondly, the algorithm generates a binary mask for each sample to determine whether to introduce additional AFw by comparing the target confidence with the threshold τt in the second student branch.
+132	Consequently, the mask for sample ui, denoted as Mi, and the perturbations applied to ui in the second student branch can be expressed as follows.
+133	The approach dynamically updates Mi throughout the training process, thereby considering both the learning status of individual samples and model performance when introducing AFw.
+135	We conduct experiments on multiple benchmarks, including [CIFAR-10/100|DATASET] [CITE], [SVHN|DATASET] [CITE], [STL-10|DATASET] [CITE], and [ImageNet|DATASET] [CITE], with various numbers of labeled samples.
+136	In the context of balanced SSL, we maintain a balanced distribution for labeled samples.
+137	The choice of backbone architecture adheres to established practices, employing specific models for different datasets: [WRN-28-2|MODEL] [CITE] for [CIFAR-10|DATASET] and [SVHN|DATASET], WRN-28-8 for [CIFAR-100|DATASET], [WRN-37-2|MODEL] [CITE] for [STL-10|DATASET], and [ResNet-50|MODEL] [CITE] for [ImageNet|DATASET].
+138	As for [training|STAGE] parameters, we follow the unified codebase [TorchSSL|MODEL] [CITE] to ensure fair comparisons.
+139	Specifically, batch sizes BL and BU are set to 128 and 128 on [ImageNet|DATASET] and 64 and 448 on the remaining datasets.
+140	Moreover, the model is [trained|STAGE] using the [SGD|OPTIMIZER] optimizer with an [initial learning rate|HPARAM_NAME] of [0.03|HPARAM_VALUE] and a [momentum|HPARAM_NAME] decay of [0.9|HPARAM_VALUE]. The [learning rate|HPARAM_NAME] is adjusted by a [cosine|HPARAM_VALUE] decay scheduler over a total of [220|HPARAM_VALUE] [steps|HPARAM_NAME].
+141	Besides, we [train|STAGE] the EMA model with a [momentum|HPARAM_NAME] decay of [0.999|HPARAM_VALUE] for [inference|STAGE].
+142	The fixed threshold τ in the first branch is set to [0.95|VALUE]. For [SVHN|DATASET], we follow previous studies [CITE] and constrain the dynamic threshold within the range of [0.9, 1.0].
+143	To suppress randomness, we repeat each experiment three times and report the average [accuracy|METRIC] in Table 1. We omit the standard deviation given the stable performance of the proposed paradigm across different random seeds.
+145	We apply the proposed paradigm ([IFMatch|DATASET]) to several algorithms and compare their performance with existing methods on multiple benchmarks.
+146	The results presented in Table 1 underscore the significant contribution of our paradigm to promoting the performance of existing SSL algorithms.
+147	Specifically, the four algorithms involved achieve the average improvement of 4.05%, 3.22%, 1.62%, and 1.39% across all datasets.
+148	Moreover, previous methods struggle to enhance performance on less challenging tasks, such as [CIFAR-10|DATASET]. In contrast, when integrated with the proposed paradigm, [IFMatch (Fix)|MODEL] outperforms [FixMatch|MODEL] by [2.29%|VALUE]/[0.83%|VALUE]/[0.70%|VALUE] on [CIFAR-10|DATASET] with 40/250/4000 labeled samples, respectively.
+149	Furthermore, our approach effectively addresses the challenges posed by extremely limited labeled samples, with [IFMatch (Fix)|MODEL] achieving enhancements of [14.51%|VALUE] and [12.68%|VALUE] on [STL-10|DATASET] with 40 labels and [CIFAR-100|DATASET] with 400 labels, respectively, compared to [FixMatch|MODEL].
+150	Moreover, the four algorithms achieve an average promotion of 3.69%/2.30% on [ImageNet|DATASET] with 100k/400k labels when following the proposed paradigm, indicating its effectiveness on large-scale datasets.
+151	Additionally, when employing our paradigm, the performance gap between dynamic and constant thresholds considerably narrows on challenging tasks, while [IFMatch|DATASET] (Fix) even emerges as the preferred method on some less demanding tasks.
+152	The shifted performance gap implies a reduced reliance on complex threshold strategies of our paradigm, which primarily benefits from the expanded augmentation space.
+153	In summary, the impressive performance observed in Table 1 confirms the effectiveness of the proposed paradigm.
+155	We evaluate the proposed paradigm in the context of imbalanced SSL, where both labeled and unlabeled data exhibit a long-tailed distribution.
+156	Consistent with prior studies [CITE], we construct labeled and unlabeled sets using the configurations of [Nc|METRIC]=N1·γ-c-1C-1 and Mc=M1·γ-c-1C-1. Specifically, for [CIFAR-10-LT|DATASET], we set N1 to 1500, M1 to 3000, and γ to range from 50 to 150. Moreover, for [CIFAR-100-LT|DATASET], we set N1 to 150, M1 to 300, and γ to span from 20 to 100. In all experiments, we employ WRN-28-2 as the backbone and utilize the [Adam|OPTIMIZER] optimizer [CITE] with a [weight decay|HPARAM_NAME] of [4e-5|HPARAM_VALUE]. Besides, batch sizes BL and BU are fixed as 64 and 128 respectively.
+157	Additionally, the [learning rate|HPARAM_NAME] is initially set to [2e-3|HPARAM_VALUE] and adjusted by a [cosine|HPARAM_VALUE] decay scheduler during [training|STAGE].
+158	We set the fixed threshold τ in the first branch to 0.95. To account for randomness, we report the mean and standard deviation of the performance across three different random seeds.
+160	We apply the proposed paradigm to numerous algorithms and compare the performance with their counterparts following the old paradigm.
+161	The results in Table 2 demonstrate that our paradigm substantially improves existing models, enabling them to achieve state-of-the-art performance.
+162	Specifically, when integrated with the enhanced paradigm, the four algorithms achieve the average promotion of 3.72%, 2.03%, 2.16%, and 1.92% across all benchmarks.
+163	Notably, [IFMatch (Fix)|MODEL] outperforms [FixMatch|MODEL] by [5.21%|VALUE] and [2.32%|VALUE] on [CIFAR-10-LT|DATASET] ([γ|HPARAM_NAME]=[150|HPARAM_VALUE]) and [CIFAR-100-LT|DATASET] ([γ|HPARAM_NAME]=[100|HPARAM_VALUE]), highlighting the robustness of the proposed paradigm when facing severe imbalance.
+164	Moreover, the performance gap between dynamic-threshold-based methods and [FixMatch|MODEL] substantially narrows within our paradigm.
+165	Accordingly, the proposed approach promotes the utilization of unlabeled data, reducing reliance on complex threshold mechanisms.
+166	Overall, the impressive performance observed in imbalanced SSL suggests the potential of our approach to be deployed in real-world applications.
+167	This section presents the contribution of each component within the proposed paradigm.
+168	Unless otherwise stated, we conduct experiments on [IFMatch|DATASET] (Fix).
+169	Additionally, we provide running speed analysis, feature visualization results [CITE], and performance on semi-supervised semantic segmentation in the Appendix.
+170	The subsequent analysis presents the revealed findings.
+171	The proposed approach to integrating image-level and feature-level perturbations yields optimal performance.
+172	As the simplest idea, we can integrate [AFs|MODEL] and AIs within one branch to establish a dual-branch structure similar to the old paradigm.
+173	Nonetheless, such a toy design engenders disruptive perturbations that exceed acceptable augmentation levels for consistency regulation, resulting in the performance degradation presented in lines 1-2 of Table 3. An alternative approach, proposed by [UniMatch|MODEL] [CITE], combines AF and AI in separate branches, each employing a distinct type of perturbation (line 3).
+174	Despite its effectiveness, this method fails to boost interactions between the two types of perturbations.
+175	Accordingly, we attempt to achieve the co-occurrence of AF and AI within one branch, thereby constructing a more comprehensive augmentation space.
+176	The proposed paradigm adopts a milder combination strategy, specifically using [AFs + AIw|MODEL] and AFw + AIs in the two student branches respectively.
+177	However, as shown in line 4 of Table 3, the introduction of AFw leads to a performance drop compared to [UniMatch|MODEL], probably due to the derived difficulties in recognizing hard samples.
+178	To address this issue, we devise a confidence-based identification strategy to distinguish between naive and challenging samples, posing additional challenges exclusively for naive samples.
+179	Finally, the proposed paradigm ([IFMatch|DATASET]), as presented in line 5, achieves the optimal performance among all candidate designs for integrating AF and AI, demonstrating its effectiveness and advantages.
+180	All feature-level perturbation strategies contribute to the overall performance.
+181	As shown in Table 4, we conduct an ablation study on feature-level perturbation strategies.
+182	The baseline model in line 1 integrates all proposed strategies and achieves state-of-the-art performance.
+183	In subsequent configurations (line 2-6), we sequentially remove each strategy.
+184	Compared to the baseline, the absence of any proposed perturbation technique leads to a decline in performance on both datasets.
+185	Therefore, the proposed perturbation strategies exhibit a synergistic effect, collaboratively exploring the feature perturbation space.
+186	Feature-level perturbation AF favors a high constant threshold over a dynamic one.
+187	As detailed in 3.3, AF and AI may require different threshold mechanisms due to their distinct characteristics.
+188	Considering the central role of AF ([AFs|MODEL]) in the first student branch, we further delve into the threshold strategy best suited for it.
+189	In general, existing threshold mechanisms can be categorized into constant thresholds and dynamic thresholds.
+190	The former prioritizes high pseudo-label [accuracy|METRIC] at the expense of diminished utilization of unlabeled data, while the latter performs conversely.
+191	Accordingly, we determine the optimal threshold for the first branch from two candidates: a dynamic threshold mirroring the one used in the second branch and the constant threshold used in [FixMatch|MODEL].
+192	Combining Table 5 and Table 1, the proposed paradigm consistently outperforms the old paradigm regardless of the threshold adopted in the first branch.
+193	Additionally, the constant threshold beats all dynamic threshold mechanisms, suggesting that feature-level perturbation AF is better suited to a constant threshold of 0.95, rather than existing dynamic threshold mechanisms.
+194	[IFMatch|DATASET] outperforms previous methods from the perspective of the naive sample ratio.
+195	Firstly, as shown in the left part of Figure 4, our approach (orange) achieves a lower naive sample ratio than [UniMatch|MODEL] (green).
+196	This suggests more effective utilization of unlabeled data in our paradigm, primarily benefiting from combining both types of perturbation within each branch.
+197	Secondly, we compare the confidence-based identification strategy and [SAA|MODEL] [CITE] within our paradigm to discern a better naive sample identification method.
+198	Specifically, [SAA|MODEL] utilizes loss values as the criteria, recording historical loss for each sample and performing naive-challenging division by [OTSU|MODEL] [CITE].
+199	As shown in Table 6, the proposed module consistently outperforms [SAA|MODEL].
+200	Additionally, the naive sample ratio presented in the left part of Figure 4 indicates that [SAA|MODEL] (blue) tends to produce identification biased toward naive samples ( starting with a ratio of [0.5|VALUE] in the first iteration).
+201	Furthermore, we analyze the identification process of both strategies in the later [training stages|STAGE], as shown in the right part of Figure 4. Notably, when employing the cross-entropy loss, the loss threshold of [1.79|VALUE] in [SAA|MODEL] corresponds to a confidence threshold of [0.17|VALUE] (computed as e-1.79), which is a detrimental configuration.
+202	The limitations of [SAA|MODEL] can be ascribed to the ill-suited nature of the OTSU technique for segmenting a histogram with a monotonically decreasing trend.
+203	In contrast, our strategy remains effective in distinguishing between naive and challenging samples even if the unlabeled set is predominantly composed of naive samples.
+204	Visualization analysis.
+205	We present the visualization for image-level and feature-level perturbations in Figure 5, where the four parts (from left to right) correspond to the raw images, the images subjected to AIs, and the feature maps that undergo AFw ° AIs and [AFs|MODEL] ° AIw.
+206	We can observe that the exclusive reliance on AIs engenders easy-to-recognize (naive) samples.
+207	In contrast, the proposed paradigm effectively combines AI and AF to expand the augmentation space.
+208	For additional visualization results, please refer to Appendix Sec.2.
+209	This paper introduces feature-level perturbation to expand the augmentation space of the conventional semi-supervised learning framework, establishing the image-feature weak-to-strong consistency paradigm ([IFMatch|DATASET]).
+210	To achieve effective feature-level perturbation, we propose refined designs that consider both perturbation position and strategy, facilitating diversity in terms of intensity and form.
+211	Furthermore, our paradigm develops two parallel student branches to seamlessly integrate the two types of perturbations and comprehensively explore the augmentation space.
+212	Additionally, we devise a confidence-based identification strategy to distinguish between naive and challenging samples, posing additional challenges exclusively for naive samples.
+213	Extensive experiments are conducted on multiple benchmarks, including both balanced and imbalanced label distributions.
+214	The experimental results demonstrate the effectiveness of our approach.

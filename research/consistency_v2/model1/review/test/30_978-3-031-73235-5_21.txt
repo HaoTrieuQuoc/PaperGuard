@@ -1,0 +1,181 @@
+# test paper 30: 978-3-031-73235-5_21 | Instance-dependent Noisy-label Learning with Graphical Model Based Noise-rate Estimation
+0	Deep learning faces a formidable challenge when handling noisy labels, as models tend to overfit samples affected by label noise.
+1	This challenge is further compounded by the presence of instance-dependent noise (IDN), a realistic form of label noise arising from ambiguous sample information.
+2	To address IDN, Label Noise Learning (LNL) incorporates a sample selection stage to differentiate clean and noisy-label samples.
+3	This stage uses an arbitrary criterion and a pre-defined curriculum that initially selects most samples as noisy and gradually decreases this selection rate during [training|STAGE].
+4	Such curriculum is sub-optimal since it does not consider the actual label noise rate in the training set.
+5	This paper addresses this issue with a new noise-rate estimation method that is easily integrated with most state-of-the-art (SOTA) LNL methods to produce a more effective curriculum.
+6	Synthetic and real-world benchmarks’ results demonstrate that integrating our approach with SOTA LNL methods improves [accuracy|METRIC] in most cases.
+7	Noisy-labels Instance-dependent noise Label noise Learning
+8	Deep neural networks (DNNs) have demonstrated their effectiveness in various domains, including vision [CITE], language [CITE], and medicine [CITE].
+9	However, its efficacy is largely dependent on high-quality training data, which can be resource-intensive to obtain [CITE].
+10	Although cost-effective labelling techniques, such as data mining [CITE] and crowdsourcing [CITE], offer cheaper alternatives, they often compromise label quality [CITE].
+11	Consequently, this can lead to erroneous labels in real-world datasets [CITE].
+12	This is a relevant issue because even slight inaccuracies in the labels can significantly affect the performance of DNN due to their inherent memorisation capabilities [CITE].
+13	This has prompted the development of algorithms resilient to noisy-label learning, with the aim of training models despite inaccuracies in [training|STAGE] data labels.
+14	Although various strategies exist, our work uniquely proposes an approach centered on the estimation of the label noise rate from the training data, which is notably absent from current methodologies.
+15	There are two types of label noise, namely instance-independent noise (IIN) [CITE] and instance-dependent noise (IDN) [CITE].
+16	Such type of label noise typically influences the design principles of noisy-label learning algorithms.
+17	For example, IIN focuses on mislabellings that are independent of sample information [CITE], where estimating the underlying label transition matrix is a common way of handling this type of noise [CITE].
+18	On the other hand, in the more realistic IDN, mislabelling is due to both sample information and true class labels [CITE], which generally require the combination of many label noise learning techniques, such as robust loss functions [CITE], and noisy-label sample selection [CITE].
+19	Of the strategies mentioned above, sample selection approaches that classify training data into clean and noisy samples have produced competitive results on many benchmarks [CITE].
+20	Such sample selection techniques require the definition of a classification criterion and a selection curriculum.
+21	Many studies on this topic focus on developing new sample selection criteria, such as the small-loss hypothesis [CITE], which states that noisy-label samples have higher loss values than clean-label samples, particularly at the early stage of training [CITE].
+22	Another criterion type is the feature-based one.
+23	An example of such criterion is [FINE|MODEL] [CITE] that discriminates clean and noisy-label samples via the distance to class-specific eigenvectors.
+24	In this technique, clean-label samples tend to lie closer to the class-specific dominant eigenvector of the latent representations than noisy-label samples.
+25	Another type of criterion is proposed in [SSR|MODEL] [CITE], which introduces a selection criterion based on the K-nearest-neighbor (KNN) classification in the feature space.
+26	Furthermore, [CC|MODEL] [CITE] uses a two-stage sampling procedure, including class-level feature clustering followed by a consistency score.
+27	An equally important problem in sample selection is the definition of the curriculum for selecting clean training samples, but it has received comparatively less attention.
+28	The sample selection curriculum defines a threshold to be used with one of the criteria listed above to classify the training samples as clean or noisy at each training epoch [CITE].
+29	For example, the threshold can be fixed to an arbitrary clustering score that separates clean and noisy samples [CITE], but this strategy does not account for the proportion of label noise in the training set, nor does it consider the dynamics of the selection of noisy-label samples during the training.
+30	The consideration of such dynamics has been studied in [CITE], which defined a curriculum of the noisy-label sampling rate R(t) as a function of the training epoch t {1,…,T}.
+31	The curriculum R(t) defines a sampling rate close to 100% of the training set at the beginning of the training, which is then reduced to arbitrarily low rates at the end of the training.
+32	In practice, the function R(t) is predefined [CITE] or learned by weighting a set of basis functions [CITE].
+33	Although generally effective, these techniques do not consider the label noise rate estimated from the training set, making them vulnerable to over-fitting (if too many noisy-label samples are classified as clean) or under-fitting (if informative clean-label samples are classified as noisy).
+34	It can be argued that the estimation of the label transition matrix [CITE]
+35	aims to recover the noise rate affecting pairwise label transitions.
+36	However, label transition matrix techniques follow a quite different strategy compared to sample selection methods, where their main challenge is the general underconstrained aspect of the matrix estimation, making them sensitive to large noise rates and not scalable to a high number of classes [CITE].
+37	Although several methods address label noise, none estimates the label noise rate directly from the training data to guide sample selection.
+38	Addressing this gap is the primary challenge of our study.
+39	To underscore the importance of using the noise rate for sample selection during [training|STAGE], we experiment with [CIFAR100|DATASET] [CITE] at an IDN rate [ε|HPARAM_NAME] = [50|HPARAM_VALUE]% [CITE] (noise rate specifications and other details are explained in 4).
+40	We use [DivideMix|MODEL] [CITE] and replace its sample selection (based on an arbitrary clustering score [CITE]) by a thresholding process that classifies the R(t) = 1-[ε|HPARAM_NAME] = [50|HPARAM_VALUE] % largest loss samples as noisy, and the remaining ones as clean in all training epochs t{1, …, T}.
+41	This sample selection is used for the semi-supervised learning of [DivideMix|MODEL] [CITE].
+42	As shown in Figure 3, the new sample selection approach based on the manually provided noise rate (dashed red curve) improves [6%|VALUE] in terms of [prediction accuracy|METRIC] compared to the original [DivideMix|MODEL] [CITE] (solid blue curve) which relies on arbitrary thresholding.
+43	Similar conclusions can be achieved with other methods that apply sample selection strategies to address the noisy-label learning problem, as shown in the experiments.
+44	In this paper, we introduce a new sample selection strategy centered on estimating the label noise rate of the training set.
+45	Our strategy is based on our novel noisy-label learning graphical model illustrated in Figure 3.
+46	This model can be seamlessly integrated with state-of-the-art (SOTA) noisy-label learning techniques, providing them with a precise noise rate estimate and subsequently refining the sample selection curriculum.
+47	In particular, our model's curriculum is not restrained by predefined R (t) functions [CITE], but rather relies on a dynamically estimated noise rate sourced directly from the training set, as depicted in Figure 6. Our method dynamically estimates training set noise rates to mitigate overfitting and underfitting, seamlessly integrates with existing algorithms, and serves as a robust foundation for future noisy-label learning research.
+48	To summarise, our main contributions include: An innovative noisy-label learning graphical model, shown in Figure 3, that not only estimates but also leverages the noise rate from the training dataset to produce a refined sample selection curriculum for SOTA LNL methods.
+49	A simple and synergistic integration strategy of our novel graphical model with several SOTA noisy-label learning algorithms, such as [DivideMix|MODEL] [CITE] and [SSR|MODEL] [CITE], to improve their sample selection effectiveness, leading to an increased test [accuracy|METRIC], as shown in Figure 6.
+50	Empirical evaluations show the role of our proposed sample selection methodology in improving the efficacy of leading noisy-label learning algorithms across various synthetic and real-world IDN benchmarks.
+51	Although our primary focus lies in addressing IDN problems, because of its more challenging and realistic nature, we have also applied our model to IIN problems, with detailed results in Table 6 and discussion in C of the supplementary material.
+52	With our innovative approach, we aim to improve the [accuracy|METRIC] of SOTA LNL methods.
+53	It is well-known that DNNs suffer from overfitting when [trained|STAGE] with noisy-labels [CITE], resulting in poor generalisation [CITE].
+54	To mitigate the problems related to noisy-label learning, several techniques have been developed, including noise-robust loss functions [CITE], noise-label sample selection [CITE], meta-learning [CITE], and re-labeling followed by sample selection [CITE].
+55	These techniques can handle many types of label noise (e.g., symmetric and asymmetric), but the most challenging type, i.e., [IDN|MODEL] [CITE], tends to be successfully addressed with methods that have a [training stage|STAGE] based on sample selection techniques [CITE].
+56	These sample selection techniques separate clean and noisy-label samples, where clean samples are treated as labelled, and noisy samples are discarded [CITE] or treated as unlabeled samples [CITE] for semi-supervised learning [CITE].
+57	Another solution consists of aligning clean and noisy samples with an information fusion method [CITE].
+58	A major limitation of these approaches is the overly simplistic design of the curriculum to select clean and noisy-label samples during [training|STAGE].
+59	It is either predetermined [CITE] or learned from a set of predetermined basis functions [CITE].
+60	We argue that the design of a curriculum based on an estimated noise rate would benefit such methods, as motivated by Fig. 3, but to the best of our knowledge, such estimation has not been explored by previous methods.
+61	The closest idea explored is based on the estimation of the type of noise instead of the noise rate [CITE].
+62	It is possible to argue that the estimation of the label transition matrices [CITE], composed of the learned noise rate that affects the transition between pairs of labels, is a way to estimate the label noise rate.
+63	However, they portray results of comparatively lower [accuracy|METRIC] for large real-world datasets or for IDN problems [CITE].
+64	A possible reason for these poorer results is that label transition approaches suffer from identifiability issues [CITE], where any clean-label distribution assignment is acceptable as long as the distribution of observed labels can be reconstructed [CITE].
+65	This makes the identification of the actual underlying clean-labels challenging.
+66	One solution is to consider the use of multiple annotations per sample to help analyse agreements and disagreements for improved identification of clean patterns [CITE].
+67	However, the annotation of datasets with a single label per training sample is already challenging; the complexity is significantly larger to acquire multiple labels per sample.
+68	An alternative technique to handle IDN problems is based on graphical models that represent the relationship between various observed and latent variables [CITE].
+69	The approaches in [CITE] use graphical models that rely on a generative approach to produce noisy-labels from the respective image features and latent clean-labels.
+70	However, previous graphical models do not take into account the underlying noise rate parameter during modeling.
+71	Our work is the first graphical model approach to estimate the noise rate of the dataset.
+72	In addition, a close examination of existing literature reveals a trend: when traditional graphical models are integrated with SOTA noisy-label learning methods, the outcomes often fall short of expectations in terms of [accuracy|METRIC] [CITE].
+73	This observation underscores a strong point of our work.
+74	Our approach is uniquely tailored for easy integration with current SOTA noisy-label learning methods for sample selection, which, in turn, improves over the SOTA classification [accuracy|METRIC].
+75	In this section, we present our new graphical model that estimates the noise rate, which will be used in the sample selection process.
+76	Let D = {(xi, yi)}i=1N be the noisy-label training set containing d-dimensional data vector xi X Rd and its respective C-dimensional one-hot encoded observed (potentially corrupted) label yi Y = {y: y {0, 1}C 1C y = 1 } , where 1C is a vector of ones with C dimensions.
+77	The aim is to estimate the label noise rate ε, used for the generation of noisy-label training data from the observed training dataset D and integrate this label noise rate into the sample selection strategy.
+78	We portray the generation of noisy-label via the probabilistic graphical model shown in Figure 3. The observed random variables, denoted by shaded circles, are data X and the corresponding noisy-label Y. We also have one latent variable, namely: the clean-label Y. Under our proposed modeling assumption, a noisy-label of a data instance can be generated as follows:
+79	sample an instance from p(X), i.e. : x ~ p(X) sample a clean-label from the clean-label distribution: y ~ Categorical(Y; fθy(x)) sample a noisy-label from the noisy-label distribution: y ~ Categorical(Y; ε × fθy(x,fθy(x)) + (1 - ε) × y), where Categorical(.) denotes a categorical distribution, fθy: X → ΔC - 1 and fθy: X × ΔC - 1 → ΔC - 1 denote two classifiers for the clean-label Y and noisy-label Y,
+80	respectively, with ΔC - 1 = {s: s [0, 1]C 1C s = 1} being the (C - 1)-dimensional probability simplex.
+81	According to the data generation process shown in Figure 3, ε corresponds to E(x, y) ~ p(X, Y) [P(y≠ y|x) ], which is the label noise rate of the training dataset of interest.
+82	Our aim is to infer the parameters θy, θy and ε from a noisy-label dataset D by maximising the following log-likelihood:
+83	Due to the presence of the clean-label yi, it is difficult to directly evaluate the log-likelihood in (1).
+84	Therefore, we employ the expectation - maximisation (EM) algorithm [CITE] to maximise the log-likelihood.
+85	The main idea of the EM algorithm is to (i) construct a tight lower bound of the likelihood in (1) by estimating the posterior of the latent variable Y (known as expectation step) and (ii) maximise that lower bound (known as maximisation step).
+86	Formally, let q(yi | x, y; ρ) be an arbitrary distribution over a clean-label yi.
+87	The evidence lower bound (ELBO) of the log-likelihood in (1) can be obtained through Jensen's inequality and is presented as follows:
+88	where [KL|MODEL][q p] is the Kullback – Leibler divergence between distributions q and p and H(q) is the entropy of the distribution q.
+89	The EM algorithm is then carried out iteratively by alternating the following two steps:
+90	we maximise the ELBO in (2) w.r.t. q(yi | xi, yi; ρ).
+91	Theoretically, such an optimisation results in [KL|MODEL] [ q(yi | xi, yi; ρ) p(yi | xi, yi) ] = 0 or q(yi | xi, yi; ρ) = p(yi | xi, yi).
+92	This is equivalent to estimating the posterior of the clean-label yi given noisy-label data (xi, yi).
+93	Obtaining the posterior p(yi | xi, yi) is, however, intractable for most deep-learning models.
+94	To mitigate such an issue, we follow the variational EM approach [CITE] by employing an approximate posterior q(yi | xi, yi; ρ(t)) that is the closest to the true posterior p(yi | xi, yi), where:
+95	with the superscript (t) denoting the parameters at the t-th iteration.
+96	Although this results in a non-tight lower bound of the log-likelihood in (1), it does increase the variational bound Q.
+97	we maximise the ELBO in (2) w.r.t. θy, θy and ε given ρ(t) obtained in the E step:
+98	The estimated noise rate ε can then be integrated into certain noisy-label algorithms to [train|STAGE] the models of interest as mentioned in 1. In addition, the [inference|STAGE] of noise rate ε might be associated with the identifiability issue when estimating the clean-label Y [CITE], i.e., there exists multiple sets of ρ and θy, where each set can explain the observed noisy-label data equally well.
+99	Such issues are addressed in the following subsection.
+100	Proposed noisy-label learning that relies on the estimation of noise rate ε to build a sample selection curriculum.
+101	Noise rate estimation and integrationD, T, λ
+102	D = {(xi, yi)}i=1N: training set with noisy-label data T: number of epochs λ: a hyper-parameter Notation: (t) = (θy(t), θy(t), ε(t)) Initialise θ(1)y, θ(1)y, ε(1) and ρ(0) θy(1) Warm upD, θy(1) t 0 nepoch = 1:T each mini-batch S in shuffleD t t + 1
+103	Sclean, Snoisy Sample Selection S, θy(t), ε(t) (7) Variational E-step as in (3) ρ(t) E stepS, θy(t), θy(t), ε(t), ρ(t - 1)
+104	M-step as in (8) θy(t + 1), θy(t + 1), ε(t + 1) M stepSclean, Snoisy, θy(t), θy(t), ε(t), ρ(t), λ
+105	θy parameter of the clean-label classifier
+106	The identifiability issue when inferring the clean-label Y from noisy-label data (X, Y) can be mitigated either by acquiring multiple noisy-labels [CITE] or introducing additional constraints, such as small loss hypothesis [CITE] or [FINE|MODEL] [CITE].
+107	Since requesting additional noisy-labels per training sample is not always possible, we follow the latter approach by imposing a constraint, denoted as L(θy, ε(t)), over θy in the M step via a sample selection approach based on the estimated noise rate ε(t).
+108	Formally, we propose a new curriculum when selecting samples as follows:
+109	In the simplest case, such as [Co-teaching|MODEL] [CITE] or [FINE|MODEL] [CITE], the constraint for θy can be written as:
+111	with R(t) defined in (5),
+112	and z(x, y) representing the score of a criterion (e.g., loss [CITE], distance to the largest eigenvectors [CITE], or KNN scores [CITE]).
+113	Intuitively, the loss in (6) is simply the cross-entropy loss on the R(t) × N samples that have smallest scores (with . being the floor function).
+114	One can also extend to other SOTA models by replacing the loss L accordingly.
+115	For example, if [DivideMix|MODEL] [CITE] is used as a base model to constrain θy, L will include two additional terms: loss on un-labeled data and regularisation using mixup [CITE].
+116	Given the sample selection approach in 3.2,
+117	the M step in (4) is slightly modified by integrating the constraint in (6), which can be written as
+118	where λ is a hyper-parameter and L is defined in (6).
+119	The training procedure is summarised in ? and visualised in Figure 7. In the implementation, we integrate the proposed method into existing models, such as [DivideMix|MODEL] [CITE] or [FINE|MODEL] [CITE].
+120	Note that the clean-label classifier fθy(.) is also the clean classifier of the base model.
+121	We show extensive experiments in several noisy-label synthetic benchmarks with [CIFAR100|DATASET] [CITE], and real-world benchmarks, including CNWL's red mini-ImageNet [CITE], [Clothing1M|MODEL] [CITE] and mini-WebVision [CITE]. 4.2 describes implementation details.
+122	We evaluate our approach by plugging SOTA models into p(y|x;θy) , defined in 3, with results being shown in 4.3, and ablation studies in 4.4.
+123	We follow the existing literature to generate the IDN labels [CITE] for [CIFAR100|DATASET] [CITE].
+124	The dataset contains 50,000 training images and 10,000 testing images of shape 32 × 32 × 3. The dataset is class-balanced with 100 different categories and the IDN rates considered are 0.2, 0.3, 0.4 and 0.5 [CITE].
+125	Another important IDN benchmark dataset is the red mini-ImageNet, a real-world dataset from [CNWL|MODEL] [CITE].
+126	In this dataset, there are 100 distinct classes, with each class containing 600 images.
+127	The images and their corresponding noisy-labels have been crawled from the internet at various controllable label noise rates.
+128	For a fair comparison with the existing literature [CITE], we have resized the images to 32 × 32 pixels from the 84 × 84 original pixel settings.
+129	We show results with 40%, 60% and 60% noise rates on this dataset.
+130	[Clothing1M|MODEL] [CITE] is a real-world clothing classification dataset that contains 1 million images with an estimated noise rate of [38.5%|VALUE].
+131	The dataset contains 14 different categories, and the labels are generated from surrounding texts.
+132	Images in this dataset are of different sizes, and we follow the resize structure suggested in [CITE].
+133	This dataset also contains 50k manually validated clean training images, 14k images for the validation set, and 10k testing images.
+134	We have not used the clean training, validation set, or any extra training images while training.
+135	Only the testing set is used for evaluation.
+136	[Mini-WebVision|MODEL] [CITE] contains 65,944 images with their respective labels from the 50 different initial categories from the [WebVision|MODEL] [CITE], with image size of 256 × 256 pixels.
+137	Following the evaluation process commonly used in this benchmark, 50 categories from the ILSVRC12 [CITE] dataset are also used for [testing|STAGE].
+138	All methods are implemented in [Pytorch|MODEL] [CITE] and use one NVIDIA RTX 3090 card for [training|STAGE] and testing.
+139	As mentioned in the original papers, hyperparameter settings are kept the same for the baselines used in the proposed algorithm.
+140	All classifier architectures are also kept the same as the baseline models.
+141	A random initialisation of noise rate parameter ε with the sigmoid as its activation function is employed for all experiments to maintain the fairness of the comparisons with other approaches.
+142	The value of λ in (8) is set to 1 for all the cases.
+143	We integrate many SOTA approaches [CITE] into our graphical model, as explained in 3.3. For [CIFAR100|DATASET] [CITE] with [IDN|MODEL] [CITE], we integrate [DivideMix|MODEL] [CITE], [C2D|MODEL] [CITE], [CC|MODEL] [CITE], and [InstanceGM|MODEL] [CITE] into our model, given their superior performance across various noise rates.
+144	Additionally, we also use F-Dividemix from [FINE|MODEL] [CITE], as shown in Figure 6. For red mini-ImageNet [CITE], we test our proposed approach with and without [DINO|MODEL] self-supervision [CITE].
+145	For the implementation without self-supervision, we use [DivideMix|MODEL] [CITE] and [InstanceGM|MODEL] [CITE], and for the self-supervised version, we only use [InstanceGM|MODEL] [CITE].
+146	The models for [Clothing1M|MODEL] [CITE] and mini-WebVision [CITE] (validation on [ImageNet|DATASET] [CITE]) are [trained|STAGE] using [DivideMix|MODEL] [CITE], [SSR|MODEL] [CITE], [C2D|MODEL] [CITE] and [CC|MODEL] [CITE].
+147	Additional implementation details, empirical analysis, and computational analysis are presented in the supplementary material in A, B, D, respectively.
+148	This section compares our approach with SOTA methods on datasets with the IDN settings and noisy real-world settings.
+149	The bold text in tables indicate SOTA results, and our results are in the greyed rows.
+150	The comparison between various baselines and our proposed method on [CIFAR100|DATASET] [CITE] with [IDN|MODEL] [CITE] is shown in Table 1 with the noise rate ranging from [0.2|VALUE] to [0.5|VALUE]. It is worth noting that using our proposed model with [DivideMix|MODEL] [CITE], [C2D|MODEL] [CITE], [CC|MODEL] [CITE] and [InstanceGM|MODEL] [CITE] improve their performance in almost all cases, particularly with large noise rates.
+151	Table 1 also shows the final noise rate ε estimated by our model which is reasonably close to the simulated noise rate displayed in the table's header.
+152	We also evaluate our proposed method on various real-world noisy settings regarding test [accuracy|METRIC] and estimated noise rates ε in Table 2, Table 3, Table 4. Similarly to the synthetic IDN in Table 1, the results show that existing noisy-label robust methods can be easily integrated with our model to outperform current SOTA results for real-world noisy-label datasets.
+153	Table 2 shows the results on red mini-ImageNet using two configurations, including cases without self-supervision (top part of the table) and with self-supervision (bottom part of the table).
+154	The self-supervision [DINO|MODEL] [pre-training|STAGE] [CITE] relies only on images from red mini-ImageNet to enable a fair comparison with existing baselines [CITE].
+155	Results from Table 2 demonstrate that our approach improves the performance of SOTA methods by a considerable margin in all cases.
+156	In fact, using estimated noise rate ε while training [InstanceGM|MODEL] [CITE] without self-supervision shows better performance than existing self-supervised baselines at 0.4 noise rate.
+157	Moreover, [DivideMix|MODEL] [CITE], [C2D|MODEL] [CITE], [SSR|MODEL] [CITE], and [CC|MODEL] [CITE] are used as a baselines for [Clothing1M|MODEL] [CITE] as shown in Table 3, with results showing slight improvements with the use of our method.
+158	For mini-WebVision [CITE] (validation on [ImageNet|DATASET] [CITE]), we use [DivideMix|MODEL] [CITE], [C2D|MODEL] [CITE], [SSR|MODEL] [CITE], and [CC|MODEL] [CITE] as baselines (Table 4).
+159	It is worth noting that our results are better than the SOTA for all settings in Table 4.
+160	We show an ablation study with testing [accuracy|METRIC] (top) and training time (bottom) of our approach in Table 5 (left) on [CIFAR100|DATASET] [CITE] at 0.3 and 0.5 [IDN|MODEL] [CITE] using [DivideMix|MODEL] [CITE] as baseline.
+161	Detailed complexity analysis is shown in the supplementary material, Table 10. Initially, the [accuracy|METRIC] result of baseline [DivideMix|MODEL] [CITE] is [76.33%|VALUE], [58.61 %|VALUE] for 0.3 and 0.5 IDN, respectively.
+162	In the second row, we fix the noise rate ε at 0.3 and 0.5 for [DivideMix|MODEL]'s sample selection, as explained in 3.3 (without updating ε), then the results improved to [78.14 %|VALUE] and [64.44 %|VALUE], which is the ideal case (i.e., a perfect noise rate estimation) that motivated our work.
+163	In the third case, we use the proposed graphical model with [pre-trained|STAGE] [DivideMix|MODEL] [CITE] that shows [accuracy|METRIC] of [75.01%|VALUE] and [52.31%|VALUE].
+164	In the next case, the proposed graphical model is trained together with [DivideMix|MODEL] [CITE] without considering the estimated noise rate ε for sample selection, which results in [accuracy|METRIC] of [76.20%|VALUE] and [56.30%|VALUE].
+165	In the last row, we show the training of the proposed model with [DivideMix|MODEL] [CITE], together with the estimation of noise rate ε, and the selection of samples based on that, with ≈ [1%|VALUE] and ≈ [8%|VALUE] [accuracy|METRIC] improvement fo [0.3|VALUE] and [0.5|VALUE] IDN, which is quite close to our ideal case (second row).
+166	We also study the effect that the initialisation of the noise rate parameter ε plays in our method.
+167	As described in 4.2, we randomly initialise ε within the range (0,1).
+168	To test the robustness of our method to this initialisation, we perform an ablation study by initialising ε with three different values, namely: 0.001, 0.1, and 0.9 on [CIFAR100|DATASET] [CITE] at 0.5 [IDN|MODEL] [CITE] using the [DivideMix-ours|MODEL] approach.
+169	Our results, presented in Table 5 (right above and below), demonstrate that the initial value of ε has a limited effect on the model's performance, highlighting the stability of our method across different initialisation of ε.
+170	In the supplementary material, Table 7 (left) presents comparative analyses of our model against [PartT|MODEL] [CITE] and [SSR|MODEL] [CITE] on [CIFAR100|DATASET] [CITE] at 0.5 [IDN|MODEL] [CITE], while Table 7 (right) showcases similar comparisons with baselines [DivideMix|MODEL] [CITE] and [InstanceGM|MODEL] [CITE] at a higher noise rate of [0.6|VALUE] [IDN|MODEL] [CITE].
+171	Additionally, Table 8 provides further insights into the performance of [DivideMix|MODEL] [CITE] on red mini-ImageNet [CITE] at lower noise rates of [0.1|VALUE], 0.2 and 0.3. Table 9 illustrates noise rate estimation with standard deviation for our model integrated with [DivideMix|MODEL] [CITE] and [InstanceGM|MODEL] [CITE] on [CIFAR100|DATASET] [CITE] under [IDN|MODEL] [CITE] settings at 0.2, 0.3, 0.4, and 0.5.
+172	In this work, we proposed an innovative graphical model for IDN noisy-label learning, focusing on the estimation of the label noise rate that is leveraged to introduce a robust sample selection curriculum.
+173	Given that SOTA IDN noisy-label learning approaches tend to rely on sample selection methods, our method can be seamlessly integrated to them to improve their performance in many synthetic and real-world benchmarks, including
+174	[CIFAR100|DATASET] [CITE], red mini-ImageNet [CITE], [Clothing1M|MODEL] [CITE], mini-WebVision [CITE], and [ImageNet|DATASET] [CITE].
+175	From a societal perspective, our methodology offers a positive impact by mitigating biases inherent in noisy data, thereby promoting more fair and accurate machine learning outcomes.
+176	It also opens the door to future research avenues, including exploring advanced noise rate estimation methodologies and investigating noise-robust loss functions such as [GCE|MODEL] [CITE] and [ELR|MODEL] [CITE] with it.
+177	Our choice of using the same network architecture for clean and noisy labels enables compatibility with co-teaching techniques [CITE].
+178	However, investigating different network structures for clean and noisy labels remains a potential avenue for future research.
+179	Moreover, we aim to delve into its dynamics, uncovering substantial improvements for certain models while observing more marginal enhancements for others.
+180	Our approach also hints at potential breakthroughs in streamlining data annotation challenges.

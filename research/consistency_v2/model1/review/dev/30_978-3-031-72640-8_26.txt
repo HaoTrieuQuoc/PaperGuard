@@ -1,0 +1,194 @@
+# dev paper 30: 978-3-031-72640-8_26 | Bridge Past and Future: Overcoming Information Asymmetry in Incremental Object Detection
+0	In incremental object detection, knowledge distillation has been proven to be an effective way to alleviate catastrophic forgetting.
+1	However, previous works focused on preserving the knowledge of old models, ignoring that images could simultaneously contain categories from past, present, and future stages.
+2	The co-occurrence of objects makes the optimization objectives inconsistent across different stages since the definition for foreground objects differs across various stages, which limits the model's performance greatly.
+3	To overcome this problem, we propose a method called "Bridge Past and Future" ([BPF|MODEL]), which aligns models across stages, ensuring consistent optimization directions.
+4	In addition, we propose a novel Distillation with Future (DwF) loss, fully leveraging the background probability to mitigate the forgetting of old classes while ensuring a high level of adaptability in learning new classes.
+5	Extensive experiments are conducted on both Pascal VOC and MS [COCO|DATASET] benchmarks.
+6	Without memory, [BPF|MODEL] outperforms current state-of-the-art methods under various settings.
+7	The code is available at [URL] .
+8	Object Detection Incremental Learning Knowledge Distillation
+9	Object detection [CITE] is a fundamental computer vision task and has significantly given rise to many sub-directions [CITE].
+10	General detection models typically assume full access to all interest classes during [training|STAGE] and require exhaustive labeled data from the start.
+11	However, in dynamic real-world applications, where new object categories may appear continually, object detection models are expected to adapt to these ongoing changing classes, especially when there is limited storage to save all the data from the beginning to the present or when data privacy concerns are encountered.
+12	To this end, incremental object detection (IOD) [CITE] has caught progressive attention, which aims to continually detect new objects without forgetting the previously learned ones.
+13	Unlike incremental learning in classification, the incremental object detection task faces a dual challenge caused by the concurrence of different classes: (1) Foreground objects identified in previous stages are unlabeled in the current stage, and thus, the model currently trained may regard them as background.
+14	(2) The current stage's background may also contain objects that will be recognized as the foreground in future stages.
+15	Taking the 10-5-5 setting on the VOC dataset[CITE] as an example, as shown in Figure 1, a large proportion of instances belonging to classes of the previous and future stages occur concurrently in the training images in the current stage.
+16	This asymmetry in information between the past and current stages causes the current model to erroneously classify objects of old categories as background, aggravating the catastrophic forgetting problem.
+17	Similarly, the asymmetry between the current and future stages leads the current model to classify objects of potential future categories as background erroneously, which requires models trained in future stages to rectify their misperception, thus hindering the learning of new classes.
+18	As a result, the optimization objectives across different learning stages are inconsistent, significantly limiting the generalization of current incremental detectors.
+19	Previous works [CITE] concentrate on introducing strong regularization to prevent catastrophic forgetting but ignore the impact of concurrence of different classes, resulting in limited performance on both old and new classes.
+20	This work aims to tackle the critical information asymmetry challenge in IOD by utilizing the abundant concurrence information within an image.
+21	We introduce a novel approach named Bridge Past and Future ([BPF|MODEL]), which is designed to connect the past and future stages with the current stage, ensuring the model adheres to consistent optimization objectives throughout the entire incremental learning process.
+22	For the past stages, we utilize the previous model as a reliable labeler to construct some pseudo labels for old classes and combine them with current annotations for [training|STAGE] the current model symmetrically.
+23	Simultaneously, we re-identify some salient regions that may contain potential future objects out of the background and exclude them from negative samples in the current stage to avoid classifying them into the background at this stage and disturbing future learning, which is expected to achieve symmetry with future stages.
+24	These two novel designs alleviate the impact of inconsistent training objectives across different stages from the aspects of the past and the future, thus easing the training difficulty of incremental detectors.
+25	In addition, we propose a distillation technique to augment the detector in the current stage, where we take a step back by viewing the current stage as a clear future stage for previous stages and propose a Distillation with Future (DwF) loss.
+26	The distillation is carried out by two teachers, i.e., the detector [trained|STAGE] on the previous stage and an expert detector [trained|STAGE] with only current data.
+27	The student detector absorbs the knowledge of old and current classes from the old and expert models, respectively, in a class-by-class manner, preventing the detector from catastrophic forgetting and facilitating learning of current classes.
+28	We conduct extensive experiments on the [PASCAL VOC|MODEL] [CITE] and [COCO|DATASET] [CITE] datasets to evaluate the effectiveness of our [BPF|MODEL], which outperforms other state-of-the-art (SOTA) methods under multiple settings in a memory-free way.
+29	Moreover, we also conduct comprehensive ablation studies and visualizations to help better understand how each component of the [BPF|MODEL] works.
+30	Object Detection.
+31	Traditional object detectors can be primarily classified into two streams: one-stage [CITE] and two-stage detectors[CITE].
+32	Two-stage detectors first predict several coarse candidate proposals via region proposal extractors [CITE] and then adopt a region of interest (RoI) head to refine these proposals and output final predictions.
+33	Unlike two-stage detectors, one-stage counterparts directly generate final outputs without predicting candidate proposals.
+34	Despite performing well under the standard training setup, both of them fail to generalize to the incremental training setup due to lacking previous training data.
+35	Without losing generality, this paper concentrates on enhancing two-stage detectors, i.e., [Faster R-CNN|MODEL][CITE], enabling it to learn new classes incrementally while retaining previously acquired knowledge.
+36	Incremental Learning.
+37	Incremental learning methods can be mainly divided into three categories: memory-based[CITE], regularization-based[CITE],
+38	and structure-based[CITE].
+39	Memory-based methods store a handful of samples for replaying [CITE] or suggest generating samples[CITE] for data compensation in new stages.
+40	Some regularization-based methods try to eliminate the effect of new tasks on previously learned knowledge by identifying the most crucial parameters[CITE], while some other regularization-based methods propose to distill knowledge[CITE] from old to current models by transiting knowledge on logits, final features or intermediate features[CITE].
+41	Structure-based methods dedicate specific parameters to each task, freezing them to mitigate forgetting.
+42	In this study, we focus on the regularization-based knowledge distillation approach for object detection and introduce a novel distillation with future information.
+43	Incremental Object Detection.
+44	Most previous works[CITE] focus on distilling old classes' knowledge of intermediate features[CITE], region proposal network[CITE], or RoI head[CITE] to prevent forgetting.
+45	A stream of methods also pays attention to classification loss.
+46	[PPAS|MODEL][CITE] introduces a pseudo-positive-aware sampling algorithm to identify regions corresponding to old classes and prevents them from being sampled as background.
+47	[MMA|MODEL][CITE] proposes unbiased classification loss, consolidating the background and all old classes into one entity, which aims to minimize the optimization objective conflict between the current stage's background and the past stages' foreground.
+48	However, it diminishes the ability to distinguish old classes from the background.
+49	Other methods[CITE] focus on rehearsal to maintain the previous stage knowledge, either performing replay of the intermediate features[CITE], the images[CITE], or the instances[CITE].
+50	[Incdet|MODEL][CITE] presents a parameter isolation strategy that builds upon [EWC|MODEL][CITE].
+51	In this study, in addition to preserving knowledge for old classes, we also take future classes into account, aligning optimization objectives consistently across all stages.
+52	[Problem Formulation|MODEL].
+53	In incremental object detection, the training is performed over multiple learning stages, each one introducing a new set of classes to be detected.
+54	Let C denote the set of classes that are incrementally introduced to the object detector M. In the t-th [training stage|STAGE], a grouping of classes Ct are introduced to the detector: Ct C, such that Ci Cj = , for any i j and i,j≤ t.
+55	Let Dt denote the images containing annotated objects of classes in Ct.
+56	Each image can contain multiple objects of different classes, but annotations Yt are available only for those object instances that belong to classes in Ct.
+57	The challenge in class incremental object detection is to continually update Mt to Mt+1 by learning Ct+1, without access to {D0,…,Dt } while maintaining original performance on {C0,…,Ct}.
+58	General Detector Training Pipeline.
+59	This work starts with the representative Faster RCNN-like detectors [CITE] f={fb,frpn,froi}, which generally includes a backbone network fb, Region Proposal Network (RPN) frpn and Region of Interest Head (RoI Head) froi.
+60	During [training|STAGE], all training proposals are categorized into positive, negative, and ignored samples for supervised training based on their IoUs with the ground truth.
+61	Positive samples are assigned to predict the class of their matched ground truth, whereas negative samples are designated as background.
+62	Thus, the objects without annotations in the current stage will be classified as background, hindering the learning of incremental models.
+63	Common Distillation Methods for Incremental Object Detection.
+64	To prevent forgetting in IOD, a widely adopted solution involves knowledge distillation in RPN and RoI head[CITE]:
+65	The distillation in the RoI head includes the [L2|METRIC] loss between the box coordinates and the Kullback-Leibler divergence for class probabilities.
+66	[MMA|MODEL][CITE] notices the missing old annotations and proposes Unbiased Knowledge Distillation (UKD):
+67	where pic,t-1 and pic,t indicate the classification output for the proposal i and class c of the teacher (old) model and student (current) model, respectively, and b is the background class.
+68	As a common practice, 64 proposals are used for distillation, which are randomly selected out of the top 128 proposals with the highest objectness scores from the RPN network of the old model.
+69	However, given the class-agnostic characteristic of the RPN, the proposals for distillation cover objects of both old and current classes.
+70	In such cases, the old model, without seeing current classes, cannot provide useful knowledge for the current classes and even hinders their learning.
+71	Further, treating the background probability and current class probabilities as a unified entity during distillation inevitably diminishes the ability to differentiate between current classes and background.
+72	Unlike classification tasks with a single label per input, incremental object detection presents a scenario where an image It can encompass objects from the current class set Ct, previous class sets C1:t-1 and future class sets Ct+1:∞.
+73	Nonetheless, the annotations Yt are limited to bounding boxes and class labels for objects in Ct, while objects of other classes are regarded as background.
+74	To address the challenge of inconsistent optimization objectives, we introduce a novel strategy termed Bridge Past and Future ([BPF|MODEL]).
+75	As shown in Figure 2, the method is divided into two parts.
+76	From the perspective of supervised learning, we use high-confidence predictions of old classes given by the old model as pseudo labels to bridge the information from the past stage (3.3) and discard some potential objects from the background to bridge the future stage (3.4).
+77	Regarding the distillation learning, we propose a novel Distillation with Future (DwF) loss by considering current classes in the distillation.
+78	The distillation probabilities are combined from two teacher models: the old model Mt-1 for old classes and an expert model for current classes.
+79	By utilizing abundant information in background probability, the distillation takes both previous stages and the current stage into consideration (3.5).
+80	To address the inconsistency in optimization objectives between the previous and current models, we bridge the past information to the current stage by incorporating pseudo supervision signals from past stages into the current model's optimization process.
+81	The old model was trained under the supervision of human annotations, which is a high-quality pseudo labeler for old classes.
+82	We take the high-confidence [inference|STAGE] results of the old model Mt-1 on current training images as pseudo labels and combine them with current annotations to [train|STAGE] the current detector, thereby aligning the supervision of old classes with previous stages.
+83	The left part of Figure 3 shows the pipeline of bridging the past strategy.
+84	Formally, given predictions yold P of the old model Mt-1 on current images, we first select some high-confidence regions of previous classes C1:t-1 with a confidence threshold η, followed by the Non-Maximum Suppression (NMS) operation to reduce duplication:
+85	Then, we further narrow down the predictions to a subset W E that do not overlap with the ground-truth labels of the new categories via an [IoU|MODEL] threshold λ1, ensuring a clear distinction between past and present classes:
+86	By modeling the previous supervision signals from the old model, we bridge the past stages to the current one, ensuring the current model's optimization direction encompasses the objectives of earlier stages, significantly mitigating the forgetting problem.
+87	[MMA|MODEL][CITE] treats the background probability and old class probabilities as a unified entity in the classification loss, making old classes hard to separate from the background.
+88	While our method explicitly models the old classes in the current stage out of the background.
+89	Bridging the future aims to rectify the misalignment between the optimization goals of the current and upcoming stages, as objects from future class sets Ct+1:∞ in the current dataset Dt are classified as background.
+90	The core design is to find some salient objects in the background and exclude them from the negative samples during the training.
+91	By separating pure background from regions likely to contain future category objects in the current stage, we align the optimization objectives for background treatment across both current and future models.
+92	Specifically, we find that the activation in feature maps is a good indicator for salient objects.
+93	As illustrated in Figure 3, in the absence of annotations for old and future classes, foreground and background features demonstrate notable differences in spatial attention.
+94	We produce the attention map Ai RH× W from the backbone feature map Fi = fb(Ii) RH× W × C:
+95	where H, W, and C denote the feature’s height, width, and channel.
+96	We compute the attention score for each region, indicating the likelihood of containing foreground objects.
+97	The attention score ai,jroi for region rj is calculated as follows:
+98	Regions with high attention scores ai,jroi from feature maps and objectness scores oj from class-agnostic RPN imply a greater chance of being future category objects.
+99	We discard these RoIs when sampling negative samples when [training|STAGE] the RoI head, thus maintaining the model's consistency with future stage background definitions.
+100	Regions with lower scores or having a considerable [IoU|MODEL] with ground truth are considered reliable backgrounds.
+101	Distillation is an effective way to prevent forgetting in incremental object detection.
+102	However, distilling from the teacher model, which is biased toward old classes, inevitably hinders the learning for current classes.
+103	To address this challenge, we introduce the Distillation with Future (DwF) loss to distill from the teacher model in a more fine-grained and adaptive way.
+104	Different from [MMA|MODEL][CITE], which aligns the current classes and the background as a whole with the old model's background, we distill each class one by one, preserving the distinction between current classes and the background.
+105	However, the model Mt-1 from the previous stage has not been [trained|STAGE] on current classes, thus the distillation on current classes can not be performed.
+106	We introduce another intermediate teacher model Mtim, which is [trained|STAGE] using the dataset from the current stage Dt in a fully supervised way, as a supplement.
+107	Taking the intermediate model Mtim as a complementary teacher, we explicitly consider the current stage t as the future stage of stage t-1, making the distillation future-aware.
+108	As the old model Mt-1 performs well on C1:t-1 while the intermediate model Mtim is the expert in Ct, we distill different regions with different combination of teacher models, as shown in Figure 4. Specifically, we divide the regions for distillation R into two subsets [R1|METRIC],R2 R that based on their intersection over union with the ground truth labels for the new categories Ct:
+109	For regions ri [R1|METRIC], which are likely to be the regions for old classes, we take Mt-1 as the primary model for distillation and reconstruct its background representation with the model Mtim:
+110	where pib,t-1 and pic,im are the classification probabilities of background in the model Mt-1 and the classification probabilities for current classes and background c CtB in the model Mtim for the region ri respectively.
+111	After weighting, c=1CtBpic,im = pib,t-1. The final distillation probabilities for regions in [R1|METRIC] are [piC1:t-1,t-1, piCtB,im] R|C1:t|+1.
+112	On the contrary, for regions ri R2, they are regions for current classes; thus, the intermediate model Mtim is taken as the primary model for distillation, and its background representation is reconstructed by the model Mt-1:
+113	where c=1C1:t-1B pic,t-1 = pib,im.
+114	The distillation probabilities for regions in R2 are [piC1:t-1,t-1, piCt,im, piB,t-1] R|C1:t|+1.
+115	With the expanded probabilities from the complimentary teacher models, the distillation on the classification head can be performed using a conventional Kullback-Leibler divergence.
+116	Regarding the box distillation, we use the output boxes from the old model Mt-1 for regions in [R1|METRIC] and the intermediate model Mtim for R2. As a result, the complementary knowledge from two teachers, the expansion of background probability, and the combination of adaptive probability for different regions not only prevent the student from catastrophic forgetting but also facilitate the learning for current classes.
+117	Datasets and Evaluation Metrics.
+118	Following previous works[CITE], we evaluate our method on PASCAL [VOC 2007|MODEL][CITE] and MS [COCO|DATASET] 2017[CITE] datasets.
+119	PASCAL VOC 2007 dataset comprises 9,963 images across 20 categories.
+120	The [COCO|DATASET] 2017 dataset encompasses objects from 80 categories, with around 118k images for [training|STAGE] and 5,000 images for validation.
+121	The mean average [precision|METRIC] at the [0.5|VALUE] [IoU|MODEL] threshold ([mAP@0.5|METRIC]) is used as the primary evaluation metric for the VOC dataset, and the mean average [precision|METRIC] ranging from [0.5|VALUE] to [0.95|VALUE] is the main evaluation metric for the [COCO|DATASET] dataset.
+122	For each incremental setting (A-B), the first number A denotes the number of classes in the [first stage|STAGE] and the second number is the number of classes newly introduced in each new stage.
+123	Note that the columns with gray background in the table of experimental results represent the average [AP|METRIC] among all classes.
+124	Implementation Details.
+125	Similar to [CITE], we build our incremental object detector based on [Faster R-CNN|MODEL][CITE] with [R50|METRIC]. Our method can easily be adapted to transformer-based detectors [CITE].
+126	We conduct the experiments under a strict rehearsal-free setting, where no memory is used.
+127	We set [η|HPARAM_NAME]=[0.75|HPARAM_VALUE], [λ1|HPARAM_NAME]=[0.7|HPARAM_VALUE], [λ2|HPARAM_NAME]=[0.5|HPARAM_VALUE]. For W in (4), we use an [IOU|MODEL] threshold of [0.3|VALUE] to divide it into two sets.
+128	For the set with [IoU|MODEL]<0.3, the supervision signal weights are set to [1.0|VALUE], while the other set is assigned a weight of [0.3|VALUE].
+129	Following previous work[CITE], our method is evaluated on settings with a range of initial classes and incorporating one or more incremental tasks.
+130	We benchmark our method against two baselines: [Fine-Tuning|STAGE], where the model is incrementally [trained|STAGE] on new data without any regularization strategy or data replay, and Joint Training, which involves [training|STAGE] the model on the complete dataset using all annotations.
+131	tablemAP results on [COCO2017|DATASET]. Methods with * use exemplars.
+132	Method & [40|VALUE]-40 & [70|VALUE]-10 & [AP|METRIC] & [AP50|METRIC] & [AP75|METRIC] & [AP|METRIC] & [AP50|METRIC] & [AP75|METRIC] Joint Training & [36.7|VALUE] & [57.8|VALUE] & [39.8|VALUE] & [36.7|VALUE] & 57.8 & 39.8 [Fine-tuning|STAGE][CITE] & 19.0 &31.2 & 20.4 & 5.6 & 8.6 & 6.2 [ILOD-Meta|MODEL]*[CITE] & 23.8 & 40.5 & 24.4 & - & -& - [ABR|MODEL]*[CITE] & 34.5 & 57.8 & 35.2 &31.1 &52.9 &32.7 [Faster ILOD|MODEL][CITE] &20.6 &40.1 &- &21.3 &39.9 &- [PseudoRM|MODEL][CITE] & 25.3 & 44.4 & - & - & -& - [MMA|MODEL][CITE] & 33.0 & 56.6 & 34.6 & 30.2 &52.1 & 31.5
+133	[BPF|MODEL] (Ours) & 34.4 & 54.3 & 37.3 & 36.2 & 56.8 & 38.9
+134	tableAblation study of various combinations of teacher models.
+135	Distillation & VOC(10-10) Ldist,clsroi & Ldist,bboxroi & 1-10 & 11-20 & 1-20 [λ2|HPARAM_NAME]=[1.0|HPARAM_VALUE] & part boxes & 71.5 & 73.3 & 72.4 [λ2|HPARAM_NAME]=[0.5|HPARAM_VALUE] & part boxes & 71.7 & 74.0 & 72.9 [λ2|HPARAM_NAME]=[0.5|HPARAM_VALUE] & all boxes & 71.3 & 74.4 & 72.9
+136	tableEffect of BF.
+137	BF & VOC(5-15)& VOC(10-10)& VOC(15-5) & 1-5 & 6-20 & 1-20 & 1-10 & 11-20 &1-20 &1-15 & 16-20 &1-20
+138	×& 66.3 &74.4 &72.4 &71.2 &73.3 &72.3 &75.6 &62.8 &72.4 ✓ &66.4 &75.3 &73.0 &71.7 &74.0 &72.9 &75.9 &63.0 &72.7
+139	PASCAL VOC 2007. For PASCAL VOC 2007, we order the classes alphabetically and evaluate our method with one or multiple training steps.
+140	We perform our experiments by adding 1 (19-1), 5 (15-5), 10 (10-10), or 15 (5-15) classes in a single incremental step.
+141	For multi-step incremental settings, we evaluate 10-5, 5-5, 10-2, 15-1, and 10-1 settings, where we add 5, 5, 2, 1, and 1 classes respectively at every step until all 20 classes are seen.
+142	- Single-step Incremental Settings: Table 1 shows our [BPF|MODEL] methods against the existing methods using rehearsal or not.
+143	Rehearsal-based methods are not compared fairly with our [BPF|MODEL] since we do not store old samples and use replay memory.
+144	As shown in Table 1, [BPF|MODEL] consistently outperforms all previous methods, including those designed to combat forgetting using exemplars, validating the superiority of our approach.
+145	In particular, in the 19-1, 15-5, 10-10, and 5-15 settings, [BPF|MODEL] significantly improved over [MMA|MODEL][CITE] by [3.4%|VALUE], [2.8%|VALUE], [6.3%|VALUE], and [13.4%|VALUE] on [mAP@0.5|METRIC] across all classes.
+146	Similarly, [BPF|MODEL] outperforms the best rehearsal-based method [ABR|MODEL][CITE] by [3.2%|VALUE], [1.7%|VALUE], [0.9%|VALUE], and [3.6%|VALUE].
+147	The Avg metric equally averages old and new classes [mAP|METRIC], which straightly reports the incremental ability without the influence of the number of classes.
+148	[BPF|MODEL] also outperforms most methods on the Avg metric, demonstrating [BPF|MODEL]'s adaptiveness in learning new classes and preserving the knowledge of old classes.
+149	- Multi-step Incremental Settings: The issues of inconsistent optimization objectives across multiple stages and catastrophic forgetting are more crucial under the longer incremental settings.
+150	As shown in Table 2, [BPF|MODEL] consistently outperforms [MMA|MODEL][CITE] across all the settings.
+151	Specifically, [BPF|MODEL] improves over [MMA|MODEL] by [1.4%|VALUE], [2.8%|VALUE], [3.4%|VALUE], [4.5%|VALUE], and even [23.6%|VALUE] at [1-20 mAP@0.5|METRIC] under the [10|VALUE]-1, [15|VALUE]-1, [10|VALUE]-2, [10|VALUE]-5, and 5-5 settings and enjoy improvement across all learning stages.
+152	Moreover, we find that even without storing memory, [BPF|MODEL] still outperforms [ABR|MODEL] [CITE] by [0.8%|VALUE] and [4.1%|VALUE] on [overall mAP@0.5|METRIC], [1.1%|VALUE] and [6.7%|VALUE] [mAP@0.5|METRIC] on new classes under [10|VALUE]-5 and 5-5 settings.
+153	In the settings of 10-2 and 10-1, limited by the small incremental data, [BPF|MODEL] is inferior to [ABR|MODEL], but considering we do not require memory, these losses are acceptable.
+154	MS [COCO|DATASET] 2017. On the [COCO2017|DATASET] dataset, we perform experiments on 40-40 and 70-10 settings, adding 40 and 10 classes, respectively, following [CITE].
+155	As illustrated in ?, our method improves over [MMA|MODEL] on [average AP|METRIC] by [1.4%|VALUE] on [40|VALUE]-40 settings and by [6.0%|VALUE] on 70-10 settings.
+156	These results once again confirm the effectiveness of our method.
+157	We examine the contributions of the "Bridge the Past", "Bridge the Future", and "Distillation with Future" in Table 3 within the VOC 10-10 and 10-5 settings.
+158	We take the unbiased knowledge distillation proposed by [CITE] as the baseline model.
+159	By bridging the past, our model (b) aligns its optimization objectives with earlier ones, effectively reducing catastrophic forgetting of old classes, greatly enhancing the performance on detecting old classes.
+160	Compared to the baseline (a), it significantly improved by 13.1% in the old classes and by 6.4% for all classes on the 10-10 setting.
+161	Owing to bridging the future, our model (c) maintains consistent optimization objectives with future models regarding the background, making it easier to incrementally learn new classes.
+162	Compared to the baseline (a) on the 10-10 setting, it improves by 2.9% and 0.9% on the old classes and the new classes, respectively.
+163	Combining Past and Future (d), the model outperforms consistently on each stage.
+164	In the Distillation with Future strategy, we leverage the intermediate model to aid the old model in modeling new classes, conducting distillation across all categories for the current model.
+165	Table 3 (e) shows that a comprehensive joint teacher model facilitates improved learning of all categories through knowledge distillation, with a significant improvement ([+1.3%|VALUE] [AP|METRIC]) in new classes.
+166	Similar results can be found in the 10-5 setting.
+167	We further verify the "Bridge the future" (BF) in ?.
+168	There is a clear trend that as the number of considered future classes increases, the BF shows increasing improvement in future classes (+0.9 % in 5-15) without degrading the old classes' performance.
+169	We also conducted a quantitative analysis of Bridge Past and Future.
+170	Under the [second stage|STAGE] of the VOC 10-5-5 (3 tasks), the original background boxes have a [92.6%|VALUE] and [83.9%|VALUE] [Recall50|METRIC] rate for old and future classes, while the [Recall50|METRIC] of pseudo labels for old classes and discarded boxes for future classes are [66.1%|VALUE] and [17.6%|VALUE] respectively, demonstrating the necessity and effectiveness of Bridge the Past and Bridge the Future.
+171	? presents experiments on the effect of different combinations of teacher models. λ2 in (7) determines using which teacher model as the primary.
+172	Using the intermediate expert model as the primary on regions overlapping with gt ([λ2|HPARAM_NAME] = [0.5|HPARAM_VALUE]) outperforms using the old model ([λ2|HPARAM_NAME] = [1.0|HPARAM_VALUE]), showing that distilling new class objects with the old model hinders their learning.
+173	For box distillation, we find that distilling boxes on primary classes (part boxes, i.e., only boxes for old classes in [R1|METRIC] and boxes for new classes in R2 participate in distillation while others are ignored) performs similarly with all classes (all boxes).
+174	Visualization of Detection Results.
+175	We visualize the detection results in Figure 5 to illustrate the significant improvement compared to the previous methods qualitatively.
+176	Our method accurately detects both new and old class objects simultaneously.
+177	While [MMA|MODEL] fails to detect old classes accurately, suffering from catastrophic forgetting.
+178	Visualization of Bridge Past and Future.
+179	We visualized the module of Bridge the Past and Bridge the Future separately in Figure 6. We effectively model the missing annotations for old class objects to bridge the past.
+180	As demonstrated in Figure 6(b), the attention maps clearly differentiate the foreground from the background, regardless of the presence of annotations.
+181	The discarded boxes (the third row) validate the effectiveness of our method.
+183	In our Bridge the Past procedure, we assume several objects of old classes may appear in the current training data.
+184	However, when the number of incremental classes is limited, e.g., increasing a single class in each stage, objects of old classes may rarely occur due to limited training images.
+185	This is expected to be alleviated by generating samples of old classes via the copy-paste strategy as in [ABR|MODEL][CITE], while it may introduce little stored samples.
+186	Detailed discussion can be found in the Supplement.
+188	In this work, we find that the concurrence of classes from different learning stages causes a severe information asymmetry, not only causing catastrophic forgetting for old classes but also hindering the learning of new classes.
+189	To tackle the problem, we propose the Bridge Past and Future method, which uses pseudo labels from the old model to fill in the missing annotations and exclude some potential future objects from the background, keeping the learning consistent across all stages.
+190	Further, Distillation with Future loss is proposed to solve the problem of the old teacher model's lack of knowledge of new classes.
+191	By combining the knowledge from the past to the future, our method consistently outperforms others across different learning stages in most incremental settings.
+192	To the best of our knowledge, we are the first to consider future classes during the learning, shedding light on a new aspect of Incremental Object Detection.
+193	Acknowledgments.
+194	This work was supported partially by the National Key Research and Development Program of China (2023YFA1008503), NSFC(U21A20 471), Guangdong NSF Project (No. 2023B1515040025, 2020B1515120085).

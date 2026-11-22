@@ -1,0 +1,207 @@
+# dev paper 96: 978-3-031-73004-7_10 | Adversarial Robustification via Text-to-Image Diffusion Models
+0	Adversarial robustness has been conventionally believed as a challenging property to encode for neural networks, requiring plenty of training data.
+1	In the recent paradigm of adopting off-the-shelf models, however, access to their training data is often infeasible or not practical, while most of such models are not originally trained concerning adversarial robustness.
+2	In this paper, we develop a scalable and model-agnostic solution to achieve adversarial robustness without using any data.
+3	Our intuition is to view recent text-to-image diffusion models as "adaptable" denoisers that can be optimized to specify target tasks.
+4	Based on this, we propose: (a) to initiate a denoise-and-classify pipeline that offers provable guarantees against adversarial attacks, and (b) to leverage a few synthetic reference images generated from the text-to-image model that enables novel adaptation schemes.
+5	Our experiments show that our data-free scheme applied to the [pre-trained|STAGE] [CLIP|MODEL] could improve the (provable) adversarial robustness of its diverse zero-shot classification derivatives (while maintaining their [accuracy|METRIC]), significantly surpassing prior approaches that utilize the full training data.
+6	Not only for [CLIP|MODEL], we also demonstrate that our framework is easily applicable for robustifying other visual classifiers efficiently.
+7	Code is available at [URL] .
+8	Adversarial robustness Certified robustness Text-to-image diffusion models Denoised smoothing Zero-shot robustification
+9	Arguably, recent breakthroughs in deep learning have been largely driven by massive data and model scaling [CITE], which enabled many unprecedented capabilities in computer vision [CITE].
+10	The worst-case behaviors of models at scale, however, have been relatively under-explored in the literature, despite their increasing practical relevance [CITE].
+11	Adversarial robustness [CITE] is one of popular objectives in this context: specifically, it aims to build a model that makes consistent predictions for every input perturbation within a small, often imperceptible, bound.
+12	Although it has been demonstrated that many types of ("natural") robustness can benefit from proper data scaling [CITE], , combined with recent vision-language models [CITE], the trend does not seem to hold for adversarial robustness so far [CITE], particularly highlighting its challenging nature.
+13	Despite being a desirable property, pursuing adversarial robustness in practice has been viewed as a costly design decision.
+14	This is possibly due to that most of existing techniques for adversarial robustness require a specialized, less-scalable training scheme [CITE] from enough data [CITE], even followed by significant performance trade-offs [CITE].
+15	As a result, many of the existing [pretrained|STAGE], off-the-shelf models widely used in the community remain susceptible to adversarial attacks [CITE].
+16	Provided that the specific training data used for such off-the-shelf models is frequently not publicly accessible, it becomes increasingly challenging for end users to secure adversarial robustness for these models, , to incorporate them into security-concerned applications [CITE].
+17	A recent work [CITE] has attempted to address the challenge through an adversarial contrastive [fine-tuning|STAGE] scheme on [CLIP|MODEL] [CITE] using external data such as [ImageNet|DATASET], in order to transfer the obtained robustness to other zero-shot downstream tasks.
+18	Yet, the method is limited in a sense that: (a) it is applicable only for vision-language models, (b) requiring a substantial amount of training data, , as large as [ImageNet|DATASET] in scale, to ensure its effectiveness.
+19	Furthermore, we observe that the approach is susceptible to an overfitting to the [fine-tuning|STAGE] data: , the [accuracy|METRIC] on downstream tasks often degrades after the [fine-tuning|STAGE] (see Figure 3), and fails in transferring the robustness on datasets that significantly varies from [ImageNet|DATASET] (see Table 2).
+21	In this paper, by leveraging recent text-to-image diffusion models, we propose a scalable framework that does not require any external datasets in robustifying image classifiers.
+22	Our framework is based on denoised smoothing [CITE], a recent technique that constructs a provably-robust classifier from neural networks (, certified defense [CITE]) through a "denoise-and-classify" pipeline, with a denoiser model on top of classifier.
+23	Previous works upon denoised smoothing have only considered denoiser models that are optimized for the target classification task [CITE], fully utilizing their training data.
+24	Here, we aim to extend its capability up to a next level, , robustifying without using data.
+25	To this end, we utilize text-to-image super-resolution diffusion models (like [Imagen|DATASET] [CITE] or DeepFloyd-IF) with careful details we found, , on setting proper diffusion timestep.
+26	Upon the pipeline, we propose to utilize a few synthetic reference samples generated from the text-to-image model based on the textual labels of target task, and develop two adaptation schemes that boost the robustness: viz., [fine-tuning|STAGE] (a) of diffusion model via classifier-guided personalization, and (b) of classifier from denoised samples (see Figure 6).
+27	We conduct a comprehensive series of experiments to verify the effectiveness of our proposed framework, focusing on modern scenarios of classification using off-the-shelf models and a wide spectrum of datasets [CITE].
+28	First, we show that our method could significantly enhance [CLIP|MODEL] with a new robustness-[accuracy|METRIC] frontier, even outperforming the previous method [CITE] that utilizes the full [ImageNet|DATASET] training data to robustify [CLIP|MODEL] (see Fig. 3).
+29	In particular, the effectiveness of our method is "provably" confirmed with the certified robust [accuracy|METRIC], which guarantees the lower-bound of empirical robust [accuracy|METRIC].
+30	The robustness gains from our framework are shown to be much more consistent across datasets compared to the prior work [CITE] that has been struggling to offer robustness when the target dataset significantly varies from those for [fine-tuning|STAGE], , [EuroSAT|DATASET] upon [ImageNet|DATASET].
+31	Next, we verify that our proposed framework can also be effective in robustifying other generic vision classifiers, , an [ImageNet|DATASET] [pre-trained|STAGE] [ResNet-50|MODEL], even surpassing standard approaches to obtain adversarial robustness such as adversarial training [CITE].
+32	To summarize, we make the following contributions: 0.5em To the best of our knowledge, our framework is the first approach toward robustifying any given (off-the-shelf) vision classifiers without using any data.
+33	We utilize recent text-to-image diffusion models as denoisers that can be adapted to target tasks via text-conditioning, and show that incorporating them into the [inference|STAGE] of [pre-trained|STAGE] classifiers can be a scalable approach.
+34	We further propose to generate a few reference samples re-utilizing the text-to-image diffusion model, and leverage them to adapt for individual tasks.
+35	We show that [fine-tuning|STAGE] both the text-to-image diffusion model as well as classifier can be jointly beneficial to boost adversarial robustness.
+36	We evaluate our framework in robustifying [CLIP|MODEL] for a variety of zero-shot classification tasks: it could not only offer state-of-the-art robustness on the benchmark, but also show consistent gains across a wider range of datasets.
+37	We also verify the proposed framework offers robustness to generic vision classifiers other than [CLIP|MODEL], obtaining better robustness even compared to, , the popular adversarial [training|STAGE] from scratch.
+38	[Adversarial Robustness|MODEL] [CITE] refers to a property of a classifier, say f, to make consistent prediction under every possible perturbations δ within a boundary, , an 2-ball: it requires f(x+δ)=y for any δ 2≤.
+39	In this respect, adversarial robustness of f for an input x can be measured by the minimum-distance of adversarial perturbation [CITE]:
+40	One of the key challenges to achieving adversarial robustness is the hardness of accurately measuring (1), which has eventually falsified the robustness claim of many previous works in the literature [CITE].
+41	[Randomized Smoothing|MODEL] [CITE] is currently one of the state-of-the-art methods in obtaining provable guarantees on adversarial robustness from neural network-based classifiers.
+42	Given a classifier f and an input x, randomized smoothing makes an [inference|STAGE] by taking a majority vote of f(x+δ) for random Gaussian noise δ ~ N(0, σ2I).
+43	Specifically, it defines a smoothed classifier f as follows:
+44	Then, Cohen et al. [CITE] have shown that the adversarial robustness of f at x is guaranteed by a lower-bound R:
+45	provided that f(x) = y, otherwise R(x,y; f) := 0. Here, denotes the standard Gaussian CDF.
+46	Remark from (3) that the certified robustness R of f depends on pf, which is essentially the [accuracy|METRIC] of f at noisy inputs x + δ.
+47	[Denoised Smoothing|MODEL] [CITE] is a recent framework for randomized smoothing that has enabled a more scalable design.
+48	Specifically, it constructs the base classifier f for smoothing as a "denoise-and-classify" pipeline, which concatenates a Gaussian denoiser, say denoise(·), with any standard classifier fclf as follows:
+49	Here, a "good" denoiser denoise(·) should accurately reconstruct the semantic of x from x := x+δ with high probability of δ~N(0, σ2I).
+50	In practice, this often requires the denoiser to be sufficiently optimized for the input distribution of target tasks, otherwise the performance of f is significantly limited by the denoiser [CITE].
+51	For tasks where an accurate denoiser is available, however, denoised smoothing can offer a strong design for randomized smoothing: , Carlini et al. [CITE] achieved state-of-the-art certified robustness on [ImageNet|DATASET] [CITE] by adopting a high-fidelity [ImageNet|DATASET] diffusion model [CITE] as the denoiser.
+52	The idea of leveraging diffusion models for "denoise-and-classify" has been also considered as an empirical defense [CITE] (, not certifiable): yet, such approaches also necessitate a separate diffusion model [trained|STAGE] for the target dataset.
+53	[Diffusion Model|MODEL] [CITE] aims to learn a generative distribution pdata(x) by gradually denoising (or reverse process) from noisy inputs from so-called diffusion (or forward) process.
+54	Formally, it first defines xt from a pure Gaussian noise ~N(0,I) and a timestep t[0, T], given x:
+55	where the factor αt [0, 1] is a constant determined by t, which schedules the amount of noise typically as a monotonically decreasing function of t, xt becomes noisier toward the unit Gaussian with increasing t.
+56	The key design of recent diffusion models is to parametrize a noise estimator θ(xt, t), trained over pdata(x) and t[0, T], which aims to predict the noise added to xt given t.
+57	[Text-to-Image Diffusion Model|MODEL] [CITE] is a particular instance of diffusion models, which have recently demonstrated remarkable capabilities in generating high-fidelity images from natural language descriptions.
+58	Specifically, it considers modified architectures for noise estimator to condition on text, , as the form of θ(xt, t, τθ(c)), where τθ is a text encoder that maps a textual prompt c into an embedding vector.
+59	Depending on specific designs, the latest architectures for text-to-image diffusion models roughly fall into two categories to handle high-resolution inputs: (a) latent diffusion models [CITE], which first map x into a latent space of lower-resolution, and (b) cascaded diffusion models [CITE], which [train|STAGE] a lower-resolution diffusion model in the pixel space followed by multiple super-resolution diffusion models of increasing resolutions.
+60	In this section, we introduce a scalable and model-agnostic framework to obtain adversarial robustness from image classifiers without accessing training data.
+61	Given an image classifier f: X → Y [trained|STAGE] on a data distribution pdata(x, y), we aim to construct a new classifier f that is adversarially-robust, without explicit knowledge of pdata, , for [fine-tuning|STAGE].
+62	The minimal assumption we make here is the textual knowledge of classes, , Y:= {ci}i=1K and each ci is given in text – which is common in the recent literature of zero-shot classification [CITE].
+63	From this information, f is required to (a) maximize E(x, y)[R(x, y; f)] (1), while (b) minimizing the [accuracy|METRIC] trade-off from robustifying f.
+64	The key ingredient of our proposed framework to this end is the recent text-to-image diffusion models, particularly those with pixel-level, cascaded diffusion models, , [Imagen|DATASET] [CITE] or DeepFloyd-IF.
+65	Overall, our framework utilizes the model mainly in two different ways: (a) to be applied as the denoiser of the denoised smoothing pipeline (4) (see 3.1), and (b) to enable a [fine-tuning|STAGE] of the classifier via personalization (see 3.2).
+66	The overall framework is illustrated in Figure 6.
+67	We first propose to utilize recent text-to-image diffusion models by means of their performance as a "zero-shot" denoiser, so that it can be incorporated into the denoised smoothing pipeline (4).
+68	Consider an input x and its Gaussian perturbation, say x := x + δ, where δ~N(0, σ2I) for a noise strength σ.
+69	Then, as observed by Carlini et al. [CITE], one can correspond x into a timestep of diffusion process (5), , to xt for some t.
+70	Specifically, it follows by:
+71	With this relationship, one can search over the noise schedule αt of a diffusion model for its corresponding timestep t given σ, which makes x compatible with the inherent denoiser of diffusion models, , by scaling it with αt.
+72	Now, we introduce the detailed design components in adopting text-to-image models, of the general form of θ(xt, t, τθ(c)), to define denoise(·) in (4).
+73	Need for Pixel-based Diffusion Models.
+74	Existing off-the-shelf text-to-image diffusion models are often based on latent diffusion model architecture [CITE], , [Stable Diffusion|MODEL].
+75	Remark that, however, the pipeline of denoised smoothing (4) requires a denoiser to directly denoise a given noisy input x, which is in pixel-space, making this kind of diffusion models incompatible for the pipeline.
+76	In this respect, our framework focuses on adopting cascaded diffusion models into the pipeline, such as [Imagen|DATASET] [CITE] and DeepFloyd-IF, another popular design choice for recent text-to-image models and those indeed consist of pixel-level diffusion models (of different resolutions).
+77	Super-resolution Diffusion Model as a Denoiser.
+78	More specifically, [recall|METRIC] that cascaded diffusion models generally consist of (a) a low-resolution (, 64×64) text-conditional diffusion model, followed by (b) multiple stages of super-resolution diffusion models (, from 64×64 to 256 × 256) to enable higher-resolution generations in a scalable manner.
+79	Among these different diffusion models, our framework draws attention to the particular attribute of the super-resolution models by means of effective denoisers.
+80	The choice is motivated by an intuition that super-resolution modules in cascaded diffusion models are more likely to be biased to "reconstruct" the original contents of x given x in performing denoising, rather than generating new visual cues from scratch, which can be particularly beneficial in the pipeline of denoised smoothing.
+81	Formally, super-resolution diffusion models in cascaded designs typically parameterize a noise estimator as follows:
+82	where (xt, t) is a noisy input and its timestep at the output resolution, and τθ is a text encoder for conditioning.
+83	The additional condition compared to the standard models, , (xt, t), is from the previous (lower-resolution) module, processed by (a) first interpolating the output of the previous module up to the output resolution, followed by (b) mixing with Gaussian noise using a certain timestep t.
+84	Timestep Correction.
+85	In our context of adapting the model for denoised smoothing, we propose to set both inputs of xt and xt in (7) by αt·x, , by xt = xt = αt·x, where t is the timestep searched with respect to (6).
+86	In this way, the super-resolution module θ is "self-conditioned" by the information available from x.
+87	A surprisingly important detail to make this design work is on the timestep t: we find that setting a higher value of timestep for t than t, despite being xt = xt, is crucial for the denoising performance of the model.
+88	Specifically, we consider a correction factor k > 1 as a hyperparameter to scale t, and propose to set:
+89	This interesting behavior, specific to super-resolution diffusion models, can be explained by considering that xt in (7) is originally assumed to be "upsampled" before applying a noise.
+90	Therefore, xt is naturally expected to consist of narrower range of spatial frequencies, whereas the input given, αt · x, is directly from higher resolution: using higher values for t is an effective way to reduce such excessive frequency information present in x, given that it corresponds to an increased blurring in the denoising process.
+91	Overall Pipeline.
+92	Putting together, our proposed denoised smoothing based pipeline is obtained using a text-conditional, super-resolution diffusion model θ.
+93	Specifically, given a noisy input x := x + δ, where δ ~ N(0, σ2 I), we define a denoiser function for (4) as follows:
+94	Here, C(c) is a pre-defined textual "template" that implants a given (textual) label c, specific per task.
+95	For example, we use C(c) :="A photo of a {c}, a type of food." for the Food dataset [CITE] in our experiments, following Radford at al. [CITE].
+96	For the case of (9), which considers a zero-shot case that the label is not given, we simply put the empty string " " for c.
+97	Once we have a concrete denoise(·) at hand, as (9), any classifier f that combines denoise(·) can now be robustified via randomized smoothing (2).
+98	The smoothed classifier it returns, f, is provably robust within the certified radius it guarantees by (3) for each x.
+99	In practice, the overall smoothing procedure is statistically estimated with n i.i.d.
+100	Gaussian noise from N(0, σ2 I): we provide the details for the estimation in A.5
+101	Upon our framework introduced in 3.1, we propose to re-utilize the text-to-image diffusion model to further improve its robustness.
+102	Consequently, we propose a two-step adaptation scheme of models, again using only the knowledge of textual label set Y = {ci}i=1K, , without using concrete data in X.
+103	Reference Set Synthesis.
+104	We start by leveraging the text-to-image model to synthesize a few reference images from the textual labels.
+105	Concretely, for a given textual label c~Y, we obtain its corresponding prompt C(c) and use it to generate a synthetic image xg by conditioning it into the text-to-image diffusion model.
+106	Repeating this process, we obtain high quality reference set Dg = {(xig, ci)}i=1K only from the information of Y.
+107	Classifier-Guided Self-personalization.
+108	For a given reference set Dg, we next perform a [fine-tuning|STAGE] of the text-to-image diffusion model.
+109	We adopt [DreamBooth|MODEL] [CITE] to this end, one of state-of-the-art method for personalizing text-to-image models.
+110	Specifically, it fine-tunes the given noise estimator network, θ, with a special prompt combining a unique identifier, which is typically a list of meaningless characters (, "sks"), to implant the information of Dg.
+111	After the personalization, one can now use C("sks") in (9) as a replacement of C(" ") during its [inference|STAGE].
+112	Again, considering that θ is a super-resolution diffusion model, we consider the following [DreamBooth|MODEL] objective:
+113	where t~ U([0, T]) is a random timestep, ~N(0,I) is Gaussian noise, and τθ(C("sks")) is the textual embedding from C("sks") through the (frozen) text encoder τθ.
+114	To further boost capability of text-to-image diffusion model by means of a denoiser model, particularly in the context of denoised smoothing, we propose to regularize the model personalization objective, Ldiff, with the denoised classification loss, namely as a classifier-guided regularization Lclf of personalization.
+115	The regularization essentially simulates the "denoise-and-classify" pipeline of denoised smoothing.
+116	Specifically, for a given reference image xg in Dg, xg is first processed into a noisy image xtg via (5) using random timestep t~U([0, T]), followed by the (personalized version of) zero-shot denoising (9): obtaining a denoised image xg = denoiseθ(1αt· xtg).
+117	Therefore, given a classifier f, we propose to additionally minimize the following loss given the pair (xg, c):
+118	where CE(·, ·) is the cross-entropy loss.
+119	Overall, we minimize the following objective by combining the two losses:
+120	where λ>0 is a hyperparameter.
+121	The text encoder τθ of the text-to-diffusion model and the classifier f are fixed during the personalization.
+122	Classifier [Fine-tuning|STAGE].
+123	Lastly, we also apply the denoised classification loss, Lclf, to further optimize the classifier side: even after the personalization of the diffusion model using Dg for more accurate denoising, the classifier may still be suboptimal due to the distribution mismatch between the clean and denoised images during denoised smoothing, as also suggested by Carlini et al. [CITE].
+124	By also directly minimizing the loss for such "denoise-and-classify" images, one can further reduce the gap.
+125	Specifically, we minimize:
+126	Similarly, here we freeze the denoiser model θ* during the optimization (of ).
+127	We verify the effectiveness of our proposed framework focusing on its ability of improving adversarial robustness without using external data.
+128	As far as we are aware, our setup has not been previously explored in the literature.
+129	For comparisons, we choose the following two recent methods as our closest baselines: (a) [Mao|MODEL] et al. [CITE], which [fine-tune|STAGE] [CLIP|MODEL] [CITE] on [ImageNet|DATASET] for empirical adversarial robustness on other (zero-shot) classification tasks; and (b) Carlini et al. [CITE], which consider an unconditional diffusion model optimized for target task in denoised smoothing, , on [ImageNet|DATASET].
+130	We provide the experimental details, , datasets, architectures, evaluation, [fine-tuning|STAGE], , in A.
+131	Firstly, we evaluate our framework upon [CLIP-B/32|MODEL] [CITE] for mainly comparison with [Mao|MODEL] et al. [CITE].
+132	Here, we not only consider standard zero-shot classification benchmarks, but also more domain-specialized datasets that significantly vary from [ImageNet|DATASET].
+133	These datasets are regarded as more challenging cases for [Mao|MODEL] et al. [CITE] due to their reliance on [ImageNet|DATASET].
+134	We further evaluate the robustification performance of our framework on [ImageNet|DATASET] compared to [Mao|MODEL] et al. [CITE] and Carlini et al. [CITE] directly, both of which utilize the full [ImageNet|DATASET] training data, contrary to ours that keeps the assumption of not using data.
+135	Results on Standard Zero-shot Benchmarks.
+136	We evaluate the robustification performance of our proposed framework to [CLIP-B/32|MODEL] [CITE] covering an extensive zero-shot classification benchmark [CITE].
+137	Specifically, we compare how much our framework effective on improving the robust and clean [accuracy|METRIC] of [CLIP|MODEL] on these tasks without any data, considering two 2-adversary of budget {0.5, 1.0}.
+138	We mainly compare with (a) [Mao|MODEL] et al. [CITE], an adversarial [fine-tuning|STAGE] scheme using [ImageNet|DATASET], as well as with the performance of (b) the vanilla [CLIP|MODEL] zero-shot classification and (c) [CLIP-Smooth|MODEL], which directly applies randomized smoothing ((2)) to the [CLIP|MODEL] model without using a denoiser.
+139	In Table 1a, we compare the robust and clean [accuracy|METRIC] of our framework with the baselines, respectively.
+140	We observe that the vanilla [CLIP|MODEL] model is originally vulnerable to adversarial attacks: their [average robust accuracy|METRIC] [at|HPARAM_NAME] =[0.5|HPARAM_VALUE] is decreased from the [clean accuracy|METRIC] by [66.3%|VALUE] ([70.3%|VALUE]→[4.0%|VALUE]), near the chance level.
+141	Although [CLIP-Smooth|MODEL] obtains better [average robustness|METRIC] than vanilla [CLIP|MODEL] ([4.0%|VALUE]→[24.7%|VALUE] [at|HPARAM_NAME] =[0.5|HPARAM_VALUE]) through randomized smoothing, however, it is still susceptible to perturbations with a higher bound, , =1.0. [Mao|MODEL] et al. [CITE] fairly outperforms these baselines: nevertheless, we observe that it tends to exhibit insufficient robustness gains for "domain-specific" datasets, , [Cars|DATASET] and [DTD|DATASET], as further confirmed in Table 2.
+142	Our framework shows a significant improvement in robustness over other baselines across entire datasets and .
+143	For instance, we obtain [16.9%|VALUE] [average robust accuracy|METRIC] gain [at|HPARAM_NAME] =[0.5|HPARAM_VALUE] compared to [Mao|MODEL] et al. [CITE] and this discrepancy becomes more larger ([16.9%|VALUE]→[28.9%|VALUE]) as is larger ([0.5|VALUE]→1.0).
+144	Moreover, the certified robust [accuracy|METRIC] of our framework also outperforms the (empirical) robust [accuracy|METRIC] of other baselines across all datasets and , , the "lower-bound" robust [accuracy|METRIC] already outperforms the empirical robustness of other baselines.
+145	These all results show strong adversarial robustness without external data is possible via our framework.
+146	Moreover, both the average empirical and certified [clean accuracy|METRIC] of our framework not only surpass other baselines but also outperform the [clean accuracy|METRIC] of vanilla [CLIP|MODEL] in some datasets, such as [Cars|DATASET] ([52.7%|VALUE]→[54.1%|VALUE]), [DTD|DATASET] ([37.8%|VALUE]→[42.7%|VALUE]).
+147	These results indicate the flexibility of our framework, which is able to trade-off between robust and clean [accuracy|METRIC].
+148	Results on Domain-Specific Benchmarks.
+149	Next, we focus our evaluation on several domain-specific datasets as more challenging but practical scenarios, namely on [CropDiseases|MODEL] [CITE], [EuroSAT|DATASET] [CITE], and [ISIC|DATASET] [CITE]: , [EuroSAT|DATASET] consists of photos specifically taken from satellites.
+150	In Table 2, we observe that [Mao|MODEL] et al. [CITE] exhibits particularly bad, even near-zero, robustness on these datasets, possibly due to the model itself being [fine-tuned|STAGE] only from a domain represented by [ImageNet|DATASET].
+151	Our framework still shows consistent [robustness|METRIC] gains here: , it offers a significantly higher [robustness|METRIC] in [EuroSAT|DATASET] [at|HPARAM_NAME] =[1.0|HPARAM_VALUE] of [28.2%|VALUE].
+152	Similarly to Table 1a, our framework also maintains the clean [accuracy|METRIC] of [CLIP|MODEL], notably even surpassing it on [EuroSAT|DATASET] and [ISIC|DATASET].
+153	Results on [ImageNet|DATASET].
+154	Finally, we show that our robustification scheme (without using any data) can be competitive and even better compared to those directly accessing to training data.
+155	We consider [ImageNet|DATASET] [CITE] for the evaluation, considering that [Mao|MODEL] et al. [CITE] fine-tunes directly on [ImageNet|DATASET].
+156	In addition to [Mao|MODEL] et al. [CITE], we also consider Carlini et al. [CITE] as another baseline, by considering a denoise-and-classify pipeline that combines [CLIP|MODEL] with an unconditional [ImageNet|DATASET] diffusion model [CITE]: this can provide a clearer comparison on the effectiveness of our zero-shot denoised smoothing ([3.1|VALUE]).
+157	In Table 3, we report robust and clean [accuracy|METRIC], comparing our framework with these baselines.
+158	Even while [Mao|MODEL] et al. [CITE] and Carlini et al. [CITE] directly access the [ImageNet|DATASET] training data, our framework achieves better (or competitive) performance to them.
+159	Compared with [Mao|MODEL] et al. [CITE], we obtain not only [16.6%|VALUE] and [19.1%|VALUE] gains in [empirical robust accuracy|METRIC] [at|HPARAM_NAME] =[0.5|HPARAM_VALUE] and [1.0|VALUE] but also [8.2%|VALUE] and [8.3%|VALUE] even from [certified robust accuracy|METRIC].
+160	Although Carlini et al. [CITE] gets a slightly better empirical robust [accuracy|METRIC] [at|HPARAM_NAME] =[1.0|HPARAM_VALUE], our framework still achieves a higher certified robust [accuracy|METRIC].
+161	Here, we notice that our proposed self-adaptation schemes ([3.2|VALUE]) play a crucial role for the gains: , it contributes to a [4.6%|VALUE] gain in [certified accuracy|METRIC] ([29.6%|VALUE]→[34.2%|VALUE]) at =[0.5|VALUE]. Regarding the clean [accuracy|METRIC], our framework notably shows only a [0.6%|VALUE] gap =0.5 compared to [CLIP|MODEL].
+162	All these results demonstrate the superiority of our framework in ensuring sufficient robust and clean [accuracy|METRIC], even compared with models directly accessing training data.
+163	We further validate the scalability of our framework in robustifying classifiers other than [CLIP|MODEL], particularly considering [ResNet-50|MODEL] [pre-trained|STAGE] on [ImageNet|DATASET].
+164	Here, we regard Carlini et al. [CITE] as a baseline again.
+165	For a thorough comparison, we consider two additional baselines: [Adversarial Training|MODEL] [CITE] and [Randomized Smoothing|MODEL] [CITE], both [trained|STAGE] from scratch using the full [ImageNet|DATASET] training data.
+166	Table 4 reports the results in robust and clean [accuracy|METRIC] on [ImageNet|DATASET].
+167	Compared with the standard training, we obtain significant [51.8%|VALUE] ([5.2%|VALUE]→[57.0%|VALUE] [at|HPARAM_NAME] =[0.5|HPARAM_VALUE]) and [46.8%|VALUE] ([1.0%|VALUE]→[47.8%|VALUE] [at|HPARAM_NAME] =[1.0|HPARAM_VALUE]) gains in [robust accuracy|METRIC].
+168	These also outperform other baselines as well, it surpasses Carlini et al. [CITE] in even certified robust [accuracy|METRIC].
+169	Again, the self-adaptation schemes contributes significantly to the gains, by [6.6%|VALUE] at =1.0.
+170	We perform an ablation study to investigate the individual effectiveness of our framework.
+171	Here, we main compare the certified test [accuracy|METRIC] of smoothed classifiers on [ImageNet|DATASET], as well as the average certified radius ([ACR|MODEL]; higher is better) [CITE], for a collective view of overall certified robustness.
+172	Timestep Correction.
+173	We further analyze the influence of correction factor k in (8) both qualitatively and quantitatively.
+174	Specifically, we compare three different correction factors k{0.5, 1.0, 1.8}, including our default choice of k=1.8 in our experiments.
+175	Here, k=1.0 means that t is not corrected when used for (9).
+176	In Table 5, we observe that using a higher value for correction factor k leads to clearer denoised outputs.
+177	Table 6 also confirms that the certified robustness denoised smoothing obtained is significantly impacted by the quality of the denoised samples.
+178	These results show that adjusting timestep t is a critical design choice to make existing super-resolution diffusion models as a powerful denoiser model for denoised smoothing.
+179	Adaptation Schemes.
+180	In Table 7, we perform a component-wise analysis on our adaptation schemes (in 3.2): viz., [fine-tuning|STAGE] (a) text-to-image diffusion model and (b) classifier.
+181	First, we confirm [fine-tuning|STAGE] the text-to-image model obtains consistent gains in certified [accuracy|METRIC] across datasets and perturbation bound , compared to the baseline without adapation.
+182	The performance gains are further strengthened by also adapting the classifier.
+183	We also remark that both adaptation schemes ((10) and (11)) randomize the timestep t~ U([0, T]) during their [fine-tuning|STAGE], , the observed gains in σ={0.25, 0.5} are from a single [fine-tuning|STAGE] of the same pipeline but only using different timesteps at denoising.
+184	Adversarial Robustness.
+185	Since the observation of adversarial examples [CITE], there have been continuous efforts in achieving adversarial robustness from neural networks, either in forms of empirical defenses [CITE] mainly based upon adversarial training [CITE], or certified defenses [CITE], depending on whether the robustness claim is provable or not.
+186	One of common beliefs in the literature has been that adversarial robustness is a property that has to be learned using concrete data [CITE].
+187	In this work, we move away from this assumption, proposing a novel direction of robustifying with no data.
+188	Zero-shot Visual Recognition.
+189	Traditionally, zero-shot classification [CITE], which aims to identify novel categories not present during [training|STAGE], has been a challenging task in computer vision.
+190	In recent years, large-scale vision-language models [CITE] have demonstrated remarkable capabilities in this regard, , compared to prior arts [CITE].
+191	Upon these advances in obtaining high [accuracy|METRIC] under zero-shot, our work further questions whether it is possible to obtain adversarial robustness in a zero-shot manner as well – showing that large-scale text-to-image models can be a way to achieve this.
+192	Transfer Learning for Robustness.
+193	Another line of research focuses on the transferability of adversarial robustness, , by utilizing an external source of data for robustness [CITE].
+194	For example, several works [CITE] considered a meta-learning based robust training aiming for few-shot adaptation of adversarial robustness.
+195	Yet, they commonly rely on costly meta-training procedure from scratch, limiting their applicability to larger models.
+196	More related to our work, [Mao|MODEL] et al. [CITE] have recently proposed an adversarial contrastive [fine-tuning|STAGE] for vision-language models, in order to transfer adversarial robustness to other zero-shot classification tasks.
+197	Again, in contrast to ours, the approach still requires a substantial amount of training data, , as large as [ImageNet|DATASET] in scale.
+198	In this paper, we introduce a new formulation of robustifying vision classifiers without external data, as a more realistic concern in the era of adopting off-the-shelf models.
+199	We propose a simple-yet-effective approach to this problem, which incorporates recent text-to-image diffusion models into the [inference|STAGE] of a classifier in novel ways.
+200	Our approach is applicable for any off-the-shelf classifiers, making it as favorable and practical to obtain (provable) adversarial robustness when the use of external data is either limited or impractical for users.
+201	We hope our approach paves the way toward more reliable and secure AI systems, along the way towards robustifying existing components that have been considered powerful but fragile against adversarial attacks.
+202	We also believe our proposal suggests interesting future research, such as extending the framework to robustify commercial, black-box [APIs|MODEL] [CITE].
+203	For example, this may require further techniques, such as zeroth-order optimization [CITE], as the adaptation scheme.
+204	This work was partially supported by Center for Applied Research in Artificial Intelligence (CARAI) grant funded by Defense Acquisition Program Administration (DAPA) and Agency for Defense Development (ADD) (UD230017TD), and by Institute for Information & communications Technology Promotion (IITP) grant funded by the Korea government (MSIT) (No.RS-2019-II190075, Artificial Intelligence Graduate School Program (KAIST)).
+205	Jongheon Jeong acknowledges support from Institute of Information & communications Technology Planning & Evaluation (IITP) grant funded by the Korea government (MSIT) (No. RS-2019-II190079, Artificial Intelligence Graduate School Program (Korea University)), and from Korea University grant K2405671. We are grateful to the Center for AI Safety (CAIS) for generously providing compute resources that supported a significant portion of the experiments conducted in this work.
+206	We thank Jihoon Tack for providing helpful feedbacks and suggestions in preparing an earlier version of our manuscript.

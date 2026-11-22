@@ -1,0 +1,233 @@
+# dev paper 33: 978-3-031-72640-8_8 | HUMOS: Human Motion Model Conditioned on Body Shape
+0	Generating realistic human motion is crucial for many computer vision and graphics applications.
+1	The rich diversity of human body shapes and sizes significantly influences how people move.
+2	However, existing motion models typically overlook these differences, using a normalized, average body instead.
+3	This results in a homogenization of motion across human bodies, with motions not aligning with their physical attributes, thus limiting diversity.
+4	To address this, we propose a novel approach to learn a generative motion model conditioned on body shape.
+5	We demonstrate that it is possible to learn such a model from unpaired training data using cycle consistency, intuitive physics, and stability constraints that model the correlation between identity and movement.
+6	The resulting model produces diverse, physically plausible, and dynamically stable human motions that are quantitatively and qualitatively more realistic than existing state of the art.
+7	More details are available on our project page [URL] .
+8	Modeling virtual humans that move and interact realistically with 3D environments is extremely important for interactive entertainment, AR/VR and simulation technology, with numerous applications in crowd simulation, gaming and robotics.
+9	There has been rapid progress in [training|STAGE] models that generate human motion either unconditionally or conditioned on text or previous motions.
+10	Existing state-of-the-art human motion models [CITE] are [trained|STAGE] on datasets like [AMASS|DATASET] [CITE], but they typically ignore body shape and proportions.
+11	However, variations in muscle mass distribution and body proportions contribute to a person's distinct movement patterns.
+12	People with different body types will generally move differently when prompted to perform the same motion.
+13	We argue that to achieve physical realism and motion diversity, it is critical to condition generated human motions on body shape.
+14	To address this problem we adopt a novel approach called [HUMOS|MODEL], that enhances traditional data-driven motion generation methods and uses a transformer-based conditional Variational Auto-Encoder (c-VAE) trained to generate human motion conditioned on identity features such as a subject's body shape and sex.
+15	We take inspiration from a recent 3D human pose and shape estimation method, [IPMAN|MODEL] [CITE], to propose new dynamic intuitive physics (IP) terms that are simple, fully differentiable, and compatible with parametric body models like [SMPL|MODEL] [CITE].
+16	Since IPMAN's IP terms only apply to static 3D poses, they are not suited for dynamic human motion modeling.
+17	We go beyond this by proposing general IP terms that are effective for dynamic human motions involving a sequence of poses.
+18	We show that these dynamic IP terms are critical to effectively [train|STAGE] our model without paired data of differently-shaped people performing the same action.
+19	Specifically, we propose differentiable physics terms that improve the realism of generated motions by addressing common issues like foot sliding, ground penetration, and unrealistic floating effects.
+20	Our key contribution here is a dynamic stability term, that models the interaction between a body's Center of Mass (CoM), Center of Pressure (CoP), and the Zero Moment Point (ZMP).
+21	Dynamic stability is a biomechanical concept, frequently employed for ensuring balance in humanoid robots [CITE], but has also been shown to hold true for human gait [CITE].
+22	This approach ensures our generated motions are not only visually convincing but also more closely adhere to principles of biomechanics, making them suitable for a wide range of applications in realistic motion generation.
+23	One of the key applications our model enables is retargeting of animation between characters with different identities.
+24	Existing methods typically generate human motions for a canonical body and then use a second character retargeting step to transfer the generated motions to the target body.
+25	Since classical retargeting methods rely on simple heuristics and ignore body shape, they tend to fail for extreme poses and complex motions involving significant body-on-ground and self-contact.
+26	In contrast, [HUMOS|MODEL] effectively learns how people with different body shapes and proportions perform the same motion; see ?.
+27	Given an input motion for a particular identity, the [HUMOS|MODEL] encoder outputs an encoding in an identity-agnostic latent space.
+28	The decoder receives this encoding along with a target identity and outputs a motion that resembles the input motion but as performed by the new identity.
+29	We leverage solutions from unpaired image-to-image translation literature [CITE] to design a self-supervised loss that leverages cyclic consistency within the encoder-decoder step.
+30	The cycle-consistent formulation results in realistic motions given a target identity.
+31	We observe that the cycle-consistency alone is not enough for this task as the network may learn trivial solutions that ignore the target identity and output the same target motion as the source, while still satisfying the cycle consistency constraint.
+32	For example, merely copying the source motion to the target body will result in significant foot-sliding, ground penetration, floating, and dynamic instabilities.
+33	To prevent this, our key insight is to incorporate our IP and dynamic stability terms as training losses on the generated target body motions.
+34	This ensures the generated motions remain physically-plausible and dynamically stable, and encourages the network to use the conditioning body shape.
+35	This makes [HUMOS|MODEL] the first data-driven human motion model that generates motions that are not only realistic but also physically plausible, dynamically stable, and tailored to the input body shape.
+36	We categorize related work into several broad areas: previous works which transfer motion between different skeleton proportions or topologies, works which use physics simulation as a prior to constrain human motion generation, and works which synthesize or generate motion, often conditioned on various different desired parameters.
+37	[Motion|MODEL] Transfer: Most industry methods of transferring motion between two characters assume that characters have either the same skeletal topology (but may differ in bone lengths) or a manual mapping between the two is provided.
+38	[Motion|MODEL] is then largely transferred directly, without taking into account the further shape or identity difference between the characters.
+39	Simple heuristics such as inverse kinematics are used to remove any artifacts [CITE].
+40	There have been several attempts to apply human motion data to entirely different characters or creatures [CITE], yet they tend to require paired data to function effectively which can be difficult to obtain at a large scale.
+41	Recent methods using Deep Learning have been developed which can transfer motion between different topologies [CITE] without paired data, or even between entirely new mesh shapes [CITE].
+42	Similarly, techniques have been developed which can re-target motion from other sources or data representations such as 2D videos [CITE], or can take into account physical constraints such as floor contacts [CITE].
+43	However, these methods generally do not take into account the character's shape or identity beyond their skeleton proportions.
+44	While some attempts have been made to build retargeting systems which take into account character identities [CITE], these works are limited in scale, and only work on poses or very short windows of motion or on a small number of body types.
+45	Physics-based [Motion|MODEL] Modeling: Physics-based motion generation, particularly through the use of reinforcement learning (RL) within physics engines, has emerged as a prominent method for creating physically plausible humanoid motions.
+46	This approach, leveraging RL, navigates the complex solution space of human motion, aiming to produce motions that adhere to physical laws.
+47	Common approaches in this direction include the development of locomotion skills and user-controllable policies for character animation through deep [RL|MODEL] [CITE].
+48	Despite the principled framework RL offers, it comes with its limitations.
+49	The extensive training required due to the high-dimensional space of human motions, the reliance on reward functions over data for motion generation, and the computational expense of physics simulators present significant challenges.
+50	Also, these engines are typically non-differentiable black boxes, making them incompatible with data-driven learning frameworks [CITE].
+51	To overcome these challenges, physics-based trajectory optimization and motion imitation have been applied for 3D human pose estimation, further highlighting the significance of physics in capturing human dynamics [CITE].
+52	These simulators often utilize simplistic, non-differentiable models that fail to capture the intricacies of skin-level contact or muscle activations, leading to motions that, while physically plausible, lack the naturalness, diversity, and expressiveness found in data-driven approaches.
+53	We take inspiration from [CITE] and biomechanical physics terms, and propose to combine the physical plausibility with our data-driven method to generate more accurate and lifelike human motions while considering body shape and physics.
+54	Data-Driven Human [Motion|MODEL] Generation: Early efforts in human motion generation utilized deterministic models, producing single motion outcomes and failing to capture the stochastic nature of human motions [CITE].
+55	The shift towards deep generative models like GANs and VAEs marked a significant advancement, enabling the modeling of human motions' probabilistic nature conditioned on various inputs such as past motions [CITE], music or speech [CITE], and text or action labels [CITE].
+56	The introduction of denoising diffusion models [CITE] represents a leap forward, merging the strengths of traditional generative models to achieve state-of-the-art performance in motion generation.
+57	Despite these advancements, a key challenge in shape conditioning remains: the lack of paired training data between body shape and motions.
+58	This leads most data-driven methods to forgo shape conditioning altogether.
+59	These approaches typically normalize training data, mainly from the [AMASS|DATASET] [CITE] dataset, to a canonical skeleton or mean body shape [CITE], successfully learning the manifold of realistic motions for a canonical body, but often at the expense of physical and biomechanical realism.
+60	Such simplifications result in pronounced inconsistencies like foot sliding and ground penetration, undermining the realism necessary for applications in animation and virtual reality [CITE].
+61	Our goal is to learn an identity-conditioned motion model capable of generating 1) realistic, 2) physically-plausible and 3) dynamically-stable human motions.
+62	Specifically, we represent a 3D human motion as a sequence of poses P1:T=P1, …, PT, where T denotes the number of frames.
+63	We follow prior work [CITE] and represent each pose P by the 3D [SMPL|MODEL] [CITE] vertex mesh, V(θ, β, G).
+64	We choose a mesh-based representation as any physical analysis of human motion requires accurate modeling of skin-level surface contact.
+65	SMPL is a convenient choice as it parameterizes the 3D mesh into disentangled pose, θ, body shape, β and gender, G parameters, allowing explicit and independent control over the gender, body shape and pose.
+66	For ease of notation, we combine the body shape and gender into a single identity parameter, I = (β, G), and use it as the conditioning signal in our motion model.
+67	Given the target identity, It and an arbitrary duration T, we generate a sequence consisting of the global root joint position, xtR3 and the root-relative joint rotations, rt RJ×6 in the 6D rotation representation [CITE], where [J|HPARAM_NAME]=[23|HPARAM_VALUE] is the number of SMPL joints and one global rotation.
+68	Although SMPL uses parent-relative rotations defined on the kinematic chain, we empirically observe that using root-relative joint rotations results in more stable gradients and faster convergence.
+69	Consequently, we convert the SMPL parent-relative pose parameters, to root-relative rotations to construct our motion features.
+70	Additionally, we process all sequences by removing the z-component of the first-frame root orientation rz1 and the horizontal root translation, xx1 and xy1. Doing this canonicalizes all sequences to start at the origin with the same forward facing direction and makes network training easier.
+71	Please refer to Sup.
+72	Mat. for a detailed description of our motion representation.
+73	[HUMOS|MODEL] is designed as a conditional Variation Auto-Encoder (c-VAE) network that generates sequential motion features in a non-autoregressive manner where we output motion features for T consecutive frame in one-shot.
+74	Our choice of non-autoregressive training is driven by the observation that while auto-regressive approaches are effective in generating simple motions like walking, running, , one-shot approaches yield better motion diversity [CITE].
+75	Consequently, most text-to-motion approaches employ non-autoregressive generative modeling since they focus on generating diverse motions conditioned on text.
+76	Following this trend, we use a non-autoregressive training paradigm to output diverse motions conditioned on body shape.
+77	We use a Transformer [CITE] architecture to obtain spatio-temporal embeddings from the input motion features.
+78	Next, we describe our motion encoder followed by the motion decoder (see Figure 1 for an overview).
+79	[Motion|MODEL] encoder: We extend the Transformer-based VAE motion encoder from [TEMOS|MODEL] [CITE] by conditioning it on identity features, I. Given a motion sequence MA of arbitrary length, T, and the conditioning signal, IA of the source identity, our encoder E outputs distribution tokens μ and for the shape-conditioned motion latent space.
+80	Using the reparameterization trick [CITE], we sample the latent vector zMA Rd, embedding the input features into a d-dimensional latent space.
+81	To represent the temporal ordering in the input sequence, we use positional encodings in the form of sinusoidal functions and concatenate them with the input features [CITE].
+82	[Motion|MODEL] decoder: The decoder takes as input the latent code zMA and the target identity, IB and generates a sequence of 3D poses P1:T representing the source 3D motion as performed by an individual with the target body shape and gender.
+83	Our motion decoder D is built on a Transformer architecture, which incorporates time information through T sinusoidal positional embeddings as queries.
+84	A concatenated combination of latent vectors and identity features serves as the key-value pair.
+85	Our decoder architecture mirrors the motion encoder, except for the input and output layers.
+86	[Training|STAGE] a shape-conditioned c-VAE in a fully supervised manner requires paired identity and motion data.
+87	While datasets like [AMASS|DATASET] [CITE] contain a large collection of 3D motion capture sequences, often containing diverse motions performed by the same person, we seldom find different identities performing the same motion.
+88	Such pairs are essential for any motion model to effectively disambiguate motion from body type.
+89	This lack of paired data impedes [training|STAGE] a shape-conditioned model.
+90	In fact, most existing methods capable of generating human motions ignore the body shape, generating motions only for the canonical skeleton and mean body shape using SMPL's neutral gender body model.
+91	To circumvent the lack of paired data in [AMASS|DATASET], we draw inspiration from the success in image-to-image translation [CITE] and use a novel self-supervised training strategy that leverages cycle-consistency in the shape-motion space.
+92	As shown in Figure 1, we randomly sample a motion capture sequence for identity A and extract motion features MA comprising the global root-joint translation xA and the root-relative joint rotations rA.
+93	We project the identity features, IA=(βA, GA) using a linear layer.
+94	The identity features are concatenated with the motion features and fed to the motion encoder which embeds them in a shape-agnostic latent code, zMA.
+95	The [HUMOS|MODEL] decoder takes the latent code zMA=E(MA, IA) as input and a randomly sampled target identity, B, with the projected IB as the new conditioning input to the decoder.
+96	The task of the decoder is to generate the root-joint translations xA→B and the joint rotations rA→B representing MA→B=D(zMA, IB), the motion MA in the style of the identity of B.
+97	Since we lack any explicit ground truth to supervise MA→B, as illustrated in Figure 1, we employ cycle-consistency by reversing the forward step, this time using MA→B as the source motion and A as the target identity.
+98	We input MA→B and IB to the [HUMOS|MODEL] encoder and extract latent code, zMA→B. The latent code, along with projected IA are fed to the decoder resulting in MA→A=D(zMA→B, IA).
+99	In the full cycle, since the motion style remains the same even as identities change, the same identity features should result in the same motion.
+100	Consequently, the reconstructed MA→A should match the source motion MA and we define the cycle-consistency loss as [Lcycle|MODEL] = Lrot + Lpos where Lrot computes the geodesic distance in the rotational space by converting 6D joint rotations, rtA and rtA→A to rotation matrices RtA and RtA→A using the Gram-Schmidt process [CITE].
+101	Lpos is the smooth L1 loss between source and reconstructed root joint positions, xtA and xtA→A, Specifically,
+102	Our motion encoder aggregates spatio-temporal features over successive frames to learn a shape-agnostic latent embedding by disentangling the motion "style" from identity-specific attributes.
+103	The decoder, in turn, leverages the shape-agnostic latent code and maps the motion style to a new target body.
+104	While intuitive, [Lcycle|MODEL], however, is not enough as [training|STAGE] with only [Lcycle|MODEL] is prone to trivial solutions.
+105	Without special care, the encoder-decoder architecture could learn to generate identical motion MA≈ MA→B≈ MA→A at intermediate steps, ignoring the identity conditioning while naively minimizing [Lcycle|MODEL].
+106	To alleviate this, as shown in Figure 1, we incorporate intuitive physics terms Lphysics on MA→B that address physical inconsistencies such as ground penetration, floating meshes and foot sliding.
+107	If [HUMOS|MODEL] naively copies the same source motion MA on the target body B, it would result in motions MA→B that have significant ground penetration, floating meshes and foot sliding.
+108	Our intuitive physics terms are fast, simple and fully-differentiable.
+109	Following [CITE], we design IP terms to address penetration, float, and foot sliding individually.
+110	Our Lpenetrate minimizes the per-frame distance of the lowest vertex below the ground from the ground plane.
+111	Lfloat minimizes the per-frame distance of the lowest vertex above the ground from the ground plane.
+112	The foot sliding loss, Lslide, minimizes the horizontal x-y component of the foot joint velocities if they are determined to be in ground contact using a distance threshold from the ground.
+113	We collate them together as Lphysics = Lpenetrate + Lfloat + Lslide.
+114	In the real world, motion is the result of internal muscular forces and external forces acting on the body and the surrounding scene.
+115	Human bodies are typically stable, i.e. they have the ability to control their body position and [momentum|HPARAM_NAME] during movement without falling over.
+116	[Tripathi|MODEL] [CITE] successfully use the notion of static stability in 3D human pose and shape estimation to output physically-plausible and biomechanically stable poses from RGB images.
+117	In static poses, a body is considered stable if the gravity-projection of the center of mass (CoM) onto the ground is within the base of support (BoS).
+118	The base of support is defined as the convex hull of all points in contact with the ground.
+119	Since the base of support requires a convex hull computation that is not easily differentiable, [CITE] minimize the distance between an estimated center of pressure (CoP) and the projected CoM instead, and use it as a proxy static stability loss or energy term which is minimized during [training|STAGE] and optimization.
+120	However, this static treatment of stability is only applicable to static poses.
+121	Humans are highly dynamic by nature and we need a general treatment of stability analysis that extends to all scenarios involving human movement and locomotion.
+122	Dynamic stability extends this concept to bodies in motion.
+123	We follow the concept of zero-moment point (ZMP) [CITE], which has been widely used in robotics and biomechanics [CITE].
+124	Assuming flat ground, the ZMP is the point on the ground where the horizontal component of the moment of ground reaction force is zero.
+125	If this point lies within the base of support, the ZMP is equivalent to the center of pressure and the motion is considered dynamically stable (see Sup.
+126	Mat. video for an example in human gait).
+127	The ZMP is defined as a function of the CoM's acceleration and the net moment torques along the CoM and can be computed in closed form in a fully differentiable manner:
+128	where Cm is the projection of the center of mass onto the ground plane, and n is the normal to the ground plane.
+129	Fgi is force of inertia calculated as
+130	with m being the total mass of the body, g the acceleration of gravity, and aG the acceleration of the center of mass G. MCmgi is the moment around the projected center of mass Cm
+131	where HG is the rate of change of angular [momentum|HPARAM_NAME] or torque at the center of mass.
+132	We calculate the total body mass m by using the volume of the SMPL mesh as a proxy for total weight.
+133	To calculate center of mass G and its acceleration as well as the moment MCmgi, we distribute the total mass m to point masses at the vertices of the body mesh proportional to the volume of the body part they are part of.
+134	The accelerations are calculated numerically using the central differences.
+135	Please refer to Sup.
+136	Mat. for detailed derivations of the formulas.
+137	Similar to [Tripathi|MODEL] [CITE] we use an estimation of the center of pressure as proxy for calculating the distance to the base of support.
+138	The center of pressure CP is calculated as weighted average of all vertices close to ground plane in a frame.
+139	For dynamically stable motions, the ZMP and CoP should coincide.
+140	We, therefore, minimize the distance between ZMP and CoP and define our dynamic stability loss as
+141	where ρ is the Geman-McClure penalty function [CITE] which stabilizes training by making Ldyn robust to noisy ZMP estimates.
+142	Dynamic stability computation requires ground support.
+143	For sequences where the human is not supported by the ground, lowest vertex >25 cm, we disable the dynamic stability term during [training|STAGE].
+144	Thus, although the dynamic stability term is designed to help grounded sequences, it does not hurt non-grounded ones.
+145	To enable motion generation at [inference|STAGE] time, we regularize the distributions of the latent embedding spaces, zMA=N(μA, A) and zMA→B=N(μA→B, A→B) to be similar to the normal distribution =N(0, I) by minimizing the Kullback-Leibler ([KL|MODEL]) divergence via
+146	Since the [HUMOS|MODEL] latent embeddings encode motion style rather than identity-specific attributes, we also encourage the embeddings zMA~N(μA, A) and zMA→B~N(μA→B, A→B) to be as close as possible to each other via the the following cycle-consistent L1 loss:
+147	The resulting total loss in [HUMOS|MODEL] training is the weighted sum of all the individual loss terms:
+148	The loss weights are determined empirically and set to [λcycle|HPARAM_NAME]=[1|HPARAM_VALUE], λphysics=1, [λdyn|HPARAM_NAME]=[0.0001|HPARAM_VALUE], [λKL|HPARAM_NAME]=[10|HPARAM_VALUE]-5 and [λE|HPARAM_NAME]=[10|HPARAM_VALUE]-2.
+149	We first discuss our data processing and implementation details in (4.1).
+150	Next, we introduce baselines and the evaluation metrics (4.2) used in our comparisons.
+151	Then, we discuss quantitative, perceptual and qualitative comparisons of our method with baselines (4.3) and present an ablation study (4.4).
+152	For [training|STAGE], we use the [AMASS|DATASET] dataset which contains 480 unique gender identities out of which 274 are male and 206 are female with diverse body shapes and sizes.
+153	Please refer to Sup.
+154	Mat. for a full analysis on the diversity and distribution of body shape β parameters in [AMASS|DATASET].
+155	We first subsample raw SMPL-H sequences from [AMASS|DATASET] [CITE] to 20 fps following Guo [CITE].
+156	We augment the data by mirroring sequences left-to-right.
+157	We exclude sequences where the feet are more than 20 cm above the ground and where the lowest vertex across all frames is not grounded.
+158	This is to ensure ground support as it is an essential component for dynamic stability.
+159	We observed that normalizing sequences for consistent facing and start position in the first frame helped with training.
+160	We then extract input features by converting the root orientation and joint rotations to 6D form [CITE] and concatenate root translation, betas and gender.
+161	In addition, we augment the [AMASS|DATASET] dataset by applying left-right flip augmentation to the pose parameters, effectively doubling the amount of training data.
+162	We show a step-by-step visualization of our data-processing pipeline in Sup.
+164	We [train|STAGE] our models for [1300|HPARAM_VALUE] [epochs|HPARAM_NAME] with the [AdamW|OPTIMIZER] [CITE] optimizer using a fixed [learning rate|HPARAM_NAME] [10|HPARAM_VALUE]-5 and a [batch size|HPARAM_NAME] of [60|HPARAM_VALUE]. Both our encoder and decoder consist of 6 transformer layers.
+165	We [train|STAGE] with sequence length [T|HPARAM_NAME] = [200|HPARAM_VALUE] frames on arbitrary length clips sampled from [AMASS|DATASET].
+166	For clips longer or shorter than T frames, we extend or clip the sampling interval by either including neighboring frames or dropping boundary frames.
+167	For short [AMASS|DATASET] videos with < T frames, we repeat the last frame.
+168	Please refer to Sup.
+169	Mat. for more details.
+170	We focus on the task of shape-conditioned motion reconstruction for evaluating the performance of [HUMOS|MODEL].
+171	Since no existing baseline directly addresses shape-conditioned motion reconstruction, we create new baselines by combining a state-of-the-art motion generation model, [TEMOS|MODEL] [CITE] and retargeting its output motions to a target body shape using 1) naive retargeting and 2) using the commercial retargeting system, [Rokoko|MODEL] [CITE].
+172	For these experiments, we reconstruct the same motions from the [AMASS|DATASET] test-split for both the [TEMOS|MODEL] baselines and [HUMOS|MODEL].
+173	[TEMOS|MODEL] generates motions for a canonicalized mean-shape SMPL body by directly regressing the pose and global root-joint translation.
+174	For a fair comparison, we use its "unconditional" variant which does not require any text inputs.
+175	For obtaining motions for a target body, we do simple retargeting where we randomly sample identities from [AMASS|DATASET] and naively copy the target βB and gender GB parameters to the motions obtained from [TEMOS|MODEL].
+176	We call this baseline, "[TEMOS-Simple|MODEL]".
+177	Intuitively, naively copying a new identity to a neutral mean-shape body motion will result in ground peneration, floating and foot sliding artefacts.
+178	We address ground penetration by translating the whole motion sequence such that the lowest vertex in the sequence is on the ground.
+179	We refer to this baseline as "[TEMOS-Simple-G|MODEL]".
+180	For another strong baseline, we use the Rokoko retargeting system to retarget [TEMOS|MODEL] generated motions to the target body.
+181	We call this baseline "[TEMOS-Rokoko|MODEL]", with "[TEMOS-Rokoko-G|MODEL]" being the variant where we ground the Rokoko output sequences as described above.
+182	For consistency in evaluation, given an input motion, we sample the same target identities across our method and all baselines.
+183	Evaluation Metrics.
+184	For evaluating the physical plausibility of generated motions, we use the physics-based metrics suggested by [Yuan|MODEL] [CITE].
+185	The [Penetrate|METRIC] metric measures ground penetration by computing the distance (in cm) between the ground and the lowest body mesh vertex below the ground.
+186	[Float|METRIC] measuring the amount of unsupported floating by computing the distance (in cm) between the ground and the lowest body mesh vertex above the ground.
+187	[Skate|METRIC] measures foot skating by computing the percentage of adjacent frames where the foot joints in contact with the ground have a non-zero average velocity.
+188	We also report two metrics for measuring dynamic stability.
+190	Stability computes the percentage of frames where the ZMP is outside the base of support.
+191	The [BoSDist|METRIC] metric measures the distance of the ZMP to the closest edge of the BoS convex hull, if the ZMP lies outside the BoS, indicating the pose is dynamically unstable.
+192	For details, please refer to Sup.
+195	We summarize our main results in Table 1. As we lack ground-truth motions for the target body shape, we rely on physics and stability metrics to compare our method with baselines.
+196	Our method substantially outperforms on all metrics except on [Penetrate|METRIC].
+197	As expected, the lowest ground penetration is observed for [TEMOS-Simple-G|MODEL] and [TEMOS-Rokoko-G|MODEL] as both were specifically altered to ground the sequence.
+198	However, this comes at the cost of increasing the [Float|METRIC] metric.
+199	In contrast, [HUMOS|MODEL] simultaneously improves both [Penetrate|METRIC] and [Float|METRIC] indicating that the network learns to modify body pose ( foot tilt) in addition to learning the correct global translation for grounding the motion.
+200	[HUMOS|MODEL] also improves over baselines on foot skating, achieving a ~[7.3%|VALUE] [Skate|METRIC] compared to [20%|VALUE] and [27%|VALUE] for the [TEMOS-Rokoko|MODEL] and [TEMOS-Simple|MODEL] baselines.
+201	[HUMOS|MODEL]'s motions are also [dynamically stable|METRIC] in [71.9%|VALUE] of all frames, a significant improvement of [16%|VALUE] over the closest baseline.
+202	Even for dynamically unstable poses, when the ZMP is outside the BoS, it is close to the BoS edge as indicated by the low BoSDict metric for our method.
+204	We provide additional qualitative comparisons with baselines in Figure 2. Each row represents the same pair of source motion and target body across all methods.
+205	We highlight physical plausibility issues such as foot-skate, ground penetration and floating in red .
+206	The green highlighted region points to the improvement in [HUMOS|MODEL]'s results over baselines.
+207	[HUMOS|MODEL] motions showcase realistic ground support.
+208	To better evaluate our performance on shape-conditioned motion generation, foot-sliding and dynamic stability, please watch our Sup.
+210	Perceptual Study.
+211	To evaluate realism of the generated motions given the target body shape, we perform a human study on Amazon Mechanical Turk (AMT).
+212	We randomly select 30 videos generated from our method and the next closest baselines, "[TEMOS-Rokoko|MODEL]" and "[TEMOS-Rokoko-G|MODEL]".
+213	The participants are shown a single video and after watching the whole video at least once, are allowed to select their response to the question "How realistic is the motion given this body shape?" on a Likert scale of scores between 5 (completely realistic) to 1 (completely unrealistic).
+214	Each rating task was completed by 25 participants.
+215	In the study, we added 4 catch trials, 2 containing ground-truth [AMASS|DATASET] motions and 2 containing significant ground penetration. 17 out of 75 participants who failed the catch trials were excluded from our study.
+216	As shown in Table 2 participants prefer [HUMOS|MODEL] motions and give it an [average rating|METRIC] of [3.64|VALUE] out of 5, compared to [3.25|VALUE] for [TEMOS-Rokoko|MODEL] and [3.19|VALUE] for [TEMOS-Rokoko-G|MODEL]. Curiously, between the two baselines, participants preferred the motions without a heuristics-based grounding indicating that the use of heuristics for motion retargeting struggles with generalization.
+217	We include more details about the study and layout in Sup.
+219	We evaluate the importance of our key contributions, [Lcycle|MODEL], Lphysics and Ldyn in Table 3. As shown, [Lcycle|MODEL] alone achieves a significant ~[33%|VALUE] improvement in [Penetrate|METRIC], ~[32%|VALUE] in [Float|METRIC], ~[25%|VALUE] in [Skate|METRIC] over the [TEMOS-Rokoko|MODEL] baseline indicating that our cycle-consistent training paradigm is effective in [training|STAGE] [HUMOS|MODEL] for the shape-conditioned motion generation task.
+220	Adding [Lphysics|MODEL] further improves physical plausibility, resulting in the biggest improvement in [foot skating|METRIC] (~[47%|VALUE]).
+221	While both [Lcycle|MODEL] and Lphysics help, adding Ldyn results in the best [HUMOS|MODEL] configuration across all metrics.
+222	With all losses active, [HUMOS|MODEL] motions are [dynamically stable|METRIC] [71.9%|VALUE] the times.
+223	In this paper we presented a method for shape-conditioned motion generation that used a set of physically inspired constraints to allow for self-supervised disentanglement of character motion and identity.
+224	This allows for motion generation and retargetting of a higher quality than previous methods both qualitatively and quantitatively.
+225	In terms of limitations, although our method represents an improvement over previous work there are still motion artefacts introduced by the model.
+226	Additionally, the differences in the style of motion produced by characters of very different body shapes remain subtle.
+227	This may be due to the limited shape diversity in the training set.
+228	In the future it would be interesting to examine how this data distribution affects the diversity and generalization capabilities of the model.
+229	We also do not take into account self-penetrations that may arise during shape-conditioned motion generation.
+230	Addressing this would be another promising direction for future work.
+231	While human motion is influenced by both body shape and individual motion style, we only consider body shape.
+232	[Motion|MODEL] style includes factors like emotional state, physiological impediments, societal influences, and personal biases, which are not annotated in existing mocap datasets.
+233	With style-specific annotations, it would be useful to extend [HUMOS|MODEL] to include style attributes as additional conditioning signals.
+234	Acknowledgements.
+235	We sincerely thank Tsvetelina Alexiadis, Alpar Cseke, Tomasz Niewiadomski, and Taylor McConnell for facilitating the perceptual study, and Giorgio Becherini for his help with the Rokoko baseline.
+236	We are grateful to Iain Matthews, Brian Karis, Nikos Athanasiou, Markos Diomataris, and Mathis Petrovich for valuable discussions and advice.
+237	Their invaluable contributions enriched this research significantly.
+238	config/splncs04

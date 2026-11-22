@@ -1,0 +1,200 @@
+# dev paper 58: 978-3-031-72664-4_25 | Rejection Sampling IMLE: Designing Priors for Better Few-Shot Image Synthesis
+0	An emerging area of research aims to learn deep generative models with limited training data.
+1	Prior generative models like GANs and diffusion models require a lot of data to perform well, and their performance degrades when they are [trained|STAGE] on only a small amount of data.
+2	A recent technique called Implicit Maximum Likelihood Estimation (IMLE) has been adapted to the few-shot setting, achieving state-of-the-art performance.
+3	However, current IMLE-based approaches encounter challenges due to inadequate correspondence between the latent codes selected for [training|STAGE] and those drawn during [inference|STAGE].
+4	This results in suboptimal test-time performance.
+5	We theoretically show a way to address this issue and propose RS-IMLE, a novel approach that changes the prior distribution used for [training|STAGE].
+6	This leads to substantially higher quality image generation compared to existing GAN and IMLE-based methods, as validated by comprehensive experiments conducted on nine few-shot image datasets.
+7	Few-shot Image Synthesis Implicit Maximum Likelihood Estimation
+8	Recent years have witnessed significant advances in image synthesis, driven by the development of a broad variety of powerful generative models.
+9	Generative adversarial networks (GANs) [CITE], variational autoencoders (VAEs) [CITE], diffusion models [CITE], score-based models [CITE], normalizing flows [CITE], and autoregressive models [CITE] have demonstrably improved the quality of synthesized images, often achieving photorealism.
+10	However, to achieve this high fidelity, generative models often require large amounts of training data.
+11	In some scenarios, there are not a lot of training examples available.
+12	Suppose we want to emulate the types of edits that a user manually made to a few images.
+13	In this scenario, we only have access to a limited number of training examples to begin with.
+14	In other cases, the training data can be hard to collect.
+15	In autonomous driving, synthesizing images for rare conditions like near misses can be challenging.
+16	There are also cases where collecting data is expensive.
+17	Suppose we want to [train|STAGE] a 3D generative model, which requires 3D objects.
+18	Creating these 3D objects often involves expensive manual labour or running reconstruction algorithms.
+19	In this paper, we aim to tackle the problem of high-quality image synthesis using limited training data.
+20	The limited availability of training data in this context makes it crucial for generative models to fully leverage every provided example.
+21	Generative models that perform well in the large-scale setting, do not perform well in the few-shot setting.
+22	In diffusion models, the marginal likelihood under the forward process is a mixture of isotropic Gaussians.
+23	This modeling assumption smooths out the learned manifold along all directions, including those that are orthogonal to the actual data manifold.
+24	This becomes particularly problematic when there are a limited number of training examples (Figure 9).
+25	Hence, implicit generative models are commonly employed for few-shot generation, with the generator in GANs [CITE] serving as a notable example.
+26	However, GAN-based methods continue to be afflicted by mode collapse.
+27	Mode collapse occurs when the generator network fails to capture the full training data distribution and instead produces a limited subset of outputs.
+28	This phenomenon is especially problematic in scenarios where only a small number of training examples are provided.
+29	Implicit Maximum Likelihood Estimation (IMLE) [CITE] is an alternative to the GAN objective and has shown promising results in addressing mode collapse.
+30	In contrast to GANs, which aim to make each generated image resemble some training data, IMLE instead ensures that each training image has some generated sample close to it, and therefore cannot drop any of the modes present in the training data.
+31	[Adaptive IMLE|MODEL] [CITE] further extends IMLE to the few-shot image synthesis setting and achieves state-of-the-art generated image quality and mode coverage.
+32	However, in existing IMLE-based approaches, we observe that the latent codes used during [training|STAGE] and those sampled during [testing|STAGE] have different distributions, even though the same prior is used during [training|STAGE] and testing.
+33	This phenomenon arises because of how IMLE selects latent codes during [training|STAGE].
+34	Some regions of the latent space are consistently rarely picked for [training|STAGE], despite having a high likelihood under the prior distribution (often the standard Gaussian).
+35	This is illustrated in Fig. 4. Consequently, at [test time|STAGE], when latent codes drawn from the prior happen to fall in these regions, they yield low-quality samples that are far from the real data points, as illustrated in Fig. 1.
+36	This issue has been observed in other generative models like VAEs.
+37	Hoffman et. al [CITE] show that in practice the prior distribution p(z) and the approximate posterior q(z) are substantially different.
+38	Subsequent work [CITE] attempt to mitigate this mismatch by minimizing the KL-divergence between the prior distribution and the aggregate posterior.
+39	This approach in turn has its own drawbacks as it can lead to posterior collapse, which dimishes the generative capabilities of VAEs.
+40	Rather than trying to change the objective like in the previous line of work, we address this issue by carefully choosing a different prior so that the samples selected for [training|STAGE] have a distribution more similar to those sampled at [inference|STAGE].
+41	Our method, which we call Rejection Sampling IMLE or RS-IMLE for short, demonstrably improves coverage of the latent space used during [training|STAGE], thereby ensuring better alignment with the prior as shown in Fig. 4. As a result, our method yields higher quality samples during [testing|STAGE] compared to existing GAN and IMLE-based methods.
+42	We substantiate this claim through theoretical analysis and extensive experiments conducted on nine few-shot image datasets.
+43	We achieve an average of [45.9%|VALUE] decrease in [FID|METRIC] [CITE] across datasets compared to the best baseline.
+44	Training deep generative models with limited data remains a significant challenge.
+45	One approach involves adapting a model [pretrained|STAGE] on a large-scale auxiliary dataset from similar domains [CITE].
+46	However, the availability of such large-scale auxiliary datasets across all domains is not guaranteed.
+47	Therefore, another emerging line of work focuses on training models from scratch.
+48	In this context, due to the scarcity of training data, diffusion models struggle to achieve high-quality generated images and have been demonstrated to be ineffective [CITE].
+49	As a result, previous works in this area predominantly build on Generative Adversarial Networks (GANs) and design various methods to address the well-known mode collapse issue.
+50	Techniques such as [ADA|MODEL] [CITE] and [DiffAug|MODEL] [CITE] aim to expand training data using adaptive and differentiable augmentation strategies.
+51	[FastGAN|MODEL] [CITE] introduced a skip-layer excitation module for accelerated training and used self-supervision in the discriminator to enhance feature learning, thereby improving mode coverage of the generator.
+52	[FakeCLR|MODEL] [CITE] enhances image synthesis by extensive data augmentation and applies contrastive learning solely on perturbed fake samples.
+53	[FreGAN|MODEL] [CITE] introduces a frequency-aware model with a self-supervised constraint to avoid generating arbitrary frequency signals.
+54	[ReGAN|MODEL] [CITE] dynamically adjusts GANs' architecture during [training|STAGE] to explore diverse sub-network structures at different training times.
+55	However, despite these advances, some degree of mode collapse persists.
+56	In contrast, Implicit Maximum Likelihood Estimation (IMLE) [CITE] shows promising results in addressing mode collapse through the use of an alternative objective function compared to GANs.
+57	Building upon IMLE, [Adaptive IMLE|MODEL] [CITE] adapts this approach to the few-shot image synthesis scenario by introducing individual target thresholds for each training data point.
+58	This dynamic adjustment of training progress accounts for varying difficulties across different data points, thereby effectively leveraging the limited training data.
+59	In this work, we introduce a novel algorithm, orthogonal to Adaptive IMLE, for sample selection during [training|STAGE].
+60	In the context of unconditional image synthesis, the primary objective is to learn the unconditional probability distribution of images p(x).
+61	This distribution enables the generation of novel synthesized images through sampling.
+62	Generator in GANs are represented by a function Tθ : Z → X, implemented as a neural network with parameters denoted as θ.
+63	The function Tθ learns a transformation from the latent space Z to the image space X by using adversarial training, which employs a discriminator that tries to distinguish between generated images Tθ(z) and real images x, while the generator tries to produce increasingly realistic images to deceive the discriminator.
+64	However, this objective often leads to mode collapse, a well-known issue of GANs, where the generated output Tθ(z) only models a subset of the training examples.
+65	To address the issue of mode collapse, an alternative method Implicit Maximum Likelihood Estimation (IMLE) [CITE] has been introduced.
+66	While IMLE, like GANs, uses a generator, it differs from GANs by using an alternative objective.
+67	The IMLE objective ensures that each training data point has similar generated samples, thereby encouraging coverage of all the modes of the training data.
+68	The IMLE objective is given as follows, where d(·,·) is a distance metric:
+69	Here m denotes the number of samples and n denotes the number of data points.
+70	In simple terms, the IMLE objective first draws m samples zj from the standard Gaussian distribution and transforms them into the image space using the function Tθ.
+71	From these pool of samples in the image space, for each data point xi, IMLE selects a sample that is closest to the data point in some distance metric d(·,·).
+72	This operation can be done efficiently due to advances in high-dimensional nearest neighbour search [CITE].
+73	Note that the number of samples m must at least be equal to the number of data points n, since otherwise by the pigeonhole principle, some samples would be picked by multiple data points.
+74	In practice, we find that setting m to be a multiplicative factor (like 10 or 20) times larger than n works the best.
+75	In the existing IMLE-based methods, we observe that the distributions of the latent codes used for [training|STAGE] the objective differs from the distribution of latent encountered at [test time|STAGE].
+76	Consider an illustrative example where the latent space is two dimensional.
+77	We [train|STAGE] a simple generative model using IMLE on two dimensional toy dataset.
+78	The latent codes used for [training|STAGE] over the course of training are illustrated in Figure 4. We notice that for the latent codes belonging to the same data point (denoted by the same colour) form well-separated tight bands in the latent space.
+79	We also observe that there are large gaps between these bands, indicating that these segments of the latent space are consistently overlooked during [training|STAGE].
+80	Since at [test time|STAGE] we sample from the same standard normal distribution, these unsupervised segments in the latent space have arbitrary outputs, which result in bad samples.
+81	We term this phenomenon the "misalignment issue."
+82	In this section, we will explore why the phenomenon mentioned above occurs.
+83	Let us clarify the notation used in subsequent sections: xi denotes the ith data point, d(·,·) denotes the distance function and Tθ(zj) denote the jth sample where zj ~ N(0, I).
+84	Let us define a random variable, Dij to denote the distance of ith data point to the jth sample.
+85	We can also define another random variable Di* to denote the distance of ith data point to the sample closest to it.
+86	Further, let FDij and FD*i be the CDF of Dij and D*i respectively.
+87	Let fDij and fD*i be the PDF of Dij and D*i respectively.
+88	Now we will relate the CDF of the distances between a data point and its selected latent code, FD*i to the CDF of the distances between the same data point and a random latent code FDij:
+89	Note that Equation (2) is true because each zj is drawn independently from the same probability distribution which makes Di1, Di2 … Dim identical in distribution for a particular data point xi.
+90	Now we can try to justify our observations from Figure 4. Equation (2) shows us how the CDF of the distance of the selected latent code (used in [training|STAGE]) differs significantly from the CDF of distance of a random latent code (encountered at [test time|STAGE]).
+91	This shows that the distance of the sample we choose for [training|STAGE] is typically lower than the distance of the sample at [testing|STAGE].
+92	We can obtain a deeper understanding by analyzing the plots in Figure 13 for an example distribution.
+93	Notice that m > 1, FD*i(t) > FDi1(t) .
+94	We can observe the following from Equation (2) and the aforementioned plots:
+95	The fD*i is skewed towards the origin compared to fDij.
+96	This is intuitive because the latent codes are selected by the min operation and so their distance to their respective data point would be less than that of a random sample.
+97	The skew towards the data point increases as m increases.
+98	This observation will be important shortly.
+99	We can also compute the PDF fD*i in terms of fDi1 by differentiating the CDF FD*i(t) as follows:
+100	Now that we know the reason behind the misalignment between latent codes used at [training|STAGE] and testing, we wish to come up with a method to mitigate this phenomenon.
+101	[Recall|METRIC] that Dij and D*i are determined by the distance function d(·,·), neural network Tθ and the prior distribution.
+102	For a given generative modelling task, it is not trivial to change the d(·,·) or Tθ.
+103	Hence, in this paper, we aim to change the prior distribution used at [training|STAGE] such that the distribution of latent codes at [training|STAGE] time closely match with the distribution of latent codes (drawn from the standard normal distribution) encountered at [test time|STAGE].
+104	Notice that the IMLE objective (Equation (1)) allows us to sample from the prior without knowing the closed form expression for its probability density function.
+105	This allows us the flexibility of choosing a non-analytical prior distribution.
+106	To distinguish from zj ~ N(0, I), we will use z to denote the latent codes drawn from our desired target distribution P. Identical to the previous section, let us define random variable Dij = d( xi, Tθ(zj)) to denote the distance between data point xi from a random sample Tθ(zj).
+107	Similarly, we define D*i = minj [m] Dij.
+108	Similar to the section above, let FDij and FD*i be the CDF of Dij and D*i respectively.
+109	Then fDij and fD*i would be the PDF of Dij and D*i respectively.
+110	RS-IMLE Procedure The set of inputs { xi} i=1n, radius ε Initialize the parameters θ of the generator Tθ
+111	k = 1 to K Draw latent codes Z z1,...,zm from N(0, I) Compute Z z1,...,zp from Z such that d( xi, Tθ(zj)) ≥ ε, zj Z, i [n] σ(i) j [m] d(xi, Tθ(zj)), i [n] [l|HPARAM_NAME] = [1|HPARAM_VALUE] to L Pick a random batch S [n] θ θ - η θ(i Sd(xi, Tθ(zσ(i)))) / |S|
+112	Now, we discuss the desired properties for our target prior.
+113	[Recall|METRIC] that the misalignment issue is mitigated as the number of samples, denoted by m, decreases.
+114	In order to differentiate between the number of samples of different priors, we use the notation m' to denote the number of samples for the objective using the Gaussian prior.
+115	As hinted in the previous section, one way to avoid the misalignment issue is to set m' to low values.
+116	However we cannot directly use a Gaussian prior with arbitrary low values of m' as our target prior.
+117	This is because having too few samples to choose from would cause many data points to pick the same sample as their nearest neighbour.
+118	Since the objective function tries to pull the nearest sample toward each data point, pulling the same sample towards different data points creates conflicting supervision signals, leading to slow convergence or even no learning, especially when target data points for the same sample lie in opposite directions.
+119	Hence when using a Gaussian prior, we need to pick m' large enough to allow convergence and yet small enough such that the misalignment issue does not affect test time performance.
+120	In our case, we are trying to design a new distribution that solves the misalignment issue by having desirable properties of an ideal distribution.
+121	The ideal distribution is a Gaussian prior with m' set to the lowest possible value, which is m' = n.
+122	To this end, we can choose a prior distribution P that matches the ideal prior distribution.
+123	Similar to the analysis till Equation (4), we derive the PDF of P. We get fD*i(t) = m (1 - FDi1(t))m-1 fDi1(t).
+124	Equating this PDF of P to the PDF of the ideal distribution gives:
+125	We introduce φ(t) = nm (1 - FDi1(t))n-1(1 - FDi1(t))m-1 to simplify notation.
+126	Hence, we can write Equation (5) as:
+127	We have expressed our target prior P in terms of distribution from which we can easily sample.
+128	Now, we can use rejection sampling to sample from our target prior P. To be concrete: fDi1(t) is our target distribution and fDi1(t) acts as our proposal distribution, since we can sample from the standard Gaussian easily.
+129	In order to ensure that the acceptance ratio is bounded, we introduce a constant c associated with truncating FDi1(t).
+130	We discuss these technical details in the appendix.
+131	We can write the acceptance ratio in the standard rejection sampling notation: fDi1(t)M fDi1(t) = c φ(t)M Here, M is the scaling factor associated with rejection sampling.
+132	We approximate the function above using a step function.
+133	The step needs to happen at t where FDi1(t) gets close to 1. Instead of trying to estimate FDi1(t), we instead use a hyperparameter ε to represent where FDi1(t) gets close to 1. We find the value of this hyperparameter ε by cross-validation.
+134	The final procedure simplifies to this: we sample z ~ N(0, I).
+135	If t = d( xi, Tθ(z)) < ε, we reject the sample; otherwise, we accept it.
+136	Since the sampling procedure is based on rejection sampling, we call our method RS-IMLE.
+137	The resulting RS-IMLE procedure is included in Algorithm-?.
+138	Prior to proceeding to the implementation details, gaining a gradient-based understanding of our new objective would provide valuable insight.
+139	Let us revisit the vanilla IMLE objective (Equation (1)) again.
+140	As training progresses, we expect the loss to reduce such that: xi, Ez1,...,zm ~ N(0, I) min j [m] d( xi, Tθ(zj)) → 0. As the objective approaches convergence, the loss will decrease, resulting in gradients with lower magnitude.
+141	This causes smaller updates to the model parameters during [training|STAGE], leading to slower progress.
+142	Note that this loss is with respect to the closest sample to each data point.
+143	Thus it can be the case that even after a lot of training, although the closest sample are pretty close to their respective data point, the rest of samples are pretty far away.
+144	Consider our objective in Equation (7) and [recall|METRIC] that we have constructed the probability distribution P such that xi d( xi, Tθ(z)) ≥ ε, where z ~ P. In other words, all samples we obtain by using the prior P are guaranteed to be ε-distance away from all data points.
+145	This ensures that the loss per data point is always greater that ε.
+146	The approach can be interpreted as ignoring the samples that are already close to some data point and instead [training|STAGE] on challenging, non-trivial samples.
+147	To compare the sampling behavior of the vanilla IMLE and the proposed RS-IMLE, we trained two models on a 2D toy problem as illustrated in Figure 20. The first model uses the vanilla IMLE objective (Equation (1)), while the second model is [trained|STAGE] with our proposed RS-IMLE objective (Equation (7)).
+148	At the initial stage of training, both the methods learn similar distributions, indicated by the straight line of orange dots () in Figure-20,20. Our method first removes all the samples that fall within an ε distance from any data point before doing the nearest neighbour search.
+149	We illustrate this in Figure-20, where samples that lie within the gray circles are not considered for the nearest neighbour search.
+150	As training progresses, we notice that for both the algorithms' samples move closer to the ground truth data points.
+151	However, for vanilla IMLE, we observe that for many data points the sample picked after the nearest neighbour search is already close to the ground truth.
+152	In this case, the loss associated with these data points would be low (indicated by the short length of arrow in the Figure-20).
+153	As a result, the model trained by the vanilla IMLE objective does not learn anything significantly novel.
+154	In our proposed method (Figure-20), each data point selects a sample that is at least ε distance away from it.
+155	This ensures that the loss for each data point is always sufficiently high (indicated by the long arrows), resulting in meaningful updates to the model parameters.
+156	Note that computing the distance of each sample with each data point is computationally expensive.
+157	Suppose we have n data points in Rd and m samples, calculating the distance between each pair has a time complexity of O(mnd).
+158	To get around this issue, we leverage a fast k-nearest neighbor search method, [DCI|MODEL] [CITE].
+159	This method reduces the runtime of a single query from linear to sublinear in m, enabling us to efficiently filter out all the samples that are within an ε distance from any data point.
+160	Subsequently, from this filtered pool of remaining samples, we select, for each data point, the sample that is closest to it.
+161	In order to reduce the search time complexity further, we can project the training data to a lower dimensional subspace (which would decrease d).
+162	We use this while implementing the procedure for image synthesis task: we first flatten each image and project it to a lower dimension by using random projection.
+163	We normalize these projected vectors before using them for nearest neighbour search.
+164	Datasets We assess our method and the baseline approaches across a variety of datasets with 256 × 256 resolution.
+165	These datasets include [Animal-Face Dog|MODEL] [CITE], [Animal-Face Cat|MODEL] [CITE], [Obama|MODEL][CITE], [Panda|MODEL][CITE], [Grumpy-cat|MODEL] [CITE], [Anime|MODEL] [CITE], [Shells|MODEL] [CITE], [Skulls|MODEL] [CITE] and a subset of Flickr-FaceHQ ([FFHQ|MODEL]) [CITE] which are standard datasets used in the few-shot learning literature.
+166	Baselines We compare our method to recent state-of-the-art few-shot image generation methods.
+167	These include [FastGAN|MODEL] [CITE], [FakeCLR|MODEL] [CITE], [FreGAN|MODEL] [CITE], [Re-GAN|MODEL] [CITE] and [AdaIMLE|MODEL] [CITE].
+168	Evaluation Metrics We employ Fréchet Inception Distance ([FID|METRIC]) [CITE] to assess the perceptual quality of the generated images.
+169	This involves randomly generating [5000|VALUE] images and calculating the [FID|METRIC] between these generated samples and the real images for each dataset.
+170	Additionally, we evaluate the modelling [accuracy|METRIC] and coverage by computing [precision|METRIC] and [recall|METRIC] for [1000|VALUE] images using the metric defined by Kynkäänniemi et al. [CITE].
+171	In image synthesis, [precision|METRIC] refers to the model's capacity to generate images closely resembling the desired target or distribution.
+172	[Recall|METRIC] measures the model's ability to encompass a wide array of diverse images within the target distribution.
+173	To ensures that the computed metrics have low variance, we generate many more samples than training images.
+174	Network Architecture We construct our generator network using decoder modules from [VDVAE|MODEL] [CITE].
+175	More details about the network architecture can be found in the Appendix.
+176	In Table 1, we present the [FID|METRIC] scores computed for all the datasets across different methods.
+177	Lower [FID|METRIC] scores indicates that the distribution of generated images is closer to the distribution of real images.
+178	Our method performs significantly better compared to baselines.
+179	In Table 2, we show the [precision|METRIC] and [recall|METRIC] scores.
+180	Our method has a near perfect [precision|METRIC] (close to 1), while having a significantly higher [recall|METRIC] compared to the baselines.
+181	In the few cases where our method is not the best, it is very close to the best metric.
+182	Figure 21 compares the random samples of our method to that of several baselines, and we observe that our method produces overall sharper and more diverse images.
+183	In addition, we propose Visual [Recall|METRIC], a simple test to substantiate the qualitative superiority of our method.
+184	For each method, we first generate 1000 samples.
+185	Next, using a real image from the dataset as a query, we find the images from the pool of generated samples that are closest to the query image.
+186	We use [LPIPS|METRIC] features [CITE] for the computing the distance between real images and samples.
+187	Figure 28 shows the results for the proposed test for different datasets and methods.
+188	We see that the samples produced by our method are visually similar to the query, while being sharp and diverse in attributes like hair colour, smile and jaw structure.
+189	Note that other methods do not have samples that closely resemble the query image.
+190	Figure 32 shows results of spherical linear interpolation between two random points in the latent space for different datasets.
+191	The images transition in a meaningful manner, indicating that our model has learnt a continuous and structured latent space representation of the image distribution.
+192	Table-3 presents the [FID|METRIC] computed for different values of ε for three datasets.
+193	We observe that our approach works best for values of ε close to 0.15 and that increasing the value of ε beyond a certain range degrades the performance.
+194	In this paper, we identified a latent space misalignment between the training and testing phases of existing IMLE-based methods, resulting in poor performance in few-shot image synthesis tasks.
+195	To address this issue, we introduced a novel algorithm, RS-IMLE, which modifies the prior distribution used for [training|STAGE].
+196	Our experimental results demonstrate that our method significantly enhances the quality of generated images and mode coverage during [inference|STAGE].
+197	Acknowledgements: This research was enabled in part by support provided by NSERC, the BC DRI Group and the Digital Research Alliance of Canada.
+198	The authors would also like to thank Tristan Engst for extensive help polishing our paper.

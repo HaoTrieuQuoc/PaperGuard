@@ -1,0 +1,193 @@
+# dev paper 119: 978-3-031-73242-3_21 | Sync from the Sea: Retrieving Alignable Videos from Large-Scale Datasets
+0	Temporal video alignment aims to synchronize the key events like object interactions or action phase transitions in two videos.
+1	Such methods could benefit various video editing, processing, and understanding tasks.
+2	However, existing approaches operate under the restrictive assumption that a suitable video pair for alignment is given, significantly limiting their broader applicability.
+3	To address this, we re-pose temporal alignment as a search problem and introduce the task of Alignable Video Retrieval (AVR).
+4	Given a query video, our approach can identify well-alignable videos from a large collection of clips and temporally synchronize them to the query.
+5	To achieve this, we make three key contributions: 1) we introduce [DRAQ|MODEL], a video alignability indicator to identify and re-rank the best alignable video from a set of candidates; 2) we propose an effective and generalizable frame-level video feature design to improve the alignment performance of several off-the-shelf feature representations, and 3) we propose a novel benchmark and evaluation protocol for AVR using cycle-consistency metrics.
+6	Our experiments on 3 datasets, including large-scale [Kinetics700|DATASET], demonstrate the effectiveness of our approach in identifying alignable video pairs from diverse datasets.
+7	Temporal Alignment Video Understanding
+8	Video understanding has made great progress in recent years, as evidenced by numerous tasks and benchmarks ranging from action recognition [CITE] and localization [CITE] to video editing [CITE] and generation [CITE].
+9	A key challenge in the semantic and temporal understanding of videos is that of temporal video alignment.
+10	We say that two videos are temporally aligned when their key events (, action phase transitions, object interactions, etc.) co-occur exactly.
+11	For example, given two videos showing a "baseball swing," a video alignment approach would thus warp the videos so that the moment the person starts the swing and the moment the ball is released happen simultaneously in the two videos (see Figure 3).
+12	Such methods can enable various applications in video processing and analysis.
+13	For example, it enables example-based video retiming [CITE] where a given video is warped according to dynamics found in another video, automated video clip replacement without the need for editing (, when license issues prevent the use of the original clip), the automatic time-aligned transfer of audio tracks [CITE] or video effects between clips, to name a few.
+14	However, existing approaches for video alignment [CITE] primarily consider a restrictive, weakly supervised setting, where the pair of videos for alignment is assumed given, and only the alignment of the two videos is to be found.
+15	Because identifying alignable videos is a challenging problem that has remained unaddressed thus far, this limits the broader applicability of video alignment methods.
+16	Furthermore, existing methods train and test predominantly on a limited number of well-behaved action categories with well-delignated action phases.
+17	General real-world videos are often not as well-behaved as the types of videos considered in existing video alignment benchmarks.
+18	For example, they might not conform to a fixed sequence of key events and might exhibit large variations in how an action is performed.
+19	As illustrated in Figure 3, while videos of actions like "baseball swing" are almost always alignable due to their shared sequence of action phases, for videos of more general categories like "cutting pineapple," the larger variation in videos makes knowledge of the action category insufficient for identifying alignable video pairs.
+20	Given these observations, off-the-shelf video retrieval methods (, [trained|STAGE] for action recognition) by themselves are insufficient for identifying alignable video pairs and a tailored solution for filtering or re-ranking candidate pairs is required.
+21	Therefore, in this paper, we address the question: How to identify alignable videos from a large collection?
+22	Toward this goal, we introduce the task of Alignable Video Retrieval (AVR), tackling the thus far unaddressed problem of identifying alignable videos from a large dataset.
+23	The AVR task naturally combines the fundamental video understanding problems of retrieval and alignment, and we make several technical contributions toward a solution.
+24	As a first contribution, we propose a method for identifying the best alignable clips from a set of retrieved candidate videos.
+25	To this end, we introduce an alignability indicator that scores how alignable two video clips are.
+26	Our method, Dynamic Relative Alignment Quality ([DRAQ|MODEL]), compares the optimal alignment cost (as obtained through [Dynamic Time Warping|MODEL] [CITE]) to the average cost of multiple random sub-optimal alignments.
+27	Experimentally, we show that this intuitive indicator effectively identifies the best alignable videos by showing its high correlation with the action phase agreement of aligned videos and performance improvements in reranking video search results.
+28	As a second contribution, we propose a method to effectively improve the performance of off-the-shelf video-frame representations for video alignment.
+29	To this end, we introduce a feature contextualization approach, which augments a given frame-level feature representation with additional temporal context.
+30	Experimentally, we show that various off-the-shelf representations benefit from such contextualization for video alignment.
+31	Finally, as our third contribution, we propose a set of benchmarks and evaluation protocols to measure AVR performance.
+32	Our evaluation includes existing datasets with dense action phase labels where we propose aligned phase agreement to measure alignment quality and newly annotated [Kinetics|DATASET] videos to evaluate the full AVR pipeline in a cycle-consist manner on a more diverse set of natural videos.
+33	Our work on Alignable Video Retrieval (AVR) relates to several topics in computer vision, including video alignment, retrieval, and temporal feature learning.
+34	Video Alignment.
+35	Several recent works proposed targeted training strategies to learn video representations for alignment.
+36	Many of these works study a weakly supervised setting, where video pairs showing the same action are used for learning [CITE].
+37	These methods rely on cycle consistency [CITE], DTW-based temporal alignment constraints [CITE], or a combination of the two [CITE].
+38	Another line of work focuses on purely unsupervised learning of frame-level features for alignment on unlabelled videos.
+39	These works build on variations of frame-contrastive learning objectives on augmented video clips [CITE], some also incorporating weak supervision [CITE].
+40	Alignment with the resulting frame-level features is typically performed via Dynamic Time Warping (DTW) [CITE].
+41	Some methods also leverage differentiable formulations thereof [CITE], and variants robust to outliers have been proposed [CITE].
+42	Instead of designing a novel learning strategy for video alignment, we build our approach on existing [pre-trained|STAGE] video representations, for which we introduce a video contextualization procedure to enhance their alignment capabilities.
+43	Video Retrieval.
+44	A comprehensive AVR solution relies on good candidate proposals obtained through large-scale video-to-video retrieval.
+45	While early video search approaches were based on hand-crafted features [CITE], recent methods use neural-network representations, , learned through action recognition [CITE] or self-supervised learning [CITE].
+46	Of particular interest are visual retrieval methods that also aim at localizing a matching segment in a video.
+47	Such approaches are prevalent in the video copy detection literature [CITE].
+48	Most related are two-stage approaches [CITE], where an initial coarse retrieval and localization are then refined with an "alignment" stage.
+49	Video copy detection approaches have in common that they are looking for identical video segments (up to video processing artifacts).
+50	Instead, our goal is to retrieve videos that permit a semantic, temporal alignment between different videos.
+51	Temporal Video Representation Learning.
+52	A key requirement for accurate video alignment is a per-frame representation that captures the temporal features in a video and can discriminate subtle changes as a scene evolves over time.
+53	Several works explored the use of temporal self-supervision to learn such temporal sensitivity, , through pretext tasks about the ordering of video frames [CITE], or the classification of playback direction [CITE] and speed [CITE].
+54	We leverage video features learned through such temporal self-supervision [CITE] both for retrieval and alignment in our approach.
+55	We propose a solution for temporally Aligned Video Retrieval (AVR).
+56	Given a query video clip, our approach aims to identify the best alignable clip among a large collection.
+57	It then temporally aligns this best-alignable clip to the query, accurately transferring the timing of key events in the query clip.
+58	Our approach for retrieval and alignment of videos consists of three stages: 1) large-scale retrieval of candidate video clips from a large collection, 2) re-ranking of candidates based on a novel alignability indicator [DRAQ|MODEL], and 3) aligning of the best pair using DTW on contextualized frame-level features.
+59	An overview of our system is provided in Figure 4.
+60	We build on video representations obtained with temporal self-supervised [pre-training|STAGE] as described in [CITE] to represent whole video clips and their frames.
+61	These representations are shown in [CITE] to achieve state-of-the-art results in video action retrieval, and as our experiments in Section 5 show, they also achieve state-of-the-art in video alignment provided an additional global video contextualizing of the per-frame features we introduce.
+62	Given a video Vi RT × H × W × 3 consisting of T frames of size H× W, we encode it with the encoder E from [CITE] to obtain the feature sequence
+63	where d is the size of each per-frame feature vector fj(i).
+64	Candidate Video Retrieval.
+65	To retrieve candidate video clips from a large collection of clips, we build a search index using temporally aggregated feature vectors Fi = 1Tj=1T fj(i) .
+66	These clip-level feature vectors are stored in an efficient approximate nearest-neighbor data structure.
+67	As an additional preprocessing step, we standardize the feature vectors based on the mean and standard deviation computed on the retrieval dataset.
+68	Given a query video, we use cosine similarity to find the top-k candidates for alignment from the dataset.
+69	Contextualized Frame-Level Features for Alignment.
+70	Given two videos, V1 and V2 , with n and m frames, respectively, we now describe how to construct contextualized features for each frame that will be used for temporal alignment.
+71	We augment the base frame-level features fi(j) from E (see Equation (1)) with sequence-level context to better support the alignment task.
+72	Concretely, each feature should not just capture scene features at a specific moment (, the pose of a person at some point in an action sequence) but also how that moment fits into the overall action sequence (, is it at the end or beginning).
+73	To endow the video features with such temporal context, we concatenate them with the cumulative sum of features up to each time step.
+74	Concretely, our contextualized features for a video with T frames are given by
+75	where indicates concatenation along the channel dimension.
+76	Finally, we standardize the frame features per clip via zero-centering, , working with
+77	instead of fi(1) in the following (fj(2) is defined similarly).
+78	Note that this approach is very general and can be applied to any frame-level representation and video length, even when the sequence length at [inference|STAGE] time is very different from [pre-training|STAGE] (as is the case with our default video features).
+79	Temporal Alignment via DTW.
+80	Given pairs of candidate video clips from our retrieval stage, we leverage Dynamic Time Warping (DTW) to find an optimal alignment between the two frame sequences.
+81	Since our alignability indicator ([DRAQ|MODEL]) is closely related to the computations required for DTW, we provide a detailed description of DTW first.
+82	DTW operates on a cost matrix C Rn × m, which quantifies the similarity between feature vectors from the two videos.
+83	To compute C , we employ the frame-level distance
+84	where fi(1) · fj(2) denotes the dot product between the two feature vectors, and · is the vector norm.
+85	DTW then determines the optimal alignment path PDTW , which minimizes the cumulative cost through C from the top-left (1, 1) to the bottom right (n,m).
+86	More concretely, a path P through a cost matrix C of size n × m is defined as a sequence of tuples
+87	where: i1 ≤ i2 ≤ … ≤ iL and j1 ≤ j2 < … ≤ jL L is the length of the path with L ≤ n + m.
+88	The start and end points are fixed: (i1, j1) = (1,1) and (iL, jL) = (n,m).
+89	To compute the optimal path PDTW , let D be a matrix of the same dimensions as C where each entry D(i,j) represents the minimum cumulative cost of aligning the sequences up to fi(1) and fj(2) .
+90	This is computed recursively as
+91	where Δ = { (0,1), (1,0), (1,1) } is a set of offsets corresponding to the three valid moves.
+92	The optimal path PDTW is then traced back from D(n,m) to D(1,1) , choosing at each step the direction that resulted in the minimal cumulative cost.
+93	This path then also defines the optimal temporal alignment between the two frame sequences in our method.
+94	In some cases, we might want to restrict ourselves to solutions that keep one of the involved frame sequences unwarped, , in example-based video re-timing or similar applications.
+95	We opt to skip any still frames for that particular sequence in the optimal path for such cases (, we delete such index tuples from the path).
+96	[DRAQ|MODEL]: Assessing Alignability for Re-Ranking.
+97	For our approach to AVR to work, it is crucial to have a way to assess the quality of an alignment between two videos.
+98	A straightforward choice would be to use the optimal DTW path cost D(n,m).
+99	However, D(n, m) builds on the absolute similarity of frames between the two sequences, which is more strongly influenced by the appearance of the two clips rather than their temporal alignability.
+100	Therefore, we propose a new method to assess the quality of an alignment between two videos, Dynamic Relative Alignment Quality ([DRAQ|MODEL]).
+101	The idea behind [DRAQ|MODEL] is to compare the optimal alignment (as obtained with DTW) to an average random alignment between the two videos.
+102	Intuitively, if the optimal alignment achieves a clearly lower cost than a random alignment, we can be more confident that a meaningful synchronization of key video moments could be achieved.
+103	To determine this baseline cost of a random alignment, we generate k random alignment paths in the cost matrix C .
+104	To generate a random path, we start at (i, j) = (n,m) and, at each step, select one of the possible moves (δi, δj) {-1, 0}2 as follows: Sample δi=-1 with probability Pup=ii+j Sample δj=-1 with probability Pleft=ji+j Move into direction (δi, δj) until (1, 1) is reached We ignore any steps equalling (δi, δj)=(0, 0) in this process.
+105	Note how the paths are being biased towards the top-left direction by making the direction probabilities proportional to i and j.
+106	This is important to make the random paths more "challenging" compared to completely random sampling.
+107	To compute the cost of a randomly sampled path, we sum up all the corresponding entries in C. This process is repeated k times to generate k random path costs.
+108	The costs of the k random paths are finally averaged to obtain Costrandom .
+109	The [DRAQ|MODEL] metric is then defined as the ratio of the cumulative cost along the optimal alignment path to the average cost of k random paths, ,
+110	where D(n,m) is the cumulative cost of the optimal alignment path.
+111	Because C is computed only once and sampling random paths through C is very efficient, [DRAQ|MODEL] has minimal computational overhead compared to DTW.
+112	With this formulation, the [DRAQ|MODEL] score provides a robust mechanism to quantify video alignment quality by comparing the efficacy of a globally optimal alignment scheme (DTW) to average random alignments.
+113	Furthermore, because [DRAQ|MODEL] is defined as a ratio of path costs, it does not suffer from the same appearance bias as DTW and serves as a better alignability indicator, as demonstrated in our experiments.
+114	The Aligned Video Retrieval Pipeline.
+115	To summarize, given a query video, we build an AVR pipeline consisting of 1) candidate alignable video retrieval using k-nearest neighbor retrieval on clip-level embeddings, 2) re-ranking and filtering of candidates for alignability using [DRAQ|MODEL] on contextualized per-frame features, and 3) warping of the best match using DTW.
+116	We propose a protocol to evaluate aligned video retrieval methods.
+117	Existing video alignment benchmarks do not tackle the problem of identifying alignable video pairs and instead build on existing video datasets with well-behaved, alignable action classes like PennAction, where alignability for videos of the same action is assumed.
+118	Prior works typically report alignment performance via several proxy tasks involving the phase labels, such as phase classification via learned predictors or frame retrieval.
+119	While we also use PennAction and the associated temporal action-phase labels to evaluate our alignment component, we propose a more direct way to measure alignment quality via phase agreement of aligned videos.
+120	Furthermore, we introduce additional benchmarks for candidate retrieval reranking methods like our proposed alignability indicator, [DRAQ|MODEL].
+121	Problems in Existing Alignment Benchmarks.
+122	Established video alignment protocols on PennAction primarily consider proxy metrics, such as action phase classification or Kendell Tau, for measuring alignment performance.
+123	We observe in our experiments that such metrics can to a large extent be gamed, provided sufficient knowledge of each frame's position in the video is encoded in the frame features.
+124	For example, we find that a [BYOL|MODEL] [CITE] frame encoder combined with a temporal Transformer processing the frame embeddings (an architecture analogous to SotA methods like [CARL|MODEL] [CITE]) achieves very high performance even with a random initialization of the Transformer.
+125	We suspect the position encoding's influence on the frame embeddings is the reason for this phenomenon.
+126	As a result, such proxy tasks might not provide a good indication of real-world alignment performance.
+127	Instead, for datasets like PennAction with dense phase labels, we propose to evaluate the alignment directly by computing phase label agreement after alignment.
+128	Concretely, we take pairs of videos, compute their temporal alignment according to DTW on the extracted frame features, and report the average agreement of the phase labels after alignment.
+129	We term this metric Aligned Phase Agreement (APA).
+130	Cycle Consistency for AVR Evaluation.
+131	Ideally, an AVR benchmark would also consist of videos with dense action phase annotations.
+132	However, obtaining high-quality phase annotations for large-scale and diverse videos is very costly.
+133	Furthermore, it is difficult to consistently define action phases or key events for general videos, as is required for such an approach.
+134	Instead, we propose to leverage cycle consistency as a proxy for AVR performance.
+135	Concretely, given a query video, we 1) obtain the top candidate using the AVR model, 2) align the query to the top match and propagate per-frame labels (, position or phase labels) to the match, and 3) cycle back to the query with another alignment and label propagation.
+136	Note that we perform both warps in this cycle so that the second video is kept unwarped, thus ensuring that the cycle-warped video has the same length as the query.
+137	This is illustrated in Figure 5.
+138	We propose to use this cycle consistency in two settings: 1) label propagation where the query contains phase annotations but the retrieved match does not, and 2) the position of each frame in the query is used as a "label" for propagation (no human labeling required).
+139	For scenario 1, we report the Cycle Phase Error ([CPE|METRIC]) as the average error in phase labels before and after the cycle, and for scenario 2, we report Frame Position Error ([FPE|METRIC]) as the [MSE|METRIC] between the original and cycle-warped frame position vector.
+140	Since scenario 1 with [CPE|METRIC] only requires the query to contain phase annotation, the approach easily scales to large retrieval datasets and avoids the need for consistent phase annotation between query and retrieval.
+141	We leverage these benefits to quantify the performance on more general natural videos by labeling a set of [Kinetics|DATASET] validation videos with intuitive phase labels (, choosing characteristic key moments in the videos).
+142	We performed cycle-consistency experiments to demonstrate the effectiveness of our solution for Aligned Video Retrieval (AVR) in Section 5.2. Additionally, we report experiments verifying the two key components of our method: 1) frame-level contextualized video feature design (Eq. (3)) for video alignment in Section 5.3, and 2) [DRAQ|MODEL] for identifying video pairs with the highest alignment quality in Section 5.4.
+143	We consider three well-known video datasets in our experiments:
+144	[UCF101|DATASET] [CITE] is an action recognition dataset containing 13,320 videos of 101 human actions, which are collected from internet videos.
+145	We use split-1 for our experiments, where there are 9,537 training videos and 3,783 test videos.
+146	[PennAction|MODEL] [CITE] containing videos of various sports.
+147	We use the same split as prior video alignment work[CITE], covering 2,106 videos with 13 action classes.
+148	Each video has associated video-level action and frame-level action-phase labels.
+149	[Kinetics700|DATASET] [CITE], a large-scale dataset with about 650,000 natural videos of 700 diverse action classes from the internet.
+150	We annotate 91 validation videos with intuitive key-frames to define phase labels for cycle-consistent AVR evaluation.
+151	We evaluate our full AVR pipeline (Section 3) in cycle-consistency protocols as described in Section 4 on PennAction, [UCF101|DATASET], and [Kinetics700|DATASET]. We report results in Table 1. For candidate proposals, we perform video retrieval (with clip-level features) as described in Section 3 using the state-of-the-art self-supervised representations of [CITE] (dubbed [NMS|MODEL]).
+152	On PennAction and [Kinetics|DATASET], we also report results with an [Oracle|MODEL] proposal generator, choosing candidates from the same class as the query (not reported for PennUCF since action classes differ).
+153	In all cases, query videos are taken from the validation set, and retrieval is performed on the training set of the respective datasets.
+154	We compare several off-the-shelf frame-level features [CITE] in combination with our proposed [DRAQ|MODEL] re-ranking (applied to the top-10 candidates) regarding temporal alignment performance.
+155	We apply our feature contextualization to all the features since we found it beneficial in all cases (see also Section 5.3).
+156	We report average Frame Position Error ([FPE|METRIC]) and Cycle Phase Error ([CPE|METRIC]) using the phase annotation of the query video.
+157	We can observe clear improvements for [DRAQ|MODEL] re-ranked candidates in all cases, which suggests that [DRAQ|MODEL] successfully identified the videos that are better aligned among the candidate set.
+158	While we do observe a lot of variability between feature models and datasets, contextualized [NMS|MODEL] features with [DRAQ|MODEL] re-reranking appear to perform best overall.
+159	AVR appears to be notably difficult between PennAction and UCF.
+160	We hypothesize that this is due to the combination of action class mismatch and the limited size of the retrieval set.
+161	Qualitative AVR examples on [Kinetics|DATASET] are provided in Figure 6 and in the Supplementary, where we also provide an expanded table including DTW re-ranking and non-contextualized features.
+162	To evaluate the improvements due to our proposed contextualized frame-level features, we perform experiments using the action phase annotations on PennAction.
+163	We report average Aligned Phase Agreement [accuracy|METRIC] (APA) after DTW alignment for the top-10 retrieval candidate pairs in our AVR setting.
+164	In Table 2, we compare our contextualized features (+context) to the baseline performance of non-contextualized features from different frame-level feature methods.
+165	We compare features from [NMS|MODEL] [CITE] trained through temporal self-supervision against [BYOL|MODEL] [CITE] (a strong self-supervised image representation) and the recent state-of-the-art video alignment method [CARL|MODEL] [CITE].
+166	We can observe clear improvements with our contextualization (Equation (3)) for [NMS|MODEL] and [BYOL|MODEL], which benefit from the added temporal context.
+167	Since [CARL|MODEL] already possesses temporal context due to a longer-range temporal Transformer, we do not observe additional benefits.
+168	We also compare contextualized features with prior video alignment methods on various established proxy tasks in Table 3. As pointed out in Section 4, we observe shortcuts based on frame position information for models leveraging temporal Transformers (, [CARL|MODEL]).
+169	This is exemplified by the result for [BYOL+Transformer|MODEL], which combines [BYOL|MODEL] with a randomly initialized untrained temporal Transformer.
+170	This variant represents the initialization of [CARL|MODEL] and already outperforms all other prior works (notice the saturated τ values indicating the shortcut).
+171	We also report results with [CARL|MODEL] when applied in a "sliding window" fashion ([CARL-SW|MODEL]), similar to how other methods process the videos.
+172	For methods with a limited temporal context (and thus not affected by the position shortcut), we can observe benefits from our feature contextualization.
+173	Given the observed shortcuts in the proxy tasks of Table 3, we argue for directly evaluating alignment performance as in Table 2 instead.
+174	To verify the ability of [DRAQ|MODEL] to identify well-alignable videos among a set of candidates (, obtained through retrieval), we compute the Aligned Phase Agreement (APA) after alignment obtained at different thresholds for [DRAQ|MODEL] and alternative alignment quality indicators.
+175	Videos of the same action class have the same phase labels (assigned to each frame); thus, a high APA indicates that the aligned videos mostly show the same action phase (APA=1 means perfect phase alignment).
+176	Videos of different actions exhibit an APA of zero.
+177	We plot the average APA for video pairs that fall below a given threshold for [DRAQ|MODEL] and other alignment indicators in Figure 7. We compare [DRAQ|MODEL] against the optimal DTW cost and Kendall τ (we use -τ to be consistent with [DRAQ|MODEL] and DTW where lower values are better).
+178	For a fair comparison, we plot the thresholds as percentiles of the respective indicator values.
+179	The set of video pairs is taken from PennAction and is balanced, , we use the same number of pairs with matching and non-matching action classes.
+180	As the figure shows, pairs with low [DRAQ|MODEL] values more consistently achieve high APA.
+181	This indicates that [DRAQ|MODEL] is clearly superior in identifying alignable videos than the alternatives.
+182	Effect of [DRAQ|MODEL] on Action Retrieval.
+183	One of the applications of [DRAQ|MODEL], which is amenable to quantitative analysis, is re-ranking video search results.
+184	We show results on reranking the top-25 retrievals for PennAction and [UCF101|DATASET] in Table 4. We measure [recall|METRIC]@k, where a retrieval is considered correct if the query and retrieval video shows the same action category.
+185	We observe improved [recall|METRIC] in the top retrievals for both datasets with [DRAQ|MODEL] re-ranking.
+186	This paper explored the novel task of Aligned Video Retrieval (AVR) to tackle the problem of identifying temporally alignable videos from large collections.
+187	As a first step towards a solution, we introduced a video alignment score [DRAQ|MODEL], which, given a query video, can help us identify the most alignable videos among a set of candidates.
+188	In new cycle-consistency benchmarks to measure the performance of AVR, we show that [DRAQ|MODEL], together with carefully designed frame-level features, is able to identify alignable video pairs for general videos with diverse actions.
+189	With future work, we aim to advance AVR via improved candidate proposals from more sophisticated retrieval.
+190	Our work also holds particular interest in retrieval-augmented generation within diffusion models, where from an aligned retrieval video, one can effectively generate corresponding modalities, like audio, for the query video.
+191	We believe that further progress on this task will open up many novel applications for video alignment methods in video editing, discovery, and understanding.

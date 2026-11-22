@@ -1,0 +1,209 @@
+# test paper 9: 978-3-031-72655-2_10 | Referring Atomic Video Action Recognition
+0	We introduce a new task called Referring Atomic Video Action Recognition ([RAVAR|MODEL]), aimed at identifying atomic actions of a particular person based on a textual description and the video data of this person.
+1	This task differs from traditional action recognition and localization, where predictions are delivered for all present individuals.
+2	In contrast, we focus on recognizing the correct atomic action of a specific individual, guided by text.
+3	To explore this task, we present the [RefAVA|DATASET] dataset, containing 36,630 instances with manually annotated textual descriptions of the individuals.
+4	To establish a strong initial benchmark, we implement and validate baselines from various domains, e.g., atomic action localization, video question answering, and text-video retrieval.
+5	Since these existing methods underperform on [RAVAR|MODEL], we introduce [RefAtomNet|MODEL] – a novel cross-stream attention-driven method specialized for the unique challenges of [RAVAR|MODEL]: the need to interpret a textual referring expression for the targeted individual, utilize this reference to guide the spatial localization and harvest the prediction of the atomic actions for the referring person.
+6	The key ingredients are: (1) a multi-stream architecture that connects video, text, and a new location-semantic stream, and (2) cross-stream agent attention fusion and agent token fusion which amplify the most relevant information across these streams and consistently surpasses standard attention-based fusion on [RAVAR|MODEL].
+7	Extensive experiments demonstrate the effectiveness of [RefAtomNet|MODEL] and its building blocks for recognizing the action of the described individual.
+8	The dataset and code will be made publicly available at [RAVAR|MODEL] .
+9	Referring scene understanding [CITE] aims to solve the underlying computer vision task for the particular scene element specified via a natural language referring expression.
+10	Context-driven queries are vital in information retrieval, assistive systems, and multimedia analysis, but incorporating them into computer vision models is challenging due to a complex entanglement of linguistic descriptions, localization, and visual recognition itself.
+11	Several benchmarks for referring scene understanding have been successfully established for multi-object tracking [CITE], semantic segmentation [CITE], medical imaging [CITE], and object detection [CITE].
+12	While these efforts focus on object-centric referring expressions, many applications require a human-centric understanding of human actions, , in rehabilitation assistance [CITE] and human-robot interaction [CITE].
+13	Our work addresses a new problem – reference-driven recognition of atomic actions performed by the human described via a textual reference, which has been overlooked in the past.
+14	The field of human action recognition has made exciting advances, from new approaches stemming from the rise of visual transformers [CITE] to new large-scale datasets [CITE].
+15	Datasets utilized for the prediction of atomic actions often feature recordings with multiple individuals [CITE].
+16	Nevertheless, the vast majority of previously published works [CITE] either rely on manually window crop of a particular person of interest or automatically generated region of interests to predict the atomic actions for all the individuals in one video, which results in large pre- or post-processing effort to focus on one specific person.
+17	This workflow is also very inconvenient in certain applications, such as assistive systems for users with visual impairments [CITE], who must understand the state of each present in the scene for effective interactions.
+18	Leveraging succinct textual descriptions, which may include broad positional indicators (e.g., left, center, and right), appearance attributes (e.g., hair color and clothing), or gender, to steer the model towards delivering atomic action recognition outcomes for the targeted individual, presents a promising solution to the outlined challenges.
+19	Employing these textual cues as a reference, the model can facilitate an end-to-end retrieval of the specified instance across the entire video, subsequently providing precise atomic action recognition results.
+20	To close this gap, we formalize the new task of Referring Atomic Video Action Recognition ([RAVAR|MODEL]).
+21	The differences between [RAVAR|MODEL] and atomic action localization are shown in Fig. 1. The conventional atomic action recognition in multi-person scenarios is often formalized in an action localization manner, and requires the region of interest to localize the human available a priori, after which atomic action recognition is carried out for each individual.
+22	Post-processing is required for individuals of interest.
+23	In contrast, [RAVAR|MODEL] assumes a textual reference and a video as inputs, delivering the referring individual's atomic actions along with the location.
+24	This comparison shows the efficiency of [RAVAR|MODEL], leveraging textual information for less labor-intensive subject identification to assist atomic action analysis for the individual of interest.
+25	We further introduce the new [RefAVA|DATASET] dataset for [RAVAR|MODEL].
+26	[RefAVA|DATASET] is established using the 17,946 video clips of the public [AVA|DATASET] dataset [CITE] initially designed for atomic action localization, which we extend with 36,630 textual descriptions of the corresponding individuals used as the referring expression.
+27	The dataset covers diverse settings, , in/out door and day/night time scenarios, and numerous multi-person scenes, constituting an ideal testbed for our task.
+28	To establish an initial benchmark, we assess 15 well-established approaches from multiple related research domains.
+29	Our experiments reveal that none of the benchmarked methods delivers sufficient performance.
+30	For example, previous methods within the domains of [VQA|MODEL] and [VTR|MODEL] typically yield predictions of a coarse analysis regarding actions, whereas strategies in [AAL|MODEL] face challenges in spatially localizing the correct referring individual.
+31	We attribute this phenomenon to the massive irrelevant information provided by the visual data, distracting the model from the referring location.
+32	How to suppress the referring irrelevant information becomes a critical challenge to pursue better [RAVAR|MODEL] performances.
+33	To address this, we introduce the new [RefAtomNet|MODEL] approach specialized in simultaneously solving the tasks of understanding textual referring expressions and using them as guides for spatial localization and classification of atomic actions.
+34	We begin by computing textual, visual, and newly proposed location-semantic tokens using a large foundation model and well-established object detector.
+35	The latter stream is designed to harvest semantic cues of different scene entities: it leverages a [pre-trained|STAGE] object detector to localize and identify objects, after which the location-semantic tokens are computed as a fusion of visual bounding box coordinates and text embeddings of the object category.
+36	Another novel aspect of our work is the introduction of cross-stream agent attention and agent token fusions, which builds on the concept of agent attention [CITE] and re-defines it for cross-stream compatibility: agent tokens are reformulated into a 1D sequence format through the use of fully connected layers, bypassing the initial need for 2D pooling, removing the depthwise convolution branch, and forgoing 2D positional encodings.
+37	This mechanism enhances the model's ability to filter and emphasize relevant information from multiple data sources effectively.
+38	[RefAtomNet|MODEL] achieves the highest performance for [RAVAR|MODEL], while a detailed ablation study demonstrates the effectiveness of each component.
+39	Our contributions can be summarized as follows:
+40	We introduce the new Referring Atomic Video Action Recognition ([RAVAR|MODEL]) task and the [RefAVA|DATASET] benchmark with 36,630 atomic action instances manually annotated with suitable language expressions.
+41	To establish a competitive benchmark, we examine 11 well-established models from different related fields, namely atomic action localization, video question answering, and video-text retrieval.
+42	We propose [RefAtomNet|MODEL], a new [RAVAR|MODEL] approach that uses a novel agent-based semantic-location aware attentional fusion to integrate multi-modal tokens, suppressing the irrelevant visual cues.
+43	[RefAtomNet|MODEL] delivers improvements of [3.85%|VALUE] and [3.17%|VALUE] of [mAP|METRIC], and [4.33%|VALUE] and [4.03%|VALUE] of [AUROC|METRIC], on val and test sets, respectively, compared with the leading baseline, [BLIPv2|MODEL] [CITE].
+44	Referring Scene Understanding.
+45	Referring scene understanding aims to locate parts of interest within images or videos guided by natural language, exhibiting the utility in many computer vision tasks including autonomous driving [CITE] and video editing [CITE].
+46	The development of this field cannot be advanced without the contribution of high-quality open-source datasets and benchmarks [CITE].
+47	For example, the CLEVR-Ref+ benchmark is proposed by [Liu|MODEL] [CITE] to achieve visual reasoning with referring expressions.
+48	[Li|MODEL] [CITE] proposed referring image segmentation by using a recurrent refinement network.
+49	[Wu|MODEL] [CITE] proposed referring multi-object tracking benchmark.
+50	However, there are no referring understanding works focusing on atomic video action analysis, whereupon we first conduct [RAVAR|MODEL] benchmarking with our [RefAVA|DATASET] dataset.
+51	We further clarify that Referring Video Object Segmentation (RVOS) task [CITE] differs us from multiple perspectives, e.g., RVOS includes action name in input textual reference.
+52	Video Text Retrieval.
+53	Video Text Retrieval ([VTR|MODEL]) aims at matching relevant video content with text.
+54	Amidst the rise of Vision-Language foundation models like [CLIP|MODEL] [CITE] and [BLIP|MODEL] [CITE], efforts [CITE] are being made to apply powerful [pre-trained|STAGE] models for promoting their competencies in [VTR|MODEL].
+55	[XCLIP|MODEL] [CITE] introduced multi-grained contrastive learning for end-to-end [VTR|MODEL], by counting all the video-sentence, video-word, sentence-frame, and frame-word contrasts.
+56	[BLIPv2|MODEL] [CITE] [pre-trained|STAGE] a Querying Transformer (QFormer) to bootstrap vision-and-language representation learning and vision-to-language generative learning.
+57	The key difference between [VTR|MODEL] and [RAVAR|MODEL] lies in their [inference|STAGE] tasks: [VTR|MODEL] queries text or video to localize elements, while [RAVAR|MODEL] integrates textual and visual data for fine-grained subject retrieval and atomic action prediction in videos.
+58	Video Question Answering.
+59	Video Question Answering ([VQA|MODEL]) focuses on generating answers to questions posed in natural language for a given video.
+60	Depending on the emphasis of the question, factoid [VQA|MODEL] [CITE] straightforward queries visual facts.
+61	Lei et al. [CITE] proposed that a single-frame trained transformer-based model, with large-scale [pre-training|STAGE] and a frame ensemble at the [inference|STAGE] stage, can perform better than existing multi-frame trained models in factoid [VQA|MODEL] tasks.
+62	On the other hand, [inference|STAGE] [VQA|MODEL] [CITE] delves into logical reasoning.
+63	Li et al. [CITE] released a video-centric instruction dataset and leveraged a neural interface to integrate video foundation models and Large Language Models (LLM), showcasing capability in temporal reasoning, causal [inference|STAGE], and event localization.
+64	In addition, some multimodal [VQA|MODEL] frameworks [CITE] explore information-invoking scenarios that incorporate visual, audio, subtitle, and external knowledge.
+65	However, compared with the [RAVAR|MODEL] task, most of the existing [VQA|MODEL] approaches do not particularly focus on atomic action recognition and will only tend to give a coarse textual description, which limits the applications requiring precise prediction, , human-robot assistance [CITE].
+66	Atomic Video Action Recognition and Localization.
+67	Atomic video-based action recognition [CITE] and localization [CITE] involves the identification and analysis of the most fundamental, indivisible actions or movements performed by humans for single and multiple-person scenarios.
+68	Compared with the general video action recognition task, atomic video-based action localization is much more fine-grained and is always formulated in a multi-label manner with bounding box predictions.
+69	Most of the existing convolutional neural networks (CNN) [CITE] and the transformer [CITE] networks for human action recognition are commonly used in the atomic video-based action localization by changing the classification head into multi-label manner, adding additional bounding box prediction head, and integrating region of interest features from human detector.
+70	Ryali et al. [CITE] proposed a hierarchical vision transformer with high efficiency and [precision|METRIC] within the realm of the existing methods using video as input.
+71	Wang et al. [CITE] proposed scaling video-masked autoencoders with dual masking.
+72	Current methods for predicting individual actions in multi-person scenarios often require manual video cropping for atomic action recognition or generate predictions for all detected individuals, necessitating further human selection and reducing practicality [CITE].
+73	Most existing [AAL|MODEL] methods are not specifically designed for the [RAVAR|MODEL] task.
+74	We thereby introduce [RefAtomNet|MODEL], a novel method that utilizes location semantics atop predicted location and scene semantic information derived from the scenario together with the textual reference and visual cues, then further uses cross-stream agent attention and agent token fusions to suppress redundant information.
+75	Textual Annotations.
+76	To acquire precise textual annotations for the individuals of interest, 7 annotators manually provided the textual annotations according to the key frame bounding boxes presented in the [AVA|DATASET] dataset [CITE].
+77	Cross-checking among all the annotators for the annotated individuals is conducted to deliver high textual annotation quality.
+79	We selected 17,946 video clips from 127 movies of the [AVA|DATASET] dataset, preserving the most complex scenarios, and annotated each person on each center frame of every 90s video clip.
+80	In total, [RefAVA|DATASET] has 36,630 labeled instances, and we split them into 22,658 train instances, 10,916 validation instances, and 3,056 test instances, where the samples from different sets are from different movie scenarios.
+81	The textual annotations cover information on approximate age, gender, appearance, relative position in the center frame, etc., and without action description.
+82	The chord visualization in Fig. 2 reveals the quantitative causal relations between the most frequent notional words in different categories from the textual references.
+83	Further, Fig. 2 shows the statistics of instance amount towards the annotated person number inside the scenario where each instance belongs.
+84	We deliver the comparison of the statistics between representative existing referring scene understanding datasets and our [RefAVA|DATASET] dataset in Tab. 1. The atomic actions involve 80 categories covering Object Manipulation (OM), Person Interactions (PI), and Person Movement (PM).
+85	The videos cover diverse scenarios.
+86	The test set is sourced from 26 movies different from those in the train set (67 different movies) and val set (34 different movies) to achieve the evaluation of generalizability.
+87	We have adapted methodologies from similar fields as our baselines for [RAVAR|MODEL].
+89	We first reformulate the existing methods from the general atomic video action localization field by integrating the textual reference embeddings into the visual branch.
+90	Some action recognition approaches, , [I3D|MODEL] [CITE] and [X3D|MODEL] [CITE], are adapted to [AAL|MODEL] following [CITE].
+91	[BERT|MODEL] [CITE] is used for textual embedding extraction.
+92	The selected baselines from this domain can be grouped into CNN-based approaches [CITE] and transformer-based approaches [CITE].
+93	All these approaches leverage the [pre-trained|STAGE] weight on the [Kinetics400|DATASET] [CITE].
+95	The second group of approaches comes from the video question answering domain, which contains the GPT-based model, , [AskAnything|MODEL] [CITE], and conventional transformer-based model [CITE].
+96	We input the reference sentence in a questioning manner and add a classification head and a bounding box regression head after the acquisition of the logits.
+97	We [finetuned|STAGE] the two models for the [RAVAR|MODEL] task based on their [pre-trained|STAGE] weight on [ActivityNetQA|MODEL] [CITE].
+99	The last group of the foundation model baselines comes from the video-text retrieval task, where [XCLIP|MODEL] [CITE], [CLIP4CLIP|MODEL] [CITE], [BLIPv2|MODEL] [CITE], and [MeVTR|MODEL] [CITE] are selected.
+100	These foundation models are [pre-trained|STAGE] on a combination of numerous datasets, incorporating [Conceptual Captions|MODEL] [CITE], [SBU Captions|MODEL] [CITE], and [COCO Captions|DATASET] [CITE], etc. We reformulate these approaches in the same way as the approaches in [VQA|MODEL].
+102	Some Single Frame ([SF|MODEL]) baselines are adopted, where [SAM|MODEL] [CITE], [DETR|MODEL] [CITE], and [REFCLIP|MODEL] [CITE] are utilized together with the [CLIP|MODEL] [CITE] feature extraction backbone.
+104	We adopt one Video Object Segmentation ([VOS|MODEL]) baseline using the encoder of the approach from Su et al. [CITE] and our prediction head.
+105	We propose a new model, [RefAtomNet|MODEL], with an overview provided in Fig. 3. It leverages three token streams: visual, textual reference, and location-semantic streams.
+106	Visual tokens are extracted from the video using [ViT|MODEL] [CITE], while textual reference tokens are obtained from the text using [BERT|MODEL] [CITE].
+107	Both streams are enhanced by [QFormer|MODEL] [CITE].
+108	Additionally, in the location-semantic stream, location-semantic tokens are extracted from the center frame by fusing predicted object coordinates and semantic embeddings of the object categories estimated by a frozen object detector and [BERT|MODEL] [CITE].
+109	To suppress irrelevant information for each stream, we propose the agent-based location-semantic aware attentional fusion to achieve better amplification of relevant information during the cross-stream exchange.
+110	The detailed structure is discussed in the following subsections.
+111	Background of QFormer.
+112	We rely on [BLIPv2|MODEL] to extract the visual features, where QFormer is the most essential component.
+113	Multiple learnable queries are initialized in QFormer as trainable parameters and interact with input data via Transformer attention mechanisms.
+114	Each query selectively attends to input parts, capturing task-specific features and updating based on attention outputs.
+115	During [training|STAGE], these queries are optimized for specialized information extraction.
+116	Queries then directly contribute to generating outputs.
+117	Extraction of Visual and Textual Reference Tokens.
+118	Similar to [BLIPv2|MODEL] [CITE], we use a [pre-trained|STAGE] multimodal model for token extraction from both the video and textual reference streams.
+119	This model leverages the [QFormer|MODEL] [CITE] architecture to effectively extract and integrate multimodal embeddings from the visual and textual reference data.
+120	Specifically, the visual stream employs a [ViT|MODEL] [CITE] backbone encoder to process visual inputs, while the textual branch utilizes [BERT|MODEL] [CITE] to encode textual reference cues.
+121	This combined approach facilitates a holistic understanding of both visual content and textual descriptions.
+122	The model extracts visual tokens (tVT) and textual reference tokens (tRT) through Eq. (1):
+123	where VVL represents the visual-textual integration model (i.e., [QFormer|MODEL] [CITE]).
+124	VVT, and VRT denote the backbones for extracting visual tokens (i.e., [ViT|MODEL] [CITE]) and textual reference tokens (i.e., [BERT|MODEL] [CITE]), respectively. xVT and xRT represent the input video and textual reference caption, which are then fed into liner projection layers, , PVT and PRT, respectively.
+125	Extraction of Location-Semantic Aware Tokens.
+126	To integrate more location and semantic information into the token representations, we leverage a well-established object detector [DETR|MODEL] [CITE] to deliver No detection results based on the input of the center frame of a video clip, noted as the keyframe.
+127	Note that, the detections provided by the object detector contain either the human or other objects with a high confidence score according to Eq. (2).
+128	where xk, Vdets indicates the keyframe and the detection network. rboxes RNo × 4 are detected 2D corner coordinates (top left and bottom right corners) of the bounding boxes. rcats is the predicted category for each bounding box represented in textual format.
+129	These category labels of the detected objects are passed to a text encoder ([BERT|MODEL] [CITE]) to extract semantic embeddings.
+130	We concatenate these two types of tokens together along the channel dimension and use a single linear projection layer to obtain the aggregated location-semantic aware tokens (tLS) as Eq. (3).
+131	where PLS indicates a fully connected layer, VRT indicates the language feature extraction backbone, , [BERT|MODEL] [CITE], and Concat indicates the concatenation.
+132	Agent-Based Location Semantic Aware Attentional Fusion.
+133	Agent Tokens and Sequential Processing.
+134	We use agent tokens, inspired by agent attention [CITE].
+135	Derived through fully connected layers from input tokens, similar to Query, Key, and Value extraction in transformers, agent tokens aggregate essential information via agent-key and agent-query pairs.
+136	To enable agent attention for 1D sequential tokens from our streams, we redefine the 2D agent spatial tokens proposed in [CITE] into a 1D sequential format for multi-stream fusion.
+137	Specifically, we replace 2D pooling with linear projection and eliminate the depthwise convolutional branch and biased position encoding to better suit agent acquisition in our model.
+138	These 1D sequential agent tokens serve dual functions: aggregating crucial information from agent-key and agent-query pairs and efficiently redistributing this information to the original value tokens, therefore, enhancing attention focus and reducing irrelevant cues.
+139	Agent-Based Attention Mechanism.
+140	The agent-based attention mechanism for visual, textual reference, and location-semantic streams is computed as:
+141	where for better readability, we use φ to represent [RT, VT, LS], where RT indicates the reference tokens, VT indicates the visual tokens, and LS indicates the location-semantic tokens.
+142	Qφ, Kφ, Vφ, and Aφ are the query, key, value, and agent tokens. tφ depicts the input.
+143	WQφ, WKφ, WVφ, and WAφ are constructed by linear projection layers.
+144	We then project the agent tokens using fully connected layers PφA through A*φ= PφA(Aφ) as aforementioned.
+145	To mitigate redundancy cues of the textual reference and location-semantic streams, we leverage agent attention for both of these two streams.
+146	The agent query attention mask MπQA and the agent key attention mask MπKA are obtained by matrix multiplication (MatMul) and SoftMax operations along the channel dimension (indicated by σc) as shown in Eq. (5), where π [RT,LS] and α indicates a fixed scale factor.
+147	The agent attention masks and tokens are computed and refined to ensure that only pertinent information influences the attention mechanism, as shown in Eq. (5) and Eq. (5):
+148	where FFN indicates the Feed Forward Network.
+149	These steps ensure precise model attention, enhancing the contextual relevance of the resulting tokens.
+150	Cross-Stream Agent Attention and Agent Token Fusions.
+151	Finally, cross-stream agent attention and agent token fusion are proposed, which are explicitly tailored for the visual stream by applying the agent query attention maps and the agent tokens from the other two streams.
+152	This process involves recalculating the attention maps, thereby ensuring that the final token representation is highly relevant and contextually enriched.
+153	We compute the agent query attention map for the visual token stream, where γ = VT, as shown in Eq. (7),
+154	Then, we calculate the cross-stream irrelevance-suppressed attention for the agent query attention of the visual stream through Eq. (8) to achieve cross-stream agent attention fusion to suppress irrelevant information in the agent query attentions of the visual stream, the operations used in the second and third terms are abbreviated as C-ATT and T-ATT in Fig. 3,
+155	where σt denotes the SoftMax operation along the token dimension.
+156	AVG indicates the mean operation.
+157	We follow the same procedure to calculate the cross-stream irrelevance-suppressed agent tokens before the calculation of the agent key attention, as in Eq. (9) to achieve cross-stream agent token fusion.
+158	then, we calculate the agent key attention as shown in Eq. (10),
+159	The final aggregated visual tokens can be obtained through the following equation as demonstrated in Eq. (11),
+160	Finally, we aggregate all the tokens from three branches by using the mean operation, where Ns indicates the number of the stream as shown in Eq. (12),
+161	We construct MLP-based classification and regression heads atop aggregated tokens for center frame bounding box prediction and atomic action recognition.
+162	We use Binary Cross Entropy (BCE) loss and Mean Squared Error ([MSE|METRIC]) loss for the multi-label supervision and the bounding box regression supervision in the same way as all the baselines.
+163	The equation of the BCE loss is as Eq. (13),
+164	where y, y and [Nc|METRIC] indicate the one-hot ground truth, the prediction, and the category number.
+165	The bounding boxes regression loss is expressed as Eq. (14),
+166	where b indicates the coordinates of the left top and right bottom corners, and b represents the predicted boxes. j indicates the coordinate index.
+167	We conduct experiments on four NVIDIA A100 GPUs.
+168	We use [BertAdam|MODEL] [CITE] optimizer with [learning rate|HPARAM_NAME] [lr|HPARAM_NAME] = [1e-4|HPARAM_VALUE], [batch size|HPARAM_NAME] [128|HPARAM_VALUE], [learning rate|HPARAM_NAME] decay [0.9|HPARAM_VALUE], and [warmup|HPARAM_NAME] ratio [0.1|HPARAM_VALUE]. The agent number and head number in our [RefAtomNet|MODEL] are 4 and 1. Our model has 214M trainable parameters.
+169	The weight for LMSE and α are 5 and 0.125. We [trained|STAGE] our model for [40|HPARAM_VALUE] [epochs|HPARAM_NAME] on our dataset.
+170	The text encoder is frozen during [training|STAGE].
+171	We use multi-label mean Average [Precision|METRIC] ([mAP|METRIC]), Area Under the Receiver Operating Characteristic curve ([AUROC|METRIC]), and the mean Intersection over Union ([mIOU|METRIC]) as metrics, of which [mIOU|METRIC] has less priority since we prioritize the atomic video action recognition task.
+173	Results of the main experiments on the proposed [RefAVA|DATASET] benchmark are summarized in Tab. 2. We compare our [RefAtomNet|MODEL] model with a multitude of published approaches adopted to suit our task (see Section 3.2) stemming from the fields of (1) Atomic Action Localization ([AAL|MODEL]); (2) Video Question Answering ([VQA|MODEL]); (3) Video-Text Retrieval ([VTR|MODEL]); (4) Single Frame ([SF|MODEL]) baselines; and (5) Video Object Segmentation ([VOS|MODEL]).
+174	Baseline methods from the [AAL|MODEL] group consistently underperform in spatially localizing the action according to the textual reference (measured as [mIOU|METRIC]).
+175	Even though the ability of the human spatial localization is not the major expected output, it can still generally illustrate if the model can grasp the correct referring person or not.
+176	Among the [AAL|MODEL] methods, [X3D|MODEL] [CITE] achieves the highest [AUROC|METRIC] score of [59.09%|VALUE] and [64.51%|VALUE] on the val and test sets, respectively.
+177	The [VQA|MODEL] and [VTR|MODEL] baselines work better than the [AAL|MODEL] baselines since they can reasonably capture the referring person while delivering acceptable atomic human action recognition performances, which benefits from the text-aware [pretraining|STAGE] of these two tasks.
+178	[AskAnything|MODEL] [CITE] from the [VQA|MODEL] group achieves [20.09%|VALUE] and [22.35%|VALUE] of [mIOU|METRIC], [51.42%|VALUE] and [52.25%|VALUE] of [mAP|METRIC], and [66.12%|VALUE] and [69.35%|VALUE] of [AUROC|METRIC] on the val and test sets.
+179	[BLIPv2|MODEL] [CITE] from the [VTR|MODEL] group delivers [32.99%|VALUE] and [32.75%|VALUE] of [mIOU|METRIC], [52.13%|VALUE] and [53.19%|VALUE] of [mAP|METRIC], and [66.56%|VALUE] and [69.92%|VALUE] of [AUROC|METRIC], on the val and test sets, respectively.
+180	Our [RefAtomNet|MODEL] achieves state-of-the-art performances, outperforming the best baseline [BLIPv2|MODEL] [CITE] by [5.23%|VALUE], [3.85%|VALUE], [3.17%|VALUE] and [3.67%|VALUE], [4.33%|VALUE], [4.03%|VALUE] of [mIOU|METRIC], [mAP|METRIC], and [AUROC|METRIC], on val and test sets.
+181	Ablations of the Individual Modules.
+182	In Tab. 3a, we show the ablation for the components of [RefAtomNet|MODEL] by removing each of the proposed designs, where LSAS indicates the location-semantic stream, CAAF indicates the cross-stream agent attention fusion, CATF indicates the cross-stream agent token fusion, and w/o ALSAF indicates by simply using addition to fuse these three streams and without the agent-based location-semantic aware attentional fusion mechanism.
+183	Compared with the ablation w/o ALSAF, [RefAtomNet|MODEL] achieves promising improvements of [10.92%|VALUE], 5.28%, [4.42%|VALUE] and [7.33%|VALUE], [6.26%|VALUE], [5.75%|VALUE] in terms of [mIOU|METRIC], [mAP|METRIC], and [AUROC|METRIC] for the val and test sets, respectively.
+184	It indicates that using simple aggregation of the three streams makes the model distract from the important cues for the referring person, illustrated by the large decay of [mIOU|METRIC] metric.
+185	Compared with the ablation w/o LSAS, we find that the location-semantic tokens benefit more for the localization of the correct person in the center frame.
+186	The advantages of the LSAS on atomic video action recognition metrics are highlighted in the test set which has higher scenario diversity compared with the val set.
+187	Using CAAF and CATF, each of them brings promising benefits by suppressing the irrelevant information in the visual tokens.
+188	Comparison with Other Fusion Mechanisms.
+189	We compare our proposed agent-based location-semantic aware attentional fusion mechanism with late fusion addition, multiplication, concatenation, [AttentionBottleNeck|MODEL] [CITE], and [McOmet|MODEL] [CITE] in Tab. 3b.
+190	Our approach outperforms all by suppressing those irrelevant visual tokens on the agent tokens and attention masks.
+191	Generalizability to Test-time Reference Rephrasing.
+192	The reference sentences given by different users may differ in daily life scenarios.
+193	To test the generalizability of the model towards different referring styles, we invoke API (gpt-3.5-turbo) of [ChatGPT|MODEL] [CITE] to rephrase the test set description two times and then deliver the averaged performance for [RAVAR|MODEL] on the original val and test sets, and the two rephrased val and test sets, where we select 4 most outperforming baselines from our benchmark to construct this ablation study, , [Singularity|MODEL] [CITE], [AskAnything|MODEL] [CITE], [XCLIP|MODEL] [CITE], and [BLIPv2|MODEL] [CITE], as shown in Tab. 4a.
+194	[RefAtomNet|MODEL] delivers the best performances.
+195	We find out that the test time reference rephrasing will cause performance decay for localization and less decay for the atomic video-based action recognition delivered by our model.
+196	Generalizability to Different Visual Textual Backbones.
+197	Since we use the best-performing baseline [BLIPv2|MODEL] [CITE] as the visual and textual encoder in our model, it would be interesting to see if the proposed architecture can generalize to different encoder backbones.
+198	We thereby demonstrate another ablation study in Tab. 4b, where we equip our [RefAtomNet|MODEL] with the [XCLIP|MODEL] [CITE] backbone.
+199	Compared with the [XCLIP|MODEL] baseline, the [RefAtomNet|MODEL] ([XCLIP|MODEL]) achieves [3.05%|VALUE], 4.94%, 4.90% and 4.82%, 7.77%, [7.76%|VALUE] performance improvements in terms of [mIOU|METRIC], [mAP|METRIC], and [AUROC|METRIC] on the val and test sets, respectively, showing the great generalizability of our [RefAtomNet|MODEL] of the visual and textual encoder.
+200	Analysis of the Qualitative Results.
+201	The qualitative results are delivered in Fig. 4.
+202	These examples demonstrate the effectiveness of [RefAtomNet|MODEL] compared with the best-performing baseline [BLIPv2|MODEL] [CITE].
+203	Samples [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 1 ; and [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 8 ; validate the recognition quality for references without any location indications.
+204	Samples [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 3 ;, [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 4 ;, [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 5 ;, and [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 6 ; showcase the results for different humans in a shared scene.
+205	Samples [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 2 ; and [baseline=(char.base)] [shape=circle,draw=gray,fill=gray,inner sep=0.6pt] (char) 7 ; show the [RAVAR|MODEL] performance for references containing finer details, , the necklace type and the beard color.
+206	Our [RefAtomNet|MODEL] outperforms the [BLIPv2|MODEL] baseline on selected samples obviously, attributable to its superior capability in eliminating extraneous visual cues and its advanced location-semantic reasoning prowess.
+207	In this work, we introduce a novel task called Referring Atomic Video Action Recognition ([RAVAR|MODEL]).
+208	We establish the [RefAVA|DATASET] dataset to address the challenge of identifying atomic actions for individuals of interest in videos based on textual descriptions.
+209	Existing methods exhibit poor performance on this new task, prompting the development of [RefAtomNet|MODEL], a vision-language architecture that effectively integrates cross-stream tokens for precise referring atomic video action recognition.
+210	Through reference-relevant token enhancement and comprehensive token integration, [RefAtomNet|MODEL] achieves impressive results, highlighting its effectiveness in tackling the complexities of the [RAVAR|MODEL] task.
+211	The project served to prepare the SFB 1574 Circular Factory for the Perpetual Product (project ID: 471687386), approved by the German Research Foundation (DFG, German Research Foundation) with a start date of April 1, 2024. This work was also partially supported in part by the SmartAge project sponsored by the Carl Zeiss Stiftung (P2019-01-003; 2021-2026).
+212	This work was performed on the HoreKa supercomputer funded by the Ministry of Science, Research and the Arts Baden-Württemberg and by the Federal Ministry of Education and Research.
+213	The authors also acknowledge support by the state of Baden-Württemberg through bwHPC and the German Research Foundation (DFG) through grant [INST|MODEL] 35/1597-1 FUGG.
+214	This project is also supported by the National Key RD Program under Grant 2022YFB4701400. Lastly, the authors thank for the support of Dr. Sepideh Pashami, the Swedish Innovation Agency VINNOVA, the Digital Futures.

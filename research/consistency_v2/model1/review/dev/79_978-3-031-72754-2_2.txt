@@ -1,0 +1,191 @@
+# dev paper 79: 978-3-031-72754-2_2 | WHAC: World-grounded Humans and Cameras
+0	Estimating human and camera trajectories with accurate scale in the world coordinate system from a monocular video is a highly desirable yet challenging and ill-posed problem.
+1	In this study, we aim to recover expressive parametric human models (i.e.., [SMPL-X|MODEL]) and corresponding camera poses jointly, by leveraging the synergy between three critical players: the world, the human, and the camera.
+2	Our approach is founded on two key observations.
+3	Firstly, camera-frame [SMPL-X|MODEL] estimation methods readily recover absolute human depth.
+4	Secondly, human motions inherently provide absolute spatial cues.
+5	By integrating these insights, we introduce a novel framework, referred to as [WHAC|MODEL], to facilitate world-grounded expressive human pose and shape estimation ([EHPS|MODEL]) alongside camera pose estimation, without relying on traditional optimization techniques.
+6	Additionally, we present a new synthetic dataset, [WHAC-A-Mole|DATASET], which includes accurately annotated humans and cameras, and features diverse interactive human motions as well as realistic camera trajectories.
+7	Extensive experiments on both standard and newly established benchmarks highlight the superiority and efficacy of our framework.
+8	We will make the code and dataset publicly available.
+9	Expressive human pose and shape estimation ([EHPS|MODEL]) has garnered considerable research attention due to its wide applications across the entertainment, fashion, and healthcare industries.
+10	Despite remarkable advancements in recent years, the majority of [EHPS|MODEL] methods primarily focus on estimating parametric human models (i.e.., [SMPL-X|MODEL] [CITE]) in the camera coordinate system.
+11	This approach falls short in dynamic situations where the camera and subject move concurrently.
+12	Estimating 3D trajectories in the world coordinate system (world-grounded) from 2D camera footage is challenging as the 3D-to-2D projection results in a loss of critical spatial information.
+13	Consequently, camera trajectories deduced are thus inherently "scaleless", and the depth of humans directly estimated from the camera perspective lacks validity.
+14	In this work, we demonstrate the synergy between humans, cameras, and the world.
+15	First, existing camera-frame [EHPS|MODEL] methods, although not specifically supervised to estimate human depth directly, can still accurately deduce the true depth.
+16	This only requires a reasonably accurate focal length that can be obtained from the video capture devices or estimated [CITE].
+17	Second, root translation is a critical component of human motions, allowing the latter to serve as a strong prior after an association is learned.
+18	Hence, by analyzing human poses, one can make an informed estimation of the velocity of human movement.
+19	Building upon these insights, we present [WHAC|MODEL], a novel framework designed to jointly estimate expressive human models and camera movements using a monocular video.
+20	For any given input video, camera-frame [SMPL-X|MODEL] parameters and a preliminary camera trajectory are first estimated using plug-and-play [EHPS|MODEL] [CITE] and visual odometry [CITE] models.
+21	The human-camera relative positions are first deduced.
+22	These estimations are then utilized with VO estimations to canonicalize the sequences of human poses for accurate velocity estimation.
+23	Consequently, the scale of the camera trajectory can be recovered.
+24	It is noteworthy that [WHAC|MODEL] pioneers whole-body, optimization-free estimation in a world-grounded context to recover human and camera trajectories jointly.
+25	Moreover, the development of a new dataset becomes essential to more accurately assess model performance on world-grounded human motions and camera trajectories across a broader spectrum of scenarios.
+26	Recent studies have underscored the surprising efficacy of synthetic data [CITE], thanks to its diversity and controllability.
+27	Inspired by these findings, we introduce [WHAC-A-Mole|DATASET], a comprehensive synthetic dataset for World-grounded Humans And Cameras with a rich collection of Animated subjects under MOving viewpoints in muLtiple Environments.
+28	[WHAC-A-Mole|DATASET] features comprehensive motion sequences that include 1) interactive human activities from [DLP-MoCap|MODEL] [CITE], 2) partner dances from [DD100|MODEL] [CITE], in addition to 3) the standard [AMASS|MODEL] [CITE] motion repository.
+29	Notably, [WHAC-A-Mole|DATASET] includes automatically generated camera trajectories that mimic cinematic filming techniques, such as tracking shots and arc shots, thereby offering a high level of realism.
+30	We validate our [WHAC|MODEL] on standard benchmarks and [WHAC-A-Mole|DATASET] to obtain consistent performance gains compared to the state-of-the-art (SoTA) methods under both camera-frame and world-grounded settings.
+31	[WHAC|MODEL] even demonstrates a surprising capability to handle corner cases when motion-based and camera-based observations contradict, paving the way for potential applications.
+32	In summary, our contributions are three-fold.
+33	First, we propose [WHAC|MODEL], a novel regression-based framework that capitalizes on human priors for the pioneering world-grounded [EHPS|MODEL] method.
+34	Second, we contribute [WHAC-A-Mole|DATASET], a comprehensive benchmark with accurate human and camera annotations of diverse human activities.
+35	Third, our empirical evaluations underscore the superior performance of [WHAC|MODEL] across multiple benchmarks.
+36	[EHPS|MODEL] captures body, face, and hands from monocular images or videos, typically through parametric human models (e.g.., [SMPL-X|MODEL] [CITE]).
+37	Early optimization-based method [CITE] fits [SMPL-X|MODEL] models on 2D keypoints, and was soon outperformed by regression-based methods that were [trained|STAGE] on a large amount of paired data.
+38	Two-stage methods estimate body parameters first, then hand/face parameters from crop-out image patches [CITE].
+39	Recently, [OSX|MODEL] [CITE] proposes the one-stage paradigm that estimates body, hand, and face with shared features.
+40	This paradigm shift simplifies the pipeline and led to the first foundation model [SMPLer-X|MODEL] [CITE] that achieved unprecedented generalization ability across key benchmarks.
+41	However, despite their success, these methods estimate parametric humans in the camera coordinate, lacking information on the global trajectory especially when the camera is moving.
+42	Estimation of human trajectory in world coordinate system typically requires a multi-camera setup [CITE] or additional wearable devices (e.g..., [IMU|MODEL] [CITE] or electromagnetic sensors [CITE]).
+43	Methods that require only a single camera often rely on other assumptions: Yu et al..
+44	[CITE] needs the scene to be provided by the user and Luvizon et al..
+45	[CITE] assumes a static camera.
+46	D&D [CITE], [GLAMR|MODEL] [CITE], and [TRACE|MODEL] [CITE] estimate global human trajectories from single-frame poses or image features.
+47	However, camera and human rotation have a coupled effect on camera-frame global orientation estimation, which leads to ambiguity.
+49	[CITE] leverages Structure-from-Motion (SfM) [CITE] to reconstruct both camera and human trajectories and adjust human's scale to match the camera's, which may not reflect the absolute scale.
+50	Recently, [SLAHMR|MODEL] leverages [SLAM|MODEL] [CITE] and human motion prior [CITE] in the optimization to recover humans and the camera.
+51	However, the process is computationally expensive and takes excessively long to complete.
+52	[PACE|MODEL] [CITE] also leverages visual odometry [CITE] for camera pose estimation and a faster human motion to significantly accelerate the optimization process but is still time-consuming.
+53	[WHAM|MODEL] [CITE] is the first regression-based work in the domain that features real-time performance.
+54	It takes camera estimation (angular velocity) as the input and estimates human parameters in the camera frame and human trajectory in the world frame through separate branches, while the camera trajectory is not recovered.
+55	Our [WHAC|MODEL] aims to recover both human and camera trajectories in the world coordinate with accurate scales.
+56	Recovering accurate 3D dimensions from 2D observations is an ill-posed problem: a small object at a close range may appear the same as a large object at a far range.
+57	In this section, we aim to address two ambiguities with priors that are surprisingly effective, but not thoroughly utilized in existing [EHPS|MODEL] works: the parametric humans themselves.
+58	We aim to estimate human and camera pose sequences in the world coordinate system.
+59	The humans are represented by [SMPL-X|MODEL] parameters: global orientation θwgo [R1|METRIC]×3, translation twh [R1|METRIC]×3, body pose θb R21×3, left hand pose θlh R15×3, right hand pose θrh R15×3, jaw pose θj [R1|METRIC]×3, body shape β [R10|METRIC] and facial expression φ [R10|METRIC]. The cameras are represented by world-frame rotation Rwc R1×3 and translation twc [R1|METRIC]×3. In this work, the superscript indicates the coordinate system (i.e.., w for world and c for camera).
+60	typically omits absolute depth estimation.
+61	Hence, primary metrics (e.g.., [PA-MPJPE|METRIC], [MPJPE|METRIC], and [PVE|METRIC]) all perform root alignment.
+62	We employ [SMPLer-X|MODEL] [CITE], a strong foundation model that demonstrates accurate estimation of human pose and shapes.
+63	We add additional GRUs before the prediction heads and [finetune|STAGE] the model to better capture the temporal cues.
+64	typically provides high-quality Rwc; the trajectory formed by twc is scaleless but accurate in shape.
+65	We also follow the standard to define the first camera frame of the input video as the world coordinate system.
+66	Mainstream [EHPS|MODEL] methods [CITE] recover parametric humans in the camera space and adopt a weak perspective camera model, which considers all points to be at the same depth away from the camera.
+67	where f* indicates the focal length in NDC (Normalized Device Coordinate) space (image pixel coordinates are normalized into [-1, 1]). tch = (tx, ty, tz) is the root translation in the camera frame, (δx, δy, δz) is the relative translation of a point relative to the root.
+68	Hence, the projected 2D point (NDC space) is written as:
+69	where s is the scale parameter.
+70	The [SMPL-X|MODEL] estimator also predicts camera parameters (s, tx, ty) to reproject [SMPL-X|MODEL] joints on the image plane.
+71	Hence, we obtain the relationships between focal length, depth, and s:
+72	where f is the focal length in pixels.
+73	I is the resolution (side pixel length) of the input crop to the [SMPL-X|MODEL] estimator.
+74	We point out that although these camera-frame methods do not supervise the human root depth tz, by [training|STAGE] the model to produce a scale s that overlays [SMPL-X|MODEL] accurately back on the image plane, the model implicitly learns human root depth tz that is coupled with focal length f as illustrated in Figure 3b).
+75	A dummy focal length of 5,000 is often used [CITE], however, this leads to unrealistic human root depth tz.
+76	We highlight that accurate intrinsic parameters are accessible from many devices, and our empirical results show using the diagonal pixel length [CITE] also yields satisfactory results.
+77	In recent years, there has been a plethora of high-quality optical motion capture datasets that become available, covering a wide range of human activities.
+78	Previous art [CITE] estimates human global trajectory from 2D keypoint observations, which may not capture subtle 3D information.
+79	Hence, we propose to learn absolute scale from 3D human motions.
+80	First, for a [SMPL-X|MODEL] sequence of K frames, estimated in the camera coordinate system, we compute the 3D joint coordinates.
+81	Specifically, for each frame:
+82	where M is the [SMPL-X|MODEL] parametric model.
+83	We select 15 joints (14 [LSP|MODEL] [CITE] joints and the pelvis) from the original 55 joints.
+84	We then compute the joints in the world coordinate system:
+85	where Tvo is the visual odometry's estimation (camera-to-world transformation).
+86	Note that twc does not have a valid scale.
+87	To facilitate the training, we standardize the input: we define a canonical frame where the human is root-aligned with zero global orientation.
+88	We then compute the canonical transformation Tcano by using the first (0th) frame's rotation and offset the translation to zero:
+89	where Rwc,0 is 0th camera rotation in the world frame estimated from visual odometry, θcgo,0 is 0th global orientation estimated in the camera space, pw0 is the pelvis joint of Jw0. Note Rwc,0 is an identity matrix I3 as the 0th camera frame is defined as the world frame.
+90	All joints are then canonicalized as Jcano = Tcano × Jw.
+91	Our MotionVelocimeter then estimates per-frame velocity in the canonical space:
+92	where the velocity is then de-canonicalized back to the world frame:
+93	with Vworld, we can reconstruct the human trajectory with scale in the world coordinate system.
+94	MotionVelocimeter only requires a simple architecture that we include in the Supplementary Material.
+95	As we obtain human trajectory twh with absolute scale, one possible way is to align the human trajectory derived from the VO-estimated camera trajectory using camera-frame human root translation to twh.
+96	However, Figure 3a) shows that such alignment is problematic as the human trajectory derived from scaleless camera trajectory may be invalid.
+97	Hence, we propose to transfer the scale to the camera trajectory in two steps.
+98	First, we derive a camera trajectory from the human trajectory:
+99	This derived camera trajectory already has an accurate scale with a good shape.
+100	However, we find that the camera trajectory estimated by VO has a better, more robust shape because it can leverage visual cues that are much denser than human motion cues.
+101	In this light, we perform Umeyama's method [CITE] (shown as U→) to align the VO-estimated camera trajectory with the human-derived camera trajectory twc,derived while discard Rwc,derived and keeping the camera rotation Rwc:
+102	Hence, we then update human trajectory by deriving it from the aligned camera trajectory twc,final:
+103	As a result, we obtain human trajectory twh,final and camera trajectory twc,final, both in the world coordinate system and with absolute scales.
+104	We highlight that [WHAC-A-Mole|DATASET] combines fine-crafted automatic camera movements with varied characters animated with diverse, high-quality motion sequences to generate a dataset with accurate camera and [SMPL-X|MODEL] annotations.
+105	The dataset is constructed with the advanced human data synthesis toolbox [XRFeitoria|MODEL] [CITE].
+106	It leverages SMPL-XL (a layered extension of [SMPL-X|MODEL]) to create virtual humans with diverse body shapes, clothing, and accessories.
+107	We follow [SynBody|MODEL] [CITE] in the scene setup, subject creation, and placement.
+108	We further improve the data synthesized in two ways: diverse motion sources (4.1) and camera trajectory generation (4.2).
+109	In Table 1, we compare [WHAC-A-Mole|DATASET] with popular video-based benchmarks with both camera and human annotations.
+110	[WHAC-A-Mole|DATASET] features a competitive scale of training instances and video sequences, multiperson scenes with track IDs, contact labels, accurate camera pose and [SMPL-X|MODEL] annotations.
+111	We split [WHAC-A-Mole|DATASET] by motion sequence into 80%:20% for [training|STAGE] and testing.
+112	Examples of [WHAC-A-Mole|DATASET] are visualized in Figure 4.
+113	[AMASS|MODEL] [CITE] is a popular motion repository, widely used by existing synthetic datasets [CITE].
+114	However, [AMASS|DATASET] only contains single-person motions.
+115	As a result, synthetic data is captured in virtual scenes populated with unrelated single-person motions, typically scattered sparsely to avoid collision.
+116	However, close human interactions are common in daily life, and difficult to solve.
+117	In this light, we select two latest motion datasets that contain comprehensive interactive human motions.
+118	First, [DD100|MODEL] [CITE], a duet dance motion capture dataset that includes near two hours of partner dances of 10 different genres.
+119	Second, [DLP-MoCap|MODEL] [CITE], a motion capture dataset containing daily interactions between two subjects.
+120	Since SMPL-XL models are fully compatible with [SMPL-X|MODEL] body pose sequences, we animate virtual characters with a combination of [AMASS|DATASET], DD100, and DLP-MoCap.
+121	To better model the camera movement, we adopt the representation in Rao et al..
+122	[CITE] to define the camera in a human-centric spherical coordinate system (rc, θc, φc), in which the rc represents the distance from the camera to the character, while the polar angle θc and the azimuthal angle φc define the angle between the camera's looking direction and the character's facing direction.
+123	Therefore, given a character's location (xch, ych, zch) and facing direction (θch, φch), the camera's location in the world space is
+124	where the θ = (θc + θch) 2π, the φ = (φc + φch) 2π, and the camera's rotation is thereby calculated by restricting the camera look at the (xch, ych, zch).
+125	In [WHAC-A-Mole|DATASET], we design two types of shot scales including the medium shot and the full shot, which respectively use the location of the neck and the pelvis as the character's location (xch, ych, zch).
+126	For the motion sequences that consist of multiple characters, the (xch, ych, zch) and the (θch, φch) are derived from the average of the locations and the facing directions of all the characters.
+127	Based on the human-centric spherical coordinate system (rc, θc, φc), we design different keyframe-setting strategies to simulate five common camera movements below.
+128	- Arc shot adds equally-spaced keyframes to rotate the camera around the character horizontally by increasing or decreasing φc[φmin, φmax] or vertically by increasing or decreasing θc[θmin, θmax].
+129	Moreover, the angular velocity of the arc shots can be controlled by adjusting the Δφc or the Δθc between two adjacent keyframes.
+130	- Push shot also adds equally-spaced keyframes and moves the camera towards the character by decreasing the rc.
+131	More specifically, the fraction of the character in the view, which is more intuitive when filming, is used to indirectly decrease the rc by
+132	where the hbbox is the height of the character's bounding box in the camera space, the frac is the desired fraction of the character in the view, the as is the aspect ratio of the camera frame, and the fov is the field of view of the camera.
+133	Similar to the arc shots, the speed of the camera movement can be adjusted by setting the Δ frac between two adjacent keyframes.
+134	- Pull shot is opposite to the push shot and moves the camera further away from the character by increasing the rc under the control of the frac.
+135	Randomly sampling frac in a range [fracmin, fracmax] at different keyframes derives continuous pushing and pulling, which is commonly used when filming dances.
+136	- Tracking shot follows the character and maintains the relative position between the camera and the character, i.e.., maintain the (rc, θc, φc) of the camera in the human-centric spherical coordinate system.
+137	A new keyframe of the tracking shot is added when the overlap ratio of the character's bounding box in the current frame and in the last keyframe is greater than a threshold λoverlap.
+138	- Pan shot rotates the camera horizontally to keep the camera looking at the character, therefore it is another way to make the camera follow the character, and it shares the same rule with the tracking shot to add a new keyframe.
+139	Rather than assigning a specific camera movement to an entire human motion sequence, our pipeline automatically combines several types of camera movements into one motion sequence to increase the variety of camera movements.
+140	For example, when capturing static motions (whose longest edge of the bounding box formed by the (xch, ych, zch) across all frames is less than a threshold λbbox) or interactive motions, we combine the horizontal and the vertical arc shots with the random pull or push shots to rotate the camera around the characters as well as transiting smoothly between different shot angles, such as high-angle, low-angle or eye-level, and pushing in or pulling out the distance between the camera and the characters to increase the rhythm of the camera movement.
+141	For the motions with long-distance movements, we combine the tracking shots and the pan shots to follow the character.
+142	If the character's facing direction is stable (i.e.., that the rotation angle from the character's facing direction in the last keyframe to the current keyframe is less than a threshold λangle), we use the tracking shot.
+143	Otherwise, we use the pan shot.
+144	This rule effectively smooths the camera's movement, especially when the character turns dramatically.
+145	We evaluate [WHAC|MODEL] on both camera-frame and world-grounded benchmarks to compare its parametric human recovery abilities with existing SoTA methods.
+146	Due to space constraints, we include [inference|STAGE] speed comparison, more visualizations on trajectory reconstruction, and more qualitative results in the Supplementary Material.
+147	We [finetune|STAGE] [SMPLer-X-B|MODEL] [CITE] with [EgoBody|MODEL], [3DPW|MODEL], and [EMDB|DATASET] for camera-frame estimation of [SMPL-X|MODEL] parameters.
+148	[WHAC-A-Mole|DATASET] (with motions from [AMASS|DATASET], DD100, and DLP-MoCap), [3DPW|MODEL], [EMDB|DATASET], and [RICH|MODEL] are used to [train|STAGE] the MotionVelocimeter.
+149	More details are in the Supplementary Material.
+150	In addition to our proposed [WHAC-A-Mole|DATASET], mainstream benchmarks for human pose and shape estimation with parametric human labels are used.
+151	[EgoBody|MODEL] [CITE] includes 125 sequences of 36 subjects in 15 indoor scenes, featuring 3D human motions interacting with scenes.
+152	We study the EgoSet that is captured by a head-mounted camera; 2) [3DPW|MODEL] [CITE], a popular dataset with 60 sequences captured by an iPhone, featuring diverse human activities in outdoor scenes; 3) [EMDB|DATASET] [CITE] provides 58 minutes of motion data of 10 subjects in 81 indoor and outdoor scenes.
+153	Notably, it contains a subset, [EMDB|DATASET] 2, that contains global trajectories of humans and cameras. 4) [RICH|MODEL] [CITE] consists of 142 multi-view videos with 22 subjects and 5 scenes with 6-8 fixed cameras.
+154	[RICH|MODEL] is not used for evaluation as the cameras are static.
+155	we use the standard [Mean Per Joint Position Error|METRIC] ([MPJPE|METRIC]), Procrustes-aligned [MPJPE|METRIC] ([PA-MPJPE|METRIC]), Per Vertex Error ([PVE|METRIC]) in millimeters (mm), and Acceleration error (Accl.) in m/s2. Note that these metrics are evaluated after root alignment between estimated and ground truth parametric humans, thus not considering discrepancy in translation estimation.
+156	In this light, we also report [T-MPJPE|METRIC] [CITE] and similarly [T-PVE|METRIC], which are variants of [MPJPE|METRIC] and [PVE|METRIC] that includes translation estimation to reflect the [accuracy|METRIC] of depth estimation in the camera space.
+157	we follow previous works [CITE] to split human motion sequences with global trajectory into 100-frame segments.
+158	The segments are Procrustes-aligned to the ground truth for [MPJPE|METRIC] computation: W-MPJPE100 if the first two frames are used in the alignment or WA-MPJPE100 if the entire segment.
+159	To evaluate the quality of trajectory, we extend Average Trajectory Error ([ATE|METRIC]) [CITE] to [C-ATE|METRIC] and [H-ATE|METRIC] for camera and human respectively, which are computed after Procrustes-alignment of estimated and ground truth trajectories.
+160	All metrics are in millimeters (mm).
+161	We also report respective Alignment Scales (AS) used in the alignment for the camera (C-AS) and human (H-AS) and values closer to 1.0 indicate more accurate scale estimation.
+162	In Table 3, we evaluate on [WHAC-A-Mole|DATASET] in Table 2. [WHAC-A-Mole|DATASET] provides expressive human (i.e.., [SMPL-X|MODEL]), with accurately annotated camera motions.
+163	Since no existing [EHPS|MODEL] methods produce [SMPL-X|MODEL] in the world coordinate system and a strictly fair comparison is not plausible, we build the first benchmark by making two adaptations to the SoTA methods ([OSX|MODEL] [CITE] and [SMPLer-X|MODEL] [CITE]): camera-frame translation estimation and visual odometry.
+164	Implementation details are included in the Supplementary Material.
+165	It is noted that methods that achieve good results on [EMDB|DATASET] still struggle on [WHAC-A-Mole|DATASET], which can be attributed to the more challenging scenarios of [WHAC-A-Mole|DATASET] (involving hard poses, diverse interactions, occlusions, and complicated camera movements).
+166	We hope [WHAC-A-Mole|DATASET] can serve as a useful foundation for future world-grounded [EHPS|MODEL] research.
+167	Moreover, we compare [WHAC|MODEL] with both body-only methods ([GLAMR|MODEL] [CITE], [SLAHMR|MODEL] [CITE], and [WHAM|MODEL] [CITE]) and whole-body methods ([OSX-L|MODEL] [CITE] and [SMPLer-X|MODEL] [CITE]) on [EMDB2|MODEL], where [WHAC|MODEL] achieves best performance, even surpassing body-only methods that are native to [EMDB|DATASET]'s [SMPL|MODEL] annotations.
+168	In Table 4, it is shown that [WHAC|MODEL] outperforms existing SoTAs.
+169	We highlight that 1) [WHAC|MODEL] archives immense T-PVE-all improvement, which captures absolute depth estimation from humans to cameras.
+170	This is because [WHAC|MODEL] formulates the subject distance to the camera. 2) With temporal information embedded in the [EHPS|MODEL] module, [WHAC|MODEL] attains substantial reductions in acceleration error (Accl.) compared to previous single-frame SoTAs.
+171	Moreover, temporal cues also lead to significant performance gains in hand and face estimation.
+172	In Table 5, we further evaluate [WHAC|MODEL] on [EMDB|DATASET] and [3DPW|MODEL], where the plausibility of camera-frame human translation estimation and the significance of temporal modeling are validated again.
+173	Albeit [WHAC-A-Mole|DATASET] is mainly designed for world-grounded evaluation of human and camera pose sequences, we evaluate [WHAC|MODEL]'s performance under the camera-frame setting on [WHAC-A-Mole|DATASET] in Table 6. Similar to previous experiments, it is observed that [WHAC|MODEL] is on par with [SMPLer-X|MODEL] with better performance on the acceleration error.
+174	We evaluate the necessity of the key components in Table 7. It is observed that using visual odometry alone (body trajectory depends on estimated camera trajectory) leads to accurate camera trajectory shape (lowest camera trajectory error) but lacks accurate scale (alignment scale is far from 1.0).
+175	Using MotionVelocimeter alone (camera trajectory depends on estimated body trajectory), however, results in very accurate scale recovery and better body trajectory error.
+176	[WHAC|MODEL] leverages the scale recovery ability of MotionVelocimeter and visual odometer, achieving high-quality body and camera trajectories with only a slight decline in scale [accuracy|METRIC].
+177	We highlight that [WHAC|MODEL] is the first regression-based, whole-body method that simultaneously predicts camera and human trajectories.
+178	We highlight that the camera provides supplementary cues to human motions.
+179	In Figure 5 a) and b), we test two corner cases where the human motion itself can be misleading: when human pose appears stationary but there is root movement in the world coordinates (e.g.., skateboarding), and when human pose clearly indicates motion but there is no root movement in the world coordinates (e.g.., running on a treadmill).
+180	Our formulation considers both motion and camera cues to predict the correct trajectories whereas [WHAM|MODEL] fails, which leverages foot contact and locking but no camera information in human's global trajectory estimation.
+181	We also show complicated scenarios on c) in-the-wild video from TikTok, which features a fast-moving object.
+182	Our MotionVelocimeter can estimate reasonable root movement, whereas [WHAM|MODEL]'s contact estimation and foot-locking results in a floating subject.
+183	More visualizations are included in the Supplementary Material.
+184	In conclusion, we present [WHAC|MODEL], the pioneering regression-based [EHPS|MODEL] method that jointly recovers human motions and camera trajectories in the world coordinate system.
+185	Moreover, our [WHAC-A-Mole|DATASET] serves as a useful benchmark for the evaluation of world-grounded [EHPS|MODEL] methods.
+186	[WHAC|MODEL] achieves SoTA performance on both standard benchmarks and our proposed [WHAC-A-Mole|DATASET], demonstrating strong potentials for downstream applications.
+188	[WHAC-A-Mole|DATASET] includes a rich collection of multiperson scenarios that may require special algorithm designs to tackle close interaction and occlusions, which [WHAC|MODEL] lacks.
+189	We leave this to the future work.
+190	Potential negative societal impact.
+191	[WHAC|MODEL] may be used for unwarranted surveillance as it recovers human trajectories in the world frame.

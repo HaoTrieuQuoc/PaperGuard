@@ -1,0 +1,246 @@
+# test paper 15: 978-3-031-72673-6_4 | Dataset Growth
+0	Deep learning benefits from the growing abundance of available data.
+1	Meanwhile, efficiently dealing with the growing data scale has become a challenge.
+2	Data publicly available are from different sources with various qualities, and it is impractical to do manual cleaning against noise and redundancy given today's data scale.
+3	There are existing techniques for cleaning/selecting the collected data.
+4	However, these methods are mainly proposed for offline settings that target one of the cleanness and redundancy problems.
+5	In practice, data are growing exponentially with both problems.
+6	This leads to repeated data curation with sub-optimal efficiency.
+7	To tackle this challenge, we propose [InfoGrowth|DATASET], an efficient online algorithm for data cleaning and selection, resulting in a growing dataset that keeps up to date with awareness of cleanliness and diversity.
+8	[InfoGrowth|DATASET] can improve data quality/efficiency on both single-modal and multi-modal tasks, with an efficient and scalable design.
+9	Its framework makes it practical for real-world data engines.
+10	Deep learning benefits from the growing abundance of available data.
+11	Various datasets [CITE] have been created and shared, contributing to the development of deep learning applications.
+12	In general, the scale of available data keeps growing (Fig. 3 web data growth).
+13	Even for a single task, there would be multiple datasets with a growing size over time.
+14	It has been almost impractical to manually maintain nowadays datasets.
+15	How to efficiently deal with the growing scale of data is becoming a challenge.
+16	Specifically, many prominent datasets [CITE] were collected from the Internet and then cleaned up by human annotators at a high cost.
+17	However, data continues to emerge on the Internet.
+18	According to [CITE], 0.33 zettabytes of data will be created every day in 2024 with an increasing speed.
+19	Under these circumstances, collecting web data and doing traditional human cleaning is no longer feasible.
+20	Web data usually has complex sources and various qualities, so directly adding them to the training would reduce the benefit of already collected high-quality data, as web data are likely to have noise and redundancy.
+21	The problem of how to efficiently utilize web data is worth studying.
+22	[BLIP|MODEL] [CITE] adopts bootstrapping to filter and relabel noisy web data based on the model's self-prediction and human-annotated [finetuning|STAGE].
+23	Its remarkable results suggest that their data processing greatly improves data quality.
+24	However, [BLIP|MODEL] involves model [training|STAGE] on all collected data, which may be difficult to scale to even larger data scales.
+25	To scale data processing to an even larger scale, we define the problem in a recursive way.
+26	Given a set of data already collected, a new data point can be divided into 3 types: (1) out-of-distribution (noisy) data, (2) redundant data, and (3) clean data with new information.
+27	Noisy data need to be filtered out or relabeled; redundant data provide marginal benefit compared to clean data with new information, so its sampling frequency should be correspondingly lowered.
+28	Following the above analysis, creating a good dataset can be interpreted as repeatedly adding one informative sample to an already maintained dataset.
+29	Based on this idea, we propose [InfoGrowth|DATASET], a novel framework for efficient online dataset growth with cleanness and diversity awareness.
+30	It takes the streaming data as input and returns a clean and diverse dataset.
+31	Specifically, for adding a new data point, we estimate its noisy degree and redundancy according to its neighborhood in the already collected dataset.
+32	Noisy samples are then relabeled, whereas redundant samples are sampled less frequently or removed.
+33	The near-neighbor search is based on an efficient online algorithm, so [InfoGrowth|DATASET] has better efficiency and scalability than the previous dataset cleaning algorithms.
+34	[InfoGrowth|DATASET] works for both single-modality tasks and multi-modality tasks across different model architectures.
+35	It can achieve 2x~4x data efficiency in both settings, even surpassing its offline counterparts.
+36	It is designed to be efficient and scalable, which would be practical for real-world data engines.
+37	We hope this work will benefit the dataset preparation of deep learning and sustainable AI.
+38	Datasets are a crucial part of deep learning, serving as the foundational bedrock upon which deep learning models are trained and validated.
+39	Single-modal datasets emerge since the beginning stage of deep learning.
+40	[MNIST|MODEL] [CITE], [CIFAR10/100|DATASET] [CITE], [ImageNet|DATASET] [CITE], [COCO|DATASET] [CITE] are the most classical datasets for computer vision, which were all human-labeled, with size ranging from ~10k to 10M.
+41	Later datasets with much larger sizes like [JFT|MODEL] [CITE] are labeled automatically by algorithm and have a size from 300M to billion, which is far beyond human capability to label.
+42	This transition from human labeling to algorithm labeling also happens in other fields like multi-modal datasets.
+43	Multi-modal Datasets encompass diverse data types such as images, text, speech, and audio with paired relations.
+44	They can capture rich and nuanced information.
+45	[COCO|DATASET] [CITE], [Flickr30K|DATASET] [CITE], and [Visual Genome|MODEL] [CITE] are human-labeled datasets with high-quality image text data pairs.
+46	[SBU|MODEL] [CITE] collects data from the internet and does a cleaning to select useful pairs.
+47	[YFCC100M|MODEL] [CITE] filters 100 million media objects from [Flickr|DATASET] with certain criteria, with metadata paired.
+48	[CC3M|MODEL] [CITE] extract and filter image caption annotations from billions of web pages using Google APIs; with the same procedure and relaxed constraints, [CC12M|MODEL] [CITE] was created.
+49	[LAION|MODEL] [CITE] filter data from [Common Crawl|MODEL] [CITE] with [CLIP|MODEL] [CITE] score, resulting in a 400M and 5B dataset respectively.
+50	[WebVid|MODEL] [CITE] collects 10 million video clips with captions from the internet.
+51	We can see when the dataset size comes to hundreds of millions, human cleaning/labeling is almost infeasible, and automatic methods are employed to craft most extra-large scale datasets.
+52	Meanwhile, extra-large scale datasets like LAION-5B remain almost uncurated, let alone [Common Crawl|MODEL] [CITE] which grows in billion pages monthly.
+53	To reduce the influence of noise in web data, researchers have proposed many techniques.
+54	For multimodal datasets, the methods mainly include soft-labeling, filtering, and recaptioning.
+55	[ALBEF|MODEL] [CITE] utilizes a [momentum|HPARAM_NAME] model to provide pseudo-targets and take weighted mean with the original target, serving as denoised soft labels.
+56	[BLIP|MODEL] [CITE] follows the design of ALBEF and further cleans the dataset with captioning and filtering using the same model [trained|STAGE] on noisy data and [fine-tuned|STAGE] on clean data.
+57	It has been shown that much higher data efficiency can be achieved with cleaned data.
+58	For single modal data, [DivideMix|MODEL] [CITE] and [Segment Anything|MODEL] [CITE] are two representative works.
+59	DivideMix employs semi-supervised training to fight against noise, training two models together that supervise each other's data cleanness and detect the other's training data noise.
+60	In contrast, Segment Anything uses model-assisted human annotation together with model-labeled data to build a semi-supervised training cycle, aligning the model predictions to human annotations.
+61	The majority of these works involve model [training|STAGE] on given data and/or human annotation.
+62	Segment Anything even [train|STAGE] the model for multiple runs.
+63	Multimodal Models.
+64	[CLIP|MODEL] [CITE] is an influential multimodal model that employs natural language supervision for classification tasks.
+65	It trains one image encoder and one text encoder with contrastive loss to predict the image-text pairwise relationship, which greatly improves training efficiency compared to traditional supervised learning using labels.
+66	Following it, [BLIP|MODEL] [CITE] further adds two other tasks together for [training|STAGE]: predicting whether a chosen image-text pair is matching (image-text matching loss), and predicting masked text based on the image (language modeling loss).
+67	Another improvement is its soft labeling from [ALBEF|MODEL][CITE].
+68	These modifications lead to a better capability of [BLIP|MODEL] than [CLIP|MODEL], allowing it to perform more vision language tasks (such as captioning, [VQA|DATASET]) other than classification or retrieval.
+69	More recently, [BLIP-V2|MODEL] [CITE] utilizes Q-Former to bridge the representation of trained image encoder and large language model.
+70	[MiniGPT-4|MODEL] [CITE] further adds an instruction [fine-tuning|STAGE] stage to [BLIP-V2|MODEL] and uses [Vicuna|MODEL] [CITE] as the language model.
+71	These modifications equip multimodal models with stronger language skills.
+72	Submodular Function is a set function that describes the decreasing benefit of adding one element to a set.
+73	Let Ω be a finite set, submodular function f is defined as:
+74	This kind of function is broadly used in many fields.
+75	We design a function inspired by it to efficiently estimate the information gain of selected samples.
+76	Online Approximate Near Neighbor Search Algorithm.
+77	Traditional submodular function cost O(n) for each element.
+78	This would sum to O(n2) overall cost, which is not practical for today's billion-scale dataset.
+79	Therefore to reduce this cost, we introduce online approximate near neighbor search (e.g. [HNSW|MODEL] [CITE]) to do an efficient neighbor search in O(logn) time and then calculate a neighborhood-based gain.
+80	The submodular property (1) still holds, while neighborhood samples provide a faster estimation of the gain.
+81	In even larger scale settings, distributed approximate near neighbor search [CITE] could be employed.
+82	In general, machine learning datasets can be interpreted as conditioned data.
+83	Despite there are various types of datasets, it is possible to interpret all datasets from the same Bayesian [inference|STAGE] perspective.
+84	For example, classification tasks learn the conditioning of image data on class; multimodal retrieval tasks learn the mutual conditioning of data pair; auto-regressive next token prediction learns the next token distribution conditioned on the previous context.
+85	Most datasets are used to capture a conditioned distribution P(d|c) or P(c|d) where d is the data and c is the interested condition.
+86	For classification tasks, the interested condition c is the class of given data, and the target is P(c|d) .
+87	Multimodal retrieval tasks are to predict P(d1|d2) and P(d2|d1) where d1,d2 are paired data in different modalities; their corresponding condition is each other.
+88	Unsupervised datasets are also conditioned on themselves, at either a coarse-grained level (sample-wise, such as contrastive learning) or a fine-grained level (pixel-wise or token-wise, such as [MAE|MODEL] and Next Token Prediction).
+89	Their intrinsic differences are in the mapping relationships: many-to-one, many-to-many, one-to-many.
+90	From this angle of view, datasets of different types can be unified.
+91	Leveraging this insight, we can first map data into an embedding space where the embeddings are separable according to conditions c, then we can detect the out-of-distribution samples (noise) and redundant samples (low information gain for the task) in the embedding space.
+92	A good multimodal model would be a preferred encoder to provide a unified view.
+93	Its training objective targets to make the embeddings distributed separably in the space according to natural language.
+94	If a multimodal model is strong enough, all data would be theoretically hyper-surface separable by human-defined conditions as long as the condition can be defined by natural language.
+95	Within an established embedding space, given a set of correctly conditioned data, we can estimate the quality of a new given data point.
+96	By adding good data points step by step and efficiently scaling this assessment, it is possible to make datasets grow, with a higher efficiency than "collect then clean".
+97	Following the theoretical analysis, we design our method [InfoGrowth|DATASET] as shown in Fig. 4. Given an input data stream, each data point is first encoded by a backbone model (we use [BLIP|MODEL] here) to be an embedding.
+98	Then in this embedding space, we design an efficient way to estimate the quality of the data point according to already cleaned data.
+99	Clean ones are added to the dataset with calculated "gain", while noisy ones are relabeled and re-estimated.
+100	In short, the pipeline mainly consists of: a multimodal encoder model as the backbone, a cleaner for data cleaning, a gain calculator to measure the information gain, and a sampler for choosing samples.
+101	The algorithm can be summarized as Alg. ?.
+102	[InfoGrowth|DATASET] Algorithm (for 1 step) Streaming data pairs (di,ci), neighbourhood hyperparameter k, list L, NearNeighbour search architecture NN Processed data list L with gain p Cleaner(ci, di) p < δ ci Cleaner(di) p Cleaner(ci, di) p < δ Continue dfeature Encoder(di) Neighbors=NN(dfeature,k) gi mean(cosine-distance(dfeature,Neighbours)) Add (di,ci, gi) to L, sample based on gi values Add dfeature to NN
+103	Cleaner, by its nature, is a model predicting P(c|d).
+104	When the cleaner prediction has a lower noise than the given data, its prediction could help improve the label quality.
+105	Following [BLIP|MODEL] [CITE], on multimodal datasets, the cleaning process mainly uses filter and recaption to improve the data alignment and reduce noise.
+106	We use a trained [BLIP|MODEL] model (vit-base-129M) as the encoder and encode image/text into the multimodal representation.
+107	The recaptioner we use is [MiniGPT-4|MODEL]. Benefiting from the latest development in LLM and multimodal training, it can provide better recaption with a comprehensive understanding of the images.
+108	For single modality tasks, a cleaner would be a trained model predicting P(c|d) so that it can detect suspicious samples and relabel the sample.
+109	A difference in our procedure is that we use the cosine similarity of two modalities' encoded features to filter samples whose multimodal cosine similarity is smaller than δ.
+110	This avoids the overhead of using another encoder in [BLIP|MODEL] to identify unmatched samples.
+111	The δ value can be decided in two ways: use a predefined value or update it with online data statistics.
+112	Inspired by submodular functions, we design a submodular-like function for calculating the information gain of a data pair (d,c).
+113	Traditional submodular functions take O(n) time to calculate a sample's information gain, which would be a huge overhead for growing billion-scale datasets.
+114	To efficiently calculate the gain, we exploit an online approximate nearest neighbor search architecture [HNSW|MODEL] [CITE] to query the nearest k neighbors of a given data point.
+115	The cost of query and update are both O(log(n)) where n is the number of collected data points.
+116	Then we calculate the cosine distance of those neighbors to the given data, using the mean of distance as the information gain: GainInfo = meani([cos-dis(d,neighbouri)]).
+117	This design provides a submodular-like property (U V f(x,U)≥ f(x,V)) with higher efficiency (O(logn) compared to set operation O(n)).
+118	It also has a good awareness of the neighborhood to avoid redundancy.
+119	We then use the gain values for sampling, which further improves the data efficiency beyond cleaning.
+120	On the classification task, we add an "entropy gain" into consideration.
+121	It is defined to reflect how much a new sample helps to clarify classification boundary: GainEntropy=1-p, where p is the probability of using the near neighbor's class label to correctly predict the given data's label.
+122	This gain puts more weight on boundary data points than center data points.
+123	We design two kinds of samplers: static and dynamic.
+124	The static one aims to get better diversity with a fixed total amount of data, while the dynamic one aims to get better computational efficiency on more collected data.
+125	Our static sampling sets the probability of choosing a sample as:
+126	Based on the probability given by Eq. (2), we randomly choose samples without replacement to the target number.
+127	Our dynamic sampling uses a two-phase sampling strategy, with one phase for overall diversity and another phase for generalization (local diversity).
+128	The first phase has the same probability as Eq. (2), and use a total amount of j=1|L|Gj; the second phase use the following probability:
+129	and sample a total amount of j=1|L|G'j.
+130	In the training, the two phases take turns alternately at each epoch.
+131	This leads to a cost between 50% and 55% of [training|STAGE] with access to all data.
+132	We verify the effectiveness of our method on multiple popular datasets with different architectures and tasks, including 1. [BLIP|MODEL] [pretraining|STAGE] on multimodal dataset [CC3M|MODEL] and retrieval/caption evaluation. 2. [ResNet-50|MODEL] classification on single-modal dataset [ImageNet-1K|DATASET] [CITE]
+133	[CC3M|MODEL] is a dataset with web-crawled image-text pairs, filtered with Google API keeping only 0.1% of the raw data.
+134	This dataset contains a total of 2.7 million images.
+135	We use it to demonstrate the effect of our algorithm in different situations.
+136	It is the default dataset for ablation experiments.
+137	[ImageNet|DATASET] is a dataset with web-crawled images and human-annotated labels across a large number of classes.
+138	We use [ImageNet-1K|DATASET] which contains 1000 classes and 1.28M images to evaluate our method on single-modality.
+139	Implementation Details.
+140	For backbone encoding, the process is parallelizable without constraint on accelerator number.
+141	[CC3M|MODEL] cleaner uses [MiniGPT-4l|MODEL] which requires at least 1 NVIDIA A100 GPU.
+142	Other parts of the pipeline (gain calculation and sampling) can be run on the CPU.
+143	For the training of [BLIP|MODEL], we use PyTorch implementation from the official version and [train|STAGE] it on 8 NVIDIA A100 GPUs.
+144	The model is [pre-trained|STAGE] for [20|HPARAM_VALUE] [epochs|HPARAM_NAME] with a [batch size|HPARAM_NAME] of [640|HPARAM_VALUE] and an [AdamW|OPTIMIZER] [27] optimizer with a [weight decay|HPARAM_NAME] of [0.05|HPARAM_VALUE]. We follow the default [learning rate|HPARAM_NAME] [warm-up|HPARAM_NAME] from [1e-6|HPARAM_VALUE] to 3e-4 and a [linear|HPARAM_VALUE] decay with a rate of [0.9|VALUE]. For image data augmentation, we utilize [RandAugment|MODEL] [8] except for color inversion.
+145	During [pre-training|STAGE], we randomly crop images to a resolution of 224 × 224. Other implementation details can be found in the supplementary material.
+146	Image-text retrieval consists of two parts: (1) image as the query to retrieve texts (TR); (2) text as the query to retrieve images ([IR|METRIC]).
+147	The [pre-trained|STAGE] model is evaluated on [MSCOCO|MODEL] [CITE] and [Flickr30K|DATASET] [CITE].
+148	For the [COCO|DATASET] zero-shot setting, the [pre-trained|STAGE] model is directly evaluated on the test data.
+149	For zero-shot retrieval on [Flickr30K|DATASET], we follow the procedure proposed in [CITE] (zero-shot evaluation on [Flickr|DATASET] with the model [fine-tuned|STAGE] using MSCOCO).
+150	For the [fine-tuning|STAGE] setting, the model is further [fine-tuned|STAGE] on the [Flickr30K|DATASET] training data and evaluated on the validation/test data.
+151	As seen in Fig. 7, we [train|STAGE] the [BLIP|MODEL] model on the dataset processed by our method and the original [CC3M|MODEL].
+152	Our processed dataset uses less data and has a much higher data efficiency than using the original [CC3M|MODEL].
+153	With only 0.4M data (0.8M seen), our static dataset can surpass the training performance using the full original [CC3M|MODEL].
+154	Moreover, with our gain-based dynamic two-phase sampling (saving at least 45% training cost), the training takes only 8.2% of the [CC3M's|MODEL] computation and achieves a [3 percent|VALUE] [zero-shot text retrieval|METRIC] performance improvement on [COCO|DATASET].
+155	When the sample number increases, this gap is further enlarged.
+156	Compared to only recaptioning samples, [InfoGrowth|DATASET] shows higher data efficiency with gain-based sampling.
+157	In Table 1, we can see the dataset processed by [InfoGrowth|DATASET] demonstrates a strong zero-shot transfer ability on MSCOCO, using less than 1/6 data to surpass original [CC3M|MODEL].
+158	On [Flickr30K|DATASET], the data needed is increased to 1/2.
+159	In the next paragraphs, we evaluate our trained model on downstream cross-modal tasks.
+160	We first introduce these tasks:
+161	Visual Question Answering ([VQA|DATASET].) We evaluate our model’s performance on the [VQA|DATASET] [CITE] task, where the model needs to provide an answer based on an image and a question.
+162	We consider it as an answer generation task that allows open-vocabulary [VQA|DATASET] for better results, following previous works [22, 23].
+163	The results are presented in Table 2. The [BLIP|MODEL] [trained|STAGE] on [InfoGrowth|DATASET] outperforms baseline by InfoGrowthx% on test-dev splits, demonstrating the effectiveness of our InfoGrowthx for improving [VQA|DATASET] performance.
+164	Visual Reasoning.
+165	The Natural Language Visual Reasoning task is a binary classification task that requires the model to reason about two images and a question in natural language.
+166	The dataset (NLVR2) [CITE] contains 107,292 examples of human-written English sentences paired with web photographs.
+167	Multi-modal reasoning is crucial for the completion of this task.
+168	We observe that [BLIP|MODEL] [trained|STAGE] on our dataset achieved [InfoGrowth|DATASET]% [accuracy|METRIC] compared to InfoGrowthx% achieved by the [CC3M|MODEL], as shown in Table 2.
+169	[Image|DATASET] captioning.
+170	The task involves describing an input image, which we evaluate using No-Caps and [COCO|DATASET] datasets.
+171	Both datasets are [fine-tuned|STAGE] on [COCO|DATASET] with the Language Modeling (LM) loss.
+172	We adopt a zero-shot setting for No-Caps dataset, and start each caption with the phrase “a picture of” for the [BLIP|MODEL] architecture.
+173	We do not [pre-train|STAGE] using [COCO|DATASET] to avoid information leakage.
+174	Our results outperform the baseline with a much smaller quantity of [pre-training|STAGE] data, as shown in Table 2.
+175	Besides the multimodal datasets, [InfoGrowth|DATASET] can also be applied to single-modal datasets as analyzed in Sec. 3.2. A distribution of P(d|c) can be established in the embedding space, and the target objective P(c|d) can be transferred by Bayesian's rule to P(d|c)P(c)/P(d), which is proportional to P(d|c).
+176	Therefore, the corresponding data quality can be estimated within the same framework as in the previous subsection.
+177	[ImageNet|DATASET] Classification.
+178	We evaluate [InfoGrowth|DATASET] on [ImageNet-1k|DATASET] [CITE] Classification task using [ResNet-50|MODEL] [CITE].
+179	The corresponding gain is defined in Sec. 3.5 as the mean of information gain and entropy gain.
+180	The corresponding result is shown in Table 3. One can find that [InfoGrowth|DATASET] not only significantly surpasses traditional static dataset compression methods like GC and EL2N in both performance and computation cost, but also outperform dynamic pruning methods like UCB in final [accuracy|METRIC].
+181	These results are suggesting [InfoGrowth|DATASET]'s generality and competitiveness across task, data, and model architecture.
+182	If not stated otherwise, we train [BLIP|MODEL] with 0.4M [CC3M|MODEL] data processed with the specified ablation setting and all other settings as default, and evaluate on the [COCO|DATASET] zero-shot retrieval task.
+183	Evaluating the components of [InfoGrowth|DATASET].
+184	We design an ablation study to investigate the characteristics of cleaner and sampler modules in table ?.
+185	We train [BLIP|MODEL] on the dataset processed by [InfoGrowth|DATASET] with different components ablated and evaluate its zero-shot performance on the [COCO|DATASET] retrieval task.
+186	The baseline is a random selection from [CC3M|MODEL].
+187	We can see each module provides a performance gain compared to the baseline, and using caption+filtering cleaning together with gain-based sampling achieves the best performance in our experiment.
+188	With only 0.4M data ever seen, [BLIP|MODEL] [trained|STAGE] on [InfoGrowth|DATASET]'s processed dataset can achieve comparable retrieval performance with using the full [CC3M|MODEL].
+189	Using dynamic sampling, the training cost can be further saved by nearly half, taking only 8% of the cost on full [CC3M|MODEL].
+190	Influence of neighborhood query number k and way of calculating mean.
+191	In the gain calculator, we use the neighborhood of a given feature to calculate its information gain.
+192	Here we conduct an ablation experiment in Tab. 5 to show the influence of different k choices.
+193	We [train|STAGE] the [BLIP|MODEL] model with the dataset processed by different k values.
+194	We can see that when using the arithmetic mean, increasing k from 1 to 4 leads to a gradual performance improvement.
+195	Further increasing k to 8 shows a performance degradation.
+196	When using harmonic mean, more weight is put on closer neighbors, and increasing k gradually improves the performance, as it approximates the submodular gain on full data with higher [precision|METRIC].
+197	Multimodal data gain calculation.
+198	The default multimodal gain (Info Gain) calculation has two parts: image gain and text gain, each calculated with the mean of k nearest neighbors' cosine distance.
+199	Alignment Gain is the cosine similarity between two modalities' embedding.
+200	We ablate each part in Tab. 6 and see their performance difference.
+201	We can see that with gain from both modalities, the dataset processed gives the best training result on the retrieval task.
+202	Adding Alignment Gain into gain calculation doesn't improve the retrieval performance.
+204	In general, more collected data leads to better training results.
+205	From Fig. 3 and 7, three qualities of data from [InfoGrowth|DATASET], recaption, and original each form a linear line in exponential data growth.
+206	However there are some interesting findings to be discussed in Sec. 5.3.
+207	Model generalization and Task generalization.
+208	In Table 1, we test the performance of [InfoGrowth|DATASET] on [CLIP|MODEL] architecture.
+209	It suggests the effectiveness of growing a dataset within the embedding space of multimodal models is independent to model architecture.
+210	In Table 8, we can see that on MSRVTT, which is video classification with different data distribution to [BLIP|MODEL] training data, our trained [BLIP|MODEL] on 0.67M [CC3M|MODEL] data processed by [InfoGrowth|DATASET] shows improved ability than [trained|STAGE] on the original [CC3M|MODEL].
+211	[InfoGrowth|DATASET] also improves over the original [CC3M|MODEL] on [ImageNet-1k|DATASET] zero-shot classification with 1.35M processed data.
+212	It suggests that task generalizability is inherited by [InfoGrowth|DATASET] processed dataset.
+213	Data noisy scale.
+214	[InfoGrowth|DATASET] demonstrates the ability to resist noise as shown in table 7. When more than 25% of the captions are randomly shuffled, training directly on it shows a degraded performance.
+215	In contrast, [InfoGrowth|DATASET] is still able to denoise the data and achieve a reasonable.
+216	[InfoGrowth|DATASET] mainly differs from existing dataset processing methods in several aspects: 1. it is an online algorithm 2. it supports data for both single-modal and multimodal tasks 3. it is efficiently scalable to support the data growth.
+217	The cost of InfoGroth is analyzed as follows: O(Mencoder) per sample to make the decision, O(kd · logn) for search and compare k neighbors with embedding size d, O(Mcleaner) to clean detected noisy samples (~30% samples in [CC3M|MODEL]).
+218	We compare the difference of [InfoGrowth|DATASET] with other methods in Table 9. When taking into consideration that data grow on an exponential scale, bootstrapping methods like [BLIP|MODEL] could be still acceptable because they produce a model; data pruning methods with O(n) per sample cost would take O(n2) on an exponentially growing n, and this cost occurs periodically.
+219	In contrast, [InfoGrowth|DATASET] doesn't incur further costs on already collected data, and deals with the new data in an O(logn) growth.
+220	A most recent work [InfoBatch|MODEL] [CITE] proposes to do unbiased dynamic data pruning to losslessly accelerate deep learning [training|STAGE] with negligible cost.
+221	It would introduce little cost when more data is added.
+222	However, InfoBatch currently cannot generalize to multimodal tasks because its rescaling doesn't work for contrastive loss, while most multimodal tasks use contrastive learning.
+223	Currently, the experiments verify [InfoGrowth|DATASET] on a million scale of data using HNSW.
+224	To further scale to billion-scale data and real-world data pipeline, [InfoGrowth|DATASET] only needs a little modification.
+225	Note that data encoding and cleaner prediction could be totally asynchronized.
+226	Only the near-neighbor search architecture needs to be synchronized, so a distributed near-neighbor search algorithm [CITE] would be enough for further scaling.
+227	From Fig. 3 and 7, one can see that when data of the same quality is added on an exponential scale (computation increased proportionally), the model performance increases almost linearly.
+228	Sun et al. [CITE] reported the same phenomenon which motivated them to create the ultra-large-scale dataset JFT.
+229	This also implies that with more data collected, the further gain of added data would decrease.
+230	Our defined gain also reflects this trend, which is demonstrated in Fig. 8.
+231	Another interesting phenomenon of [InfoGrowth|DATASET] is that when the total selected data amount is fixed, choosing from more candidate data doesn't improve performance when enough data is seen (Table. 10).
+232	This implies that the data quality improvement of [InfoGrowth|DATASET] has an upper bound because marginal decay.
+233	In this section, we visualize in Fig. 9 and 10 some examples from our algorithm's detected redundant/noisy samples.
+234	The static selection according to gain and dynamic two-phase sampling both prevent those redundant samples from occurring at the same time.
+235	For noisy samples, the cleaner will improve the data quality with recaptioning/relabeling.
+236	In this work, we propose a novel solution to efficiently deal with the growing data demand of deep learning.
+237	By turning the data cleaning and selection process into an online algorithm, our proposed [InfoGrowth|DATASET] algorithm demonstrates its competitive capability in improving data quality for both multi-modal tasks and sing-modal tasks, even competitive with offline counterparts.
+238	The framework design of [InfoGrowth|DATASET] allows it to be scaled to an even larger data scale.
+239	We hope this new kind of online efficient algorithm will contribute to the creation of high-quality large-scale deep learning datasets and benefit sustainable AI.
+240	This work is supported by Alibaba Group through Alibaba Innovative Research Program.
+241	This work is supported by the National Research Foundation, Singapore under its AI Singapore Programme (AISG Award No: AISG2-PhD-2021-08-008).
+242	Yang You’s research group is being sponsored by NUS startup grant (Presidential Young Professorship), Singapore MOE Tier-1 grant, ByteDance grant, ARCTIC grant, SMI grant (WBS number: A-8001104-00-00), Alibaba grant, and Google grant for TPU usage.
+243	This work is partially supported by the National Natural Science Foundation of China (62176165), the Stable Support Projects for Shenzhen Higher Education Institutions (20220718110918001), the Natural Science Foundation of Top Talent of SZTU(GDRC202131).
+244	This work was supported in part by the National Science and Technology Major Project (2021ZD0110901).
+245	We thank Haonan Wang for valuable discussions and feedback.

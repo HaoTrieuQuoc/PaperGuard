@@ -1,0 +1,244 @@
+# dev paper 82: 978-3-031-72890-7_13 | GTPT: Group-based Token Pruning Transformer for Efficient Human Pose Estimation
+0	In recent years, 2D human pose estimation has made significant progress on public benchmarks.
+1	However, many of these approaches face challenges of less applicability in the industrial community due to the large number of parametric quantities and computational overhead.
+2	[Efficient|MODEL] human pose estimation remains a hurdle, especially for whole-body pose estimation with numerous keypoints.
+3	While most current methods for efficient human pose estimation primarily rely on CNNs, we propose the Group-based Token Pruning Transformer ([GTPT|MODEL]) that fully harnesses the advantages of the Transformer.
+4	[GTPT|MODEL] alleviates the computational burden by gradually introducing keypoints in a coarse-to-fine manner.
+5	It minimizes the computation overhead while ensuring high performance.
+6	Besides, [GTPT|MODEL] groups keypoint tokens and prunes visual tokens to improve model performance while reducing redundancy.
+7	We propose the Multi-Head Group Attention ([MHGA|MODEL]) between different groups to achieve global interaction with little computational overhead.
+8	We conducted experiments on [COCO|DATASET] and [COCO-WholeBody|DATASET].
+9	Compared to other methods, the experimental results show that [GTPT|MODEL] can achieve higher performance with less computation, especially in whole-body with numerous keypoints.
+10	[Efficient|MODEL] human pose estimation Whole-body pose estimation Transformer Token pruning Group
+11	2D human pose estimation (HPE) [CITE] is a core computer vision task that localizes human anatomical joints in images, underpinning applications such as 3D pose estimation [CITE], activity recognition [CITE], and pose tracking [CITE].
+12	It is a field of significant interest in both academic and industrial sectors.
+13	Despite achieving superior performance, 2D HPE still faces challenges in computation efficiency, particularly for whole-body pose estimation.
+14	Previous works on efficient pose estimation relied heavily on CNN-based methods to preserve the 2D structure.
+15	However, when the number of keypoints rises dramatically, high-resolution feature maps struggle to distinguish between dense keypoints, such as those on the face.
+16	Besides, keypoints are highly correlated and strongly constrained by dynamics and physics [CITE].
+17	Unfortunately, CNN-based methods often struggle to capture the long-distance correlation between individual keypoints due to the limited receptive field.
+18	In recent years, Transformer has shown tremendous potential in various vision tasks, including pose estimation.
+19	[TokenPose|MODEL] [CITE] has effectively demonstrated the power of Transformer, as the attention mechanism can explicitly model relationships between keypoints.
+20	It conducts two tokenizations: keypoint tokens representing keypoint objects and visual tokens representing uniformly split image patches.
+21	Meanwhile, the Transformer can dynamically adjust the weights and accept variable-length inputs, resulting in fewer parameters and computational effort.
+22	Hence, we aim to leverage the superiority of the Transformer to develop an efficient pose estimation method.
+23	The previous method involves encoding all keypoints into keypoint tokens, which are concatenated with visual tokens and fed into the Transformer for feature extraction.
+24	However, this approach introduces redundancy that negatively impacts efficiency.
+25	We investigate the redundancy of the model from two perspectives: keypoint tokens and visual tokens.
+26	For keypoint tokens, redundancy increases significantly as the number of keypoints rises.
+27	It is particularly evident in body parts with a high density of keypoints.
+28	In shallow layers, keypoints within the same body part often focus on similar areas.
+29	Therefore, individually modeling each keypoint becomes highly redundant, especially when dealing with numerous keypoints.
+30	Besides, numerous visual tokens are redundant.
+31	In shallow layers, the attention of each keypoint token should primarily focus on the estimated human body rather than the background.
+32	As the model goes deeper, each keypoint token only focuses on a specific area around the keypoint, rather than the entire human body.
+33	Therefore, we propose a Group-based Token Pruning Transformer ([GTPT|MODEL]) to enhance performance while minimizing redundancy.
+34	To mitigate the impact of numerous keypoints on efficiency without compromising performance, we propose a stepwise strategy to refine keypoints in a coarse-to-fine manner.
+35	Firstly, we categorize all the keypoints into two types: sparse keypoints on the body, and dense keypoints located elsewhere.
+36	As illustrated in Figure 2 (a), only one human token is input initially.
+37	Subsequently, the human token gradually transforms into sparse keypoint tokens.
+38	For whole-body pose estimation, we introduce five part tokens (for the head, both hands, and both feet, as shown in Figure 2 (d)) to be converted into dense keypoint tokens in the later stage.
+39	Besides, we employ pruning visual tokens to minimize redundancy.
+40	However, directly pruning with a high rate often prioritizes easily localizable keypoints while neglecting difficult-to-localize ones.
+41	To preserve visual tokens associated with keypoints, we propose group-based pruning, which enhances the model's performance and robustness to pruning.
+42	As depicted in Figure 2 (c) and (e), we categorize keypoints into three groups: head, upper body, and lower body.
+43	To enhance performance, we model each group separately with masks.
+44	Furthermore, simply modeling keypoints within a group is insufficient for constraining the entire human body.
+45	Therefore, we propose the Multi-Head Group-Attention ([MHGA|MODEL]), which not only models the keypoints within each group but also captures relationships among all keypoints while maintaining a low computational overhead.
+46	Compared with previous works, our design offers three merits.
+47	(1) We boost performance with reduced computational overhead by group-based token pruning, as shown in Figure 1. (2) [GTPT|MODEL] introduces keypoints incrementally, following a coarse-to-fine strategy, thereby minimizing the impact of their increasing number on computation efficiency.
+48	(3) Our method intelligently prunes more visual tokens for areas with a higher density of keypoints, such as the face, while retaining more visual tokens for regions with fewer keypoints but more coverage, like the lower body, resulting in enhanced efficiency.
+49	The contributions are summarized as follows: We propose a novel Group-based Token Pruning Transformer ([GTPT|MODEL]) for efficient human pose estimation, especially whole-body pose estimation, which improves performance while reducing redundancy by grouping keypoint tokens and pruning visual tokens.
+50	We propose Multi-Head Group-Attention ([MHGA|MODEL]) to model the keypoints within each group and capture the overall relationship between all the keypoints while keeping the computational overhead low.
+51	We propose a coarse-to-fine strategy to incrementally introduce keypoints, effectively mitigating the impact of numerous keypoints on efficiency.
+52	Transformer [CITE] has not only achieved remarkable success in Natural Language Processing (NLP) but has also shown strong performance in computer vision, including classification [CITE], detection [CITE], and segmentation [CITE].
+53	Thus, pose estimation has also witnessed advancements, transitioning from CNNs to Transformers.
+54	We can broadly categorize previous works utilizing Transformers in HPE into two types: refining image features and aggregating part-wise features.
+55	Refining image features.
+56	This manner enhances the feature extraction for images.
+57	For instance, [TransPose|MODEL] [CITE] combines transformer encoder layers and CNN to capture global relationships effectively.
+58	[HRFormer|MODEL] [CITE] replaces CNN with transformer encoders in [HRNet|MODEL] [CITE] to extract superior high-resolution features.
+59	[TCFormer|MODEL] [CITE] employs progressive clustering to merge tokens and preserve diverse scale information.
+60	[ViTPose|MODEL] [CITE] leverages a [pre-trained|STAGE] SOTA transformer backbone to enhance [accuracy|METRIC].
+61	Aggregating part-wise features.
+62	Each keypoint is abstracted as a token to aggregate keypoint features.
+63	[TFPose|MODEL] [CITE] enhances CNN features with transformer encoders.
+64	Transformer decoders are then employed to extract keypoints features for regressing coordinates.
+65	[Poseur|MODEL] [CITE] adopts deformable cross-attention to extract keypoints features.
+66	[TokenPose|MODEL] [CITE] feeds keypoint and visual tokens to the transformer for feature extraction, followed by predicting heatmaps using keypoint tokens.
+67	We incorporate transformers to query visual cues and learn anatomical constraints through attention.
+68	However, our approach differs from previous approaches in introducing keypoints in a coarse-to-fine manner.
+69	Furthermore, we strategically group keypoints to minimize computational costs while ensuring consistent performance, particularly in scenarios involving numerous keypoints, such as whole-body situations.
+70	To improve efficiency, current work for efficient pose estimation concentrates on three key aspects: efficient architecture design, distillation, and pruning.
+71	[Efficient|MODEL] architecture design.
+72	Many works focus on designing efficient architectures for this task [CITE].
+73	[EfficientPose|MODEL] [CITE] adopts neural architecture search (NAS) to obtain an efficient backbone network.
+74	Besides, [ZoomNAS|MODEL] [CITE] also employs a NAS framework to jointly search for connections between model architectures and different sub-modules, aiming to improve [accuracy|METRIC] and efficiency.
+75	[Lite-HRNet|MODEL] [CITE] introduces shuffle blocks to [HRNet|MODEL] and incorporates an efficient conditional channel weighting unit to replace the costly 1× 1 convolution in shuffle blocks.
+76	[RTMPose|MODEL] [CITE] investigates factors influencing the performance and latency of pose estimation and develops a real-time model.
+78	Knowledge distillation (KD) [CITE] aims to transfer knowledge from teacher to student.
+79	[FDP|MODEL] [CITE] firstly introduces KD into pose estimation.
+80	[OKDHP|MODEL] [CITE] proposes an online distillation approach that transfers pose structure knowledge in a one-stage manner.
+81	[DistilPose|MODEL] [CITE] introduces a heatmap-to-regression distillation framework that combines both benefits.
+82	[DWPose|MODEL] [CITE] proposes a two-stage distillation to enhance the performance of whole-body pose estimation.
+84	The purpose of pruning is to reduce redundant visual tokens.
+85	[PPT|MODEL] [CITE] proposes to localize the human body region and prune the background region by summing the attention maps of keypoint tokens to obtain a score.
+86	Besides, PPT adopts a pruning strategy that gradually increases the pruning ratio during [training|STAGE], which may negatively affect performance when the pruning ratio becomes too large.
+87	Therefore, we utilize a global perceived loss to transfer knowledge from the unpruned model to the pruned model.
+88	Besides, pruning may prune visual tokens associated with challenging keypoints, as it tends to focus on easily recognizable ones.
+89	Therefore, we introduce a grouping-based pruning method to retain visual tokens corresponding to all keypoints as much as possible.
+90	The key idea of our method is to take full advantage of the Transformer and improve computational efficiency by minimizing redundancy.
+91	Thus, we propose a Group-based Token Pruning Transformer ([GTPT|MODEL]).
+92	Figure 3 illustrates the architecture, comprising the Tokenizer, Coarse Encoder, Coarse-to-fine Module, and Fine Encoder.
+93	[GTPT|MODEL] effectively reduces redundancy by introducing keypoints in a coarse-to-fine manner and employing group-based pruning for visual tokens.
+94	To meet the input requirements of Transformer [CITE], a tokenizer is necessary to convert the 2D image I into a 1D sequence.
+95	Following [TokenPose|MODEL] [CITE], the input image I is passed through a shallow CNN backbone to obtain the feature map FRH× W× C, where H, W, and C denote the height, width, and channel number.
+96	For more efficiency, different from [TokenPose|MODEL], we utilize [ShuffleNet V2|MODEL] [CITE] as the CNN backbone.
+97	The feature map F is then uniformly divided into Nvis=HPH×WPW non-overlapping patches, where (PH, PW) denotes the resolution of each patch.
+98	Each patch is flattened into a 1D vector of size C× PH× PW and fed into a linear projection function to obtain the visual embedding Ev.
+99	Since the Transformer is insensitive to position, but the human pose estimation task is sensitive to position, we incorporate position embeddings Epos into visual embeddings Ev to obtain visual tokens Xv as follows:
+100	where d is the dimension of hidden embeddings.
+101	The role of the coarse encoder is to extract shallow features for sparse keypoint tokens and part tokens to facilitate later grouping, pruning, and the introduction of dense keypoint tokens.
+102	It consists of Transformer layers, as shown in Figure 3.
+103	Transformer Layer.
+104	The Transformer layer [CITE] comprises two sub-layers: Multi-Head Self-Attention ([MHSA|MODEL]) and Feed Forward Network ([FFN|MODEL]).
+105	[MHSA|MODEL] is a self-attention mechanism designed to capture dependencies between sequence elements.
+106	By attending to different aspects of sequence, [MHSA|MODEL] effectively captures complex patterns and relationships between tokens.
+107	Specifically, for a sequence X, it generates query Q, key K, and value V through three linear projections.
+108	Subsequently, we can perform attention operation:
+109	where Ai denotes the attention map of the ith head.
+110	The Multi-Head Attention performs attention operations simultaneously in h different subspaces.
+111	The results are then concatenated and fed into a linear mapping to obtain outputs.
+112	Human-2-Keypoint.
+113	In the shallow layers of [TokenPose|MODEL], each keypoint token focuses on the estimated human body, not the respective keypoints.
+114	To minimize computation, we only use a human token XhR1× d to extract the human features in the shallow layers.
+115	The input to the coarse encoder is X0=[Xh, Xv]R(Nvis+1)× d, where […] denotes the concatenate operation.
+116	In the middle of the coarse encoder, we convert the human token Xh into sparse keypoint tokens Xs and part tokens Xp through the Human-2-Keypoint (H2K):
+117	where Es,XsRNs× d denotes sparse keypoints' learnable embeddings and tokens, Ep,XpR5× d denotes parts' learnable embeddings and tokens (for face, both hands, both feet) and Ns denotes the number of sparse keypoints, which is the total number of body keypoints.
+118	Additionally, we employ a pruning technique to remove background visual tokens based on the attention maps of the human token to improve efficiency.
+119	Further details can be found in ?.
+120	The Coarse-to-Fine Module plays a role in introducing dense keypoints, grouping all keypoints, and selecting appropriate masked visual tokens for each group.
+121	Group Operation.
+122	We group tokens to prune visual tokens more efficiently.
+123	In whole-body pose estimation, we incorporate the learnable dense keypoint embeddings Ed with corresponding part tokens to obtain dense keypoint tokens Xd.
+124	Next, we divide all keypoints into three groups: head, upper body, and lower body, based on the location of each keypoint.
+125	Considering the definition of the whole-body pose estimation task, it is evident that the face has the most keypoints, but the smallest area.
+126	On the contrary, the lower body has the fewest keypoints, but the largest area.
+127	Consequently, after grouping, we can prioritize pruning more visual tokens for the face and retaining more for the lower body to ensure balanced computational efficiency for each group and enhance pruning efficiency without significantly compromising the performance.
+128	Mask Operation.
+129	To ensure that visual tokens can adapt to the modeling requirements of each group, we enhance them through channel attention [CITE].
+130	Specifically, we employ an MLP to derive masks for each visual token as follows:
+131	where M0, M1, M2RNv× d denotes the visual token masks corresponding to three groups, and Nv denotes the number of remaining visual tokens.
+132	Afterward, we can obtain visual tokens for each group as follows:
+133	where j denotes the jth group, · denotes element-wise multiplication.
+134	The Fine Encoder consists of Group Transformer layers.
+135	We introduce a pruning layer in the middle of the Fine Encoder, reducing visual tokens in each group to enhance efficiency.
+136	Additionally, following SimCC[CITE], we treat the keypoint localization problem as a classification task by discretizing the continuous horizontal and vertical axes into multiple bins.
+137	Consequently, we feed all keypoint tokens into the horizontal and vertical classifiers to predict 1D heatmaps.
+138	Group Transformer Layer.
+139	In the Group Transformer Layer, we introduce Multi-Head Group-Attention ([MHGA|MODEL]) instead of Multi-Head Self-Attention.
+140	[MHGA|MODEL] aims to enhance computational efficiency by parallel computing attention only between the intra-group tokens.
+141	However, to enable interaction with inter-group information, we incorporate shared sparse keypoint tokens Xs as global information during the key and value calculation within each group.
+142	The specific process of [MHGA|MODEL] is shown in Figure 7. For instance, when computing the [MHGA|MODEL] of the jth group in the ith head, three linear projections are still employed to obtain the query Qij, key Kij, and value Vij:
+143	The attention operation is then performed similarly as for the [MHSA|MODEL], utilizing (2).
+144	The final output of the [MHGA|MODEL] is obtained by concatenating and projecting the outcomes from the multiple heads.
+146	When visual tokens are input to estimate a person's pose, the attention is solely on that individual.
+147	Consequently, the visual tokens representing the background or other persons are redundant.
+148	Therefore, it is crucial to prune redundant visual tokens to enhance efficiency.
+149	Inspired by [PPT|MODEL] [CITE], we utilize attention maps as the foundation for pruning.
+150	As shown in Figure 5, attention maps employ the remaining visual tokens as keys during each pruning stage.
+151	However, each group takes their keypoint tokens as queries.
+152	Multiple attention maps exist due to the multi-head attention or multiple keypoint tokens.
+153	Therefore, pooling is necessary to calculate the importance score for each visual token.
+154	Since different heads compute attention scores in different subspaces, some significant visual tokens may only receive high attention scores in a few.
+155	Therefore, we propose to calculate the score through softmax pooling as follows:
+156	AikRNv denotes the attention weight of the kth keypoint in the ith head, SRNv denotes the importance scores, h denotes the heads number, Nv denotes the number of remaining visual tokens, and Nk denotes the number of keypoints in the group.
+157	We can then select the top Nv visual tokens and prune the remaining ones.
+158	The number of retained visual tokens can be calculated as follows:
+159	where α denotes the pruning rate, Nvis denotes the number of original visual tokens, and Nd denotes the number of dense keypoint tokens within the group.
+160	Such a pruning technique ensures that the number of tokens in each group is approximately equal, thereby enhancing efficiency.
+161	Global Perceived Loss.
+162	Since the pruned model can only observe local information, it is easy to fall into local optimality.
+163	Therefore, we use pruned loss Lpruned to supervise the pruned model while using unpruned loss Lunpruned to supervise the unpruned model with shared parameters.
+164	Because the unpruned model can observe the global information, we transfer the knowledge from the unpruned model to the pruned model through the Global-2-Local loss LG2L, enhancing the pruned model's global awareness.
+165	Thus, we [train|STAGE] the model with the Global Perceived loss LGP as follows:
+166	Curriculum Learning.
+167	Since [GTPT|MODEL] is a new architecture designed for efficient human pose estimation, it has not been [pre-trained|STAGE] on large-scale datasets.
+168	Directly estimating the whole-body pose is a significant challenge due to the numerous keypoints involved.
+169	Therefore, we employ curriculum learning, enabling the model to gradually learn how to locate all keypoints of the whole body in an easy-to-difficult manner.
+170	As shown in Figure 6, we begin by [training|STAGE] the model on simple body pose estimation.
+171	Then, we introduce part tokens and dense keypoint tokens to learn whole-body pose estimation.
+172	This approach effectively reduces the learning difficulty and enhances performance.
+173	Dataset & Evaluation Metrics.
+174	[COCO|DATASET] [CITE] and [COCO-WholeBody|DATASET] [CITE] are the most popular for human and whole-body pose estimation, respectively.
+175	Both datasets contain the same images, but the labeling differs.
+176	They both contain more than 200,000 images and 250,000 human instances.
+177	Each person in [COCO|DATASET] only labeled 17 keypoints, but [COCO-WholeBody|DATASET] labeled more fine-grained keypoints on the face, hands, and feet, so labeled 133 keypoints for each person.
+178	We follow the standard splitting of train2017 and val2017. There are 118k images in the train set and 5k in the validation set.
+179	Meanwhile, we utilize a two-stage top-down approach as the pipeline, which involves detecting the human by a detector first and then cropping it out to estimate its keypoints.
+180	In accordance with [CITE], we employ a person detector with an [accuracy|METRIC] of [56.4%|VALUE] for the validation set.
+181	The standard evaluation metric for the [COCO|DATASET] is the average [precision|METRIC] ([AP|METRIC]), which is calculated based on Object Keypoint Similarity (OKS).
+182	Implementation Details.
+183	For both [training stages|STAGE], we adopt the same setting.
+184	Specifically, we employ 4 GPUs to conduct experiments based on pytorch.
+185	Random initialization without [pre-training|STAGE] necessitates extended training epochs for fitting [GTPT|MODEL] better.
+186	We use [Adam|OPTIMIZER] as the optimizer, which has a [learning rate|HPARAM_NAME] of [1×10-3|HPARAM_VALUE] decreased to 1×10-4 at the 200th epoch, to 1×10-5 at the 260th epoch and ended at the 300th; β1 and β2 are 0.9 and 0.999; [weight decay|HPARAM_NAME] is [10|HPARAM_VALUE]-4.
+187	To showcase the scalability of [GTPT|MODEL],we developed three model variants, ranging from the smallest to the largest: [GTPT-T|MODEL], [GTPT-S|MODEL], and [GTPT-B|MODEL].
+189	The results, presented in Table Table 1, underscore the efficiency of our method.
+190	Traditional convolutional methods demand numerous parameters, high computational costs, and [pre-training|STAGE] on large datasets for better performance.
+191	In contrast, [GTPT-T|MODEL] and [GTPT-B|MODEL], despite similar performance to [SimBa-Rse101|MODEL] and [HRNet-W48|MODEL], require just 5% and 25% [FLOPs|METRIC], respectively, even with random initialization.
+192	Although the efficiently designed [Lite-HRNet|MODEL] and [EfficientPose|MODEL] drastically reduce the number of parameters and computation.
+193	There is a significant loss in performance, and our method can achieve better results with a similar amount of computation.
+194	For example, the [FLOPs|METRIC] of [GTPT-S|MODEL] and [EfficientPose-C|MODEL] are roughly the same, but we outperform them by [2.3|VALUE] [AP|METRIC].
+195	For the Transformer-based approach, it is possible to maintain a small number of parameters and still perform better in general.
+196	Therefore, our approach inherits this advantage and can get better results with fewer [FLOPs|METRIC].
+197	For example, when comparing [GTPT-S|MODEL] with the pruned [PPT-S|MODEL] and the unpruned [TokenPose-S|MODEL], our [FLOPs|METRIC] are lower, but the performance is [1.1|VALUE] and [1.4|VALUE] [AP|METRIC] higher.
+198	[COCO-WholeBody|DATASET].
+199	The results are shown in Table 2. In the table, most methods are [pre-trained|STAGE] on large-scale datasets (such as [ZoomNAS|MODEL] and [RTMPose|MODEL]), unlike [GTPT|MODEL], which uses random initialization.
+200	As a Transformer-based approach, [GTPT|MODEL]’s complexity scales quadratically with input length.
+201	Therefore, we adopt 256 × 192 in [GTPT|MODEL] for efficient whole-body estimation.
+202	Since group-based pruning
+203	, we can achieve better results with less computational overhead.
+204	Compared to most methods that require high-resolution inputs, our approach achieves better results with 256× 192. [GTPT-T|MODEL] achieves better results with only 15% [FLOPs|METRIC] to [ViTPose+-S|MODEL]. Our method still has a comparative advantage over equally efficiently designed methods.
+205	For example, [GTPT-S|MODEL] performs [1.4|VALUE] [AP|METRIC] higher with lower [FLOPs|METRIC] to [RTMPose-m|MODEL].
+206	To exemplify the capability of our method in localizing a large number of keypoints, we uniformly adopt [COCO-Wholebody|DATASET] as our dataset and employ group-based and global perceived pruning by default for ablation experiments.
+208	The purpose of grouping and masking is to enhance the model's performance by extracting specific features for different groups.
+209	To validate their effectiveness, we conducted several ablation experiments.
+210	From the results in Table 3, we can conclude that excluding grouping ( ) and masking ( ) may reduce computation while leading to a drop in performance.
+211	However, when keypoints are grouped ( ), the corresponding [0.9|VALUE] [AP|METRIC] performance improvement justifies the [0.21|VALUE] increase in [GFLOPs|METRIC].
+212	Additionally, masking the visual tokens of different groups ( ) results in a negligible increase in parameters and computation, yet it yields a remarkable [1.4|VALUE] [AP|METRIC] performance improvement compared to the baseline.
+214	When we group keypoint tokens and adopt [MHSA|MODEL], the interaction between keypoints from different groups is limited, affecting the modeling of overall keypoint relationships.
+215	Therefore, we propose [MHGA|MODEL], which aims to interact with sparse keypoint tokens as global information while maintaining efficiency.
+216	To verify the effectiveness of [MHGA|MODEL], we conducted two experiments.
+217	The experimental results in Table 4 reveal that solely performing grouping with [MHSA|MODEL] can only bring [0.6|VALUE] [AP|METRIC] improvement.
+218	However, [MHGA|MODEL] improves by [1.4|VALUE] [AP|METRIC] compared to no grouping, highlighting the importance of information interaction among different groups.
+219	Meanwhile, the difference in computation efficiency between [MHSA|MODEL] and [MHGA|MODEL] is negligible.
+220	Keypoint Token Introduction Method.
+221	To improve efficiency while maintaining performance, we propose a coarse-to-fine approach to introducing keypoint tokens, starting from 1 human token and gradually increasing to a small number of sparse keypoint tokens and part tokens, and then to a large number of dense keypoint tokens.
+222	To validate the effectiveness, we conducted three experiments.
+223	Upon reviewing Table 5, it is evident that the choice of the keypoint introduction approach has a negligible impact on the number of parameters.
+224	Directly introducing all keypoints yields the highest performance but incurs a higher computational overhead due to the excessive number of keypoints.
+225	In contrast, the Sparse-Dense approach effectively reduces computation with a slight impact on performance.
+226	Moreover, the Human-Sparse-Dense approach further decreases computation while rebounding in performance.
+227	Group-based and Global Perceived Pruning.
+228	The pruned model is prone to fall into local optimality because it can only observe local information.
+229	However, the global awareness capability is essential for the pose estimation task, so we propose the global perceived loss.
+230	To verify the effectiveness of our proposed global perceived loss and whether grouping helps pruning, we conducted several experiments.
+231	Table 6 reveals that pruning is crucial for efficiency ( ), which directly reduces [44%|VALUE] [computation overhead|METRIC].
+232	Notably, direct pruning with the proposed G&M does not cause much performance drop ( ).
+233	In contrast, direct pruning without G&M results in significant performance loss ( ), suggesting that our model exhibits a high tolerance for pruning.
+234	When applying our proposed global perceived loss for pruning optimization, the model outperforms the unpruned model across most metrics ( ), thus substantiating the effectiveness of global perceived loss.
+235	To further validate that our group-based pruning eliminates redundant visual tokens, we visualize the attention maps in each layer before and after pruning.
+236	Observation of the images reveals that the heatmap distributions are mostly unchanged after pruning, with the pruned visual tokens being confirmed as redundant, thus verifying the efficacy of our pruning approach.
+237	More detailed visualizations are provided in the supplementary materials.
+238	Though a nontrivial improvement has been achieved by [GTPT|MODEL], there are still some limitations worth exploring.
+239	First, [GTPT|MODEL], as a Transformer-based method, has a square-level relationship between its computational complexity and the length of the input sequence in attention computation.
+240	Therefore, high-resolution inputs lead to higher computation, more memory usage, and longer [inference|STAGE] time.
+241	Thus, we choose 256 × 192 resolution as the input for efficient pose estimation.
+242	Second, CNNs have matured over time with extensive optimization, whereas Transformers, though rapidly advancing, are still evolving in algorithm optimization.
+243	As Transformer technology advances, new optimizations, like [Flash-Attention|MODEL] [CITE], are expected to emerge, potentially speeding up our approach.
+244	This work proposes the Group-based Token Pruning Transformer ([GTPT|MODEL]) for efficient human pose estimation, especially whole-body pose estimation with numerous keypoints.
+245	[GTPT|MODEL] reduces redundancy by grouping keypoint tokens and pruning visual tokens, improving performance while decreasing computation.
+246	To interact with inter-group information, [GTPT|MODEL] performs global interaction using [MHGA|MODEL] with less computational effort.
+247	To mitigate the impact of numerous keypoints, [GTPT|MODEL] introduces keypoints in a coarse-to-fine manner, further reducing computational overhead.
+248	We conduct extensive experiments on [COCO|DATASET] and [COCO-WholeBody|DATASET] to demonstrate effectiveness.

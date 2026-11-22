@@ -1,0 +1,193 @@
+# dev paper 15: 978-3-031-72630-9_21 | Towards Open-Ended Visual Recognition with Large Language Model
+0	Localizing and recognizing objects in the open-ended physical world poses a long-standing challenge within the domain of machine perception.
+1	Recent methods have endeavored to address the issue by employing a class-agnostic mask (or box) proposal model, complemented by an open-vocabulary classifier (e.g.., [CLIP|MODEL]) using pre-extracted text embeddings.
+2	However, it is worth noting that these open-vocabulary recognition models still exhibit limitations in practical applications.
+3	On one hand, they rely on the provision of class names during [testing|STAGE], where the recognition performance heavily depends on this predefined set of semantic classes by users.
+4	On the other hand, when [training|STAGE] with multiple datasets, human intervention is required to alleviate the label definition conflict between them.
+5	In this paper, we introduce the [OmniScient Model|MODEL] ([OSM|MODEL]), a novel Large Language Model (LLM) based mask classifier, as a straightforward and effective solution to the aforementioned challenges.
+6	Specifically, [OSM|MODEL] predicts class labels in a generative manner, thus removing the supply of class names during both training and testing.
+7	It also enables cross-dataset training without any human interference, exhibiting robust generalization capabilities due to the world knowledge acquired from the LLM.
+8	By combining [OSM|MODEL] with an off-the-shelf mask proposal model, we present promising results on various benchmarks, and demonstrate its effectiveness in handling novel concepts.
+9	Code/model are available at [URL] .
+10	A persistent challenge in the realm of machine perception involves the accurate localization [CITE] and recognition [CITE] of objects in real-world settings.
+11	While considerable progress has been made on various standard benchmarks [CITE], existing methods continue to grapple with the complexities of real-life scenarios where novel out-of-training dataset concepts frequently arise.
+12	To address this issue and enhance the practical utility of models, a common strategy is to decompose the problem into two components: class-agnostic mask/box proposal and mask/box classification, as highlighted in previous works [CITE].
+13	It has been observed that mask/box proposal models, when [trained|STAGE] on a dataset such as [COCO|DATASET] [CITE], can still effectively generalize to previously unseen concepts [CITE].
+14	Additionally, recent advancements, exemplified by Segment Anything Model (SAM) [CITE], have expanded the training dataset to an extensive scale, encompassing 1.1 billion class-agnostic masks from 11 million images.
+15	This has yielded a mask proposal model characterized by robust zero-shot segmentation capabilities, generalizing to novel images and concepts.
+16	These developments present a promising avenue toward a solution to the first issue regarding class-agnostic object proposals.
+17	Despite the remarkable achievements in the development of general proposal models, addressing the challenge of classifying novel concepts in real-world scenarios remains an unsolved issue.
+18	Many of the existing approaches leverage vision-language models (VLMs), such as [CLIP|MODEL] [CITE] and [ALIGN|MODEL] [CITE], which have been [pretrained|STAGE] on extensive Internet datasets and have demonstrated outstanding performance in aligning images and text within a shared embedding space.
+19	Specifically, these techniques [CITE] aim to train open-vocabulary classifiers that rely on the precomputed text embeddings derived from VLMs, as opposed to learning label embeddings directly from the training dataset.
+20	The dependency on VLM text embeddings highlights the inherent power and generalization capabilities of VLMs, which, to a certain extent, ensure the classifier's ability to generalize to novel concepts.
+21	Nevertheless, it is important to acknowledge that while these methods have shown promise, they are still confronted with several challenges that impede their practical application.
+22	Firstly, these models typically operate under the assumption that class names are predefined during [testing|STAGE], a condition seldom met in real-life scenarios.
+23	Furthermore, when utilizing multiple diverse datasets, complications arise when different label definitions or label space conflicts exist among them.
+24	Consequently, many current multi-dataset frameworks address this issue by [training|STAGE] on each dataset with an individual decoder or classifier [CITE], or merge the label space manually [CITE], adding complexity to the process.
+25	To address these challenges, we introduce [OmniScient Model|MODEL] ([OSM|MODEL]), a novel generative framework towards open-ended recognition tasks.
+26	Instead of [training|STAGE] the model to "select" correct classes from a predefined vocabulary, our approach focuses on [training|STAGE] it to generate the desired class names.
+27	This paradigm shift means that the model no longer requires the prior knowledge of all possible class names provided by users, eliminating the necessity for a well-defined vocabulary during both training and testing phases.
+28	Consequently, this approach naturally accommodates the training and testing on datasets with varying label spaces, obviating the need for human intervention to harmonize the differences.
+29	Additionally, by building upon a [pre-trained|STAGE] Large Language Model (LLM) [CITE], [OSM|MODEL] leverages the implicitly learned world knowledge [CITE] encoded within the LLM, enhancing its ability to effectively generalize to novel concepts, further bolstering its utility and reliability.
+30	We conduct meticulous experiments to validate the appropriateness of employing a generative model for discriminative tasks.
+31	Our investigation includes assessing the generative model's ability to effectively capture and adapt to the characteristics of a given training dataset and its associated vocabulary.
+32	We compare its performance to that of a discriminative model, primarily focusing on classification [accuracy|METRIC].
+33	Additionally, we introduce a [Mode Query|MODEL] mechanism, which empowers the model to make predictions within a predefined vocabulary (referred to as vocabulary-specific predictions), or to provide open-ended predictions without vocabulary constraints (referred to as vocabulary-agnostic predictions).
+34	Finally, we integrate [OSM|MODEL] with various off-the-shelf segmentors (i.e.., mask proposal models), such as kMaX-DeepLab [CITE] and [SAM|MODEL] [CITE], and validate its effectiveness across several benchmarks.
+35	Open-Vocabulary Recognition Recently, exemplified by [CLIP|MODEL] [CITE] and [ALIGN|MODEL] [CITE], open-vocabulary recognition methods have demonstrated promising outcomes.
+36	These methods involve the [pre-training|STAGE] of dual-encoder models (for image and text) using contrastive objectives on extensive collections of noisy image-text pairs.
+37	This [pre-training|STAGE] process yields feature representations that possess cross-model capabilities, showcasing robust performance in zero-shot downstream tasks.
+38	Drawing inspiration from these advances, the field of open-vocabulary detection and segmentation has also witnessed remarkable breakthroughs, where class names provided during [testing|STAGE] may not have been encountered during the [training phase|STAGE].
+39	A majority of these state-of-the-art techniques [CITE] approach the problem by disentangling it into class-agnostic proposals, along with open-vocabulary proposal classification by leveraging a [pre-trained|STAGE] [CLIP|MODEL] model.
+40	However, despite the impressive accomplishments of these open-vocabulary methods in recognizing unseen classes beyond the training dataset, they hinge on a strong yet brittle assumption that the semantic classes (i.e.., vocabulary) are known in advance and remain static, an assumption that can easily be disrupted in practical applications.
+41	In parallel with our research efforts, vocabulary-free image classification [CITE] seeks to address this challenge by dynamically generating vocabularies through processes such as parsing captions [CITE] or retrieving them from external databases [CITE].
+42	By contrast, our approach offers a straightforward solution by reformulating the open-ended classification problem as text generation [CITE], naturally eliminating the need for a user-predefined vocabulary.
+43	Furthermore, while our method primarily focuses on object-level recognition, the work presented in [CITE] concentrates on image-level classification.
+44	Large Language Models In recent years, research community has witnessed a remarkable surge in the development of Large Language Models (LLMs) [CITE].
+45	These models have demonstrated impressive emergent capabilities, including in-context learning [CITE], instruction following [CITE], and chain-of-thought reasoning [CITE].
+46	However, a significant limitation of these LLMs is their inherent "blindness" to other modalities, such as visual inputs.
+47	More recently, the excitement surrounding multi-modal LLMs has surged, particularly with the introduction of [GPT-4V|MODEL] [CITE].
+48	Pioneering research [CITE] has illustrated a promising avenue for bridging the gap between language and vision modalities.
+49	This approach involves constructing modular models that typically consist of a frozen [CLIP|MODEL] vision encoder, a trainable bridging module (e.g.., Perceiver Resampler in [CITE], [Q-Former|MODEL] in [CITE], or a simple linear/MLP layer in [CITE]), and a frozen LLM.
+50	Furthermore, [CITE] add referring or grounding ability to the multi-modal LLM through taking bounding-box as inputs or outputs.
+51	The proposed [OSM|MODEL] can be categorized as a modular multi-modal LLMs with referring capability.
+52	However, previous endeavors primarily aim to enhance multi-modal LLMs with bounding-box (as bounding-box can be naturally represented in text by referring to its coordinates) for conversation applications, which also require providing vocabulary in the input prompt [CITE].
+53	Our perspective underscores the value of enabling multi-modal LLMs to recognize segmentation masks and serve as standalone tools.
+54	In this section, we introduce [OSM|MODEL] ([OmniScient Model|MODEL]), an open-ended recognizer.
+55	We commence by detailing how we transform the conventional classification task into a text generation task, aligning with the principles outlined in [CITE] (Sec.. sec:problem).
+56	Subsequently, we elucidate the construction of [OSM|MODEL], which follows the footsteps of previous modular vision-language models [CITE] (Sec.. sec:arch).
+57	We also provide a comprehensive overview of our training and evaluation protocols (Sec.. sec:protocols).
+58	Without loss of generality, we focus our discussion on mask classification.
+59	Given an input image I RH × W × 3 and a collection of M segmentation masks M RH × W × M (from an off-the-shelf segmenter, e.g.., [SAM|MODEL] [CITE]), our objective is to predict a semantic class for each of these masks:
+60	where mi is the i-th mask from M and ci is its predicted class, belonging to the set of predefined semantic classes C, which is assumed to be known during both training and testing phases.
+61	In a closed-vocabulary setting, models focus solely on the target classes, implying that the set of predefined semantic classes are identical during both training and testing (i.e.., Ctrain = Ctest, where the subscript denotes the training or [testing phase|STAGE]).
+62	By contrast, in an open-vocabulary setting, this assumption is relaxed by allowing for the possibility that Ctest may include novel categories that were not seen during [training|STAGE] (i.e.., Ctest≠ Ctrain).
+63	Nevertheless, in both cases, it is essential to have access to the category names of Ctrain and Ctest during both the training and testing stages.
+64	As a result, the recognition performance heavily hinges on the careful design of Ctrain and Ctest (called prompt engineering in the literature [CITE]).
+65	The aforementioned assumption (i.e.., the access to Ctrain and Ctest) plays a pivotal role in contemporary recognition frameworks, whether operating in a closed-vocabulary or open-vocabulary context.
+66	These frameworks typically rely on computing similarity logits across semantic class candidates and selecting the candidate with the highest probability as the final prediction.
+67	While these methods have demonstrated effectiveness and success across various tasks and benchmarks over the past decades, they are not without critical limitations.
+68	Firstly, it is practically impossible to predefine and encompass all potential semantic classes present in the real world.
+69	This limitation poses a significant challenge in open-vocabulary recognition since it necessitates the prior definition of novel concepts within the vocabulary.
+70	Furthermore, many of these methods are constructed around a handcrafted and meticulously designed label space, with the expectation of covering common concepts that should ideally have unambiguous definitions.
+71	However, the manual curation of label spaces may not be scalable, particularly when researchers aim to expand their models to encompass all available datasets from various sources.
+72	This process may require labor-intensive tasks such as meticulous manual merging [CITE] or conducting separate training [CITE].
+73	To address those challenges, we depart from the conventional approach in visual recognition and propose a novel paradigm named open-ended visual recognition.
+74	In this paradigm, we make the bold assumption that the vocabulary C remains unknown during both training and testing.
+75	We note that during [training|STAGE] we only need to access the target class for each mask, without the need to know the existence of all the other possible classes in C, which is required for existing methods relying on softmax-based prediction.
+76	This shift in perspective is illustrated in Fig.. fig:taskcomp for a holistic comparison of the different paradigms.
+77	Rather than selecting a prediction class from a predefined vocabulary, our approach involves directly predicting the class name of the target object.
+78	Essentially, this reformulates the recognition task as a text generation problem.
+79	Mathematically, we frame open-ended recognition as an endeavor to maximize the conditional likelihood of the class name under a forward autoregressive factorization:
+80	where ci,j corresponds to the j-th text token within the class names for ci.
+81	The architectural overview of [OSM|MODEL] is presented in Fig.. fig:modearch.
+82	In alignment with the established modular vision-language models [CITE], [OSM|MODEL] comprises three principal components: a frozen [CLIP-ViT|MODEL], a trainable [MaskQ-Former|MODEL], and a frozen Large Language Model (LLM).
+83	Our approach incorporates specialized design enhancements aimed at optimizing the model for object-level recognition, which we detail in the following paragraphs:
+84	High-Resolution Feature Extraction with Frozen CLIP-ViT A frozen vision transformer backbone, [pre-trained|STAGE] in the [CLIP|MODEL] style, has become the standard choice in existing multi-modal LLM designs.
+85	The appeal of [CLIP-ViT|MODEL] lies in its dual advantages: it provides a robust and adaptable feature representation for input images, and its feature space is well-suited for seamless conversion into language tokens, which the LLM can comprehend as inputs.
+86	Nonetheless, the usage of [CLIP-ViT|MODEL], while successful in many multi-modal LLM applications such as image captioning [CITE] and visual question answering [CITE], has its limitations.
+87	It was originally [pre-trained|STAGE] on lower resolutions, typically at resolution 224×224. This lower resolution can hinder its performance, especially when tasked with object-level recognition.
+88	Moreover, previous research [CITE] has observed that a frozen [ViT|MODEL] exhibits weak generalization capabilities across varying input resolutions.
+89	Despite the widespread use of frozen [ViT|MODEL] backbones in multi-modal LLM models, it is evident that a 224×224 input resolution falls short, particularly for object-level recognition.
+90	Typical adaptations, such as windowed attention [CITE] as seen in [ViTDet|MODEL] [CITE], may not be applicable to a completely frozen [ViT|MODEL] backbone.
+91	To address this limitation, we propose a straightforward strategy to extract more effective features using a frozen [ViT|MODEL] at a higher resolution, for example, 896× 896. Specifically, we employ a sliding-window feature extraction approach at the input level, where each window size matches that of the [ViT|MODEL]'s [pre-trained|STAGE] image size.
+92	Afterwards, a global positional embedding is added to compensate the missing location information across windows.
+93	In our experiments, we will empirically prove that this seemingly simple strategy is surprisingly effective, yielding significantly improved performance in feature extraction from high-resolution inputs.
+94	[MaskQ-Former|MODEL] We employ a visual resampler, such as [Q-Former|MODEL] [CITE] or [Perceiver Resampler|MODEL] [CITE], to bridge the gap between the encoded image features and inputs suitable for the LLM.
+95	This visual resampler typically consists of a stack of transformer decoders [CITE] that transform image tokens into a reduced set of query tokens, which are usually far fewer in number compared to image tokens.
+96	However, existing visual resamplers like those used in [CITE], employ a set of queries that globally attend to image features without considering the segmentation mask priors.
+97	In response to this limitation, we introduce a novel variant called [MaskQ-Former|MODEL].
+98	The [MaskQ-Former|MODEL] takes a segmentation mask as input and performs masked cross-attention [CITE], as depicted in Fig.. fig:mcqformerarch.
+99	It consists of two sets of learnable queries: mask queries and context queries.
+100	The mask queries execute masked cross-attention, restricting their focus to the mask region, while the context queries attend to a broader region derived from the mask, such as the bounding box region, to provide complementary contextual information.
+101	This contextual information is essential for precise and unbiased recognition [CITE].
+102	The [MaskQ-Former|MODEL] effectively summarizes the mask region while retaining access to essential contextual content.
+103	Information exchange between the mask queries and context queries is facilitated through the self-attention layer.
+104	Notably, all parameters are shared between the mask and context queries, except for the learnable query initialization, resulting in negligible additional costs.
+105	In the end, we retain only the mask queries as inputs to the LLM, ensuring computational efficiency.
+106	[Mode Query|MODEL] While our primary objective is to enable [OSM|MODEL] to perform effectively in an open-ended setting, where it can make predictions without prior knowledge of any vocabulary, we acknowledge the importance of versatility.
+107	[OSM|MODEL] has the capability to perform accurately when required to align with a specific vocabulary.
+108	To achieve this, we introduce [Mode Query|MODEL], consisting of vocabulary-specific and vocabulary-agnostic queries, drawing inspiration from prefix tuning techniques [CITE].
+109	These queries leverage the strong instruction-following capabilities of the LLM, enhancing the model's adaptability across diverse scenarios.
+110	Concretely, we propose appending a dedicated learnable query for each vocabulary to both the [MaskQ-Former|MODEL] and LLM inputs.
+111	During [training|STAGE], when utilizing datasets from various sources, the corresponding vocabulary-specific query for each dataset is activated, allowing the model to effectively "memorize" the associated vocabulary of each dataset, thereby improving alignment during prediction.
+112	Additionally, we include a general vocabulary-agnostic query that is activated during [training|STAGE] on any dataset to keep the open-ended recognition ability.
+113	This approach provides flexibility during [testing|STAGE].
+114	We can activate a vocabulary-specific query to ensure that the model's predictions align better with the desired vocabulary, or we can activate the vocabulary-agnostic query to facilitate open-ended predictions.
+115	This adaptability enhances [OSM|MODEL]'s utility across a spectrum of real-world scenarios, making it a versatile tool for a wide range of applications.
+116	Datasets To create a robust training and evaluation framework, we ensemble six publicly available segmentation datasets, encompassing diverse image distributions, domains, and segmentation tasks.
+117	These datasets include [COCO|DATASET] panoptic segmentation [CITE], [ADE20K|DATASET] panoptic segmentation [CITE], [Cityscapes|DATASET] panoptic segmentation [CITE], [LVIS|DATASET] instance segmentation [CITE], ADE-847 semantic segmentation [CITE], and [PC-459|DATASET] semantic segmentation [CITE].
+118	Training Protocols During [training|STAGE], we adopt an [instruction tuning|STAGE] approach [CITE] to seamlessly integrate [training|STAGE] with the LLM.
+119	For each training iteration, we randomly select an image and its corresponding ground-truth mask from a dataset.
+120	We randomly choose an instruction template and insert the actual class name.
+121	This approach enables [training|STAGE] the model using a straightforward next-token prediction loss without the need for intricate designs.
+122	We default to the template What is in the segmentation mask? and greedy search decoding for [testing|STAGE].
+123	The choice of training [batch size|HPARAM_NAME] varies across datasets, with [batch size|HPARAM_NAME] [32|HPARAM_VALUE] for [COCO|DATASET], 64 for [LVIS|DATASET], 16 for ADE-847, 8 for [PC-459|DATASET], 16 for [ADE20K|DATASET], and 8 for [Cityscapes|DATASET], respectively.
+124	In each training batch, half of the data activate vocabulary-specific queries corresponding to their respective datasets, while the other half activate vocabulary-agnostic queries.
+125	We use [AdamW|OPTIMIZER] optimizer [CITE] with [learning rate|HPARAM_NAME] [4×10-5|HPARAM_VALUE] and [weight decay|HPARAM_NAME] [0.05|HPARAM_VALUE]. The [learning rate|HPARAM_NAME] follows a [cosine|HPARAM_VALUE] decay schedule.
+126	Training continues until the model has processed a total of 6 million masks.
+127	Evaluation Protocols Our model is evaluated on the validation set of each dataset, using two types of masks: ground-truth masks or masks produced by an off-the-shelf segmenter.
+128	When using ground-truth masks as inputs, we purely assess mask classification [accuracy|METRIC].
+129	Specifically, a prediction is considered correct only when the predicted class name exactly matches the class name in the ground-truth annotation.
+130	To enhance the reliability of this metric, we augment the ground-truth class names with synonyms sourced from [CITE].
+131	Additionally, we consider plural and singular formats of class names.
+132	It is important to note that these synonyms are not used during model training, as they may not always be semantically aligned (e.g.., "person", "man", and "woman" are synonyms in [COCO|DATASET] and [LVIS|DATASET]).
+133	As a result, we report two metrics: [Accuracy|METRIC] ([Acc|METRIC]) and Not-in-Vocabulary (NIV), which represent the percentage of predictions correctly match ground-truth classes, or the predictions do not fall into the dataset's vocabulary, respectively.
+134	The metric [Acc|METRIC] directly evaluates the model's classification capacity, while NIV reflects the model's generalizability or degrees of overfitting to the trained datasets.
+135	Additionally, we consider a more practical application where [OSM|MODEL] is connected to an off-the-shelf mask proposal model, such as kMaX-DeepLab [CITE] or [SAM|MODEL] [CITE].
+136	We directly evaluate the model's performance on the established academic benchmarks, including panoptic segmentation and semantic segmentation, using panoptic quality ([PQ|METRIC]) [CITE] and [mIoU|METRIC] [CITE], respectively.
+137	In this section, we first provide the settings used for the ablation studies and our final model.
+138	We then evaluate [OSM|MODEL] with ground-truth masks along with ablation studies in Sec.. sec:gtmasks, followed by the setting using an off-the-shelf mask proposal model in Sec.. sec:offtheshelfmasks.
+139	Default Settings for Ablations Unless otherwise specified, we use the default setting below for ablation studies: We resize both the image and mask during [training|STAGE] until the longer side reaches a length of 896 pixels, and then pad the shorter side to match this length.
+140	We apply minimal data augmentation, limited to random flipping.
+141	The context queries in [MaskQ-Former|MODEL] attend to the whole image.
+142	We initialize [OSM|MODEL] with [InstructBLIP|MODEL] [CITE] [pre-trained|STAGE] weight, which uses [EVA-ViT-g/224|MODEL] [CITE] as vision encoder, and [Vicuna-7B|MODEL] [CITE] as LLM.
+143	We use 32 mask queries, 32 context queries, and 1 mode query which is randomly selected between vocab-agnostic query (shared across datasets) and vocab-specific query (one per dataset).
+144	Settings for Final Models Based on the findings in the ablation studies (we detail the results later), for our final model, we increase the image resolution to 1120 and the context queries attend to the bounding box region that is 0.5× larger than the box-constrained mask region.
+145	We also use random scale jittering in the range of [0.5, 1.5].
+146	Generative Model for Discriminative Tasks In Tab.. tab:generativeablation1, we demonstrate that a generative model can effectively capture the training dataset, yielding predictions well-aligned with the training vocabulary.
+147	Specifically, as shown in the top few rows of the table ("[Single Dataset|METRIC]"), we first train [OSM|MODEL] separately on each of the six segmentation datasets, and evaluate its mask classification [accuracy|METRIC] using ground-truth masks.
+148	Remarkably, the model, although tasked with unrestricted generation of class names, consistently delivers predictions well within the vocabulary of its respective dataset.
+149	This is evident by the high percentage of accurate predictions (i.e.., high [Acc|METRIC] scores) and the very low percentage of predictions falling outside the vocabulary (i.e.., low NIV scores), showcasing the generative model's capacity to operate for a discriminative task.
+150	Next, we explore the more interesting setting, where all six datasets are used for [training|STAGE] ("Multiple Datasets" in the table), where [OSM|MODEL] still maintains a high [accuracy|METRIC] for each individual dataset, even in the presence of potential label conflicts.
+151	Specifically, the proposed [Mode Query|MODEL] scheme effectively alleviates the label conflicts between datasets, where the vocabulary-specific queries ("vocab-specific" in the table) better learns the associated vocabulary for each dataset, while the vocabulary-agnostic ("vocab-agnostic") maintains the open-ended recognition ability (indicated by higher NIV scores).
+152	Notably, this achievement is non-trivial and underscores the value of the proposed [Mode Query|MODEL].
+153	Additionally, we establish two discriminative baselines for comparisons.
+154	The first one (denoted as "Learnable Embed") replaces the frozen LLM with six learnable linear layers, each tailored to a specific dataset.
+155	The second one (named "Text Embed") initializes the classification layer with pre-extracted text embeddings and applies it individually to each dataset, approximating the approach presented in [CITE].
+156	As shown in the table, our generative model [OSM|MODEL] performs comparably to the strong baseline "[Learnable Embed|MODEL]" on the average ([78.7%|VALUE] vs.. [78.9%|VALUE] [Acc|METRIC]) and outperforms the "Text Embed" baseline.
+157	Our findings highlight that the generative model can perform on par with the discriminative models, even in discriminative tasks, underscoring its versatility and effectiveness.
+158	Finally, in the last two rows of the table (denoted as [OSM|MODEL] †), using our final model setting (e.g.., larger input size) can further significantly improve the performance for both vocabulary-agnostic and vocabulary-specific settings.
+159	Adaptation to Higher Input Resolution In contrast to many multi-modal Large Language Models (LLM) approaches that directly employ the frozen [CLIP-ViT|MODEL], we emphasize the critical importance of higher input resolution for achieving accurate object-level recognition.
+160	However, we recognize that frozen Vision Transformers (ViTs) often exhibit inferior performance when adapting to larger input resolutions compared to their [pre-training|STAGE] resolutions, as documented in [CITE].
+161	To address this limitation, we introduce a simple yet highly effective sliding-window approach for obtaining enhanced features from a frozen [ViT|MODEL] when processing higher-resolution inputs.
+162	As illustrated in Tab.. tab:inputres, our experiments consistently demonstrate performance gains as input resolution increases, particularly from 224×224 to 448×448, reflecting an impressive improvement of (+12.8%).
+163	This underscores the pivotal role of a larger input resolution in achieving superior object-level recognition performance.
+164	The benefits persist until the input resolution reaches 1120×1120, while larger input resolution leads to a performance drop, potentially because each sliding-window fails to capture semantic meaningful feature.
+165	Notably, the "[Avg NIV|MODEL]" metric remains relatively stable across all experiments, indicating that the performance boost primarily stems from improved mask classification rather than a better overfitting with the respective vocabulary.
+166	Sliding-Window Stride We validate our sliding-window design in Tab.. tab:slidingstride, where direct application of the frozen [ViT|MODEL] with high-resolution inputs ("Global") results in significantly inferior performance ([-7.2%|VALUE]), consistent with the observations in [CITE].
+167	Moreover, our findings reveal that employing the sliding-window approach with overlapping windows further enhances results, although the incremental benefit diminishes as the overlap increases.
+168	Considering the significant additional computational costs coming from overlapping window, we do not use it in our final setting.
+169	Effect of [Mode Query|MODEL] It is evident from our experiments that the inclusion of [Mode Query|MODEL] plays a pivotal role in the effectiveness of [OSM|MODEL].
+170	As demonstrated in Tab.. tab:vocabspecific, training [OSM|MODEL] across multiple datasets without these queries may result in better generalization capabilities but compromised alignment to specific datasets.
+171	This is evident through a lower "Avg Acc" and a higher "[Avg NIV|MODEL]".
+172	However, with the integration of the proposed [Mode Query|MODEL], [OSM|MODEL] exhibits the ability to operate in both "closed-ended" mode (vocab-specific) and "open-ended" mode (vocab-agnostic).
+173	This allows the model to strike a balance between generalization and alignment, preserving both essential capabilities.
+174	Context is Important for Recognition We investigate the critical role of context, as detailed in Tab.. tab:contextenlargeratio.
+175	Here, "Global" signifies that the context attention may encompass the entire image, whereas "0.0×" refers to a tightly constrained bounding box that encircles the segmentation mask closely.
+176	The notation "k×" indicates the expansion of the bounding box by a factor of "k×" on each side.
+177	The results in the table underscore the significance of context.
+178	Even a tightly defined bounding box offers a noteworthy improvement over global context (+0.8%).
+179	Notably, the benefits become more pronounced as we progressively transition to a looser bounding box, with the most substantial gain occurring at "0.5×" (+2.6%) compared to the global context configuration.
+180	This underlines the importance of context for accurate recognition, with an optimal balance between tight and loose bounding boxes yielding superior results.
+181	Benchmarking with Other Generalists In addition to evaluating [OSM|MODEL] with ground-truth masks, we also provide a practical assessment by integrating [OSM|MODEL] with an off-the-shelf mask proposal model.
+182	We employ mask proposals generated by kMaX-DeepLab [CITE] and then apply [OSM|MODEL] for classifying these mask proposals.
+183	We focus on the comparisons with other generalist segmentation models that are jointly [trained|STAGE] with multiple segmentation datasets, similar to our setting.
+184	Specifically, we compare with text embedding-based methods like [LMSeg|MODEL] [CITE] and [DaTaSeg|MODEL] [CITE] across various datasets, including [COCO|DATASET] panoptic, [ADE20K|DATASET] panoptic and semantic, [Cityscapes|DATASET] panoptic, and semantic segmentation.
+185	As outlined in Tab.. tab:finalcomparison, [OSM|MODEL] consistently achieves higher Panoptic Quality ([PQ|METRIC]) or mean Intersection-over-Union ([mIoU|METRIC]) scores in comparison to other discriminative methods.
+186	Specifically, with ResNet50 proposal model backbone, [OSM|MODEL] outperforms [LMSeg|MODEL] [CITE] by +[14.7|VALUE], +[8.4|VALUE], and +[4.7|VALUE] [PQ|METRIC] on [COCO|DATASET], [ADE20K|DATASET], [Cityscapes|DATASET] respectively.
+187	Compared to [DaTaSeg|MODEL] [CITE], [OSM|MODEL] also improve the [COCO|DATASET] [PQ|METRIC] by +[4.3|VALUE], +[2.6|VALUE], the [ADE20K|DATASET] [mIoU|METRIC] by +[1.9|VALUE], +[1.2|VALUE] for ResNet50 and Large backbone variants, respectively.
+188	[OSM|MODEL] also shows comparable performance to the specialist model [Mask2Former|MODEL] [CITE].
+189	In this study, we introduced a novel challenge in the domain of visual recognition, referred to as open-ended visual recognition, and introduced [OSM|MODEL], a generative framework designed to address this challenge.
+190	[OSM|MODEL] is a mask-aware multi-modal LLM capable of processing segmentation masks as inputs and generating semantic class predictions in a generative manner, without relying on a predefined vocabulary.
+191	Our empirical findings demonstrate that this generative model yields promising recognition [accuracy|METRIC] and exhibits significant potential for real-world applications, particularly in handling novel concepts that extend beyond predefined vocabularies. ieeenatfullname

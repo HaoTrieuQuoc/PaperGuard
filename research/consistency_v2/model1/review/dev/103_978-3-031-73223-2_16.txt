@@ -1,0 +1,168 @@
+# dev paper 103: 978-3-031-73223-2_16 | Scalar Function Topology Divergence: Comparing Topology of 3D Objects
+0	We propose a new topological tool for computer vision - Scalar Function Topology Divergence (SFTD), which measures the dissimilarity of multi-scale topology between sublevel sets of two functions having a common domain.
+1	Functions can be defined on an undirected graph or Euclidean space of any dimensionality.
+2	Most of the existing methods for comparing topology are based on Wasserstein distance between persistence barcodes and they don't take into account the localization of topological features.
+3	The minimization of SFTD ensures that the corresponding topological features of scalar functions are located in the same places.
+4	The proposed tool provides useful visualizations depicting areas where functions have topological dissimilarities.
+5	We provide applications of the proposed method to 3D computer vision.
+6	In particular, experiments demonstrate that SFTD as an additional loss improves the reconstruction of cellular 3D shapes from 2D fluorescence microscopy images, and helps to identify topological errors in 3D segmentation.
+7	Additionally, we show that SFTD outperforms [Betti|MODEL] matching loss in 2D segmentation problems.
+8	The code is publicly available: [URL] .
+9	Topological Data Analysis 3D Computer Vision Geometric Deep Learning
+10	A common situation in computer vision is a structural prediction defined over Rn.
+11	Examples include image segmentation [CITE] and 3D shape reconstruction [CITE] problems.
+12	However, in most of the cases the comparison between the prediction and a ground truth is done pixel(voxel)-wise by metrics like [Dice|METRIC] score, cross-entropy, etc. These metrics are not capable of providing detailed topological correctness, i.e. preserving multi-scale shape patterns: cavities, holes, connectivity patterns, etc. Typically, predictions involve scalar functions f: Rn → R and the final shape of an object is defined by thresholding f(x).
+13	There is a need for topological-aware comparison metrics for scalar functions, which take into account the topology of sublevel sets [f-1|METRIC]((-∞, ]) (the analysis for superlevel sets is similar).
+14	Existing tools for this problem don't take into account the localization of topological features [CITE] or are limited to 2D space [CITE].
+15	Our contributions are as follows:
+16	We introduce new topological tools: F-Cross-Barcodes and Scalar Function Topology Divergence (SFTD), for a multi-scale topology-aware comparison of scalar functions by tracking differences in their sublevel sets topology.
+17	A distinctive feature of F-Cross-Barcodes and SFTD is that they takes into account the localization of topological features; We describe a visualization technique for F-Cross-Barcodes: a technique highlights with points areas where differences in topological features are localized; We propose an algorithm for SFTD differentiation; By doing computational experiments, we show that SFTD as an additional loss term improves 3D shape reconstruction, and helps to identify topological errors in 3D segmentation.
+18	We also show that SFTD outperforms [Betti|MODEL] matching loss in terms of topological [accuracy|METRIC] in 2D segmentation while being ≈[35|VALUE] times faster, see Appendix H.
+19	Tools of topological data analysis find application in various machine learning problems: evaluation of deep generative models [CITE], comparison of neural representations [CITE], dimensionality reduction [CITE], graph neural networks [CITE], self-supervised learning [CITE], molecular data analysis [CITE], analysis of loss functions in deep learning [CITE], spatial-temporal graph neural network tasks [CITE], crowd localization [CITE], to name a few.
+20	Several works used topological tools to enhance image segmentation [CITE].
+21	However, proposed algorithms for comparison ground truth and predicted images either don't take into account localization of topological features [CITE], or are limited to 2D [CITE].
+22	A method by [CITE] highlights in images topologically critical and error-prone structures using discrete Morse theory, and [CITE] proposes a method for inferring structure-aware uncertainty.
+23	The importance of topological interactions for multi-class medical image segmentation is shown in [CITE].
+24	We study scalar functions f: Rn → R by assessing the topology of its sublevel sets.
+25	Consider a 1D function depicted in Figure 1. It has two local minima y1, y2 and a local maximum y3, such that y1 < y2 < y3. One can study sublevel sets X = [f-1|METRIC]((-∞, ]).
+26	For the scalar function f, changes of X for increasing can be intuitively understood as a "filling the pool", see Figure 1. There are four distinct situations: For < y1, X = ; For y1 ≤ < y2, X is a single segment; For y2 ≤ < y3, S consists of 2 segments; Finally, for ≥ y3, X is a single segment.
+27	Note, that changes in topology of X happen when is a critical point of f.
+28	In the general case, smooth scalar functions defined on smooth manifolds are studied by Morse theory [CITE].
+29	In practice, we assess functions through their values on a finite set of points, e.g. a lattice (square grid graph) in Rn.
+30	In the most general form, we are interested in topology-aware comparison of scalar functions f: V → R defined on vertices V of an undirected graph G = (V, E).
+31	Specifically, we study topological features of subgraphs {v V | f(v) ≤ }: connected components, cycles, etc.
+32	For each clique C in the graph G, we define a filtration function T(C) = i C f(i).
+33	By a clique complex C, we mean a set of cliques where each sub-clique also belongs to a complex.
+34	For some , T(C) defines a clique complex Cj ={C | T(C) ≤ }, where f(j) = .
+35	Topological features for a subgraph {v V | f(v) ≤ } are precisely expressed by homology groups.
+36	Overall, the filtration function T(C) defines the lower-star filtration of the graph's clique complex:
+37	where Cn is a clique complex of G. The filtration is said to be induced by the vertex function f.
+38	A given topological feature "appears" at some 1 and "dies" at some 2. These topological features, together with their birth and death times can be calculated via tools of topological data analysis.
+39	The multi-set of the corresponding intervals (1, 2) is called the persistence barcode, which depicts topological features of the graph for all scales.
+40	The whole theory is dubbed persistent homology [CITE].
+41	To compare topological features of sublevel sets of functions f, g: G → R we construct a graph G = (V, E) with doubled set of vertices from G and one extra vertex O, see Figure 4. Formally, V={A1, …, An, A'1, …, A'n, O}.
+42	Edges E are defined as follows:
+43	The vertex function f is defined as follows:
+44	where f, g is the minimum value of both f, g in the nodes of the graph G.
+46	The F-Cross-Barcodek(f, g) for two scalar function f, g defined on vertices of an undirected graph G is the k-th persistence barcode for the doubled graph G and the lower-star filtration induced by f.
+47	To put it simply, each interval in the F-Cross-Barcodek(f, g) denotes a range of functions’ sub-level sets where a given topological feature exists in the function f but doesn’t exist in the function g, see further Appendix A.
+48	Technically, the desired persistence barcode is calculated via giotto-ph library [CITE].
+49	For this software, values of a filtration function must be defined on vertices and edges.
+50	Algorithm ? summarizes the aforementioned.
+51	F-Cross-Barcodek (scalar function k-th cross-barcode)
+52	-1em Input: Scalar functions f,g defined on vertices of a graph G = (V, E). |V| = n. -1em Require: PBk(·) - an algorithm to calculate k-th persistence barcode from a matrix containing values of a filtration function on a graph: on vertices - on a diagonal, on edges - off a diagonal. .05in
+53	1. Create a n× n matrix F for the function f:
+54	Fij = f(i) for i = j, (f(i), f(j)) for i ≠ j and (i, j) E, +∞ otherwise.
+55	2. Initialize c+∞ to a vector of n elements, all equal to +∞; 3. Create F+, a matrix derived from F with a lower-diagonal part replaced by +∞; 4. Create Fdiag, a vector containing the diagonal elements of F; 5. Create (F,G), a n× n matrix: (F,G)ij = (f(i), g(i)) for i = j,
+56	((f(i), g(i)), (f(j), g(j))) for i ≠ j and (i, j) E, +∞ otherwise. 6. Compute F,G, the minimum value of all elements in F and G; 7. Compute the (2n+1)×(2n+1) block matrix m as follows:
+57	8. Compute: F-Cross-Barcodek(f,g) PBk(m) .05in -1em Return: F-Cross-Barcodek(f,g), a multi-set of ("birth", "death") intervals.
+58	A frequent situation is a function having a domain in Rn.
+59	We assume that the function is approximated by its restriction on a sufficiently small grid.
+60	Algorithm ? can also be applied in this case after a space triangulation.
+61	However, the number of simplices grows very quickly in high dimensions (see discussion in [CITE]), and Algorithm ? has a high computational cost.
+62	That is why, we consider cubical complexes [CITE] instead of simplicial complexes.
+63	Specifically, we consider a regular square grid graph (n-dimensional lattice) and use values of functions in nodes of this grid: f(j1, …, jn), g(j1, …, jn).
+64	To compare two function f,g, we create an extended n+1 dimensional lattice L with one extra dimension of size 3, see Figure 4. The vertex function f: L → R is defined as follows:
+65	Similarly to functions on graphs, F-Cross-Barcodek(f, g) for functions on lattices is defined as the k-th persistence barcode of the filtered cubical complex with the filtration induced by the vertex function f.
+66	We use the GUDHI library which implements efficient algorithms for cubical complexes [CITE].
+67	Note that F-Cross-Barcodek(f, g) for functions restricted on a lattice and a triangulation of the same space are not equivalent, but would be similar.
+68	The F-Cross-Barcodek(f, g) depicts topological differences of functions' sublevel sets at multiple scales.
+69	The F-Cross-Barcodek(f, g), as a regular barcode, is a multi-set of intervals.
+70	One requires some vectorization technique to inject it into a machine learning pipeline.
+71	If one needs to describe a discrepancy between f, g by an integral numerical characteristic, we propose a scalar function topology divergence:
+72	that is the sum of lengths of intervals from the F-Cross-Barcodek(f, g) to p-th power, where typically [p|HPARAM_NAME]=[1|HPARAM_VALUE],2. SFTD is not symmetric, and we often use an average of SFTDk(f, g) and SFTDk(g, f) in experiments below.
+73	For different dimensions k, SFTDk(f, g) can be used either separately, or the sum can be taken to reflect discrepancies in all types of topological features (connected components, cycles, voids, etc.).
+74	Computational complexity of SFTD is discussed in Appendix C.
+75	If SFTDk(f, g) = SFTDk(g, f)=0 for all k ≥ 0, then the sublevel sets barcodes of functions f and g are the same in any degree.
+76	Moreover, in this case their topological features are located in the same places:
+77	the inclusions [f-1|METRIC]((-∞, ]) ((f,g))-1((-∞, ]), g-1((-∞, ]) ((f,g))-1((-∞, ]), induce homology isomorphisms for any threshold .
+78	(SFTD [Stability|METRIC])
+79	(a) For any scalar functions f, f', g, g' on a grid, or on a graph vertex set: -0.25in
+80	-0.15in (b) For any pair of scalar functions f, f': -0.1in
+82	where dB denotes the bottleneck distance between persistence barcodes [CITE].
+83	We give the proofs in Appendix A.
+84	As a consequence, SFTD is robust to noise.
+85	F-Cross-Barcodes can be used for localization and visualization of topological differences between scalar functions.
+86	[Recall|METRIC] the filtered cubical complex:
+87	Since the filtration is induced by a vertex function f : L → R, the filtered cubical complex corresponds to the sequence:
+88	If f(ik) = f(im), the order is defined by indexes ik, im.
+89	Thus, each segment in the barcode - a birth/death pair - is associated with two vertices vb, vd L. [Recall|METRIC] that L is an extended n+1 dimensional lattice (see Section 4.2), where the first dimension is of size 3, and the rest of dimensions are of the same size as the lattice inside the domain of f, g.
+90	So, neglecting the first dimension, we can map the rest of indices j1, …, jn of birth/death vertices vb, vd right onto original n-dimensional lattice.
+91	Later, in the experimental section, we shall provide such visualizations, where birth/death events are depicted by orange/red dots.
+92	Calculation of SFTDk(f, g) involves a filtered simplicial(cubical) complex C with a vertex function f(i), i V. Also, since we apply the sub-level set filtration, for every simplex(cube) σ: T(σ) = f(iσ), where iσ = argmaxi σ f(i).
+93	Each interval (b,d) in a F-Cross-Barcodek corresponds to some pair of simplices(cubes) (σ1, σ2) which join the simplicial(cubical) complex C at moments b=T(σ1), d=T(σ2).
+94	Generally, we consider f,g (and consequently f) to be parametric functions of w, for example, neural networks.
+95	By differentiating ((1)) we obtain:
+96	where k is a collection of "birth","death" simplex pairs corresponding to intervals in the F-Cross-Barcodek(f, g).
+97	By construction, f(i) can be either f(i') or g(i') for some mapping i'=r(i).
+98	Formally, introducing a binary function c(·) for this choice:
+100	Finally, the desirable gradient SFTDk (f, g) / w can be calculated by combining ((2)), ((4)) via a chain rule.
+101	With a common assumption that all the f(i), g(i) are distinct, functions c, r don't change in a vicinity of w, and SFTDi(f, g) is differentiable w.r.t. w [CITE].
+102	On a high level, the differentiation is done similarly to [CITE].
+103	In the experimental section, we are going to answer three research questions: [Q1:] Does SFTD and F-Cross-Barcodes provide a better topologically-aware comparison of scalar functions than Wasserstein distance between regular persistence barcodes?
+104	[Q2:] Does F-Cross-Barcodes help to visualize and localize topological differences?
+105	[Q3:] Is SFTD, as a loss function, beneficial for computer vision problems?
+106	To illustrate the performance of the proposed tools, we start with synthetic data.
+107	Functions under comparison have coinciding persistence barcodes of all degrees and they are indistinguishable by standard Wasserstein matching.
+108	First, we compare two scalar function on 64×64 grid, each of them having 3 local minima but in different locations, see Figure 11, (a), (b).
+109	Persistence barcodes of both functions are equal, see Figure 11, (d), (e): they contain two segments from H0 corresponding to local minima.
+110	Here and further, essential segments (which die at +∞) are omitted.
+111	The topology of the two functions is indistinguishable by standard persistence barcodes and their Wasserstein distance is zero.
+112	At the same time, F-Cross-Barcode between these scalar functions is non-empty for H0, see Figure 11, (f).
+113	The visualization technique correctly points at places with different topology - the centers and borders of the distinguishing local minima.
+114	Next, we compare two lattice-style 2D scalar functions, see Figure 18, (a), (b).
+115	Lattices have defects in different places (top left and bottom right respectively).
+116	The persistence barcodes of both lattices are identical, see Figure 18, (d), (e): they contain 8 segments from H1 corresponding to independent cycles.
+117	At the same time, F-Cross-Barcode between two scalar functions is non-empty, see Figure 18, (f).
+118	The visualization technique correctly points at places with defects.
+119	Finally, we study the performance of the proposed method by comparing 3D scalar functions.
+120	We compare two scalar functions, which equal -1 in a vicinity of two concentric spheres and a bridge connecting them, which is depicted in green.
+121	The bridge is located in different places (above or below of the smallest sphere), In other areas of space, the scalar functions equal 0. We sample a 323 grid from the unit cube, see Figure 25 (a), (b) and compare functions restricted on this grid via F-Cross-Barcode.
+122	Again, regular persistence barcodes of two spheres with bridges are the same, see Figure 25, (d), (e): they contain 2 segments from H2 corresponding to two cavities.
+123	But F-Cross-Barcode is non-empty, see Figure 25, (f).
+124	The visualization technique correctly highlights areas with topological differences, see Figure 25 (c), where the central vertical slice is shown.
+125	In the most general form, the proposed tools can compare scalar functions f: V → R defined on vertices V of an undirected graph G = (V, E).
+126	The normalized graph Laplacian is the matrix L = D-1/2(D-A)D-1/2 where A is an adjacency matrix and D is a diagonal matrix of node degrees.
+127	Eigenvectors ei and eigenvalues λi of L describe intrinsic properties of the graph G. Eigenvectors can be considered as scalar functions defined on graph's vertices V. For eigenvectors: (ei, ej) = 0 and their norm is not defined; one can put ||ei||=1 for convenience.
+128	Thus, ei can't be distinguished by Euclidean distance or cosine distance.
+129	Alternatively, we can study ei as functions on vertices and compare them via SFTD.
+130	We consider a random graph with 30 nodes, see Figure 27. Figure 27 presents symmetrized k=0,1SFTDk(ei, ej) via a heatmap, where ei, ej are graph Laplacian eigenvectors ordered by eigenvalues.
+131	We observed the following interesting patterns: block structure, high topological similarity in the top left block, low topological similarity in the bottom right block, and very interesting diagonal lines parallel to the main diagonal.
+132	Figure 32 shows two the most similar eigenvectors, Figure 37 - two the most dissimilar ones, while their F-Cross-Barcodes are shown on the right.
+133	[SHAPR|MODEL] (SHApe PRediction) [CITE] is a deep learning model for reconstructing cellular and nuclear 3D shapes from 2D fluorescence microscopy images.
+134	Correct reconstruction of structural patterns in 3D shapes is critical for this problem.
+135	However, such information is not captured by established pixel/voxel-wise loss terms, e.g. [Dice|METRIC] loss.
+136	Later, [CITE] improved [SHAPR|MODEL] by adding contextual information about the overall shape of an object.
+137	The work [CITE] proposed to augment [SHAPR|MODEL] with a topological loss term - a Wasserstein-2 distance (W.D.) between persistence barcodes of ground truth and predicted 3D objects and a total persistence.
+138	However, as we discussed before, this loss term doesn't take into account the localization of topological features.
+139	We replaced the topological loss term in [SHAPR|MODEL] with a symmetrized SFTD with [p|HPARAM_NAME] = [2|HPARAM_VALUE] in two variants: dimensions up to 2 and dimensions up to 3. Then, we carried out experiments with two datasets from [CITE].
+140	Table 1 shows experimental results for the "Red blood cell" dataset.
+141	We conclude that [SHAPR|MODEL] augmented with the SFTD loss term is the best one in terms of 3D shape matching errors : [IoU|METRIC] error, volume error, surface error, and roughness error (see details in [CITE]).
+142	Additionally, we calculated Wasserstein-2 distances between persistence barcodes (H0, H1, H2) of ground truth and generated 3D objects.
+143	Statistically significant improvements are underlined.
+144	The proposed SFTD topological loss term with 0-3 dimensions has the lowest Wasserstein-2 distances.
+145	This is the rare case of an application of higher homologies like H3 for real-world applications.
+146	For the "[Cell nuclei|DATASET]" dataset results are presented in Table 2. Differences are quite small and are statistically significant only for two metrics: [IoU error|METRIC] and W.D. H2, where [SHAPR|MODEL] with SFTD loss is the best model.
+147	Figure 47 shows 3D visualizations of 2D → 3D reconstructions.
+148	We see that even with the topological regularization from [CITE], 3D reconstructions are sometimes erroneous and have serious topological defects: cavities, holes, and surface breaks.
+149	In experiments, the sublevel filtration was used and a density function equaled "1" inside the object and "0" in the ambient space.
+150	That is, a cavity inside a sphere corresponds to an extra bar in H0 barcode, an extra connected component corresponds to an extra bar in H2 barcode.
+151	Brain tumor 3D segmentation aims to reveal the sub-regions of tumor corresponding to the enhancing tumor, the edematous/invaded tissue, the necrosis.
+152	Availability of versatile similarity measures not only allows precise evaluation of deep learning 3D segmentation models, but also assists monitoring disease progression in clinical practice.
+153	As mentioned above, measuring the similarity of the two 3D segmentations by comparing their persistence barcodes does not account for localization of the topological features.
+154	In this section, we illustrate the ability of SFTD to complement the existing metrics with this additional information.
+155	In order to investigate the applicability of the proposed SFTD as a metric for 3D segmentation, we utilize the publicly available [pretrained|STAGE] [Swin|MODEL] UNETR model [CITE] and BraTS 21 dataset [CITE].
+156	Figures 53, 53 demonstrate the ground truth segmentation and model’s prediction.
+157	While each of these two 3D segmentations has two voids inside, only two voids have the same localization which makes the two 3D segmentations different.
+158	As shown in Figures 53, 53, the two 3D segmentations are indistinguishable by their persistence barcodes.
+159	In contrary, SFTD is able to recognise the difference between these two cases as revealed by the F-Cross-Barcode in Figure 53. In particular, SFTD indicates that the difference is precisely in locations of one pair of voids since the set of 1-dimensional topological features contains one segment.
+160	In this paper, we have proposed new topological tools: F-Cross-Barcode and Scalar Function Topology Divergence (SFTD), which measure the dissimilarity of multi-scale topology between sublevel sets of two functions having a common domain.
+161	Functions can be defined on an undirected graph or Euclidean space of any dimensionality.
+162	We have shown that our tools outperform the standard approach: evaluating Wasserstein distance between persistence barcodes, calculated independently for sublevel sets of scalar functions.
+163	F-Cross-Barcode and SFTD take into account the localization of topological features.
+164	SFTD, as a loss function, is beneficial in computer vision, since it helps to enforce topological similarity at multiple scales.
+165	Also, the proposed tools provide useful visualizations of areas of topological dissimilarities.
+166	In the experimental section, we demonstrated that SFTD improved the reconstruction of cellular 3D shapes from 2D fluorescence microscopy images and identified topological errors in 3D segmentation.
+167	Additionally, we showed that SFTD outperforms [Betti|MODEL] matching loss in 2D segmentation problems.
+168	We believe that the proposed tools will have more applications in computer vision and learning from graph data.
+169	The work was supported by the Analytical center under the RF Government (subsidy agreement 000000D730321P5Q0002, Grant No. 70-2021-00145 02.11.2021)

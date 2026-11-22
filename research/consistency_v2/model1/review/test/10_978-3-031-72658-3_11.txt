@@ -1,0 +1,193 @@
+# test paper 10: 978-3-031-72658-3_11 | Revisiting Supervision for Continual Representation Learning
+0	In the field of continual learning, models are designed to learn tasks one after the other.
+1	While most research has centered on supervised continual learning, there is a growing interest in unsupervised continual learning, which makes use of the vast amounts of unlabeled data.
+2	Recent studies have highlighted the strengths of unsupervised methods, particularly self-supervised learning, in providing robust representations.
+3	The improved transferability of those representations built with self-supervised methods is often associated with the role played by the multi-layer perceptron projector.
+4	In this work, we depart from this observation and reexamine the role of supervision in continual representation learning.
+5	We reckon that additional information, such as human annotations, should not deteriorate the quality of representations.
+6	Our findings show that supervised models when enhanced with a multi-layer perceptron head, can outperform self-supervised models in continual representation learning.
+7	This highlights the importance of the multi-layer perceptron projector in shaping feature transferability across a sequence of tasks in continual learning.
+8	The code is available on github .
+9	Continual Learning Representation Learning
+10	In continual learning ([CL|MODEL]), the goal of the model is to learn new tasks sequentially.
+11	Most of the works focus on supervised continual learning (SCL) for image classification where the learner is provided with labeled training data and the metric of interest is [accuracy|METRIC] on all the tasks seen so far.
+12	More recently, unsupervised continual learning (UCL) gained more attention [CITE].
+13	UCL considers the problem of learning robust and general representations on a sequence of tasks, without accessing the data labels.
+14	Effective UCL methods would allow the utilization of vast amounts of unlabeled data emerging on a daily basis and continually improve existing models.
+15	A number of recent works study continual learning from a representation learning perspective and show that unsupervised approaches build more robust representations when trained continually [CITE].
+16	More specifically, [CITE] shows that self-supervised learning ([SSL|MODEL]) methods build representations that are more robust to forgetting than supervised learning ([SL|MODEL]).
+17	[CITE] notice that training [SimCLR|MODEL] [CITE] have advantageous properties for continual learning compared to supervised training.
+18	However, it is still counter-intuitive that access to more information (labels) results in worse representations in continual learning.
+19	One of the potential reasons is the transferability gap between supervised and unsupervised learning.
+20	It was believed that the superior transferability of unsupervised learning can be attributed to a special design of contrastive loss [CITE] or lack of annotations during [training|STAGE] [CITE].
+21	However, recent works [CITE] identify that a multi-layer perceptron (MLP) projector commonly used in [SSL|MODEL] [CITE] is a crucial component that improves transferability of [SSL|MODEL] models.
+22	Following that finding [CITE] use an MLP projector to improve transferability of supervised learning and achieve state-of-the-art transfer learning performance, surpassing unsupervised methods.
+23	In this work, encouraged by these advancements in improving the transferability of supervised models, we revisit supervision for continual representation learning.
+24	We argue that additional information (human annotations) should not hurt the quality of representations in continual learning, as suggested by [CITE].
+25	Motivated by the latest study on transferability of representations in self-supervised and supervised learning, we aim to improve transferability between tasks in continual learning.
+26	We are the first to show that supervised models can continually learn representations of higher quality than self-supervised models when [trained|STAGE] with a simple MLP head (see Figure 1).
+27	We identify the crucial role of an MLP projector in representation learning through the perspective of feature transferability, forgetting, and retention for continually trained models.
+28	The main contributions of this paper are as follows: We empirically show that [SL|MODEL] equipped with a simple MLP projector can learn higher-quality representations than [SSL|MODEL] methods in continual [finetuning|STAGE] scenarios in both in-distribution and transfer learning scenarios We show that the use of the MLP projector can be coupled with several continual learning methods, further improving their performance.
+29	We shed light on the reasons behind the strong performance of supervised learning with MLP projector: better transferability, lower forgetting, and increasing diversity of representations.
+30	Self-supervised Learning ([SSL|MODEL]).
+31	Learning effective visual representations without annotations is a long-standing problem that aims at leveraging large volumes of unlabeled data.
+32	Recent [SSL|MODEL] methods show impressive performance, matching or even exceeding the performance of their supervised equivalents [CITE].
+33	The majority of these techniques rely on image augmentation methods to produce multiple views for a given sample.
+34	They [train|STAGE] a model to be insensitive to these augmentations by ensuring that the network generates similar representations for the views of the same image and different representations for views of other images.
+35	In this work, we use [BarlowTwins|MODEL] [CITE] which considers an objective function measuring the cross-correlation matrix between the features and [SimCLR|MODEL] [CITE] which uses contrastive learning based on noise-contrastive estimation.
+36	A number of studies [CITE] show that an MLP projector between the encoder and the loss function is a crucial component to prevent the collapse of the representations and improve their transferability.
+37	Transferable representations.
+38	[CITE] seeks to understand the transferability gap between unsupervised ([SSL|MODEL]) and supervised [pretraining|STAGE].
+39	They found out that adding a projection network (which is commonly used in [SSL|MODEL]) boosts the transferability of the supervised models' features.
+40	This was further explored in [CITE] and it was shown that it is possible to build representations that are good for both the source and the downstream tasks.
+41	In this work, we revisit those findings in the context of models learned on a sequence of tasks.
+42	Contrary to the transfer learning literature [CITE], which usually focuses on the downstream task performance, we evaluate the model on all tasks during the sequential training.
+43	This allows us to gain more insight into learned representations, i.e. representation forgetting.
+44	[Supervised Continual Learning|METRIC] (SCL).
+45	SCL aims to create systems that can acquire the ability to solve novel tasks using new annotated data while retaining the knowledge acquired from previously learned tasks [CITE].
+46	A popular formulation of [CL|MODEL] is class-incremental learning (CIL) [CITE] where each task introduces unseen classes that will not occur in the following tasks.
+47	In an exemplar-free setting, the model is not allowed to store any samples from previous tasks which might be important in situations where privacy concerns apply and such a setting remains a great challenge [CITE].
+48	A popular strategy is feature distillation [CITE] which minimizes representational changes in subsequent learning stages by enforcing consistent output between the current model and the one trained in the previous task.
+49	Despite the recent progress in SCL, [CITE] highlight the fact that state-of-the-art SCL methods focus on eliminating bias and forgetting on a level of last classification layer.
+50	As a result they fail to improve the feature extractor during the continual training which is a main goal of this paper.
+51	Unsupervised Continual Learning (UCL).
+52	Despite the success of [SSL|MODEL] methods, they are designed to learn from large static datasets.
+53	UCL methods aim to overcome this issue and allow the models to learn from an ever-changing stream of data without excessive memory requirements.
+54	Recent works [CITE] apply [SSL|MODEL] in the UCL setting and claim their superior results for continual representation learning.
+55	Most successful methods apply feature distillation through learnable non-linear projector: [CaSSLe|MODEL] [CITE] distills features outputted by the projector while [PFR|MODEL] [CITE] distills the features outputted by the backbone.
+56	UCL models are evaluated by measuring their representation strength through [linear probing|STAGE] or k-nearest neighbors (k-NN) and this paper follows this evaluation protocol.
+58	We utilize four different datasets: [CIFAR10|DATASET] [CITE] (C10), [CIFAR100|DATASET] [CITE] (C100), [SVHN|MODEL] [CITE] and [ImageNet100|DATASET] [CITE] (IN100), 100-class subset of the ILSVRC2012 dataset [CITE] with ≈ 130k images in high resolution (resized to 224 × 224).
+59	We consider popular settings in continual learning: [CIFAR10|DATASET]/5, [CIFAR100/5|DATASET], [CIFAR100/20|DATASET] and [ImageNet100/5|DATASET] sequences, where D / N denotes that dataset D is split into N tasks with an equal number of classes in each task without overlapping ones.
+60	To gain further insight, we construct multiple two-task settings where we investigate representation strength and stability.
+61	We denote task shift with "", e.g. sequence AB means that the model was [trained|STAGE] on two tasks, the first one was dataset A and the second one was dataset B. We consider [C10C100|MODEL] and C100C10 scenarios as having low distribution shifts, while [C10SVHN|MODEL] and [SVHNC10|MODEL] scenarios involve higher distribution shifts.
+62	We also perform transfer learning experiments on a set of diverse array of datasets: Food101 (Food) [CITE], Oxford-IIIT Pets (Pets) [CITE], Oxford Flowers-102 (Flowers) [CITE], [Caltech101|DATASET] ([Caltech|DATASET]) [CITE], Stanford Cars (Cars) [CITE], FGVC-Aircraft (Aircrafts) [CITE], Describable Textures ([DTD|DATASET]) [CITE] and Caltech-Birds-200 (Birds) [CITE].
+64	We use the following supervised methods: (1) [SL|MODEL] - the standard approach of [training|STAGE] a model with linear classification head with a cross-entropy loss function [CITE].
+65	(2) [SL+MLP|MODEL] - [SL|MODEL] with MLP projector added between the backbone and a linear head that is discarded at test-time (see Figure 1), (3) [t-ReX|MODEL] [CITE], and (4) [SupCon|MODEL] [CITE].
+66	Note that [SL|MODEL] is the only method that does not utilize an additional MLP projector during [training|STAGE].
+67	For [SSL|MODEL] approaches we choose [BarlowTwins|MODEL] [CITE] and [SimCLR|MODEL] [CITE].
+68	Results denoted as [SSL|MODEL] were obtained using [BarlowTwins|MODEL].
+69	We use [ResNet-18|MODEL] [CITE] as a feature extractor network for all the experiments.
+70	For [CL|MODEL] strategies we use [LwF|MODEL] [CITE], [CaSSLe|MODEL] [CITE] and [PFR|MODEL] [CITE].
+71	Note that we do not include most of the approaches designed for class-incremental learning because most of them fail to improve their feature extractor during continual training [CITE].
+73	We use the code repository from [CaSSLe|MODEL] [CITE] and we follow their training procedure.
+74	We train [SSL|MODEL] models for [500|HPARAM_VALUE] [epochs|HPARAM_NAME] per task using [SGD|OPTIMIZER] optimizer with [momentum|HPARAM_NAME] with [batch size|HPARAM_NAME] [256|HPARAM_VALUE] and [cosine|HPARAM_VALUE] [learning rate|HPARAM_NAME] schedule.
+75	We adapt the procedure to [SL|MODEL] by reducing the number of epochs to 100 per task and the [batch size|HPARAM_NAME] to [64|HPARAM_VALUE]. We tune the [learning rate|HPARAM_NAME] on CIFAR10[0|HPARAM_VALUE]/5 for each method.
+76	We use augmentations from [SimCLR|MODEL] [CITE] for [SSL|MODEL] and [SupCon|MODEL] and augmentations proposed in [CITE] for [SL|MODEL] approaches([SL|MODEL], [SL+MLP|MODEL] and [t-ReX|MODEL]).
+77	Note that, unless stated otherwise, we investigate continual [finetuning|STAGE] scenario and we do not employ any methods for continual learning nor replay buffer.
+79	We use k-NN classifier to evaluate the quality of representations following [CITE] and Nearest Mean Classifier (NMC) as in [CITE] to evaluate the stability of representations.
+80	We use [CKA|METRIC] [CITE] to measure the similarity between representations of two models.
+81	Moreover, we use forgetting (F) and forward transfer (FT) commonly used in continual learning [CITE].
+82	We also measure task exclusion difference [EXC|METRIC] [CITE] to evaluate the level of retention of task-specific features.
+83	We use subscripts to indicate the evaluation dataset, e.g. AccC10 means "[accuracy|METRIC] on C10 dataset".
+84	We report means and standard deviations computed across 3 runs unless stated otherwise.
+85	This section presents the experimental results of continual representation learning.
+86	In Section 4.1 we present our main results showing that supervised models can outperform self-supervised models in continual representation learning.
+87	In Section 4.2 we perform continual transfer learning evaluation that further supports this claim.
+88	In Section 4.3 we combine different models with [CL|MODEL] strategies to investigate the synergy between them.
+89	Then we follow with an extensive analysis that sheds light on the reasons for improved performance.
+90	Section 5.1 investigates the quality of representations, including forgetting, task exclusion comparison, similarity, and forward transfer.
+91	Section 5.2 presents a spectral analysis of representations.
+92	Finally, in Section 5.3 we present an ablation study on impact of different components of the projector as well as data efficiency and robustness to label noise.
+93	Figure 2 presents our main finding.
+94	Namely, we show that supervised models can build stronger representations than self-supervised models under continual [finetuning|STAGE], contrary to previous beliefs [CITE].
+95	We identify that the key component to improving the performance of supervised models is an additional MLP projector used during [training|STAGE] and discarded afterward - without it, [SL|MODEL] significantly underperforms compared to [SSL|MODEL].
+96	Figure 3 presents the performance of [SL|MODEL], [SSL|MODEL] and [SL+MLP|MODEL] after each task.
+97	We identify two factors contributing to superior results of [SL+MLP|MODEL].
+98	Firstly, we observe that the performance of supervised models after the initial task is largely improved by the addition of the MLP projector, resulting in [accuracy|METRIC] close to [SSL|MODEL] models.
+99	In order to achieve good task-agnostic [accuracy|METRIC] on the whole dataset (seen and unseen classes), the model [trained|STAGE] on a single task needs to perform well on unseen data.
+100	Therefore, we attribute the advantage of [SL+MLP|MODEL] to the increased transferability of representations induced by MLP projector, which is in line with [CITE].
+101	Secondly, we notice that [SL+MLP|MODEL] is the only method able to incrementally accumulate knowledge and consistently improve performance.
+102	This observation is in line with the increasing diversity of features presented in Section 5.2.
+103	Table 1 presents extended results including multiple [SL|MODEL] and [SSL|MODEL] approaches in continual [finetuning|STAGE].
+104	We observe that all the supervised methods equipped with the projector significantly outperform simple [SL|MODEL].
+105	[SL+MLP|MODEL], [t-ReX|MODEL], and [SupCon|MODEL] achieve much higher results than [SL|MODEL] in all the [finetuning|STAGE] experiments.
+106	What is worth noting is the fact that all these methods were [trained|STAGE] with different supervised losses: [SL+MLP|MODEL] uses cross-entropy, [t-ReX|MODEL] uses cosine softmax cross-entropy and [SupCon|MODEL] uses supervised contrastive loss.
+107	However, they all utilize the MLP projector and all outperform vanilla [SL|MODEL] and [SSL|MODEL] on most of the datasets.
+108	In this Section we evaluate the continually trained feature extractors on a set of diverse downstream classification tasks described in Section 3: Food, Pets, Flowers, [Caltech|DATASET], Cars, Aircrafts, [DTD|DATASET] and Birds.
+109	We evaluate the performance on downstream datasets after each task in the continual learning sequence and present the results in Figure 4. We observe that [SL+MLP|MODEL] outperforms the competitors on all but one dataset.
+110	Interestingly, the pattern of results is similar to the in-distribution results presented in Figure 3: (1) [SL+MLP|MODEL] is on-par with [SSL|MODEL] after the first task and significantly outperforms [SL|MODEL], and (2) improves its performance when trained continually.
+111	These results highlight the superior transferability of the representations learned by the proposed [SL+MLP|MODEL] approach.
+112	In this Section, we investigate our findings combined with different [CL|MODEL] approaches.
+113	More precisely, we combine both supervised and self-supervised methods with existing [CL|MODEL] methods to verify the synergy between them.
+114	Firstly, we evaluate the resulting combinations in-distribution as in Section 4.1 and present the results in Table 2. We observe that most of the combinations of methods and [CL|MODEL] strategies are outperforming simple [finetuning|STAGE] (the only exceptions are some combinations of [LwF|MODEL] with supervised methods).
+115	Moreover, the conclusions from simple [finetuning|STAGE] scenarios still hold – supervised methods equipped with MLP projectors outperform vanilla [SL|MODEL] and [SSL|MODEL].
+116	However, with the help of [CL|MODEL] methods, the performance gap is much smaller.
+117	We also evaluate transfer learning performance as in Section 4.2 and present the results in Table 3. We observe that [CL|MODEL] methods bring an improvement over [finetuning|STAGE] in almost all experiments.
+118	Similarly to the in-distribution experiments, the best results are obtained by the supervised methods that utilize MLP projector combined with one of [CL|MODEL] strategies.
+119	To sum up, models that achieve the best transfer learning performance are those: (1) trained in a supervised way (2) with the use of the MLP projector and (3) coupled with [CL|MODEL] strategy based on temporal learnable projection, namely [CaSSLe|MODEL] or [PFR|MODEL].
+120	These conclusions are coherent with the previous Section where a similar set of models performed the best.
+122	In Table 4 we observe high representation forgetting for [SL|MODEL], significantly lower for [SSL|MODEL], and the lowest for [SL|MODEL] equipped with MLP projector.
+123	Low forgetting is an important factor contributing to the superior performance of [SL+MLP|MODEL].
+124	Task exclusion difference.
+125	In the two-task sequence [EXC|METRIC] answers the question: what is the performance gap between the model [trained|STAGE] on B and a model [trained|STAGE] on a sequence A B when evaluated on A?
+126	Results from Table 4 show that [SL|MODEL] achieves small positive [EXC|METRIC] meaning that it forgets most features specific to the initial task (but not all of them).
+127	[SL+MLP|MODEL] achieves the highest [EXC|METRIC] which shows that it is able to successfully retain a large portion of task-specific features.
+128	Surprisingly, [SSL|MODEL] exhibits negative [EXC|METRIC].
+129	It means that it is better to train [SSL|MODEL] model from scratch on another task than to [finetune|STAGE] the model [pretrained|STAGE] on the task of interest.
+130	[CKA|METRIC] similarity.
+131	In Table 4 we report [CKA|METRIC] similarity between the models [trained|STAGE] on C10 and the rest of the models.
+132	We observe that usage of MLP head in [SL|MODEL] increases [CKA|METRIC] between the [C10|DATASET] model and other models.
+133	Moreover, in the case of [SL+MLP|MODEL], the models [pretrained|STAGE] on C10 and [finetuned|STAGE] on another task have higher similarity to C10 models than the models [trained|STAGE] on another dataset from scratch.
+134	This is not necessarily the case for [SL|MODEL] models.
+135	[SSL|MODEL] models have the highest [CKA|METRIC] scores, however, they usually underperform compared to [SL+MLP|MODEL].
+136	This suggests that [SSL|MODEL] produces similar features when [trained|STAGE] on different datasets but their discriminative power for a classification task is worse than those learned with [SL+MLP|MODEL].
+137	Positive and negative forward transfer.
+138	We present the results of the forward transfer evaluation in Table 5. All the methods benefit from [pretraining|STAGE] on [CIFAR100|DATASET] which is semantically close to [CIFAR10|DATASET]. However, [pretraining|STAGE] on semantically distant [SVHN|MODEL] hinders the performance of [SL|MODEL] but it hardly influences the performance of [SSL|MODEL] and [SL+MLP|MODEL].
+139	To gain further insight into the properties of continually trained representations, we analyze the spectrum of their covariance matrix.
+140	We follow the procedure from [CITE].
+141	We gather the representations of the validation set and compute the covariance matrix of the representations, C. We perform singular value decomposition of the covariance matrix C=USVT, where S=diag(σk) and σk is k-th singular value of C. We call the representations diverse when a large number of principal directions (independent features) is needed to explain most of the variance.
+142	Figure 5 presents how singular value spectra change after each task for different training methods and different sequences of tasks.
+143	Representation collapse.
+144	Figure 5 reveals that supervised learning exhibits signs of neural collapse [CITE] - a large fraction of variance is described by a few dimensions roughly equal to the number of classes in the training set.
+145	This is an undesirable property in continual representation learning as the representations should be more versatile and useful not only for current but also for past and future tasks.
+146	[SSL|MODEL], on the other hand, learns a more diverse set of features resulting in a flatter singular values spectrum.
+147	In our experiments adding MLP to [SL|MODEL] prevents neural collapse and results in features' properties more similar to [SSL|MODEL].
+148	Evolution of representations.
+149	An important property of representations learned in continual learning is the change in their diversity: the diversity that increases after each task is desired.
+150	In Figure 5 we can observe that for [SL|MODEL], the diversity of the features usually decreases, except for [C10C100|MODEL] where the increase is caused by a higher number of training classes [CITE].
+151	For [SSL|MODEL], the diversity increases in the five-task scenario and remains close to constant for two-task settings.
+152	[SL+MLP|MODEL] is able to improve the diversity of the representations consistently across all the presented scenarios suggesting its superiority in continual representation learning.
+153	It may be related to its ability to effectively accumulate knowledge when [trained|STAGE] on a sequence of tasks, as presented in Figure 3.
+154	Architecture of the projector.
+155	In Table 6 we examine the impact of different projector architectures on supervised learning methods.
+156	All the methods achieve the worst performance when not using a projector.
+157	Moreover, all the methods achieve similarly high [accuracy|METRIC] when with a suitable projector.
+158	These results highlight the importance of MLP projector for supervised continual representation learning and diminish the importance of other factors (e.g. loss function) on the final performance.
+159	To gain a deeper insight into the impact of different components of the projector we systematically investigate the impact of the depth and width of the projector.
+160	We follow the [MLPP|MODEL] [CITE] architecture for the projector, using a linear layer, batch normalization (BN), and ReLU activation, which we call a block with a [hidden dimension|HPARAM_NAME] dh.
+161	This block is followed by an output linear layer with a [hidden dimension|HPARAM_NAME] do, and then a classification layer.
+162	The projector contains n blocks, where n=0 means a linear projector.
+163	We present the results in Table 7. We observe that the width and depth of the projector have a very limited impact on the final performance as long as the projector has at least one block.
+164	Therefore, we further decompose the projector starting from an MLP with a single block ([dh|HPARAM_NAME]=[4096|HPARAM_VALUE], [do|HPARAM_NAME]=[512|HPARAM_VALUE]) and remove basic components.
+165	We present the results in Table 7. We observe that BN has the highest positive impact on performance.
+166	However, using BN without the linear layer and ReLU lags 4 p.p. behind the performance of the full block, highlighting the importance of all the components.
+167	Data efficiency.
+168	[SL|MODEL] with MLP projector outperforms [SSL|MODEL] in continual representation learning when having access to the same amount of data.
+169	However, in real-world scenarios, [SSL|MODEL] is able to utilize vast amounts of unlabeled data while [SL|MODEL] needs costly data annotations.
+170	Therefore, we examine how [SL|MODEL] behaves when [trained|STAGE] on a fraction of data available for [SSL|MODEL] in each task to simulate limited access to labeled data.
+171	We restrict the data and select a fraction of it (equal for each task).
+172	We present the results in Figure 8 (left).
+173	[SL+MLP|MODEL] surpasses [SimCLR|MODEL] with less than 20% of data and [BarlowTwins|MODEL] with about 30% of data.
+174	Robustness to mislabelling.
+175	We evaluate the robustness of our claims against noisy labels following previous study [CITE] and randomly change the labels of the fraction of samples in the train dataset.
+176	Figure 8 (right) presents the results on [CIFAR100/5|DATASET]. We observe that [SL+MLP|MODEL] outperforms [SSL|MODEL] even with 40% label noise.
+177	It validates the efficacy of [SL+MLP|MODEL] in the presence of imperfect annotations.
+178	Although supervised learning with the MLP projection head seems to be more effective in continual representation learning, it comes at a price.
+179	[SL|MODEL] requires mundane image labeling of the whole dataset which can be costly and impractical at scale.
+180	Self-supervised learning, on the other hand, is not dependent on image annotations and, therefore, can operate on a vast amount of unlabeled data.
+181	However, [SSL|MODEL] faces its own limitations.
+182	Firstly, most [SSL|MODEL] approaches depend on strong image augmentations and learn representations that are invariant to them [CITE].
+183	This can hinder the performance on the downstream tasks which require attention to the traits that it has been trained to be invariant to [CITE].
+184	Moreover, [SSL|MODEL] usually requires longer training which increases computational requirements in comparison to [SL|MODEL].
+185	It is also worth noting that both [SL+MLP|MODEL] and [SSL|MODEL] introduce additional costs to the model during the training, as both introduce MLP projector that requires more computational requirements.
+186	However, at [test time|STAGE] every method operates at the same number of parameters, as we discard MLP projectors after training.
+187	Furthermore, it's worth re-emphasizing that this work focuses on continual representation learning.
+188	While we utilize data from previous tasks to construct k-NN and nearest mean classifiers for evaluating learned representations, our primary objective is not centered on the continual approach to the downstream task (classification).
+189	We are not delving into class-incremental learning, a prevalent continual learning setting.
+190	Nonetheless, our analysis of representation strength and stability can offer valuable insights into continual learning dynamics, potentially aiding in the creation of more effective algorithms for continual downstream task solutions.
+191	In this work, we are first to show that supervised learning can significantly outperform self-supervised learning in continual representation learning.
+192	We achieve it by equipping [SL|MODEL] with a simple MLP projector discarded after the training, following the common practice from [SSL|MODEL].
+193	We show that [SL+MLP|MODEL] can be successfully coupled with several continual learning strategies, further improving the performance.
+194	Finally, we shed some light on the reasons for improved performance when using MLP with [SL|MODEL]: better transferability, lower forgetting, and higher diversity of learned features.
+195	Daniel Marczak is supported by National Centre of Science (NCN, Poland) Grant No. 2021/43/O/ST6/02482. This research was partially funded by National Science Centre, Poland, grant no 2020/39/B/ST6/01511, grant no 2022/45/B/ST6/02817, and grant no 2023/51/D/ST6/02846. Bartłomiej Twardowski acknowledges the grant RYC2021-032765-I. This paper has been supported by the Horizon Europe Programme (HORIZON-CL4-2022-HUMAN-02) under the project "ELIAS: European Lighthouse of AI for Sustainability", GA no. 101120237. We gratefully acknowledge Polish high-performance computing infrastructure PLGrid (HPC Center: ACK Cyfronet AGH) for providing computer facilities and support within computational grant no.
+196	PLG/2023/016393.

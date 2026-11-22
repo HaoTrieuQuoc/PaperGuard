@@ -1,0 +1,222 @@
+# dev paper 72: 978-3-031-72673-6_8 | LEGO: Learning EGOcentric Action Frame Generation via Visual Instruction Tuning
+0	Generating instructional images of human daily actions from an egocentric viewpoint serves as a key step towards efficient skill transfer.
+1	In this paper, we introduce a novel problem – egocentric action frame generation.
+2	The goal is to synthesize an image depicting an action in the user's context (, action frame) by conditioning on a user prompt and an input egocentric image.
+3	Notably, existing egocentric action datasets lack the detailed annotations that describe the execution of actions.
+4	Additionally, existing diffusion-based image manipulation models are sub-optimal in controlling the state transition of an action in egocentric image pixel space because of the domain gap.
+5	To this end, we propose to Learn EGOcentric ([LEGO|MODEL]) action frame generation via visual [instruction tuning|STAGE].
+6	First, we introduce a prompt enhancement scheme to generate enriched action descriptions from a visual large language model (VLLM) by visual [instruction tuning|STAGE].
+7	Then we propose a novel method to leverage image and text embeddings from the VLLM as additional conditioning to improve the performance of a diffusion model.
+8	We validate our model on two egocentric datasets – [Ego4D|DATASET] and [Epic-Kitchens|DATASET].
+9	Our experiments show substantial improvement over prior image manipulation models in both quantitative and qualitative evaluation.
+10	We also conduct detailed ablation studies and analysis to provide insights in our method.
+11	More details of the dataset and code are available on the website ( [URL] ).
+12	Egocentric Vision [Instruction Tuning|STAGE] Diffusion Model
+13	The emergence of Large Language Models (LLMs) [CITE], such as [ChatGPT|MODEL], has revolutionized the transfer of knowledge.
+14	However, an LLM alone is not a sufficient tool for human skill transfer.
+15	Consider the question answering example in ?(a).
+16	The LLM can summarize general world knowledge, but its response may not be directly applicable to the user's current circumstance.
+17	To bridge this gap, egocentric visual perception provides a novel means to capture the actions and intents as well as the surrounding context of the camera wearer.
+18	As shown in ?(b), recent Visual Large Language Models (VLLMs) [CITE] can generate instructions based on the egocentric visual input.
+19	However, such verbose textual instructions are not the optimal medium for enabling efficient human skill transfer (, via [AR|METRIC] devices).
+20	Neuroscience studies have revealed that the human brain processes text much more slowly than images [CITE], and that humans can interpret an action from a single static image [CITE].
+21	Motivated by these discoveries, we seek to design an image generation architecture that can synthesize an image which not only vividly depicts how an action should be conducted, but also seamlessly aligns with the user's visual perspective.
+22	Formally, we introduce the novel problem of egocentric action frame generation as shown in ?(c).
+23	Given a user query of how to perform a specific action and an egocentric image capturing the moment before the action begins, the goal is to synthesize an egocentric image illustrating the execution of the action in the same egocentric context.
+24	In this paper, we address this problem by harnessing diffusion models [CITE], which have been shown to be powerful tools for image manipulation [CITE].
+25	There are two major challenges in using diffusion models to generate action frames from an egocentric perspective.
+26	First, the action annotations of the existing egocentric datasets [CITE] are simply composed of a verb and nouns (see word cloud in ?), and thus lack the necessary details for diffusion models to learn the action state transition and to associate the action with correct objects and body movements.
+27	Second, the existing diffusion models are [pre-trained|STAGE] mostly on exocentric (third-person-view) images, and have limited ability to represent complicated human daily activities from an egocentric perspective.
+28	In contrast, our proposed problem requires image generation in the egocentric view conditioning on the user prompt of actions.
+29	The resulting domain gap impedes existing methods from synthesizing faithful and consistent egocentric action frames.
+30	To address these challenges, we propose to Learn the EGOcentric ([LEGO|MODEL]) action frame generation model with visual [instruction tuning|STAGE].
+31	First, we introduce a prompt enhancement scheme to generate enriched action descriptions at scale from an instruction tuned VLLM.
+32	Second, we incorporate the image and text embeddings from [finetuned|STAGE] VLLM as additional conditioning into the diffusion model to narrow the domain gap and improve the controllability of action frame generation.
+33	Our experimental results suggest that the enriched action descriptions and our innovative utilization of VLLM embeddings both improve the image generation performance.
+34	Our model is able to provide a generated key action frame together with a detailed action descriptions to facilitate human skill transfer from the egocentric perspective.
+35	Overall, our contributions can be summarized as follows: [•] We introduce the novel problem of egocentric action frame generation to facilitate the process of skill transfer and address the challenges of missing action details in prompts and domain gap in existing image diffusion models.
+36	[•] We propose a prompt enhancement strategy based on visual [instruction tuning|STAGE] to enrich egocentric action descriptions, and demonstrate how the enriched descriptions can help the diffusion model understand the action state transition from the egocentric perspective.
+37	[•] We propose a novel approach to incorporate the text and visual embeddings from the VLLM into the latent diffusion model to bridge the domain gap and improve the performance for egocentric action frame generation.
+38	[•] We conduct thorough experiments on [Ego4D|DATASET] and [Epic-Kitchens|DATASET] datasets to validate the superiority of our model over prior approaches.
+39	We also showcase the contribution of each component of our model design through ablation studies.
+40	We further provide analysis on how the visual instruction tuned embeddings benefit model performance.
+41	Text-Guided Image Manipulation.
+42	The recent emergence of diffusion models enables text-guided image manipulation including image restoration [CITE], style transfer [CITE], personalized image synthesis [CITE], pose generation [CITE] and generic image editing [CITE].
+43	[SDEdit|MODEL] [CITE] converts the image to the latent space by adding noise through a stochastic differential equation and then denoises the representation for image editing.
+44	[Rombach|MODEL] [CITE] further expand SDEdit from the original stroke-based editing to text-based editing.
+45	Null-text inversion ([NTI|MODEL]) [CITE] inverts a real image by [DDIM|MODEL] [CITE] to yield the diffusion process and then reconstructs the image.
+46	The image can then be edited following the same strategies as [Prompt-to-Prompt|MODEL] [CITE].
+47	[NTI|MODEL] relies on accurate inversion process which can be improved by using coupled transformations [CITE] or proximal guidance [CITE] and accelerated by a blended guidance strategy [CITE].
+48	To associate the nouns with correct objects, [DIFFEDIT|MODEL] [CITE] generates a mask to localize the manipulated regions.
+49	However, most inversion-based methods require accurate image captions, which are largely unavailable in the existing egocentric dataset.
+50	Recently, [InstructPix2Pix|MODEL] [CITE] demonstrates the potential to edit a real image without the inversion process and original captions.
+51	However, how to leverage the diffusion model to control the state transition of an action within the egocentric image plane remains unexplored.
+52	Large Language Model for Image Generation.
+53	LLMs [CITE] and [VLLMs|MODEL] [CITE] have shown their strong capability of understanding complex human instructions.
+54	Recently, LLMs and VLLMs are used to guide image generation [CITE].
+55	[Wen|MODEL] [CITE] use a [pretrained|STAGE] VLLM to pinpoint the misalignment of the text prompt and the synthetic image and then correct it using the diffusion model.
+56	[Lian|MODEL] [CITE] propose to generate a layout map using an LLM to improve the understanding of prompts with spatial and numerical reasoning.
+57	[InstructEdit|MODEL] [CITE] uses [BLIP-2|MODEL] [CITE] to infer the objects that will be edited and then generates a mask with [SAM|MODEL] [CITE] for object grounding.
+58	A [pre-trained|STAGE] LLM can also be used as a controller to connect with various foundation models [CITE].
+59	[GILL|MODEL] [CITE] learns text-relevant image embeddings from VLLM in a few additional tokens for image generation.
+60	Importantly, all previous efforts apply the off-the-shelf foundational models directly to their problems without [finetuning|STAGE].
+61	In contrast, our method uses visual [instruction tuning|STAGE] to improve the image and text embeddings from the VLLM, which narrows the domain gap and thereby facilitates the action frame generation from the egocentric point of view.
+62	Egocentric Vision.
+63	Recent efforts seek to understand human's actions and attentions [CITE], modeling hand-object interactions [CITE], and estimating human body poses [CITE] from the egocentric perspective.
+64	Here, we mainly discuss the most relevant works on egocentric visual-language models and egocentric visual content generation.
+65	[Lin|MODEL] [CITE] propose the first egocentric video-language [pre-training|STAGE] model – [EgoVLP|METRIC].
+66	[Pramanick|MODEL] [CITE] further improve it by incorporating multi-modal fusion directly into the video and language backbone.
+67	[Ashutosh|MODEL] [CITE] propose to learn a hierarchical video-language embedding for long egocentric videos.
+68	[Ramakrishnan|MODEL] [CITE] introduce NaQ, which is a data augmentation strategy to train models for long egocentric video search with natural language queries.
+69	In terms of egocentric visual generation, [Jia|MODEL] [CITE] leverage GANs [CITE] to generate future head motion in hand forecasting task.
+70	[Zhang|MODEL] [CITE] leverage GANs to facilitate future gaze anticipation.
+71	[Ye|MODEL] [CITE] propose the affordance diffusion model that takes in the image of an object and generates possible hand-object interactions in the egocentric view.
+72	In this paper, we present the first work that investigates how to leverage VLLMs and diffusion models to generate action state transition on the egocentric image plane.
+73	The problem setting of egocentric action frame generation is illustrated in ?(c).
+74	Given an egocentric image frame X that captures the user's current visual context as well as a user query prompt P regarding how to perform an action, our goal is to synthesize the action frame Y that visually depicts how the action should be conducted in the same situation (, keep a consistent background).
+75	The key insight of our proposed [LEGO|MODEL] model is leveraging the strong capability of a VLLM to enhance the diffusion model for egocentric action frame generation.
+76	The annotations of existing egocentric datasets do not describe the details of how actions are conducted.
+77	As a remedy, we leverage visual [instruction tuning|STAGE] to [finetune|STAGE] a VLLM that enriches action descriptions based on the egocentric visual prompt.
+78	In addition, the existing diffusion-based image manipulation models are limited in understanding egocentric action state transition, due to the domain gap between the exocentric [pre-training|STAGE] dataset and the egocentric action dataset for our problem.
+79	To bridge this gap, we propose a novel approach that leverages VLLM embeddings to control the state transition of actions and to generate action frames accordingly.
+80	We detail the VLLM-based data enrichment pipeline and our model design in the following sections.
+81	Data Curation for Visual [Instruction Tuning|STAGE].
+82	As shown in Figure 1, we use [GPT-3.5|MODEL] to generate detailed action descriptions based on an input query composed of a short action label and object bounding boxes that are provided in the existing datasets.
+83	First, we prepare several examples of possible inputs along with their expected output descriptions for [GPT-3.5|MODEL] to perform in-context learning.
+84	These examples cover a diverse set of scenes in the egocentric action dataset.
+85	Each example is composed of an action label, a manually annotated action description, and relative spatial information of hands and objects-of-interests represented by bounding box coordinates.
+86	[GPT-3.5|MODEL] can learn from the given examples and generate similar detailed action descriptions based on a new input query.
+87	The resulting [GPT-3.5|MODEL] curated data is then further used for visual [instruction tuning|STAGE].
+88	More details of the prompt are provided in the supplementary.
+89	Visual [Instruction Tuning|STAGE].
+90	We follow the [finetuning|STAGE] strategy in prior work [CITE], as shown in Figure 2(a).
+91	Specifically, we use the [pre-trained|STAGE] [CLIP|METRIC] visual encoder [CITE] φ to encode the visual representation and then apply a linear projection layer τ to map the [CLIP|METRIC] visual features into the semantic space of the LLM, , Hi = τ(φ(X)).
+92	To construct the user prompt P, we insert the action label annotation into a prompt template to create a coherent query that is aligned with the instruction-following nature of an LLM.
+93	We then tokenize P, and feed both the prompt text tokens and image tokens Hi as inputs into the LLM.
+94	Finally, the LLM is trained to generate enriched action description (denoted as R) based on the user prompt and image input.
+95	User Prompt Enrichment at Scale.
+96	Note that the visual instruction tuned VLLM doesn't rely on any object bounding boxes as input.
+97	Therefore, we can generate enriched action descriptions for all egocentric action data at scale.
+98	We leverage a latent diffusion model (LDM) [CITE] to synthesize the action frame conditioning on the input frame and the detailed action description R generated by our [finetuned|STAGE] VLLM (see Figure 2(b)).
+99	Following the regular steps in [LDMs|MODEL] [CITE], the input image is first encoded into a latent space using a [pre-trained|STAGE] auto-encoder E. Then the input to the denoising [UNet|MODEL] is a concatentation of the latent input representation E(X) and a Gaussian noise G.
+100	Our key innovation is to design the [U-Net|MODEL] conditioning component so that the diffusion model can interpret the egocentric actions correctly.
+101	To start, we follow [CITE] and adopt the conventional [pre-trained|STAGE] [CLIP|METRIC] text encoder to extract a text representation of R, , (R)RN× D where N is the maximum number of text tokens and D is the number of feature channels.
+102	We further leverage the image and text embeddings from the visual instruction tuned VLLM as additional LDM conditioning to alleviate the domain gap issue.
+103	Specifically, we feed the VLLM image embedding Hi into an extra linear layer σ to map it to LDM feature space, , σ(Hi)RM× D, where M is the number of image tokens.
+104	Note that Hi is already projected to the semantic space during visual [instruction tuning|STAGE], and therefore differs from the image embedding E(X) from the auto-encoder.
+105	Moreover, we also extract the text embedding Ht before the last linear layer of LLM.
+106	We adopt a fixed token number N and enforce padding or truncation behavior, as in the [CLIP|METRIC] text encoder.
+107	The text embedding is then fed to a projection layer μ.
+108	In LLM decoder, the response is generated iteratively and each word embedding only conditions on the context ahead of it.
+109	To extract the holistic semantic meaning of Ht in LDM feature space, we further add self-attention layers π after the projection, , π(μ(Ht))RN× D. Thus, the [U-Net|MODEL] conditioning can be formulated as:
+110	The conditioning C is fed into the denoising [UNet|MODEL] at multiple layers via the cross-attention mechanism [CITE].
+111	We assume the intermediate feature of a specific [UNet|MODEL] layer is U, which is learned from the [UNet|MODEL] input (, the concatenation of input frame representation E(X) and Gaussian noise G).
+112	The cross-attention at this [UNet|MODEL] layer can be formulated as:
+113	where Q=WQ·U, K=WK·C and V=WV·C. Note that WQ, WK and WV are learnable matrices.
+114	We also adopt the classifier-free guidance following [CITE] (see supplementary for details).
+115	Finally, the [UNet|MODEL] output is converted to the image domain by a [pre-trained|STAGE] decoder.
+116	All parameters of the VLLM are initialized from the [pre-trained|STAGE] [LLaVA|MODEL] [CITE] weights.
+117	During [training|STAGE], we freeze the [CLIP|METRIC] image encoder and [finetune|STAGE] the projection layer and LLM with cross-entropy loss for [3|HPARAM_VALUE] [epochs|HPARAM_NAME].
+118	To improve the diversity of the text prompts, we randomly select the question template from 10 candidates in each iteration.
+119	For LDM training, the text encoder, [UNet|MODEL] and auto-encoder are initialized with [pre-trained|STAGE] weights [CITE].
+120	The projection layers σ and μ and the self-attention layers π are initialized using the Xavier algorithm [CITE].
+121	The text encoder is frozen and the remaining weights are [finetuned|STAGE] with [L2|METRIC] regression loss between the predicted noise and real noise for [20,000|HPARAM_VALUE] [iterations|HPARAM_NAME].
+122	All input and target images are resized to a resolution of 256×256. Please refer to the supplementary for more details of training and [inference|STAGE].
+123	We first introduce the datasets, data preprocessing, and evaluation metrics used in our experiments.
+124	Then we demonstrate the improvement of our model over prior image manipulation approaches in both quantitative evaluation and qualitative visualization.
+125	In addition, we ablate our model to show the contribution of each component and the importance of [finetuning|STAGE].
+126	We also evaluate the quality of enriched action descriptions generated by VLLM.
+127	Finally, we show the capability of our model in synthesizing various actions with the same image input.
+129	We conduct our experiments on two well-established egocentric action datasets – [Ego4D|DATASET] [CITE] and [Epic-Kitchens-100|MODEL] [CITE].
+130	Both datasets were densely annotated with action starting time t and ending time t.
+131	In our problem setting, we select an egocentric image frame δi seconds before the action begins as the input X, and an image δo seconds after the action begins as the target frame Y. On the [Ego4D|DATASET] dataset, based on the annotations of Pre-Condition-15 time (PRE-15) tpre , and Point-of-No-Return time (PNR) tpnr, we set δi=t-tpre and δo=tpnr-t.
+132	For [Epic-Kitchens|DATASET], PNR and PRE-15 annotations are not available.
+133	Instead, we empirically select [δi|HPARAM_NAME]=[0.25|HPARAM_VALUE] seconds and δo=t+λ(t-t), where [λ|HPARAM_NAME]=[0.6|HPARAM_VALUE], for our experiments.
+134	Data Preparation for Visual [Instruction Tuning|STAGE].
+135	For our dataset curation, we randomly select 20,891 actions with bounding box annotations from the [Ego4D|DATASET] training set and 17,922 actions with [VISOR|MODEL] [CITE] mask annotations from the [Epic-Kitchens|DATASET] training set.
+136	We leverage [GPT|MODEL] to produce detailed descriptions of these actions as described in 3.1. For [instruction tuning|STAGE], we insert the original action label into a prompt template to construct the full user prompt.
+137	In order to diversify the prompt structure, we prepare 10 prompt templates and randomly select one for each action at [training|STAGE] time.
+138	Data Improvement for Action Frame Generation.
+139	Due to the possible drastic camera motion, the egocentric image frames at t-δi and t+δo may be blurry.
+140	As a mitigation, we first calculate aesthetic scores [CITE] of the frames at t-δi and t+δo as well as 3 frames before and after them.
+141	The corresponding frames with the highest aesthetic score are used as the input and ground truth of our model.
+142	In addition, the egocentric body motion may have huge variance depending on the action type, meaning that the input frame and target frame may look almost identical in more stationary actions (, camera wearer is reading book), or significantly different in more active actions (, outdoor activities with frequent head motion).
+143	Such large variances may incur additional barriers for the diffusion model training.
+144	Therefore, we calculate the similarity of the input frame and target frame, and we filter out the instances where the similarity is lower than 0.81 or higher than 0.97. With these steps, we ultimately curate 85521/9931 data samples for the train/test sets from [Ego4D|DATASET] and 61841/8893 data samples for the train/test sets from [Epic-Kitchens|DATASET].
+146	We adopt image-to-image similarity, image-to-text similarity, and user study as metrics in our experiments. 0.1em [•] Image-to-Image Metrics.
+147	We implement six metrics to evaluate image-to-image similarity.
+148	To begin with, we adopt three contrastive learning based metrics including image-to-image (1) [EgoVLP|METRIC] score [CITE], (2) [EgoVLP+|METRIC] score [CITE] and (3) [CLIP|METRIC] score [CITE].
+149	[EgoVLP|METRIC] is a contrastive video-language [pre-training|STAGE] model [trained|STAGE] with egocentric videos.
+150	Since [EgoVLP|METRIC] takes multiple frames as input, we consider two types of inputs: duplicating the output frame as a static input (, [EgoVLP|METRIC] score) and combining the input frame with the output frame (, [EgoVLP+|METRIC] score).
+151	As as result, [EgoVLP+|METRIC] can effetively measure whether the generated frame can depict the state transition of an action.
+152	Importantly, given that [EgoVLP|METRIC] is [pre-trained|STAGE] on egocentric data and action labels, we consider [EgoVLP|METRIC] and [EgoVLP+|METRIC] score as the primary automatic metrics.
+153	In addition, we also report (4) Fréchet Inception Distance ([FID|METRIC]) [CITE], (5) Peak Signal-to-Noise Ratio ([PSNR|METRIC]) and (6) Learned Perceptual Image Patch Similarity ([LPIPS|METRIC]) [CITE] (with [SqueezeNet|MODEL] [CITE] as the encoder) to make a thorough evaluation.
+154	Note that instead of measuring similarity of input and output frames as in prior works [CITE], in our problem setting, we measure the similarity between the generated action frame and ground truth, which better reflects whether the generation results can illustrate the execution of an action.
+155	[•] Image-to-Text Metrics.
+156	We find the widely-used image-to-text [CLIP|METRIC] score can not align actions with egocentric images due to the domain gap.
+157	Similar misalignment problem is also observed in [CITE].
+158	In our experiments, we utilize [BLIP|MODEL] [CITE] to generate image captions of the output images and then calculate text-to-text similarity using [CLIP|METRIC] text encoder (following [CITE]).
+159	We implement this metric with two [BLIP|MODEL] structures: [BLIP-B|MODEL] and [BLIP-L|MODEL]. Though this solution may still suffer from the same domain gap issue, it is a more appropriate evaluation metric in our problem setting.
+160	See more evidence and discussions in the supplementary.
+161	[•] [User Study|METRIC].
+162	We also conduct a user study on a subset of test data to further validate the advantage of our model based on human preference.
+163	We sample 60 examples from each dataset and present the generated frames from our model as well as the baseline models to raters on Amazon Mechanical Turk (AMT).
+164	We also provide the input frames and the corresponding action labels during evaluation.
+165	For each instance, we ask the raters to select the image that best aligns with the provided action label while preserving the most contextual information from the input frame.
+166	To minimize potential bias, we hire 5 AMT raters to annotate each example thus resulting in 300 samples for each dataset.
+167	User study interface is shown in supplementary.
+168	We compare our proposed model with previous state-of-the-art methods for text-guided image manipulation, including [ProxEdit|MODEL] [CITE], [SDEdit|MODEL] [CITE] and [InstructPix2Pix|MODEL] (IP2P) [CITE].
+169	For a fair comparison, we [finetune|STAGE] these baseline methods with the same data used in our experiments.
+170	Specifically, we train IP2P in an end-to-end way on the two datasets with existing egocentric action labels as text conditioning.
+171	ProxEdit and SDEdit rely on the off-the-shelf latent diffusion model to synthesize edited images and thus can not be trained end to end.
+172	Therefore, we first [finetune|STAGE] the latent diffusion model with egocentric images and action labels and then use the [finetuned|STAGE] latent diffusion model parameters to implement ProxEdit and SDEdit approaches.
+173	Please refer to the supplementary for more baseline implementation details and a thorough comparison with prior methods that leverage LLMs for image generation.
+174	In terms of image-to-image metrics in Table 1, both ProxEdit and SDEdit perform poorly on this novel problem, suggesting the challenging nature of generating egocentric action frames.
+175	IP2P performs much better in almost all metrics by end-to-end training and serves as the strongest baseline model in our experiments.
+176	However, our [LEGO|MODEL] model consistently outperforms IP2P by a large margin ([3.46%|VALUE], 1.60%, 1.86%, 0.90, 0.13 and 0.73% respectively) in all six metrics on [Ego4D|DATASET].
+177	[LEGO|MODEL] also exceeds IP2P notably ([2.92%|VALUE], 1.60%, 1.60%, 0.10 and 0.46% respectively) in five metrics on [Epic-Kitchens|DATASET].
+178	Though, [LEGO|MODEL] slightly lags behind IP2P in [FID|METRIC] score, it still achieves the second best performance.
+179	With regard to image-to-text metrics in ?, [LEGO|MODEL] outperforms the strongest baseline (IP2P) by [0.38%|VALUE] and 0.14% on [Ego4D|DATASET] and by [1.61%|VALUE] and 1.05% on [Epic-Kitchens|DATASET].
+180	The result suggests the synthetic frames from our model can better align with the action descriptions.
+181	However, the performance gain is rather limited.
+182	We emphasize that this is because the domain gap still exists for the [BLIP|MODEL] model.
+183	Besides baseline models, we also measure the image-to-text similarity of input frames and action prompts to validate models' capability of learning action state transition in semantics.
+184	The [BLIP-B|MODEL]/[BLIP-L|MODEL] scores are [15.44%|VALUE]/[15.49%|VALUE] on [Ego4D|DATASET] and [20.11%|VALUE]/[20.52%|VALUE] on [Epic-Kitchens|DATASET], lagging behind all baseline models.
+185	The result evidences diffusion models are able to understand actions and edit the input frame semantically towards the action prompt.
+186	Due to the limitation of automatic metrics, we additionally implement user study as a complement.
+187	We shuffle the order of the results from our model and the baselines while presenting them to the raters.
+188	We define the win rate as the percentage of each model being picked as the best out of the total 300 samples.
+189	Results are illustrated in Figure 3. Our model surpasses the best baseline by [44.00%|VALUE] and 38.34% respectively on [Ego4D|DATASET] and [Epic-Kitchens|DATASET].
+190	The prominent gap further validates the superiority of our model.
+191	We additionally showcase examples of generated image from [LEGO|MODEL] and baseline models in Figure 4. ProxEdit and SDEdit fail to understand the user prompt and thus generate frames of irrelevant actions (, row3).
+192	They may also easily synthesize the action in a different environment (, row2).
+193	[InstructPix2Pix|MODEL] is able to preserve more contexts but still fails to semantically align with the action in user prompt (, row1).
+194	In contrast, [LEGO|MODEL] can synthesize action frames that better align with the user prompts and retain more contexts in the background.
+195	More examples of [LEGO|MODEL] output are presented in Figure 5 and supplementary.
+196	We present comprehensive ablation studies to investigate the contribution of enriched action descriptions, the VLLM image embedding and the VLLM text embedding separately.
+197	Results are demonstrated in Table 2. Given the limitation of automatic metrics, we also provide user study as the primary metric.
+198	Notably, conditioning on enriched action descriptions can moderately improve the model performance, supporting our claim that expanding the action description can facilitate the learning of the state transition during an egocentric action.
+199	Moreover, utilizing the image embedding and text embedding from VLLM as additional conditions both improve the model performance by a notable margin because VLLM embeddings can effectively narrow the domain gap.
+200	Interestingly, the image embedding leads to larger performance boost on both datasets.
+201	These results suggest the VLLM image embedding Hi incorporates important high-level semantic meanings that are not captured in the auto-encoder image embedding E(X) or VLLM text emebdding Ht.
+202	Finally, our full [LEGO|MODEL] model uses both VLLM image and text embeddings ([Desc.+Joint Embed.|MODEL]) and thus achieves the best performance on both datasets in all metrics.
+203	First, we assess the quality of enriched action descriptions from the visual instruction tuned VLLM by user study.
+204	For each sample in user study, we ask the raters to select whether the description aligns with the input and target frames (see supplementary for more details of user study setting and interface).
+205	The percentage of samples with aligned frames and action descriptions is 87% on [Ego4D|DATASET] and 84% on [Epic-Kitchens|DATASET].
+206	The high alignment percentage suggests the visual instruction tuned VLLM can effectively expand action labels with details captured in the input frame.
+207	We additionally implement the same user study for off-the-shelf VLLM (, without [finetuning|STAGE]).
+208	The percentage of alignment is just 27% on [Ego4D|DATASET] and 30% on [Epic-Kitchens|DATASET] with hallucination existing in 92% of unaligned instances.
+209	The notable drop supports our argument that visual [instruction tuning|STAGE] is a critical step for high-quality prompt enrichment.
+210	In addition, we further investigate whether the visual instruction tuned embeddings can contribute more to the diffusion model than the off-the-self counterpart, which has not been well studied in prior work.
+211	As shown in Table 3, without any [finetuning|STAGE], the image and text embeddings from VLLM can still improve the baseline model (Descriptions).
+212	However [finetuned|STAGE] embeddings yield much larger improvement (, [1.08%|VALUE] and [1.15%|VALUE] in [EgoVLP|METRIC] score) on both datasets.
+213	The result suggests that visual [instruction tuning|STAGE] is a necessary step to learn semantic image and text embeddings that are more aligned with the egocentric input frame and action prompt, which thus narrows the domain gap and greatly boosts the performance of the latent diffusion model.
+214	In addition to generating action frames based on the pre-defined action labels in our datasets, we validate the generative nature of our model , whether [LEGO|MODEL] is able to synthesize the correct action frames conditioning on the same contexts yet different actions (novel image-action pairs).
+215	Results are illustrated in Figure 6. We feed different actions with the same input frame to our model.
+216	The synthesized frames correctly depict the execution of the actions in the same environment.
+217	This result further indicates that our model can understand the action state transition and generalize to different user queries.
+218	In this paper, we introduce the novel problem of egocentric action frame generation.
+219	We also propose a novel model –- [LEGO|MODEL] that leverages visual [instruction tuning|STAGE] and a diffusion model to address this problem.
+220	Our key intuition is to use visual [instruction tuning|STAGE] to generate informative responses that depict the execution of the egocentric action, and then design the conditioning for the denoising [U-Net|MODEL] to exploit the image and text embeddings from a visual instruction tuned VLLM.
+221	Our experiments on two large-scale egocentric action datasets validate the advantage of the proposed approach as well as the contribution of each model component.
+222	We believe our work provides an important step in understanding the action state transition and controllability of diffusion models, and suggests future research directions in egocentric AI systems, action state transition, image generation and human skill transfer.

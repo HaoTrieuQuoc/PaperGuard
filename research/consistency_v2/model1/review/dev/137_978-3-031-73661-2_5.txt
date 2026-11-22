@@ -1,0 +1,210 @@
+# dev paper 137: 978-3-031-73661-2_5 | MobileNetV4: Universal Models for the Mobile Ecosystem
+0	We present the latest generation of MobileNets: [MobileNetV4|MODEL] ([MNv4|MODEL]).
+1	They feature universally-efficient architecture designs for mobile devices.
+2	We introduce the Universal Inverted Bottleneck ([UIB|MODEL]) search block, a unified and flexible structure that merges Inverted Bottleneck (IB), [ConvNext|MODEL], Feed Forward Network ([FFN|MODEL]), and a novel Extra Depthwise (ExtraDW) variant.
+3	Alongside [UIB|MODEL], we present [Mobile MQA|MODEL], an attention block for mobile accelerators, delivering a significant [39%|VALUE] [speedup|METRIC].
+4	An optimized neural architecture search (NAS) recipe is also introduced which improves [MNv4|MODEL] search effectiveness.
+5	The integration of [UIB|MODEL], Mobile MQA and the refined NAS recipe results in a new suite of [MNv4|MODEL] models that are mostly Pareto optimal across mobile CPUs, DSPs, GPUs, as well as accelerators like Apple Neural Engine and Google Pixel EdgeTPU.
+6	This performance uniformity is not found in any other models tested.
+7	We introduce performance modeling and analysis techniques to explain how this performance is achieved.
+8	Finally, to further boost [accuracy|METRIC], we introduce a novel distillation technique.
+9	Enhanced by this technique, our [MNv4-Hybrid-Large|MODEL] model delivers [87%|VALUE] [ImageNet-1K|DATASET] [accuracy|METRIC], with a [Pixel|MODEL] 8 EdgeTPU [runtime|METRIC] of [3.8ms|VALUE].
+10	[Efficient|MODEL] on-device neural networks not only enable fast, real-time and interactive experiences, but also avoid streaming private data through the public internet.
+11	However, the computational constraints of mobile devices pose the significant challenge of balancing [accuracy|METRIC] and efficiency.
+12	To this end, we introduce [UIB|MODEL] and Mobile MQA, two innovative building blocks integrated via a refined NAS recipe to create a series of universally mostly-Pareto-optimal mobile models.
+13	Additionally, we present a distillation technique that further improves efficiency.
+14	Our Universal Inverted Bottleneck ([UIB|MODEL]) block improves the Inverted Bottleneck block [CITE] by incorporating two optional depthwise convolutions [CITE].
+15	Despite its simplicity, [UIB|MODEL] unifies prominent micro-architectures - Inverted Bottleneck (IB), [ConvNext|MODEL] [CITE], and [FFN|MODEL] [CITE] - and introduces the Extra Depthwise (ExtraDW) IB block.
+16	[UIB|MODEL] offers flexibility in spatial and channel mixing, the option to extend the receptive field, and enhanced computational efficiency.
+17	Our optimized [Mobile MQA|MODEL] block achieves over a [39%|VALUE] [inference speedup|METRIC] on mobile accelerators with respect to [Multi-Head Attention|MODEL] [CITE].
+18	Our two-phase NAS approach, separating coarse and fine-grained searches, significantly boosts search efficiency and facilitates the creation of models that are significantly larger than previous state-of-the-art models [CITE].
+19	Additionally, incorporating an offline distillation dataset reduces noise in NAS reward measurements, resulting in improved model quality.
+20	By integrating [UIB|MODEL], MQA, and an improved NAS recipe, we present the [MNv4|MODEL] suite of models which achieve mostly Pareto optimal performance across diverse hardware platforms, including CPUs, DSPs, GPUs, and accelerators.
+21	Our models range from the extremely compact [MNv4-Conv-S|MODEL] to the [MNv4-Hybrid-L|MODEL] high-end variant that establishes a new reference for mobile model [accuracy|METRIC].
+22	[MNv4-Conv-S|MODEL] achieves [73.8%|VALUE] [top-1|METRIC] [ImageNet-1K|DATASET] [accuracy|METRIC] with [3.8M|VALUE] [parameters|METRIC], [0.2G|VALUE] [MACs|METRIC] and [2.4 ms|VALUE] of [Pixel|MODEL] 6 CPU [latency|METRIC].
+23	[MNv4-Hybrid-L|MODEL] gets [83.4%|VALUE] [top-1|METRIC] within [3.8 ms|VALUE] on [Pixel|MODEL] 8 EdgeTPU.
+24	Our novel distillation recipe mixes datasets with different augmentations and adds balanced in-class data, enhancing generalization and increasing [accuracy|METRIC].
+25	With these techniques, [MNv4-Hybrid-L|MODEL] achieves a [87%|VALUE] [top-1 accuracy|METRIC] on [ImageNet-1K|DATASET]: [0.5%|VALUE] less than its teacher, despite having [39x|VALUE] less [MACs|METRIC].
+26	Optimizing models for both [accuracy|METRIC] and efficiency is a well studied problem.
+27	Mobile Convolutional Networks: Key work includes [MobileNetV1|MODEL] [CITE] with depthwise-separable convolutions for better efficiency, [MobileNetV2|MODEL] [CITE] introducing linear bottlenecks and inverted residuals, [GhostNet|MODEL] [CITE] increasing the relative frequency of depthwise convolutions, [MnasNet|MODEL] [CITE] integrating lightweight attention in bottlenecks, and [MobileOne|MODEL] [CITE] adding and re-parameterizing linear branches in inverted bottlenecks at [inference|STAGE] time.
+28	Efficient Hybrid Networks: This research combines convolutions and attention.
+29	[MobileViT|MODEL] [CITE] merges CNN strengths with [ViT|MODEL] [CITE] through global attention blocks.
+30	[GhostNetV2|MODEL] [CITE] uses FC layers to capture long-range dependencies.
+31	[MobileFormer|MODEL] [CITE] parallelizes a [MobileNet|MODEL] and a Transformer with a two-way bridge in between for feature fusing.
+32	[FastViT|MODEL] [CITE] adds attention to the last stage with large convolutional kernels instead of early stage self-attention.
+33	Efficient Attention: Research has focused on enhancing [MHSA|MODEL] [CITE] efficiency.
+34	[EfficientViT|MODEL] [CITE] and [MobileViTv2|MODEL] [CITE] introduce self-attention approximations for linear complexity with minor [accuracy|METRIC] impacts.
+35	[EfficientFormerV2|MODEL] [CITE] downsamples Q, K, and V for efficiency, while [CMT|MODEL] [CITE] and [NextViT|MODEL] [CITE] downsample only K and V.
+36	Hardware-aware Neural Architecture Search (NAS): Another common technique is to automate the model design process using hardware-aware Neural Architecture Search (NAS).
+37	[NetAdapt|MODEL] [CITE] uses empirical [latency|METRIC] tables to optimize the [accuracy|METRIC] of a model under a target [latency|METRIC] constraint.
+38	[MnasNet|MODEL] [CITE] also uses [latency|METRIC] tables, but applies reinforcement learning to do hardware-aware NAS.
+39	[FBNet|MODEL] [CITE] accelerates multi-task hardware-aware search via differentiable NAS.
+40	[MobileNetV3|MODEL] [CITE] is tuned to mobile phone CPUs through a combination of hardware-aware NAS, the NetAdapt algorithm, and architecture advances.
+41	[MobileNet MultiHardware|MODEL] [CITE] optimizes a single model for multiple hardware targets.
+42	[Once-for-all|MODEL] [CITE] separates training and search for efficiency.
+43	The Roofline Model: For a model to be universally efficient, it must perform well on hardware targets with vastly different bottlenecks that limit the model's performance.
+44	These bottlenecks are largely determined by the hardware's peak computational throughput and its peak memory bandwidth.
+45	To this end, we use the [Roofline Model|MODEL] [CITE] which estimates the performance of a given workload and predicts whether it is memory-bottlenecked or compute-bottlenecked.
+46	In short, it abstracts away specific hardware details and only considers a workload's operational intensity (LayerMACsi/(WeightBytesi + ActivationBytesi)) the theoretical limits of the hardware's processor and memory system.
+47	Memory and compute operations happen roughly in parallel, so the slower of the two approximately determines the [latency|METRIC] bottleneck.
+48	To apply the Roofline Model to neural networks with layers indexed by i, we can calculate the model [inference|STAGE] [latency|METRIC], ModelTime, as follows:
+49	In the roofline model, hardware behavior is summarized by the Ridge Point (RP)–-the ratio of a hardware's PeakMACs to PeakMemBW the minimum operational intensity required to achieve maximum performance.
+50	In order to optimize for hardware with a wide range of bottlenecks, as seen in Figure 2 and Figure 3, we analyze our algorithms' [latency|METRIC] while sweeping the RP from its lowest expected value (0 [MAC|METRIC]/byte) to its highest expected value ([500|VALUE] [MACs|METRIC]/byte)–-see F for more details.
+51	Roofline Models only depend on the ratio of data transfer to compute, so all hardware with the same RP will rank workloads the same by [latency|METRIC].
+52	This means that swept-RP roofline analysis (see next paragraph) applies to future hardware and software if the RP of the new targets is contained in the swept range.
+53	Ridge Point Sweep Analysis: As seen in Figure 2 and Figure 3, the roofline model sheds light on how [MobileNetV4|MODEL] models achieve hardware-independent mostly-Pareto-optimal performance against other convolutional MobileNets.
+54	On low-RP hardware (e.g. CPUs), models are more likely to be compute-bound than memory-bound.
+55	So, to improve [latency|METRIC], you minimize the total number of [MACs|METRIC] even at the cost of increased memory complexity (MobileNetV3Large-1.5x).
+56	Data movement is the bottleneck on high-RP hardware, so [MACs|METRIC] do not meaningfully slow down the model but can increase model capacity ([MobileNetV1-1.5x|MODEL]).
+57	So models optimized for low-RPs run slowly at high-RPs because memory-intensive and low-MAC fully-connected (FC) layers are bottlenecked on memory bandwidth and can't take advantage of the high available PeakMACs.
+58	[MobileNetV4|MODEL] Design: [MobileNetV4|MODEL] balances investing [MACs|METRIC] and memory bandwidth where they will provide the maximum return for the cost, paying particular attention to the start and end of the network.
+59	At the beginning of the network, [MobileNetV4|MODEL] uses large and expensive initial layers to substantially improve the models' capacity and downstream [accuracy|METRIC].
+60	These initial layers are dominated by a high number of [MACs|METRIC], so they are only expensive on low-RP hardware.
+61	At the end of the network, all [MobileNetV4|MODEL] variants use the same size final FC layers to maximize [accuracy|METRIC], even though this causes smaller [MNV4|MODEL] variants to suffer higher FC [latency|METRIC] on high-RP hardware.
+62	Since large initial [Conv|MODEL] layers are expensive on low-RP hardware but not high-RP hardware while the final FC layers are expensive on high-RP hardware but not low-RP hardware, [MobileNetV4|MODEL] models will never see both slowdowns at the same time.
+63	In other words, [MNv4|MODEL] models are able to use expensive layers that disproportionately improve [accuracy|METRIC] but do not suffer the simultaneous combined costs of the layers, resulting in mostly Pareto-optimal performance at all ridge points.
+64	With an established foundation of roofline modeling and operational intensity, we proceed to discuss our architectural blocks.
+65	First is the Universal Inverted Bottleneck ([UIB|MODEL]) Block, a building block for efficient network design that can adapt to a variety of optimization targets while remaining simple enough to use with Neural Architecture Search (NAS).
+66	Figure 4 shows the [UIB|MODEL] block structure.
+67	[UIB|MODEL] extends the MobileNet Inverted Bottleneck (IB) block (introduced in [MobileNetV2|MODEL] [CITE]), which has become the standard building block for efficient networks [CITE].
+68	We introduce an optional DW before the expansion layer and also make the DW between the expansion and projection layer optional.
+69	The NAS procedure selects which DW ops to include, resulting in novel architectures.
+70	Despite the simplicity of this modification, our new building block unifies important existing blocks: the original IB block, [ConvNext|MODEL] block, and the [FFN|MODEL] block in [ViT|MODEL].
+71	Additionally, [UIB|MODEL] introduces a novel variant: the Extra DepthWise IB (ExtraDW) block.
+72	The NAS SuperNet size is manageable because the pointwise expansion and projection components of each block are shared between instantions and the depthwise ops are searchable options.
+73	In a SuperNet-based NAS algorithm, this approach shares >95% of the parameters between instantiations so NAS remains efficient.
+74	We further use FusedIBs to improve the efficiency: A k×k FusedIB is a k×k Conv2D into a 1×1 [Conv2D|MODEL] [CITE].
+75	FusedIBs are used in all [MNV4|MODEL] model stems (D, Tabs. 11 - 15).
+76	[UIB|MODEL] Instantiations: The two optional depthwise convolutions in the [UIB|MODEL] block have four possible instantiations (Figure 4), resulting in different tradeoffs.
+77	MobileNet Inverted Bottleneck (IB) performs spatial mixing on the expanded features' activations for greater model capacity at increased cost.
+78	ConvNext-Like allows for a cheaper spatial mixing with larger kernel size by performing the spatial mixing before the expansion.
+79	ExtraDW inexpensively increases the network depth and receptive field, combining the benefits of ConvNext-Like and IB.
+80	[FFN|MODEL] is a stack of two 1x1 pointwise convolutions (PW) with activation and normalization layers in between.
+81	PW is very accelerator-friendly but works best with other blocks.
+82	At each network stage, [UIB|MODEL] provides flexibility to: (1) Strike an ad-hoc spatial and channel mixing tradeoff.
+83	(2) Enlarge the receptive field as needed.
+84	(3) Maximize the computational utilization.
+85	Table 1 shows impact on [accuracy|METRIC] and [latency|METRIC] across three searches.
+86	In this section we present Mobile MQA, a novel accelerator-optimized attention block which speeds up attention by >39%.
+87	Importance of Operational Intensity: Vision model research has largely focused on improving efficiency by reducing [MACs|METRIC].
+88	Since accelerators greatly increase computational capabilities without proportionally increasing memory bandwidth, many models are bottlenecked by memory access and solely minimizing [MACs|METRIC] will not improve performance.
+89	Instead we must consider the Operational Intensity–-the ratio of arithmetic operations to memory access.
+90	MQA is efficient in hybrid models: [MHSA|MODEL] [CITE] projects the queries, keys, and values into multiple spaces to capture different aspects of the information.
+91	Multi-Query Attention (MQA) [CITE] simplifies this by sharing keys and values across all heads.
+92	While large language models require multiple query heads, they can share a single head for keys and values without sacrificing [accuracy|METRIC] [CITE] [CITE].
+93	When the number of batched tokens is small compared to the feature dimensions, sharing one head across keys and values reduces memory bandwidth requirements–-significantly improving Operational Intensity.
+94	In hybrid mobile vision models, the tokens are often small compared to features because attention is only used in the low-resolution later stages with high feature dimensions and because [batch size|HPARAM_NAME] one operation is common.
+95	Our experiments confirm MQA's advantage in hybrid models.
+96	As shown in Table 2 MQA achieves >39% acceleration on EdgeTPUs and Samsung S23 GPU with negligible quality loss (-0.03%) compared to MHSA.
+97	MQA also reduces [MACs|METRIC] and model parameters by >[25%|VALUE].
+98	To our knowledge, we are the first to use MQA for mobile vision.
+99	Furthermore, we introduce an additional Einsum optimization (see ?), specifically tailored for accelerated [inference|STAGE] on hardware accelerators.
+100	Incorporate asymmetric spatial down-sampling: Drawing inspiration from MQA, which utilizes asymmetric computation across queries, keys, and values, we add Spatial Reduction Attention (SRA) [CITE] to our optimized MQA block to downscale key and value resolution while retaining high-resolution queries.
+101	This strategy is motivated by the observed correlation between spatially adjacent tokens in hybrid models attributed to spatial mixing convolution filters in early layers.
+102	Unlike [CITE], our method replaces [AvgPooling|MODEL] with a stride-2 3x3 DW for spatial reduction–-a cost-effective way to boost model capacity.
+103	Mobile MQA Here we present our Mobile MQA block:
+104	where [SR|METRIC] denotes either spatial reduction, our stride-2 DW, or, if spatial reduction isn't used, the identity function.
+105	As shown in Table 3, asymmetric spatial down-sampling adds >[20%|VALUE] efficiency with minimal [accuracy|METRIC] loss ([-0.06%|VALUE]).
+106	Our Design Philosophy: Simplicity Meets Efficiency.
+107	In developing the latest MobileNets, our core goal was Pareto optimality across diverse mobile platforms.
+108	To achieve this, we started by conducting extensive correlation analyses on existing models and hardware.
+109	Through empirical examination, we found a set of components and parameters that ensure high correlations between cost models (the prediction of cost of [latency|METRIC]) across various devices while approaching the Pareto frontier in performance.
+110	Our investigation unveiled critical insights:
+111	Multi-path efficiency concerns: Group convolutions [CITE] and similar multi-path designs, despite lower [MAC|METRIC] counts, can be less efficient due to memory access complexity.
+112	Hardware support matters: Advanced modules like Squeeze and Excite (SE) [CITE], [GELU|MODEL] [CITE], and [LayerNorm|MODEL] [CITE] are not well supported on DSPs, with LayerNorm also lagging behind [BatchNorm|MODEL] [CITE], and SE is slow on accelerators.
+113	The Power of Simplicity: Conventional components – depthwise and pointwise convolutions, [ReLU|MODEL] [CITE], BatchNorm, and simple attention (e.g., MHSA) – demonstrate superior efficiency and hardware compatibility.
+114	Based on these findings, we established a set of design principles: Standard Components: We prioritize widely supported elements for seamless deployment and hardware efficiency.
+115	Flexible [UIB|MODEL] Blocks: Our searchable [UIB|MODEL] block lets NAS tune spatial and channel mixing, adjust receptive fields, and improve hardware utilization.
+116	Employ Straightforward Attention: Our Mobile MQA mechanism prioritizes simplicity for optimal performance.
+117	These principles allow [MobileNetV4|MODEL] to be mostly Pareto-optimal on all hardware evaluated.
+118	In the following, we detail our refined NAS recipe for [UIB|MODEL] model search, outline specific search configurations for various [MNv4-Conv|MODEL] model sizes, and explain the construction of hybrid models.
+119	To effectively instantiate the [UIB|MODEL] blocks, we adopt [TuNAS|MODEL] [CITE] with tailored enhancements for improved performance.
+120	We use use per-size searches and search spaces instead of using fixed scaling rules such as in [EfficientNet|MODEL][CITE].
+121	Enhanced Search Strategy: Our approach mitigates TuNAS's bias towards smaller filters and expansion factors, attributed to parameter sharing, by implementing a two-stage search.
+122	This strategy addresses the variance in parameter counts between [UIB|MODEL]'s depthwise layers and other search options.
+123	Coarse-Grained Search: Initially, we focus on determining optimal filter sizes while maintaining fixed parameters: an inverted bottleneck block with a default expansion factor of 4 and a 3x3 depthwise kernel.
+124	Fine-Grained Search: Building on the initial search's outcomes, we search the configuration of [UIB|MODEL]'s two depthwise layers (including their presence and kernel size of either 3x3 or 5x5), keeping the expansion factor constant at 4.
+125	Table 4 demonstrates the enhanced efficiency and model quality achieved through our two-stage search compared to a conventional one-stage search, where a unified search space was explored in a single TuNAS pass.
+126	Enhancing TuNAS with Robust Training: The success of TuNAS hinges on accurately evaluating architecture quality, crucial for reward calculation and policy learning.
+127	Originally, TuNAS leveraged [ImageNet-1k|MODEL] for [training|STAGE] the SuperNet, but [ImageNet|MODEL] performance is notably affected by data augmentation, regularization, and hyper-parameter choices.
+128	Given TuNAS's evolving architecture samples, finding a stable set of hyper-parameters is challenging.
+129	We address this with an offline distillation dataset, eliminating the need for extra augmentations and reducing sensitivity to regularization and optimization settings.
+130	The [JFT|DATASET] distillation dataset, as detailed in 8, serves as our training set for TuNAS, with notable improvements shown in Table 5. Acknowledging that depth-scaling surpasses width-scaling in extended training sessions [CITE], we extend TuNAS training to [750|HPARAM_VALUE] [epochs|HPARAM_NAME], yielding deeper, higher-quality models.
+131	We constructed [MNv4-Conv|MODEL] models from NAS-optimized [UIB|MODEL] blocks, tailoring them for specific resource constraints.
+132	More details are given in A. In line with other hybrid models, we found that adding attention to the last stages of convolution models is most effective.
+133	In [MNv4-Hybrid|MODEL] models, we interlace Mobile MQA blocks with [UIB|MODEL] blocks for enhanced performance.
+134	For comprehensive model specifications, refer to D.
+135	In this section, we demonstrate the mostly Pareto-optimal performance of [MobileNetV4|MODEL] ([MNv4|MODEL]) on [ImageNet-1K|DATASET] classification and [COCO|DATASET] object detection.
+136	Experimental Setup: To assess model architecture performance, we train exclusively with the [ImageNet-1k|MODEL] [CITE] training split and measure [Top-1|METRIC] [accuracy|METRIC] on its validation split.
+137	Our [latency|METRIC] analysis includes a representative selection of mobile hardware, including ARM Cortex CPUs ([Pixel|MODEL] 6, Samsung S23), Qualcomm Hexagon DSP ([Pixel|MODEL] 4), ARM Mali GPU ([Pixel|MODEL] 7), Qualcomm Snapdragon (S23 GPU), Apple Neural Engine, and Google EdgeTPU.
+138	Our complete training recipe is detailed in the C.
+139	We benchmark our models against the leading efficient models, including hybrid ([MiT-EfficientViT|MODEL] [CITE], [FastViT|MODEL] [CITE], [NextViT|MODEL] [CITE]) and convolutional models ([MobileOne|MODEL] [CITE], [ConvNext|MODEL] [CITE], and previous [MobileNets|MODEL] [CITE] [CITE] [CITE]) based on their reported [Top-1|METRIC] Accuracies and our [latency|METRIC] evaluations.
+140	We used modern training recipes to improve [MobileNetV1-V3|MODEL] [accuracy|METRIC]: a +[3.4%|VALUE] (to [74.0%|VALUE]) for V1, +[1.4%|VALUE] (to [73.4%|VALUE]) for V2, and +[0.3%|VALUE] (to [75.5%|VALUE]) for V3. These new figures are used throughout the paper to isolate architectural advancements.
+141	Results: Our results, seen in Figure 1 and Table 6, demonstrate that [MNv4|MODEL] models are mostly Pareto-optimal across a range of accuracies and mobile targets, including CPUs, DSPs, GPUs, and accelerators like the Apple Neural Engine and Google EdgeTPU.
+142	[MNv4|MODEL] performs notably well on CPU–-roughly 2x faster than [MobileNetV3|MODEL] and substantially faster than iso-[accuracy|METRIC] models.
+143	On EdgeTPUs, [MNv4|MODEL] models are as accurate as [MobileNetV3|MODEL] and 2x as fast.
+144	[MNv4-Conv-M|MODEL] is >50% faster than [MobileOne-S4|MODEL] and [FastViT-S12|MODEL] and has +[1.5%|VALUE] more [Top-1 accuracy|METRIC] than [MobileNetV2|MODEL] at comparable [latency|METRIC].
+145	On S23 GPU and iPhone 13 CoreML (ANE), [MNv4|MODEL] is mostly at the Pareto front.
+146	[MIT-EfficientViT|MODEL]–-which has the closest performance on S23 GPU–-has >[2x|VALUE] the [latency|METRIC] as [MNv4|MODEL] on CoreML at the same [accuracy|METRIC].
+147	[FastViT|MODEL]–-optimized for Apple Neural Engine–-is 2nd on CoreML but has >[5x|VALUE] the [latency|METRIC] of [MNv4|MODEL] on S23 GPU.
+148	While some models, such as EfficientViT, reach the same [accuracy|METRIC] with fewer [MACs|METRIC], [MobileNetV4|MODEL] models are optimized for high [accuracy|METRIC] and minimal [latency|METRIC] on the most hardware possible.
+149	Increasing [MACs|METRIC] often decreases memory bandwidth and op complexity which is often more important for achieving this goal.
+150	Like many hybrid models, [MNv4-hybrid|MODEL] models are not compatible with DSPs.
+151	[MNv4-Conv|MODEL] models remain the top performers on DSP, emphasizing the compatibility and efficiency across diverse hardware provided by our [UIB|MODEL] block, NAS recipe, and search spaces.
+152	[MNv4-Hybrid|MODEL] performs well on CPUs and accelerators which demonstrates the broad efficiency of Mobile MQA.
+153	[Mobile|MODEL] models should perform well on diverse hardware, but we show that many models fail to meet this requirement.
+154	[MobileNetV3|MODEL] performs well on CPUs but not on EdgeTPU, DSPs, and GPUs.
+155	[FastViT|MODEL] performs well on ANE but not on CPUs and GPUs.
+156	EfficientViT has good performance on GPUs but not on ANE.
+157	In contrast, [MNv4-Conv|MODEL] models achieves mostly-Pareto-optimal performance across CPUs, GPUs, DSPs, the Apple Neural Engine, and Google EdgeTPUs.
+158	This versatility ensures [MNv4-Conv|MODEL] models can be easily deployed across the mobile ecosystem and sets a new benchmark for mobile model universality.
+159	Experimental Setup: We evaluate the effectiveness of [MNv4|MODEL] backbones for object detection tasks on the [COCO|DATASET] 17 [CITE] dataset.
+160	We compare [MNv4|MODEL] medium backbones against SOTA backbones with a [MAC|METRIC] count.
+161	For each backbone, we build a detector using the [RetinaNet|MODEL] [CITE] framework.
+162	We attach a 256-d [FPN|MODEL] [CITE] decoder to the P3 - P7 endpoints, as well as a 256-d prediction head with 4 convolutional layers.
+163	As usual for mobile detectors, we use depth-separable convolutions for an efficient FPN decoder and box prediction head.
+164	We [train|STAGE] all models on [COCO|DATASET] 17 [CITE] for 600-epochs.
+165	Images are resized to 384px and augmented with random horizontal flip, random scale, and [Randaug|MODEL] [CITE].
+166	We exclude Shear and Rotate from Randaug, as those deteriorate small-object detection [AP|METRIC].
+167	The models are [trained|STAGE] with a 2048 [batch size|HPARAM_NAME], [Adam|OPTIMIZER] [CITE], and a [0.00003|VALUE] [L2|METRIC] [weight decay|HPARAM_NAME], plus a cosine LR schedule with [24|HPARAM_VALUE] [epochs|HPARAM_NAME] [warm-up|HPARAM_NAME].
+168	The [learning rate|HPARAM_NAME] is tuned per-model.
+169	For all baselines, filter multipliers are tuned to similar [MACs|METRIC].
+170	Following classification, [MobileNetV4|MODEL] backbones are [trained|STAGE] using a 0.2 stochastic drop [CITE].
+171	[MobileNet|MODEL] baselines were from [Tensorflow Model Garden|MODEL] [CITE] implementation.
+172	[EfficientFormer|MODEL] was reimplemented in Tensorflow.
+173	Results: Results are reported in Table 7. [Parameters|METRIC], [MACs|METRIC] and benchmarks are computed using the entire detector at the 384px input resolution.
+174	The [MNv4-Conv-M|MODEL] detector achieves [32.6%|VALUE] [AP|METRIC], similar to [MobileNetMultiAvg|MODEL] and [MobileNetV2|MODEL]. However, this model is [12%|VALUE] faster than [MobileNetMultiAvg|MODEL] and [23%|VALUE] faster than [MobileNetV2|MODEL] on [Pixel|MODEL] 6 CPU.
+175	The [MNv4-Hybrid-M|MODEL] detector gets +[1.6%|VALUE] [AP|METRIC] over [MNv4-Conv-M|MODEL] while running [18%|VALUE] slower on [Pixel|MODEL] 6 CPU.
+176	This demonstrates the effectiveness of [MNv4|MODEL] hybrid models on tasks like object detection.
+177	Complementing architectural innovation, distillation is a powerful tool for enhancing machine learning efficiency.
+178	This is particularly true for mobile models where distillation can greatly increase [accuracy|METRIC] without increasing [latency|METRIC].
+179	Building upon the Patient Teacher distillation baseline [CITE], we introduce two novel techniques to further boost performance.
+180	Dynamic Dataset Mixing: Data augmentation is crucial for distillation performance.
+181	While prior methods rely on a fixed augmentation sequence, we find that dynamically mixing multiple datasets with diverse augmentation strategies improves distillation.
+182	Our experiments use three distillation datasets: [D1]: [Inception Crop|MODEL] [CITE] followed by [RandAugment|MODEL] [CITE] l2m9 applied to 500 [ImageNet-1k|MODEL] replicas.
+183	[D2]: Inception Crop followed by extreme [Mixup|MODEL] [CITE] applied to 1000 [ImageNet-1k|MODEL] replicas (mirroring the Patient Teacher approach).
+184	[D1 + D2]: A dynamic mixture of D1 and D2 during [training|STAGE].
+185	Our results (Table 8) show that D2 outperforms D1 ([84.1%|VALUE] vs. [83.8%|VALUE] student [accuracy|METRIC]), but a dynamic mixture of the two (D1 + D2) elevates [accuracy|METRIC] to [84.4%|VALUE] ([+0.3%|VALUE]).
+186	This suggests that mixing expands the augmented image space, increases difficulty and diversity, and leads to improved student performance.
+187	[JFT|DATASET] Data Augmentation: To increase training data volume, we add in-domain, class-balanced data by resampling the [JFT-300M|DATASET] [CITE] dataset to 130K images per class (130M total).
+188	Following Noisy Student[CITE] and using EfficientNet-B0 [trained|STAGE] on [ImageNet-1K|DATASET], we select images with a relevance threshold above 0.3. For classes with abundant data, we choose the top 130K images; for rare classes, we replicate images for balance.
+189	This dataset is replicated 10x.
+190	Due to [JFT|DATASET]'s complexity, we apply weaker augmentations (Inception Crop + [RandAugment|MODEL] l2m5).
+191	This is dataset D3. Table 8 shows that using solely D3 drops [accuracy|METRIC] by [2%|VALUE].
+192	However, combining [ImageNet|MODEL] and [JFT|DATASET] data (D1 + D2 + D3) raises [accuracy|METRIC] by [+0.6%|VALUE].
+193	The additional data improves generalization.
+194	Our distillation recipe: Our combined distillation recipe dynamically mixes datasets D1, D2, and D3 for diverse augmentations and leverages class-balanced [JFT|DATASET] data.
+195	As shown in Table 8 and Table 9, our method improves [top-1|METRIC] [accuracy|METRIC] >[0.8%|VALUE] over the previous SOTA [CITE].
+196	[Training|STAGE] an [MNv4-Conv-L|MODEL] student model for [2000|HPARAM_VALUE] [epochs|HPARAM_NAME] yields [85.9%|VALUE] [top-1|METRIC] [accuracy|METRIC].
+197	Our approach is effective: the student has [15x|VALUE] fewer parameters and [48x|VALUE] fewer [MACs|METRIC] than its teacher (EfficientNet-L2), but is only 1.6% less accurate.
+198	MNv4-Conv-Hybrid reaches [87.0%|VALUE] [top-1|METRIC] [accuracy|METRIC] by combining this distillation with [pretraining|STAGE] on [JFT|DATASET].
+199	More details of our distillation recipe can be found in H.
+200	In this paper, we presented [MobileNetV4|MODEL], a series of universal, efficient models that run efficiently across the mobile ecosystem.
+201	Multiple advances make [MobileNetV4|MODEL] mostly-Pareto-optimal on all mobile CPUs, GPUs, DSPs and specialized accelerators, a characteristic not found in any other models tested.
+202	We introduced the Universal Inverted Bottleneck and Mobile MQA layers and combined them with improved NAS recipes.
+203	With these and a novel, SOTA distillation approach, we achieve [87%|VALUE] [ImageNet-1K|DATASET] [accuracy|METRIC] at [3.8ms|VALUE] [Pixel|MODEL] 8 EdgeTPU [latency|METRIC], setting a new state-of-the-art.
+204	Finally, we introduced a framework for understanding model universality on heterogeneous devices.
+205	We hope the novel contributions and analysis further spur advances in mobile computer vision.
+206	We appreciate Tammo Spalink, Yeqing Li, Sage Stevens, Bob Muniz, Liviu Panait, David Wood, Lynn Nguyen, and Lucas Beyer for their support while developing this work.
+207	We also thank the MLPerf Mobile working group for their feedback and collaboration.
+208	We particularly thank Ross Wightman for his reimplementation of [MobileNetV4|MODEL] for timm and training recipe improvements.

@@ -1,0 +1,182 @@
+# dev paper 51: 978-3-031-72658-3_14 | Implicit Filtering for Learning Neural Signed Distance Functions from 3D Point Clouds
+0	Neural signed distance functions (SDFs) have shown powerful ability in fitting the shape geometry.
+1	However, inferring continuous signed distance fields from discrete unoriented point clouds still remains a challenge.
+2	The neural network typically fits the shape with a rough surface and omits fine-grained geometric details such as shape edges and corners.
+3	In this paper, we propose a novel non-linear implicit filter to smooth the implicit field while preserving high-frequency geometry details.
+4	Our novelty lies in that we can filter the surface (zero level set) by the neighbor input points with gradients of the signed distance field.
+5	By moving the input raw point clouds along the gradient, our proposed implicit filtering can be extended to non-zero level sets to keep the promise consistency between different level sets, which consequently results in a better regularization of the zero level set.
+6	We conduct comprehensive experiments in surface reconstruction from objects and complex scene point clouds, the numerical and visual comparisons demonstrate our improvements over the state-of-the-art methods under the widely used benchmarks.
+7	Project page: [URL] .
+8	Implicit filtering Signed distance functions Point cloud reconstruction
+9	Reconstructing surfaces from 3D point clouds is an important task in 3D computer vision.
+10	Recently signed distance functions (SDFs) learned by neural networks have been a widely used strategy for representing high-fidelity 3D geometry.
+11	These methods [train|STAGE] the neural networks to predict the signed distance for every position in the space by signed distances from ground truth or inferred from the raw 3D point cloud.
+12	With the learned signed distance field, we can obtain the surface by running the marching cubes algorithm[CITE] to extract the zero level set.
+13	Without signed distance ground truth, inferring the correct gradient and distance for each query point could be hard.
+14	Since the gradient of the neural network also indicates the direction in which the signed distance field changes, recent works[CITE] typically add constraints on the network gradient to learn a stable field.
+15	In terms of the rate at which the field is changing, the eikonal term[CITE] is widely used to ensure the norm of the gradient to be one everywhere.
+16	For the gradient direction constraint, some methods[CITE] use the direction from the query point to the nearest point on the surface as guidance.
+17	Leveraging the continuity of the neural network and the gradient constraint, all these methods could reconstruct discrete points.
+18	However, the continuity cannot guarantee the prediction is correct everywhere.
+19	Therefore, reconstructed surfaces of previous methods usually contain noise and ignore geometry details when there are not enough points to guide the reconstruction, as shown in Figure 1.
+20	The above issue arises from the fact that these methods overlook the geometric information within the neighborhood but only focus on adding constraints on individual points to optimize the network.
+21	To resolve this issue, we introduce the bilateral filter for implicit fields that reduces surface noise while preserving the high-frequency geometric characteristics of the shape.
+22	Our designed implicit filter takes into account both the position of point clouds and the gradient of learned implicit fields.
+23	Based on the assumption of all input points lying on the surface, we can filter noise points on the zero level set by minimizing the weighted projection distance to gradients of the neighbor input points.
+24	Moreover, by moving the input points along the gradient of the field to other level sets, we can easily extend the filter to the whole field.
+25	This helps constrain the signed distance field near the surface and achieve better consistency through different level sets.
+26	To evaluate the effectiveness of our proposed implicit filtering, we validate it under widely used benchmarks including object and scene reconstructions.
+27	Our contributions are listed below.
+28	We introduce the implicit filter on SDFs to smooth the surface while preserving geometry details for learning better neural networks to represent shapes or scenes.
+29	We improve the implicit filter by extending it to non-zero level sets of signed distance fields.
+30	This regularization of the field aligns different level sets and provides better consistency within the whole SDF field.
+31	Both object and scene reconstruction experiments validate our implicit filter, demonstrating its effectiveness and ability to produce high-fidelity reconstruction results, surpassing the previous state-of-the-art methods.
+32	With the rapid development of deep learning, neural networks have shown great potential in surface reconstruction from 3D point clouds.
+33	In the following, we briefly review methods related to implicit learning for 3D shapes and reconstructions from point clouds.
+34	Implicit Learning from 3D Supervision.
+35	The most commonly used strategy to [train|STAGE] the neural network is to learn priors in a data-driven manner.
+36	These methods require signed distances or occupancy labels as 3D supervision to learn global priors [CITE] or local priors [CITE].
+37	With large-scale training datasets, the neural network can perform well with similar shapes, but may not generalize well to unseen cases with large geometric variations.
+38	These models often have limited inputs that can be difficult to scale for varying sizes of point clouds.
+39	Implicit Learning from Raw Point Clouds.
+40	Different from the supervised methods, we can learn implicit functions by overfitting neural networks on single point clouds globally or locally to learn [SDFs|MODEL] [CITE].
+41	These unsupervised methods rely on neural networks to infer implicit functions without learning any priors.
+42	Therefore, apart from the guidance of original input point clouds, we also need constraints on the direction [CITE] or the norm [CITE] of the gradients, specially designed priors [CITE], or differentiable poisson solver [CITE] to infer SDFs.
+43	This unsupervised approach heavily depends on the fitting capability and continuity of neural networks.
+44	However, these SDFs lack [accuracy|METRIC] because there is no reliable guidance available for each query point across the entire space when working with discrete point clouds.
+45	Therefore, deducing the correct geometry for free space becomes particularly crucial.
+46	Our implicit filtering enhances SDFs by inferring the geometric details through the implicit field information of neighbor points.
+47	Feature Preserving Point Cloud Reconstruction.
+48	Early works [CITE] reconstruct point clouds with sharp features usually by point cloud consolidation.
+49	The key idea of these methods is to enhance the quality of point clouds with sharp features.
+50	One popular category is the local projection operation (LOP) [CITE] and its variants [CITE].
+51	The projection operator provides a stable and easily generalizable method for point cloud filtering, which is also the foundation of our implicit filter.
+52	The difference lies in that we do not need any normal or other priors and our filtering can be directly applied to implicit fields to extract high-fidelity meshes.
+53	Some other learning-based methods [CITE] try to consolidate point clouds with edge points in a data-driven manner.
+54	Although capable of generating high-quality point clouds, these methods still require a proper reconstruction method [CITE] to inherit the details in meshes.
+55	With the advancement of deep learning in point cloud reconstruction, some approaches [CITE] also explored employing neural networks to reconstruct high-[precision|METRIC] models.
+56	[FFN|MODEL] [CITE], [SIREN|MODEL] [CITE], and [IDF|MODEL] [CITE] introduce high-frequency features into the neural network in different ways to preserve the geometric details of the reconstructed shape.
+57	[DIGS|MODEL][CITE] and [EPI|MODEL] [CITE] smooth the surface by using the divergence as guidance to alleviate the implicit surface roughness.
+58	Compared with these methods, we first introduce local geometric features through filtering to optimize the implicit field, so that we can achieve higher [accuracy|METRIC].
+59	This section will briefly describe the concepts we used in our implicit filtering.
+60	We focus on the SDF f : R3 → R inferred from the point cloud P = {pi | pi R3}i=1N without ground truth signed distances and normals. f predicts a signed distance s R for an arbitrary query point q, as formulated by s = fθ(q), where θ denotes the parameters of the neural network.
+61	The level set Sd of SDF is defined as a set of continuous query points with the same signed distance d, formulated as Sd = {q| fθ(q) = d}.
+62	The goal of our implicit filtering is to smooth each level set with geometry details.
+63	Then we can extract the zero level set as a mesh by running the marching cubes algorithm [CITE].
+64	Filtering for 2D images replaces the intensity of each pixel with the weighted intensity values from nearby pixels.
+65	Different from images, the resolution of implicit fields is infinite and we need to find the neighborhood on each level set for filtering.
+66	By minimizing the following loss function,
+67	we can approximate that all points in P are located on level set S0, which makes it feasible to find neighbor points on S0. For a given point p on S0, one simple strategy of filtering is to average positions of neighbor points N(p, S0) P on S0 by a Gaussian filter based on relative positions as follows:
+68	where the Gaussian function φ is defined as φ(||p - pj||) = exp(-||p - pj||2σp2).
+69	However, as depicted in Figure 2, it is evident that this weighted mean position yields excessively smooth surfaces, causing sharp features and details to be further obscured.
+70	To keep the geometric details, our filtering operator suggests measuring the projection distance to the gradient of neighbor points as shown in Figure 2 and Figure 3(b).
+71	When calculating weights, it is vital to account for both the impact of relative positions and the gradient similarity.
+72	Following the principles of bilateral filtering, to compute the filtered point for p, we simply need to minimize the following distance equation:
+73	where the gradient np, npj and the Gaussian function are defined as np = fθ(p)|| fθ(p)||, npj = fθ(pj)|| fθ(pj)||, (np, npj) = exp(-1-npTnpj1 - cos(σn)).
+74	In addition to projection to the gradient npj, we observe that the projection distance to np can assist in learning a more stable gradient for point p which is also adopted in [EAR|MODEL][CITE].
+75	Taking into account the bidirectional projection, our final bilateral filtering operator can be formulated as follows:
+76	Although similar filtering methods have been widely studied in applications such as point cloud denoising and resampling[CITE], there are two critical problems when applying these methods in implicit fields: Filtering the zero level set needs to sample points on the level set S0, which necessitates the resolution of the equation fθ = 0, or the utilization of the marching cubes algorithm [CITE].
+77	Both methods pose challenges in achieving fast and uniform point sampling.
+78	For the randomly sampled point q on non-zero level set Sfθ(q), we can also not filter this level set since there are no neighbor points on Sfθ(q).
+79	The normals utilized in our filtering are derived from the gradients of the neural network fθ.
+80	While the network typically offers reliable gradients, we may find that fθ = 0 is also the optimal solution to the minimum value of (3), (4).
+81	This degenerate solution is unexpected, as it implies a scenario where there is no surface when the gradient is zero everywhere.
+82	We will focus on addressing the two issues in the subsequent sections.
+83	Inspired by [NeuralPull|MODEL] [CITE], we can pull a query point to the zero level set by the gradient of the neural network fθ.
+84	For a given query point q as input, the pulled location q can be formulated as follows:
+85	The point q and q lie respectively on level set Sfθ(q) and S0 as illustrate in Figure 4(b).
+86	By adopting the sampling strategy in NeuralPull, we can generate samples Q={qi|qi R3}i=1M on different level sets near the surface and pull them to S0 by (5), to obtain Q={qi|qi = qi - fθ(qi) fθ(qi) / || fθ(qi)||, qi Q}i=1M.
+87	Hence, we can filter the zero level set by minimizing (4) across all pulled query points Q, which is equivalent to optimizing the following loss:
+88	where for each q Q, N(q, S0) denotes finding the neighbors of q within the input points P, since P is assumed to be located on S0.
+89	This filtering mechanism can be easily extended to non-zero level sets in a similar inverse manner.
+90	To be more specific, as for level set Sfθ(q), the neighbor points for query point q Q are required.
+91	These points should lie on the level set Sfθ(q) same as q, allowing us to filter the level set Sfθ(q) using the same filter as described in (4).
+92	However, obtaining N(q, Sfθ(q)) in P is not feasible, since all input points P are situated on the zero level set instead of the Sfθ(q) level set.
+93	To address this issue, we propose a technique for identifying neighbors of q on level set Sfθ(q), by projecting the input points P inversely onto the specific level set Sfθ(q) based on the gradient, as depicted in Figure 4(b).
+94	The projected neighbor points can be represented as in (7).
+95	Filtering across multiple level sets helps to enhance the performance of our method by optimizing the consistency between different level sets within the SDF field, We further showcase this evidence in the ablation study detailed in Section 4.4.
+96	Based on the above analysis, we can filter the level sets Sfθ(q) by minimizing (4) over all sample points Q through (7), equivalent to optimizing the following loss:
+97	It is worth noting that for a fixed query point q, the pulled query point q dynamically changes when [training|STAGE] the neural network, which results in a time-consuming process to repeatedly conduct neighbor searching for q.
+98	To handle this matter, we substitute the N(q, S0) with N(NN(q), S0), where NN(q) denotes the nearest point of q within the point cloud P as shown in Figure 5. While this substitution may introduce a slight bias for [training|STAGE], it also ensures the neighbor points are close to q, therefore this trade-off between efficiency and [accuracy|METRIC] is reasonable.
+99	The other problem of implicit filtering is gradient degeneration.
+100	Overfitting the neural network requires the SDF to be geometrically initialized.
+101	We can consider the initialized implicit field as the noisy field and apply our filter directly to [train|STAGE] the network from the beginning to fit the raw point cloud by removing the `noise'.
+102	However, if the denoise target is too complex, gradient degeneration will occur during the training process.
+103	Therefore, we need to add a constraint to the gradient of the SDF.
+104	There are two ways for [training|STAGE] the neural network to pull query points onto the surface based on [NeuralPull|MODEL] [CITE] and [CAP-UDF|MODEL] [CITE].
+105	One is minimizing the distance between the pulled point q and the nearest point NN(q) as formulated below:
+106	The other is minimizing the [Chamfer distance|METRIC] between moved query points and the raw point cloud:
+107	A stable SDF can be trained by the losses above since they are trying to move the query points to be in the same distribution with the point cloud, which can provide the constraint for our implicit filter.
+108	Here we choose [LCD|MODEL] since the filtered points are likely not the nearest points and [LCD|MODEL] is a more relaxed constraint.
+109	Finally, our loss function is formulated as:
+110	where α1, α2, and α3 is the balance weights for our implicit filtering loss.
+111	We employ a neural network similar to [OccNet|MODEL] [CITE] and the geometric network initialization proposed in [SAL|MODEL][CITE] with a smaller radius the same as [GridPull|MODEL][CITE] to learn the SDF.
+112	We use the strategy in [NeuralPull|MODEL][CITE] to sample queries around each point p in P. We set the weight α3 to 10 to constrain the learned SDF and α1 and α2 to 1. The parameters σn, σp are set to 15°, pj N(p, Sfθ(p))(||p - pj||) respectively.
+113	We conducted experiments to assess the performance of our implicit filter for surface reconstruction from raw point clouds.
+114	The results are presented for general shapes in 4.1, real scanned raw data including 3D objects in 4.2, and complex scenes in 4.3. Additionally, ablation experiments were carried out to validate the theory and explore the impact of various parameters in 4.4.
+115	For surface reconstruction of general shapes from raw point clouds, we conduct evaluations on three widely used datasets including a subset of [ShapeNet|DATASET][CITE], [ABC|MODEL][CITE], and [FAMOUS|DATASET][CITE].
+116	We use the same setting with [NeuralPull|MODEL][CITE] for the dataset [ShapeNet|DATASET].
+117	For datasets ABC and [FAMOUS|DATASET], we use the train/test splitting released by [Points2Surf|MODEL][CITE] and we sample points directly from the mesh in the ABC dataset without other mesh preprocessing to keep the sharp features.
+118	For evaluating the performance, we follow NeuralPull to sample 1×105 points from the reconstructed surfaces and the ground truth meshes on the [ShapeNet|DATASET] dataset and sample 1×104 on the ABC and [FAMOUS|DATASET] datasets.
+119	For the evaluation metrics, we use L1 and L2 [Chamfer distance|METRIC] ([CDL1|METRIC] and [CDL2|METRIC]) to measure the error.
+120	Moreover, we adopt normal consistency ([NC|METRIC]) and F-score to evaluate the [accuracy|METRIC] of the reconstructed surface, the threshold is the same with NeuralPull.
+121	To evaluate the validity of our implicit filter, we compare our method with a variety of methods including [SPSR|MODEL][CITE], Points2Surf ([P2S|MODEL])[CITE], [IGR|MODEL][CITE], NeuralPull (NP)[CITE], [LPI|MODEL][CITE], [PCP|MODEL][CITE], GridPull (GP)[CITE], [SIREN|MODEL][CITE], [DIGS|MODEL][CITE].
+122	The quantitative results on ABC and [FAMOUS|DATASET] datasets are shown in Table 1, and selectively visualized in Figure 6. Our model reaches state-of-the-art performance on both datasets, accomplishing the goal of eliminating noise on each level set while preserving the geometric details.
+123	To more intuitively validate the efficacy of our filtering, we visualize the level sets on a cross section in Figure 7. We also report the results on [ShapeNet|DATASET] which contains over [3000|VALUE] objects in terms of [CDL2|METRIC], [NC|METRIC], and F-Score with thresholds of [0.002|VALUE] and 0.004 in Table 2. The detailed comparison for each class of [ShapeNet|DATASET] can be found in the supplementary material.
+124	Our method outperforms previous methods over most classes.
+125	The visualization comparisons in Figure 8 show that our method can reconstruct a smoother surface with fine details.
+126	To validate the effect of our filter on sharp geometric features.
+127	We evaluate the edge points by the edge [Chamfer distance|METRIC] metric used in [CITE].
+128	We sample 100k points uniformly on the surface of both the reconstructed mesh and ground truth.
+129	The edge point p is calculated by finding whether there exists a point q Nε(p) satisfied |nqnp| < σ, where Nε(p) represents the neighbor points within distance ε from p.
+130	The results are shown in Table 3 and visualized in Figure 9. We set [ε|HPARAM_NAME] = [0.01|HPARAM_VALUE] and [σ|HPARAM_NAME] = [0.1|HPARAM_VALUE].
+131	For surface reconstruction of real point cloud scans, we follow [VisCo|MODEL][CITE] to evaluate our method under the Surface Reconstruction Benchmarks (SRB)[CITE].
+132	We use Chamfer and Hausdorff distances ([CDL1|METRIC] and HD) between the reconstruction meshes and the ground truth.
+133	Furthermore, we report their corresponding one-sided distances ([dC|MODEL] and dH) between the reconstructed meshes and the input noisy point cloud.
+134	We compare our method with state-of-the-art methods under the real scanned SRB dataset, including [IGR|MODEL][CITE], [SPSR|MODEL][CITE], [Shape|DATASET] As Points (SAP)[CITE], NeuralPull (NP)[CITE], and GridPull (GP)[CITE].
+135	The numerical comparisons are shown in Table 4, where we achieve the best [accuracy|METRIC] in most cases.
+136	The visual comparisons in Figure 10 demonstrate that our method can reconstruct a continuous and smooth surface with geometry details.
+137	To further demonstrate the advantage of our method in the surface reconstruction of real scene scans, we conduct experiments using the 3D Scene dataset.
+138	The 3D Scene dataset is a challenging real-world dataset with complex topology and noisy open surfaces.
+139	We uniformly sample 1000 points per m2 of each scene as the input and follow [PCP|MODEL][CITE] to sample 1M points on both the reconstructed and the ground truth surfaces.
+140	We leverage L1 and L2 [Chamfer distance|METRIC] ([CDL1|METRIC], [CDL2|METRIC]) and normal consistency ([NC|METRIC]) to evaluate the reconstruction quality.
+141	We compare our method with the state-of-the-art methods [ConvONet|MODEL][CITE], [LIG|MODEL][CITE], [DeepLS|MODEL][CITE], NeuralPull (NP)[CITE], [PCP|MODEL][CITE], GridPull (GP)[CITE].
+142	The numerical comparisons in Table 5 demonstrate our superior performance in all scenes even compared with the local-based methods.
+143	We further present visual comparisons in Figure 11. The visualization further shows that our method can achieve smoother with high-fidelity surfaces in complex scenes.
+144	It should be noted that the surface we extract here is not the zero level set but the 0.001 level set since the scene is not watertight.
+145	For NeuralPull we use the threshold of 0.005 instead of 0.001 to extract the complete surface therefore the mesh looks thicker.
+146	We conduct ablation studies on the [FAMOUS|DATASET] dataset to demonstrate the effectiveness of our proposed implicit filter and explore the effect of some important hyperparameters.
+147	We report the performance in terms of L1 and L2 [Chamfer distance|METRIC] ([CDL1|METRIC], [CDL2|METRIC]× 103), normal consistency ([NC|METRIC]), and F-Score ([F-S.|METRIC]).
+148	Effect of Eikonal loss.
+149	We select the [LCD|MODEL] to prevent the degeneration of the gradient since it both constrains the value and the gradient of the SDF.
+150	It also guides how to pull the query point onto the surface.
+151	Therefore we omit the Eikonal term used in previous methods like the [IGR|MODEL][CITE], [SIREN|MODEL][CITE], and [DIGS|MODEL][CITE] which have no other direct supervision for the gradient.
+152	To verify this selection, we conduct the following experiments by trade-off these two functions.
+153	With the experimental results in Table 6, we find that only applying the Eikonal term is not as effective as CD alone.
+154	At the same time combining the Eikonal term with CD does not further enhance the experiment results, but the difference is small.
+155	Effect of level set filtering.
+156	To justify the effectiveness of each term in our loss function.
+157	We report the results trained by different combinations in Table 7. The [LCD|MODEL] is more applicable for [training|STAGE] SDF from raw point clouds.
+158	The zero-level filter can help remove the noise and keep the geometric features.
+159	Filtering across non-zero level sets can improve the overall consistency of the entire signed distance field.
+160	Since we assume all input points lie on the surface, the function Ldist is also necessary.
+161	Figure 12 shows a 2D comparison of these losses, showing that our filter loss functions can reconstruct a field that is aligned at all level sets and maintains geometric characteristics.
+162	Effect of the bidirectional projection.
+163	To validate our bidirectional projection distance, we report the results in Table 8. The numerical comparisons show that projecting the distance to both normals can improve the reconstruction quality.
+164	Note that only using d(p) can also improve the results.
+165	Weight of level set projection loss.
+166	We explore the effect of the [LCD|MODEL] loss function by adjusting the weight α3 in (11).
+167	We report our results with different candidates {0, 1, 10} in Table 9, where 0 means we do not use the [LCD|MODEL] to constrain the gradient.
+168	The comparisons in Table 9 show that although our implicit filter can directly learn SDFs, it is better to adopt the [LCD|MODEL] for a more stable field.
+169	However, if the weight is too large, the filtering effect will decrease.
+170	It is recommended to select weights ranging from 1 to 10, which is usually adequate.
+171	For the weights α1 and α2, setting them to 1 is always necessary.
+172	Effect of filter parameters.
+173	We compare the effect of different parameters σn, σp in Table 10. The diagonal weight for σp means the length of the diagonal of the bounding box for the local patch mentioned in [CITE].
+174	The results indicate that the method is relatively robust to parameter variation in a certain range.
+175	We introduce implicit filtering on SDFs to reduce the noise of the signed distance field while preserving geometry features.
+176	We filter the distance field by minimizing the weighted bidirectional projection distance, where we can generate sampling points on the zero level set and neighbor points on non-zero level sets by the pulling procedure.
+177	By leveraging the [Chamfer distance|METRIC], we address the issue of gradient degeneration problem.
+178	The visual and numerical comparisons demonstrate our effectiveness and superiority over state-of-the-art methods.
+179	The corresponding author is Ge Gao.
+180	This work was supported by Beijing Science and Technology Program (Z231100001723014).

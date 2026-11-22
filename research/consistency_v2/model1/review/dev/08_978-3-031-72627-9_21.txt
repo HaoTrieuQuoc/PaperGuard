@@ -1,0 +1,204 @@
+# dev paper 8: 978-3-031-72627-9_21 | Meta-Prompting for Automating Zero-shot Visual Recognition with LLMs
+0	Prompt ensembling of Large Language Model (LLM) generated category-specific prompts
+1	has emerged as an effective method to enhance zero-shot recognition ability of
+2	Vision-Language Models (VLMs).
+3	To obtain these category-specific prompts, the present methods rely on hand-crafting the prompts to the LLMs for generating VLM prompts for the downstream tasks.
+4	However, this requires manually composing these task-specific prompts and still, they might not cover the diverse set of visual concepts and task-specific styles associated with the categories of interest.
+5	To effectively take humans out of the loop and
+6	completely automate the prompt generation process for zero-shot recognition, we propose Meta-Prompting for Visual Recognition ([MPVR|MODEL]).
+7	Taking as input only minimal information about the target task, in the form of its short natural language description, and a list of associated class labels, [MPVR|MODEL] automatically produces a diverse set of category-specific prompts resulting in a strong zero-shot classifier.
+8	[MPVR|MODEL] generalizes effectively across various popular zero-shot image recognition benchmarks belonging to widely different domains when tested with multiple LLMs and VLMs.
+9	For example, [MPVR|MODEL] obtains a [zero-shot recognition|METRIC] improvement over [CLIP|MODEL] by up to [19.8%|VALUE] and [18.2%|VALUE] ([5.0%|VALUE] and 4.5% on average over 20 datasets) leveraging [GPT|MODEL] and Mixtral LLMs, respectively.
+10	Dual encoder Vision-Language Models (VLMs) [CITE] attain unprecedented performance in zero-shot image classification.
+11	They comprise a text encoder and an image encoder trained to map text and images to a shared embedding space.
+12	Zero-shot classification with dual encoder VLMs consists in evaluating the cosine similarity between the embedding of a test image and the embeddings of texts representing candidate classes.
+13	The composition of the class-representing text has a significant impact on the [accuracy|METRIC] of zero-shot classification.
+14	Already the authors of [CLIP|MODEL] [CITE], the first large-scale vision-language model, highlighted its importance and reported that embedding class names in a prompt of the form `A photo of a <class name>' resulted in considerable performance growth over using raw class names.
+15	Moreover, specializing the prompt to the data set by adding high-level concepts, for example, embedding the class name in the sentence `A photo of a <class name>, a type of flower' for fine-grained flower recognition, brought further improvement.
+16	Finally, a substantial performance boost was achieved by ensembling multiple different prompts, tailored towards the downstream task (dataset).
+17	Since ensembling a larger number of dataset- and class-specific prompts is beneficial, and manually designing a large number of class-specific prompts is prohibitively time-consuming, several authors delegated prompt generation to a Large Language Model (LLM) [CITE].
+18	These approaches consist in asking an LLM to generate class descriptions [CITE], or class attributes [CITE], and mix them with manually defined prompt templates [CITE].
+19	They enable generating large sets of prompts adapted to the downstream task, which would be prohibitively time-consuming when performed manually.
+20	However, they still require hand-crafting prompts to the LLM [CITE] or dataset-specific LLM prompt templates [CITE], or rely on the assumption that class attributes are discriminative [CITE].
+21	In other words, they do not eliminate the manual effort completely, but shift some of it from manually designing prompts for the VLMs (as in [CITE]) to manually designing LLM prompts.
+22	This raises the following question: Does the manual design of the LLM prompts bias the resulting VLM prompts, possibly affecting performance?
+23	In this work, we answer this question affirmatively: we minimize manual interventions in the prompt generation process and show that this significantly boosts zero-shot recognition [accuracy|METRIC].
+24	The gist of our approach lies in automating the prompt generation process.
+25	To that end, we draw inspiration from methods for reducing the prompt engineering effort in natural language processing [CITE] and propose to meta-prompt the LLM to produce LLM query templates tailored to the downstream task.
+26	We call our method Meta-Prompting for Visual Recognition ([MPVR|MODEL]).
+27	Its overview is presented in Figure 1.
+28	[MPVR|MODEL] comprises a `system prompt' that describes the meta-prompting task for the LLM, a description of the downstream task, and an in-context example.
+29	The in-context example contains a description (metadata) of another task and its corresponding `LLM queries', and serves to bootstrap the LLM with examples of expected results.
+30	They are kept the same across different downstream tasks and for all our experiments.
+31	[MPVR|MODEL] extracts the LLM's knowledge of the visual world gradually, in two steps.
+32	The first query to the LLM contains the system prompt, in-context example, and the downstream task (dataset) description, and produces a diverse set of LLM query templates, containing a <class name> placeholder.
+33	These templates are infused (by the LLM) with information on visual styles specific to the downstream task of interest, but they are still category-agnostic.
+34	In the second step, for each class, we populate its label into all the task-specific LLM query templates generated in the first step and use them to query the LLM to generate (category-specific) VLM prompts describing the category in visually diverse ways and also containing task-specific visual styles infused by the LLM in the first step.
+35	We use the resulting VLM prompts to create an ensemble of zero-shot classifiers.
+36	In section 4, we show that [MPVR|MODEL]'s two-step process results in state-of-the-art zero-shot classification.
+37	Our meta-prompting strategy does not take any parameters specific to the dataset, other than the dataset description, which can be easily obtained through public APIs or from its webpage.
+38	Yet, we show that prompts generated by [MPVR|MODEL] cover diverse visual concepts and styles specific to the downstream task.
+39	As a result, [MPVR|MODEL] yields significant performance gains on a range of zero-shot benchmarks.
+40	Our contributions can be summarized as follows: We propose [MPVR|MODEL]: a general, automated framework requiring minimal human involvement for tapping into the visual world knowledge of LLMs through meta-prompting for zero-shot classification.
+41	[MPVR|MODEL] generalizes beyond closed models (like [GPT|MODEL] [CITE]).
+42	We are the first to show that category-specific descriptions generated from open-source models (like [Mixtral|MODEL] [CITE]) can also enhance the zero-shot recognition abilities of state-of-the-art VLMs.
+43	We open-source a dataset of ~2.5M unique class descriptions harnessed from [GPT|MODEL] and Mixtral with our meta-prompting framework.
+44	This is the first large-scale dataset encompassing the breadth of LLM knowledge of the visual world.
+45	We first provide an overview of the zero-shot vision-language foundation models, then touch upon approaches that propose to improve these models by requiring visual data (relying on additional training), and later discuss different methods that follow our line of work, improving zero-shot models in a training-free manner by generating textual data through LLMs and finally provide an overview of the prompt engineering literature.
+46	VLMs have shown impressive performance for many vision-language understanding tasks, zero-shot recognition, visual question-answering ([VQA|DATASET]), image captioning, .
+47	The present-day VLMs can be placed in two distinct groups in a broader categorization.
+48	One group of methods relies on dual-encoders (vision and text encoder) and usually [trains|STAGE] the encoders with a contrastive objective by using a large corpus of paired image-text data scraped from the web.
+49	The most common among these methods are [CLIP|MODEL] [CITE], [ALIGN|MODEL] [CITE], [OpenCLIP|MODEL] [CITE], and the very recent [MetaCLIP|MODEL] [CITE].
+50	The zero-shot classification is performed by measuring the similarity between the image embeddings and encoded text features, usually obtained by using the default template `a photo of a <class name>'.
+51	The other group of methods aligns the visual modality with a frozen LLM.
+52	[BLIP-2|MODEL] [CITE] bridges the modality gap between a [pre-trained|STAGE] visual encoder and an LLM by using a querying transformer.
+53	[Instruct-BLIP|MODEL] [CITE] proposes to improve [CITE] by employing [instruction tuning|STAGE].
+54	[MiniGPT|MODEL] [CITE] aligns a vision encoder with a frozen LLM ([Vicuna|MODEL] [CITE]) by only using a (trainable) linear projection layer between the two.
+55	[MiniGPT-V2|MODEL] [CITE] replaces the LLM with [Llama-2|MODEL] [CITE] and also proposes to unfreeze it during the training/[finetuning|STAGE] phases.
+56	[Llava|MODEL] [CITE] also aligns an LLM with a [pre-trained|STAGE] visual encoder and also proposes Visual [Instruction Tuning|STAGE], by carefully curating instruction-response pairs, to enhance the performance.
+57	Furthermore, the performance of [LLaVA|MODEL] is also enhanced with better data curation [CITE] and slight architectural changes [CITE].
+58	In our work, we focus on the contrastively [pre-trained|STAGE] zero-shot models widely used for object recognition ( [CLIP|MODEL] [CITE]), and improve the recognition abilities of these models by generating the text embeddings from a variety of descriptions (instead of the default templates) harnessed through our proposed meta-prompting technique.
+59	Furthermore, we show that MPVR-enhanced [CLIP|MODEL] [CITE] outperforms even the leading LLM-decoder-based methods ( [CITE]) in visual recognition tasks.
+60	Different approaches propose to improve the zero-shot recognition performance of the contrastively [pre-trained|STAGE] models through parameter-efficient [fine-tuning|STAGE].
+61	[CoOp|MODEL] [CITE] proposed to learn randomly initialized text prompts in a few-shot manner.
+62	[CoCoOp|DATASET] [CITE] further conditions the learnable text prompts on the visual inputs to enhance the performance.
+63	[Maple|MODEL] [CITE] proposes to learn both the visual and text prompts in conjunction.
+64	Contrary to relying on few-shot labeled visual samples, [UPL|MODEL] [CITE] proposes to learn the text prompts on unlabeled image data and [LaFTer|MODEL] [CITE] learns visual prompts by leveraging the cross-modal transfer capabilities of [CLIP|MODEL].
+65	While these approaches propose to adapt the VLM on image data, [MAXI|MODEL] [CITE] proposes to [fine-tune|STAGE] [CLIP|MODEL] in an unsupervised manner for video inputs.
+66	In contrast to the methods proposed to improve the zero-shot recognition abilities of [CLIP|MODEL], our work does not rely on visual inputs and gradient-based updates of network parameters.
+67	Instead, it improves the zero-shot recognition performance by harnessing fine-grained textual concepts generated through our [MPVR|MODEL], thus supporting the capability to scale zero-shot recognition performance improvements to visual domains where no visual data might be available for [training|STAGE].
+68	It was initially highlighted in [CLIP|MODEL] [CITE] that generating the text embeddings through an ensemble of (dataset specific) hand-crafted prompts improved the zero-shot recognition performance on the downstream datasets, hinting towards the sensitivity of [CLIP|MODEL]'s text encoder towards fine-grained textual concepts.
+69	Following up on this idea, [DCLIP|MODEL] [CITE] enhances visual recognition by generating category-specific descriptors through an LLM ([GPT-3|MODEL] [CITE]).
+70	On the other hand, [CUPL|MODEL] [CITE] proposes to obtain the category-level text embeddings from the prompts generated with the dataset-specific hand-crafted queries fed to the LLM.
+71	[Waffle|MODEL] [CITE] hints towards the potential bag-of-words behavior of the [CLIP|MODEL] text encoder and performs zero-shot classification by adding random descriptors to broad concepts and [DCLIP-generated|MODEL] attributes.
+72	Our work also takes inspiration from the prompt ensembling in [CITE] and performs zero-shot classification by generating category-level prompts through an LLM.
+73	However, contrary to these approaches, [MPVR|MODEL] proposes a more general prompting framework to alleviate the human effort spent for handcrafting the LLM queries ([CUPL|MODEL] [CITE]), dataset-specific concepts ([Waffle|MODEL] [CITE]), or reduce reliance on individually recognizable visual attributes ([DCLIP|MODEL] [CITE]).
+74	By effectively incorporating general downstream task information (description) into the first phase of [MPVR|MODEL] ( meta-prompting), we automatically produce task-tailored LLM query templates ready to be populated by task categories and used to query an LLM for a diverse spectrum of category-level VLM prompts comprising an enhanced set of visual details for recognizing those categories.
+75	The performance gains by using [MPVR|MODEL] with both closed and open-source LLMs ([GPT|MODEL] [CITE] and [Mixtral|MODEL] [CITE]) on 20 different datasets when compared to relevant baselines highlight the generalization capabilities and benefits of our approach.
+76	Manually manipulating the text inputs (prompts) to the LLMs for enhancing performance for various natural language processing (NLP) tasks has been an active field of research, which is formalized as prompt engineering.
+77	In this context, providing demonstrations to the LLM for solving related downstream tasks has been referred to in the NLP literature as in-context learning (ICL) [CITE].
+78	Orthogonal to the idea of in-context learning, some approaches rely on breaking down a complex task into a series of events.
+79	To this end, Chain-of-Thought (CoT) [CITE] achieved impressive performance gains by prompting the model to perform intermediate reasoning steps.
+80	Other approaches following this line of work include [CITE].
+81	Our [MPVR|MODEL] also employs ICL and manipulates the input prompts to the LLMs, but effectively alleviates the need for human involvement for this manipulation by
+82	probing an LLM for more diverse concepts (LLM query templates – incorporating general information about the task), which are then populated with specific task categories and fed again to the LLM for generating VLM prompts - both task- and category-specific text descriptions of visual concepts.
+83	To the best of our knowledge, such a two-stage (meta-) prompting strategy for tapping into the visual world knowledge of LLMs does not exist in literature.
+84	Zero-shot classification with a dual encoder VLM consists in projecting a test image and each candidate class to the common embedding space, and evaluating the cosine similarity between the embeddings.
+85	The image embedding is produced by the VLM's vision encoder φ.
+86	The embedding of a class is obtained by passing a textual description of the class, called a VLM prompt, through the VLM's text encoder .
+87	The simplest technique of constructing a VLM prompt is to complete a prompt template, for example, `A photo of a <class name>', with class label [CITE].
+88	The authors of [CLIP|MODEL] [CITE], the first large-scale VLM, highlighted that prompt composition is vital to the performance of the zero-shot classifier.
+89	To boost the performance, they proposed VLM prompt ensembling, which represents the class as a mean embedding of multiple diverse prompts.
+90	To formalize this approach, we denote the test image by x, the set of candidate classes by C, and the set of prompt templates by P. By p(c) we denote a prompt obtained by completing template p P with the label of class c.
+91	We define the zero-shot likelihood of class as
+92	and τ denotes the [temperature|HPARAM_NAME] constant.
+93	This approach forms the point of departure for our method.
+94	Ensembling a larger number of class-specific VLM prompts improves the performance of the zero-shot classifier, but generating these prompts manually would be prohibitively time-consuming.
+95	Several methods [CITE] address this problem by generating the VLM prompts with a large language model (LLM), for example [GPT|MODEL] [CITE].
+96	They enhance the performance of the zero-shot classifiers, but still require manual construction of the LLM queries, which scales poorly: A prohibitively large human effort might be needed to creatively design prompts that cover the diverse ways the visual aspects of a certain class can be described in text.
+97	Moreover, manually specified queries can be influenced by the subjective bias of the person who composes them, which could affect zero-shot recognition performance.
+98	To improve the scaling of VLM prompt generation and eliminate subjectivity from the process, we design Meta Prompting for Visual Recognition ([MPVR|MODEL]), an approach to VLM prompt generation that reduces human input to the necessary minimum.
+99	[MPVR|MODEL] taps into the visual world knowledge possessed by the VLM and extracts it in two steps.
+100	In the first step, [MPVR|MODEL] meta-prompts the LLM with generic instructions and coarse information about the downstream task to generate diverse task-specific LLM query templates.
+101	These LLM query templates encode elements of the LLM's knowledge about the visual styles characteristic of the downstream task but are still class-agnostic.
+102	In the second step, the LLM query templates are populated with names of candidate classes and fed to the LLM to obtain VLM prompts.
+103	The resulting VLM prompts are both task- and class-specific.
+104	Each prompt carries LLM's diverse visual knowledge about the possible appearance of objects representing the class in the style defined by the downstream task.
+105	For ease of assimilation, we divide our [MPVR|MODEL] into two distinct stages and provide an overview in Figure 2. In Section 3.1, we describe how to effectively meta-prompt LLMs to generate diverse, task-specific LLM query templates ([stage 1|STAGE]).
+106	Later in Section 3.2 we describe how to use these task-specific LLM query templates to obtain category-specific VLM prompts ([stage 2|STAGE]).
+107	Aligning with the true motivation of our [MPVR|MODEL], the goal of meta-prompting is to extract the abundant visual world knowledge possessed by the LLMs by querying it to generate multiple diverse LLM query templates with minimal human intervention.
+108	To that end, we compose a meta-prompt of three parts: the system prompt, an in-context example, and the downstream task specification.
+109	We illustrate the meta-prompt in Figure 3.
+110	is a generic set of instructions that describe the elements of the meta-prompt and specify the expected output of the LLM.
+111	It instructs the LLM to generate a variety of query templates for the downstream dataset and conveniently format them to be employed in a Python script.
+112	serves to bootstrap the LLM to the type of output that is expected.
+113	It comprises a description of an example downstream task and a list of the corresponding LLM query templates.
+114	Since we expect the output from the LLM to be suitable for use in a Python script thus, it contains the prompts listed as Python code ( Figure 3, middle left & right).
+115	is the only part of the meta-prompt that is specific to the downstream task.
+116	It is scraped from a public API or the webpage of the dataset associated with the task and contains a general description of the task data ( Figure 3, bottom left & right).
+117	This coarse information about the downstream task of interest is critical for the LLM to generate task-specific LLM queries, which are employed in [stage 2|STAGE] of [MPVR|MODEL].
+118	Note that the system prompt and the in-context example demonstrations are generic and are kept fixed across different tasks in all of our experiments.
+119	The downstream task specification is the only part of the meta-prompt that is specific to the downstream task.
+120	Our experiments highlight that all the individual parts of the meta-prompt are extremely vital for our [MPVR|MODEL] to obtain effective category-specific VLM prompts and are extensively ablated in Table 5.
+121	The three elements of the meta-prompt are embedded in the template presented in Figure 1 (left).
+122	The resulting meta-prompt is then fed to the LLM ([GPT|MODEL] [CITE] or [Mixtral|MODEL] [CITE]) to generate N diverse LLM query templates that are infused with the LLM's knowledge of visual styles expected in the dataset, but are still class-agnostic.
+123	Instead of the downstream <class name> of interest, they contain a generic <class name> placeholder.
+124	To obtain category-specific VLM prompts, we transition to [stage 2|STAGE] of our [MPVR|MODEL] explained next.
+125	The LLM response to the meta-prompt in [stage 1|STAGE] is a diverse set of LLM query templates, which contain task-specific knowledge about the downstream task of interest, but are still generic.
+126	To instill the category information, for obtaining the category-specific VLM prompts,
+127	we replace the generic <class name> placeholders in the LLM query templates with the actual class of interest.
+128	These diverse category-specific queries constitute our second call to the LLM, which generates category-specific VLM prompts.
+129	They carry the LLM's knowledge of the appearance of objects of the queried classes in the context of the downstream task and are ready to be plugged into Eq. (1).
+130	We repeat this procedure for each class from 20 different datasets (used for evaluations) with both the [GPT|MODEL] [CITE] and [Mixtral|MODEL] [CITE] LLMs and obtain a huge corpus of ~2.5M VLM prompts.
+131	In section 4, we show that the ensemble of these VLM prompts results in a zero-shot classifier that outperforms previous methods by a significant margin.
+132	The VLM prompts can be thought of as visually diverse descriptions of the queried classes in the context of the downstream tasks, and their corpus represents a chunk of the LLM's knowledge about our visual world.
+133	This diversity stems from our proposed two-stage approach.
+134	The [first stage|STAGE] can already provide diverse LLM query templates, which resemble the dataset-specific templates for prompt ensembling footnote:prompt-ensemble-clip (but more diverse and automatically generated with our [MPVR|MODEL]).
+135	Interestingly, even by generating the ensemble of zero-shot classifiers by populating these generic query templates from [stage 1|STAGE] with category information, we can already achieve enhanced zero-shot recognition, as reported in an ablation in Table 6. To conclude, after the second call to the LLM, the VLM prompts constitute fine-grained details about the specific category, reflecting the true diversity of the visual LLM knowledge and resulting in a huge category-specific text corpus,
+136	already incorporated in our codebase released on this public Github repository: https://github.com/jmiemirza/Meta-Prompting .
+137	In this section, we first briefly describe the datasets and the baselines we use to evaluate and compare our [MPVR|MODEL], then explain our implementation details and finally provide a detailed discussion of the results.
+138	We extensively evaluate our [MPVR|MODEL] on 20 object recognition datasets belonging to widely different domains.
+139	These domains can be narrowed down to datasets containing commonly occurring natural categories: [ImageNet|DATASET] [CITE], [ImageNet-V2|DATASET] [CITE], [CIFAR-10/100|DATASET] [CITE], [Caltech-101|DATASET] [CITE].
+140	Fine-grained classification datasets containing different task-specific images: [Flowers|MODEL] [CITE], [Standford Cars|MODEL] [CITE], [CUBS-200|MODEL] [CITE], [Oxford Pets|MODEL] [CITE], Describable Textures dataset ([DTD|DATASET]) [CITE], [Food-101|MODEL] [CITE], [FGVC-Aircraft|MODEL] [CITE].
+141	Datasets used for scene classification: [Places365|DATASET] [CITE] and [SUN397|MODEL] [CITE], action recognition datasets: [UCF101|MODEL] [CITE] and [Kinetics400|DATASET] [CITE].
+142	Datasets consisting of out-of-distribution images: [ImageNet|DATASET]-(R)endition [CITE] and [ImageNet|DATASET]-(S)ketch [CITE] and also datasets which contain images taken from a satellite or an aerial view: [EuroSAT|DATASET] [CITE] and [RESISC45|MODEL] [CITE].
+143	We compare to the following baselines and state-of-the-art methods: [CLIP|MODEL] [CITE] denotes the zero-shot classification scores obtained by using the simple `{a photo of a <class name>}' template ([S-TEMP|MODEL]) and dataset-specific templates ([DS-TEMPfootnote|MODEL]:prompt-ensemble-clip).
+144	[CUPL|MODEL] [CITE] proposes to generate category-level descriptions from an LLM with hand-crafted prompts for each dataset.
+145	[DCLIP|MODEL] [CITE] proposes to obtain a zero-shot classifier with category-specific descriptors (from an LLM) consisting of usual visual attributes.
+146	[Waffle|MODEL] [CITE] employs hand-crafted task-specific broad concepts and adds random descriptors to the prompts for zero-shot classification.
+147	Following their evaluation setting, we compare with different variants: (i) [Waffle|MODEL] (prompt + random descriptors), (ii) [WaffleCon|MODEL] ([Waffle|MODEL] + high-level concepts), and (iii) [WaffleConGPT|MODEL] ([WaffleCon|MODEL] + [DCLIP|MODEL] descriptors).
+148	To report the results for each dataset we use the test splits provided by [CITE] and further build upon their framework for all our evaluations on datasets that are not present in their framework.
+149	All the baselines are also implemented in the same framework.
+150	To generate the diverse set of task-specific LLM queries for our [MPVR|MODEL] in the [first stage|STAGE], we use the public web API of ChatGPT and the Hugging Face API for Mixtral-7B (8x).
+151	To obtain the category-level VLM prompts after querying an LLM in the [second stage|STAGE] of [MPVR|MODEL], we use [GPT-3.5|MODEL] [CITE] and the open source weights of Mixtral-7B (8x) [CITE], accessed through Hugging Face.
+152	In the [first stage|STAGE], we instruct the LLM to generate 30 diverse task-specific queries for each dataset, and to obtain the category-level VLM prompts, we append the category of interest and prompt the LLM to generate 10 prompts for each LLM query respectively, where we limit each generated prompt by 50 tokens.
+153	The in-context dataset is (arbitrarily) chosen to be [DTD|DATASET] [CITE] for all experiments, however, to avoid information contamination, we switch the in-context dataset to [EuroSat|MODEL] [CITE] when [DTD|DATASET] is the target dataset.
+154	We ablate the choice of [DTD|DATASET] for in-context example and provide the complete meta prompts in the supplementary.
+155	Unless otherwise specified, we obtain the zero-shot classifier as the mean of the class embeddings obtained from the category-specific VLM prompts (from [stage 2|STAGE] of [MPVR|MODEL]) using Eq. (1).
+156	We test our [MPVR|MODEL] extensively on 20 diverse datasets and report the results (with ViT-B/32 from [CLIP|MODEL] [CITE])
+157	in Table 1. We consistently outperform the [CLIP|MODEL] zero-shot baseline while using the category-level prompts generated both from [GPT|MODEL] and Mixtral.
+158	While comparing to the [CLIP|MODEL] baseline, using the default template, on some datasets like [EuroSAT|DATASET], the improvement is up to [19.8%|VALUE] and [18.2%|VALUE], and on average our [MPVR|MODEL] improves upon [CLIP|MODEL] by [5.0%|VALUE] and 4.5% while averaging the results on 20 datasets, with [GPT|MODEL] and Mixtral LLMs respectively.
+159	Similarly, while compared to the more expressive [CLIP|MODEL] zero-shot baseline, which uses the hand-crafted dataset-specific templatesfootnote:prompt-ensemble-clip, we still observe considerable average gains of [3.1%|VALUE] and [2.7%|VALUE] with the two LLMs.
+160	Our [MPVR|MODEL] also shows strong gains when compared to [CUPL|MODEL] [CITE], which obtains category-level prompts by hand-crafting the LLM queries for each downstream task of interest.
+161	Our [MPVR|MODEL] not only alleviates this extensive human effort spent while generating the category-level prompts (as in [CUPL|MODEL] [CITE]) but also out-performs [CUPL|MODEL] on most of the datasets we compare to.
+162	For example, obtaining up to [5.1%|VALUE] and [6.3%|VALUE] performance gains on [Flowers-102|DATASET] [CITE] dataset with [GPT|MODEL] and Mixtral LLMs.
+163	Furthermore, we also observe that while comparing with the baselines which do not generate (descriptive) VLM prompts but rely on other cues like category-level (attribute) descriptors, our [MPVR|MODEL] also performs favorably.
+164	For example, we outperform [DCLIP|MODEL] [CITE] on all the 20 datasets with performance gains up to [5.3%|VALUE] and [3.3%|VALUE] on [UCF-101|DATASET] with [GPT|MODEL] and Mixtral.
+165	These results indicate that the generic attributes generated for a category by [DCLIP|MODEL] for classification might not capture fine-grained task-specific details required to enhance the classification of categories in domain-specific benchmarks ( action recognition in UCF-101).
+166	Finally, from Table 1 we also observe that our [MPVR|MODEL] (on average) also outperforms all the variants proposed by [Waffle|MODEL] [CITE], which also highlights that the [CLIP|MODEL] text encoder responds favorably to semantically rich text descriptions (prompts), instead of randomly generated descriptors as in [Waffle|MODEL] [CITE].
+167	In summary, our [MPVR|MODEL] demonstrates better performance across the board, outperforming all baselines on 18 out of 20 datasets.
+168	On the [Food-101|DATASET] [CITE] dataset, our [MPVR|MODEL] comes in second, trailing by a narrow margin of [0.3%|VALUE].
+169	Similarly, on [Standford Cars|MODEL] [CITE], our results indicate that even the dataset-specific prompt ensembling proposed by [CLIP|MODEL] fails to enhance performance, underscoring the unique challenges posed by this particular dataset.
+170	To test the generalization ability of our [MPVR|MODEL] beyond different LLMs, we also evaluate it with different backbones from [CLIP|MODEL] [CITE] and also employ [MetaCLIP|MODEL] [CITE], which is [trained|STAGE] with a different training recipe than [CLIP|MODEL].
+171	These results are listed in Table 2. We observe that even while testing with more expressive backbones, like [MetaCLIP ViT-L/14|MODEL], our visually diverse text descriptions (prompts) help to improve the [zero-shot accuracy|METRIC] from [71.0%|VALUE] → [74.3%|VALUE] (for [GPT|MODEL] descriptions) while averaging over the 20 datasets.
+172	Due to space limitations, we defer the individual dataset results for these backbones to the supplementary.
+173	Here, we study the significance of different components that constitute our [MPVR|MODEL].
+174	Specifically, we first examine the effect of combining multiple text sources, and then
+175	motivate our choice of using dual encoder models like [CLIP|MODEL] [CITE] instead of multi-modal language models (MMLMs) by evaluating them for image classification.
+176	Later we extensively ablate our prompting strategy and finally conclude with ablations on robustness of the obtained results and scaling analysis.
+177	From Tables 1 & 2 we gather that in addition to the enhanced zero-shot classification with [GPT|MODEL] and Mixtral generated VLM prompts with our [MPVR|MODEL], the dataset-specific templatesfootnote:prompt-ensemble-clip from [CLIP|MODEL] can also show improvement in results, in comparison to only using the default templates.
+178	To evaluate the combined performance of these text sources, we ensemble the 3 different sources and provide the results in Table 3.
+179	We observe that when the category-specific VLM prompts and templates are ensembled over the embedding space, the resulting classifier is weaker than the classifier obtained from only the LLM-generated VLM prompts.
+180	However, the mean of the embeddings from both [GPT|MODEL] and Mixtral prompts performs the best.
+181	These results hint that the prompts from both the LLMs are clustered closely in the [CLIP|MODEL] latent space suggesting that these sources describe the categories of interest in a similar (more detailed) way, yet differently from the `more mechanical' [CLIP|MODEL] dataset-specific prompts that do not provide much detail.
+182	We also test ensembling the probability spaces from both sources and find that the degradation in performance as a consequence of mixing the descriptions and templates is alleviated.
+183	Recently, multi-modal language models such as [LLaVA|MODEL] [CITE] have emerged as the preferred choice for various vision-language tasks.
+184	Here, we extended their evaluation to zero-shot classification, and the findings are summarized in Table 4. Notably, our results indicate that, for the specific task of object recognition, [CLIP|MODEL] [CITE] outperforms [LLaVA|MODEL] by a substantial margin, reinforcing our decision to employ [CLIP|MODEL] for the discriminative task, which is the focus of our study.
+185	We ablate and detail the sensitivity of MMLMs to different prompting strategies in the supplementary, here we report only its best prompting strategy result.
+186	In Table 5 we ablate different components of our meta-prompt (outlined in Figure 3) and report the results on the [EuroSAT|DATASET] dataset.
+187	We see that all the major components have a strong effect on the downstream performance.
+188	For example, if we do not populate the meta-prompt with the in-context demonstrations of example LLM queries for a dataset, the LLM fails to generate the task-specific queries from the [first stage|STAGE].
+189	Similarly, removing the metadata (description of datasets) from the in-context example and the resulting dataset of interest also results in a huge performance drop [55.6%|VALUE]→[42.0%|VALUE].
+190	We also noticed that interestingly, providing the category names for the datasets in the meta prompt (for [stage 1|STAGE]) as extra information did not improve the results, potentially hinting that LLM prefers more simple and succinct instructions.
+191	In Table 6 we report the results by altering our meta-prompting strategy in two distinct ways: By generating the category-level VLM prompts directly in one step, by incorporating the class name already in [stage 1|STAGE] of our [MPVR|MODEL], and populating the <class names> in the generated task-specific LLM queries from [stage 1|STAGE] (which resembles the prompt ensembling performed by [CLIP|MODEL] [CITE]).
+192	The results indicate that our 2-stage approach performs better than altering it to a single stage, and even our generated prompts from [stage 1|STAGE] can offer a more robust zero-shot classifier than templates ensemblingfootnote:prompt-ensemble-clip, highlighting the visual diversity of our generated task-specific queries, which later effectively translates to the VLM prompts as well.
+193	In Table 5 we study the robustness of [MPVR|MODEL] results by reporting the mean and variance with randomly sampling [MPVR-generated VLM|MODEL] prompts 10 times for all 20 datasets.
+194	We observe that the variances are negligible the obtained gains (in Table 1).
+195	In Figure 5 we show the scaling potential by sampling more VLM category- and task-specific prompts.
+196	The results highlight that sampling an increasing number of generated VLM prompts significantly boosts performance showing promising scaling potential.
+197	We have presented meta-prompting for enhancing zero-shot visual recognition with LLMs, which essentially alleviates any human involvement in VLM prompt design for new tasks.
+198	Our [MPVR|MODEL] generates task-specific category-level VLM prompts by only requiring minimal information about the downstream task of interest.
+199	[MPVR|MODEL] first queries the LLM to generate different high-level queries letting it discover the diverse ways of querying itself to generate visually diverse category-level prompts.
+200	These prompts are ensembled to construct a robust zero-shot classifier, that achieves enhanced zero-shot classification on a diverse set of 20 datasets belonging to widely different domains.
+201	Furthermore, we also open-source the 2.5M category-level text descriptions dataset, harnessed from [GPT|MODEL] and Mixtral, covering the breadth of the LLM knowledge of our visual world.
+202	This large-scale dataset can be employed in many exciting future work directions, [fine-tuning|STAGE] multi-modal language models for enhanced fine-grained visual classification, or constructing large-scale synthetic datasets via generative text-to-image models for VLM [pre-training|STAGE].

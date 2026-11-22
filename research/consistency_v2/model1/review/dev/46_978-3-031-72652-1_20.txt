@@ -1,0 +1,242 @@
+# dev paper 46: 978-3-031-72652-1_20 | EvSign: Sign Language Recognition and Translation with Streaming Events
+0	[Sign|MODEL] language is one of the most effective communication tools for people with hearing difficulties.
+1	Most existing works focus on improving the performance of sign language tasks on RGB videos, which may suffer from degraded recording conditions, such as fast movement of hands with motion blur and textured signer's appearance.
+2	The bio-inspired event camera, which asynchronously captures brightness change with high speed, could naturally perceive dynamic hand movements, providing rich manual clues for sign language tasks.
+3	In this work, we aim at exploring the potential of event camera in continuous sign language recognition (CSLR) and sign language translation ([SLT|MODEL]).
+4	To promote the research, we first collect an event-based benchmark [EvSign|MODEL] for those tasks with both gloss and spoken language annotations.
+5	[EvSign|MODEL] dataset offers a substantial amount of high-quality event streams and an extensive vocabulary of glosses and words, thereby facilitating the development of sign language tasks.
+6	In addition, we propose an efficient transformer-based framework for event-based SLR and [SLT|MODEL] tasks, which fully leverages the advantages of streaming events.
+7	The sparse backbone is employed to extract visual features from sparse events.
+8	Then, the temporal coherence is effectively utilized through the proposed local token fusion and gloss-aware temporal aggregation modules.
+9	Extensive experimental results are reported on both simulated ([PHOENIX14T|MODEL]) and [EvSign|MODEL] datasets.
+10	Our method performs favorably against existing state-of-the-art approaches with only [0.34%|VALUE] [computational cost|METRIC] ([0.84G|VALUE] [FLOPS|METRIC] per video) and [44.2%|VALUE] [network parameters|METRIC].
+11	The project is available at https://zhang-pengyu.github.io/EVSign .
+12	Sign Language Recognition Sign Language Translation Event Camera
+13	As a main communication medium employed by the deaf community, sign language conveys multi-cue information by manual features (e.g., hand shape, movement and pose) and non-manuals features, including facial expression, mouth gesture and other body movements [CITE].
+14	According to the outputs, sign language based tasks can be mainly categorized into sign language recognition (SLR) and sign language translation ([SLT|MODEL]).
+15	In SLR, the minimal lexical component, namely gloss, is predicted.
+16	SLR can be further categorized into isolated SLR (ISLR) and continuous SLR (CSLR).
+17	The purpose of [SLT|MODEL] is to fully translate sign language into spoken language, which is often considered as a sequence-to-sequence learning problem.
+18	Recent works are based on videos captured by conventional frame-based sensors, which suffer from challenging scenarios, including severe motion blur and cluttering distractors.
+19	As shown in Fig. 1(a), the information will be degraded in extreme conditions, such as fast hand and arm movement, thereby leading to limited performances.
+20	To this end, existing works [CITE] emphasize temporal modeling, which leverages temporal cues in pixel- and frame-wise representations via 3D convolution and Long-Short Term Memory (LSTM) networks.
+21	Furthermore, [STMC|MODEL] [CITE] and [CorrNet|MODEL] [CITE] are designed to construct discriminative spatial representation, focusing on body trajectories.
+22	Event camera, a biologically-inspired sensor, detects the variation of intensity along time.
+23	Rather than encoding visual appearance with still images, it generates sparse and asynchronous event stream with extremely high temporal resolution [CITE] (1M Hz vs. 120 Hz), high dynamic range and low latency, which is ideally suited for extracting motion cues [CITE].
+24	As shown in Fig. 1(b), event camera could benefit sign language tasks from four perspectives.
+25	First, event data can capture richer motion information, thereby facilitating limb movements modeling effectively.
+26	Second, conventional images may be degraded due to the rapid movements, while event camera can record the sharp boundary for further processing.
+27	Third, the event stream contains less redundant information, such as background and textured clothing, which can boost efficiency and avoid distractor interference.
+28	Fourth, from a privacy protection perspective, event cameras can avoid collecting static facial information.
+29	There have been several attempts [CITE] to leverage event camera for sign language tasks.
+30	However, current event-based sign language datasets [CITE] only provide sign videos for ISLR.
+31	The limited vocabulary size and frame length cannot meet the requirements of real-world applications.
+32	Furthermore, the designed methods [CITE] are based on the networks originally designed for frame sequences, such as [AlexNet|MODEL] [CITE] and [ResNet|MODEL] [CITE], which do not fully leverage the advantage of event data.
+33	To unveil the power of event-based sign language tasks, we collect an event-based Chinese sign language benchmark, namely [EvSign|MODEL].
+34	To the best of our knowledge, it is the first dataset designed for event-based CSLR and [SLT|MODEL] tasks.
+35	More than 6.7K high-resolution event streams are collected in [EvSign|MODEL], which is of comparable scale to the existing RGB-based SLR datasets.
+36	The large corpus with native expressions, precise gloss and spoken language annotations can promote the development of CSLR and [SLT|MODEL] tasks.
+37	Moreover, we present a transformer-based framework to make full use of the advantage of event data.
+38	First, a sparse backbone is employed to efficiently compute visual features on event data to obtain visual features efficiently.
+39	Then, temporal information is modeled via the proposed local token fusion and gloss-aware temporal aggregation modules, where the visual tokens are firstly combined to model local motion and reduce the computational cost.
+40	Subsequently, we aggregate the temporal information during the whole video into fused tokens hierarchically, which is then used for gloss and word prediction.
+41	Our method achieves very competitive performance on both synthetic and real datasets for both tasks with only 0.34% computational cost.
+42	To sum up, our contributions can be concluded as three aspects: We propose the first benchmark for event-based CSLR and [SLT|MODEL] tasks, which contains high-quality event streams, comprehensive corpus and precise gloss and spoken language annotation.
+43	We design a transformer-based algorithm for both tasks, which fully leverages the characteristics of event data.
+44	Experiments on both synthesized [PHOENIX14T|MODEL] and [EvSign|MODEL] datasets demonstrate that our method achieves favorable performance with only 0.34% FLOPS and 44.2% parameters against existing algorithms.
+45	[Sign|MODEL] language recognition can be categorized into two main directions: isolated SLR (ISLR)[CITE] and continuous SLR (CSLR) [CITE].
+46	As for ISLR, word-level prediction is performed, while CSLR aims to predict a series of glosses from longer-term videos, which has become the primary focus of research due to its closer alignment with real-world applications.
+47	To tackle CSLR, researchers mainly work on extracting discriminative spatial and temporal information.
+48	In the early stage, hand-crafted features [CITE] are utilized to extract spatio-temporal representation.
+49	HMM-based algorithms [CITE] are designed to predict gloss progressively.
+50	Recently, deep-based frameworks have been proposed, focusing on leveraging motion-aware information [CITE].
+51	CTC loss [CITE] is adopted to temporally align the classification results with unsegmented sequences, achieving end-to-end training.
+52	In addition, some works explore the use of other modalities to provide a complementary cue to visual signals, including skeleton [CITE] and depth [CITE], etc. In this paper, we exploit the effectiveness of a bio-inspired sensor, i.e., event camera, for CSLR task.
+53	Compared to SLR, Sign Language Translation ([SLT|MODEL]) aims to generate spoken language translations from sign language videos in a progressive manner.
+54	Camgoz et al. [CITE] first introduce [SLT|MODEL] task and formalize it into Neural Machine Translation in an end-to-end setting, which extracts gloss features through a CNN model and [SLT|MODEL] using a sequence-to-sequence model.
+55	Subsequent works [CITE] have focused primarily on how to better extract spatial and temporal features.
+56	Some studies have attempted gloss-free methods [CITE] to generate sentences without relying on gloss-level features, extensive experiments have shown that directly implementing an end-to-end Sign2Text model yields inferior results compared to using glosses as the intermediate supervision in the [Sign2Gloss2Text|MODEL] model.
+57	Therefore, the current implementation of [SLT|MODEL] task is predominantly based on the [Sign2Gloss2Text|MODEL] approach.
+58	Recent works mainly focus on vision based [SLT|MODEL], while [SLT|MODEL] with other modalities have not been fully exploited.
+59	Event camera captures the intensity variation of each pixel, recording the trajectory of fast-moving objects at high temporal resolution.
+60	Due to its property, it can provide sufficient temporal information, which is suitable for modeling object motion.
+61	A few attempts contribute to [ISLR|MODEL] [CITE].
+62	Vasudevan et al. [CITE] propose an event-based Spanish sign language dataset, namely [SL-Animals-DVS|MODEL], consisting of 1,102 event streams regarding animals.
+63	Two Spiking Neural Networks (SNN) [CITE] are used for evaluation.
+64	Wang et al. [CITE] consider the event camera as a novel sensor in ISLR and collect an American sign language dataset, which contains 56 words.
+65	Shi et al. [CITE] design an event sampling strategy to select key event segments according to event distribution.
+66	The selected events are then fed to a CNN to obtain classification results.
+67	They also provide a synthetic dataset N-WLASL, where the event is collected by shooting an LCD monitor to record the videos from [WLASL|MODEL] [CITE].
+68	Above all, three main challenges limit the development of SLR.
+69	First, existing benchmarks are in small vocabulary, which cannot fully exploit the potential of sign language recognition.
+70	Second, the event data is collected using the out-of-date sensors with low spatial resolution in those datasets, leading to missing details in hand gesture and subtle movement.
+71	Third, all the datasets are designed for ISLR.
+72	It can solely be used for specific applications and cannot be generalized in real scenes.
+73	Therefore, it is crucial to collect a larger-scale dataset to promote the development of sign language tasks.
+74	We use the DVXplorer-S-Duo camera from iniVation, which is a binocular camera capable of simultaneously capturing both event and RGB data.
+75	The spatial size of event stream is 640 × 480. We also record the RGB data with the size of 480 × 320 at [25|VALUE] [FPS|METRIC] for visualization and annotation.
+76	To fit the practical usage, the corpus is sourced around daily life, such as shopping, education, medical care, travel and social communication, etc. The glosses are sampled from the Chinese national sign language dictionary [CITE] and [CSL-Daily|MODEL] [CITE], and are then reorganized into a spoken sentence.
+77	To avoid differences in expression, we further provide glosses and sentences to signers for adjustment to suit the deaf community.
+78	We recruit 9 professional volunteers from the deaf community, who are familiar with general sign language for data collection.
+79	We employ a two-step manner to avoid data ambiguity.
+80	When collecting sign data, the signers first watch a reference video and then start to perform the action.
+81	After recording, other three signers vote to determine whether the sign expression is precise and easy to understand.
+82	For each sample in the corpus, there are about three signers to perform the action.
+83	We separate the sign videos into training, development and test subsets, which contain 5,570, 553 and 650 clips, respectively.
+84	As shown in Table 1, the proposed dataset significantly surpasses existing datasets in vocabulary size, task scope, and data resolution, which provides a comprehensive corpus to exploit the power of event data in handling sign language tasks.
+85	In [EvSign|MODEL], both sign gloss and spoken language annotations are provided.
+86	First, annotators identify all the glosses according to [CITE] in the RGB videos.
+87	We note that several signs may express the same meaning.
+88	Thus, the authors further revise the annotation to ensure that each sign language corresponds to a unique gloss annotation.
+89	Finally, the spoken language annotations are updated according to the gloss annotation.
+90	We employ tokenization method in HanLP to separate a sentence into words.
+91	As shown in Table 2, [EvSign|MODEL] provides 1.3K unique signs and 1.8K words, which cover various aspects of our daily life.
+92	Furthermore, more than 35K and 53K gloss and text annotations are totally labeled.
+93	We provide two evaluation protocols for both SLR and [SLT|MODEL].
+94	As for SLR evaluation, we use Word Error Rate ([WER|METRIC]) as the metric, which is widely used in sign language and speech recognition.
+95	[WER|METRIC] measures the similarity of reference and hypothesis, which is based on the minimum number of operations required to convert the prediction into the reference sentence as:
+96	where #sub, #ins and #del are the number of basic operations, including substitution, insertion and deletion. #ref represents the number of words in the reference sentence.
+97	Lower [WER|METRIC] indicates better performance.
+98	For [SLT|MODEL] evaluation, we employ [ROUGE|MODEL] [CITE] and [BLEU|MODEL] [CITE] as evaluation metrics.
+99	Here, [BLEU|METRIC] is calculated with n-grams from 1 to 4 and [ROUGE-L|MODEL] [CITE] is used as our metric.
+100	The higher the [ROUGE|METRIC] and [BLEU|METRIC] scores, the better the performance.
+101	As shown in Fig. 2, the event stream E = { ei }i=1N is firstly split to P segments evenly and converted to a set of event representation E = {E1, E2,..., EP } RP × B × H × W, i.e., voxel grid [CITE], where B denotes the bin size in voxel grid.
+102	Taken E as input, the proposed network is to jointly predict all the glosses G = {g1, g2,...,gZ} and translate them into spoken language W = {w1, w2,...,wU} in a sequence-to-sequence manner.
+103	Z and U are the number of glosses and words in the sign language video.
+104	Our method contains five main parts, including sparse backbone (SConv), Local Token Fusion ([LTF|MODEL]), Gloss-Aware Temporal Aggregation (GATA) and two task heads, i.e., recognition head and translation head.
+105	First, SConv generates a set of visual tokens.
+106	Then, we employ [LTF|MODEL] to fuse local motion from adjacent timestamps thereby reducing the number of tokens.
+107	Moreover, the temporal information is decoupled into intra-gloss and inter-gloss cues, which are learned hierarchically by GATA module.
+108	Specifically, we propose a gloss-aware mask attention to dynamically fuse the comprehensive motion information from visual tokens into the fused tokens.
+109	It measures the token's similarity in time and feature spaces, which can be aware of various action lengths.
+110	Furthermore, the global coherence among tokens from different glosses is learned via inter-gloss temporal aggregation, thereby obtaining the gloss-aware tokens.
+111	Finally, those tokens are sent to recognition and translation heads to predict the probability of target gloss sequence and spoken language.
+112	Sparse backbone (SConv).
+113	Due to the sparse property of event data, we build a sparse convolutional network [CITE] with the architecture of [ResNet18|MODEL] [CITE].
+114	The backbone can process the event representation to obtain the visual tokens Ov = { ov1, ov2,..., ovP } RP × C. The sparse backbone is able to fully leverage the characteristics of data sparsity, thus significantly reducing the computational load.
+115	Compared to regular convolution layers, sparse backbone can also better maintain the sparsity at feature level, leading to a sharper boundary [CITE].
+116	Local Token Fusion ([LTF|MODEL]).
+117	Local motion integration is crucial for long-term temporal modeling, which can first build an effective representation for continuous actions within a short duration and reduce computational load [CITE].
+118	To construct a powerful features for local motion, we introduce [LTF|MODEL] to fuse neighboring visual tokens, which contains two multi-head self-attention within local window (W-MSA) [CITE] and two max pooling ([MaxPool|MODEL]) layers.
+119	A regular window partitioning scheme is adopted to all the visual tokens, where each window covers I tokens.
+120	The self-attention within non-overlapping window is calculated to aggregate local motion information.
+121	Then, we introduce a max pooling operation to reduce the number of tokens.
+122	We adopt another W-MSA and [MaxPool|MODEL] with the same window size and ratio to capture a longer-term movement, thus obtaining the fused tokens Of RL × C. The [LTF|MODEL] can be formulated as,
+123	where the number of tokens L = Pγ, while γ represents the downsampling ratio.
+124	Gloss-Aware Temporal Aggregation (GATA).
+125	Global temporal modeling is a key step to exploit the correspondence of continuous signs in long-term videos.
+126	Existing methods [CITE] learn the global motion cue by 1D temporal convolution and BiLSTM, which ignores the varying durations of different signs.
+127	Simply applying temporal modeling among the fixed frames will learn a non-optimal representation and involve redundant information from different glosses.
+128	In this work, we decouple the temporal information into intra-gloss and inter-gloss cues and model them hierarchically via the proposed GATA module, which consists of Gloss-Aware Mask Attention ([GAMA|MODEL]) and Inter-Gloss Temporal Aggregation (IGTA).
+129	As for intra-gloss temporal aggregation, we aim to aggregate the gloss-level information from Ov into Of.
+130	To achieve this, we propose [GAMA|MODEL] by introducing a gloss-aware mask M RL × P,
+131	where, Q, K, V are the query, key and value defined in cross-attention. d is the dimension of query or key.
+132	We claim that the tokens belonging to the same class tend to have highly-relevant representations.
+133	The mask M can be considered as an attention weight, which measures the similarity between the fused and visual tokens.
+134	Thus, we first calculate the token similarity ρ RL × P,
+135	where, f() and v() are the linear embedding functions for the fused and visual tokens.
+136	Also, we add a distance constrain δ RL × P in time space to avoid computing attention between different glosses of the same category,
+137	where K() is a Radial Basis Function (RBF) kernel with the parameter σ.
+138	Since the precise timestamp for each token is not accessible, we introduce pseudo timestamps tif, tjv [R1|METRIC] to represent the relative temporal position for fused and visual tokens, respectively.
+139	The pseudo timestamp for j-th visual token is set to tjv = j.
+140	For the fused tokens, we calculate the pseudo timestamp as the average of the pseudo timestamps of the fused tokens, defined as tfi = x=i×γx=(i+1)×γ x.
+141	Finally, the mask is defined as M = N(ρ) N(δ), where the represents the element-wise product.
+142	N is a zero-one normalization.
+143	We extend the gloss-aware mask attention into multiple heads and all the attention heads share the same mask M. In addition, a Feed Forward Network (FFN) module is utilized following [GAMA|MODEL] to enhance the representation, which consists of two linear transformations with ReLU activation.
+144	Following [SLT|MODEL] [CITE], we add a positional encoding (PE) process to the inputs.
+145	Thus, the intra-gloss temporal aggregation process can be summarized as follows,
+146	where Pq RL × C and Pk RP × C are the temporal positional encodings generated by a predefined sine function.
+147	After obtaining intra-gloss tokens Of, we apply inter-gloss temporal aggregation to model the global motion via a multi-head self-attention (MSA),
+148	where the Px RL × C is also the temporal positional encoding.
+149	After applying GATA, we obtain the gloss-aware tokens O RL × C, which learns the motion cues among all glosses comprehensively and is sent to the following task heads for predicting glosses and words.
+151	Following the existing methods, we employ a classifier Freg as Recognition Head (RH) to predict the logits G = { g1, g2,... gL} RL× Y, where Y denotes the size of the sign language vocabulary with adding a `blank' class.
+152	Freg consists of a fully-connected layer with a softmax activation.
+153	As for handling translation task, the translation head (TH) is to sequentially generate logits of spoken language sentences W = {p(w1), p(w2),..., p(wU), p(<eos>)} conditioned by the gloss-aware tokens O, which is an auto-regressive transformer decoder.
+154	We adopt the same translation head in [CITE].
+155	Due to the page limitation, Please refer to [CITE] and the supplementary material for details.
+157	We conduct analysis on synthetic ([PHOENIX14T|MODEL]) and real ([EvSign|MODEL]) event-based sign language benchmarks.
+158	As an extension of [PHOENIX14|MODEL] [CITE], [PHOENIX14T|MODEL] introduces German spoken language annotation and has become the primary benchmark for CSLR and [SLT|MODEL].
+159	It consists of 8,247 videos with a vocabulary of 1,066 and 2,887 sign and words, respectively.
+160	The number of videos for [training|STAGE], development and test are 7,096, 519 and 642. Based on [PHOENIX14T|MODEL], we build a synthetic dataset for further research using an event simulator ([V2E|MODEL] [CITE]), where the video frames are firstly interpolated to 350 frames per second by [SuperSloMo|MODEL] [CITE] and used for event generation.
+161	Evaluation protocol.
+162	We focus on both SLR and [SLT|MODEL] tasks as follows: SLR: It only predicts the sign gloss from sign language videos without introducing any additional information.
+163	Specifically, we implement a variant ([OursS2G|MODEL]) by removing the translation branch and retrain our method for fair comparison.
+164	In this setting, we select four public-available methods including [VAC|MODEL] [CITE], [CorrNet|MODEL] [CITE], [TLP|MODEL] [CITE], [SEN|MODEL] [CITE] for comparison.
+165	All the methods are [trained|STAGE] from scratch according to the original setting.
+166	We present [WER|METRIC] as a metric for evaluation.
+167	[SLT|MODEL]: We follow the Sign2 (Gloss+Text) protocol defined in [CITE], which is to jointly learn both recognition and translation branches in an end-to-end manner.
+168	We compare [OursS2GT|MODEL] with [SLT|MODEL] [CITE].
+169	Additionally, we equip the recent SLR algorithm with our translation head ([CorrNet+TH|MODEL], [VAC+TH|MODEL]), which are trained under this [SLT|MODEL] comparison.
+170	Both [ROUGE-L|METRIC] and BLEU-X metrics are employed to quantitatively assess these methods.
+171	The feature dimension C is 1024. The downsample ratio γ in [LTF|MODEL] module is 4. We adopt the widely-used CTC loss [CITE] for SLR supervision.
+172	Inspired by [VAC|MODEL] [CITE], we set an additional recognition branch F'reg on the fused tokens Of.
+173	Two CTC losses ( Linter and Lfinal) are applied to both intermediate and final outputs against the ground truth.
+174	The total loss LSLR for SLR protocol is,
+175	Under the [SLT|MODEL] protocol, we add a cross-entropy loss Lce to supervise the output of translation head.
+176	Thus the overall loss of our method can be summarized as,
+177	The weights for those three losses λinter, λfinal and λce are all set to 1.
+178	The parameters σ in RBF is set to 16 in our experiment.
+179	The bin size of voxel grid B is 5.
+180	We adopt [Adam|OPTIMIZER] [CITE] optimizer with [cosine|HPARAM_VALUE] annealing strategy to adjust the [learning rate|HPARAM_NAME].
+181	The [initial learning rate|HPARAM_NAME], [weight decay|HPARAM_NAME] and [batch size|HPARAM_NAME] are set to [3e-5|HPARAM_VALUE], 0.001 and 2, respectively.
+182	We [train|STAGE] our method for [200|HPARAM_VALUE] [epochs|HPARAM_NAME] to achieve convergence.
+183	To align the setting with existing methods, all the RGB frames are cropped to 320 × 320 to remove the useless background and then resized to 256 × 256. As for event data, we firstly generate the voxel grid.
+184	Then, the voxel grid is cropped to 480 × 480 and resized to 256 × 256.
+185	Other competitors are [trained|STAGE] using their own settings.
+186	Note that we modify the input channel of the first convolutional layer to fit the event input.
+187	All the models are trained and tested on a single NVIDIA RTX 3090 GPU with 24G RAM.
+188	Table 3 provides quantitative results on [PHOENIX14T|MODEL] and [EvSign|MODEL] datasets.
+189	Compared to existing methods that utilize RGB data, all the algorithms working with streaming event show lower [WER|METRIC] consistently on [EvSign|MODEL] dataset with real event, revealing the power of event stream in handling sign language recognition.
+190	However, the advantages of event data are not reflected in the results on the simulated dataset.
+191	The reason is that the video frames used for event synthesis are of poor quality with severe blur and limited frame rate.
+192	Compared to event-based competitors, our method shows superior performance on both synthetic [PHOENIX14T|MODEL] and [EvSign|MODEL] datasets.
+193	Notably, our method has significant advantage in both computational cost and number of parameters, due to the concise architecture and sparse data processing.
+194	We also evaluate the computational efficiency using FLOPS and number of parameters ([Params|METRIC]) on [EvSign|MODEL] dataset.
+195	Compared to the most recent method ([CorrNet|MODEL] [CITE]), [OursS2G|MODEL] achieves [0.79%|VALUE] and [1.26%|VALUE] improvement with respect to [WER|METRIC] on development and test sets of [EvSign|DATASET] with only 0.34% FLOPS and 44.2% parameters.
+196	Table 4 and 5 show the comparison results for [SLT|MODEL] on [PHOENIX14T|MODEL] and [EvSign|MODEL] datasets.
+197	As shown in Table 5, our method achieves the best performance except [BLEU-4|METRIC] in the development set.
+198	On the other hand, the results on [Phoenix14T|MODEL] (Table 4) cannot demonstrate the effectiveness of event camera.
+199	Compared with [SLT|MODEL], our method achieves [1.06%|VALUE] and [0.89%|VALUE] improvement in terms of [ROUGE|METRIC] in development and test sets, respectively.
+200	Specifically, our method also exhibits significant advantages in terms of computational and parameter efficiency.
+201	Furthermore, methods with event streams are consistently better than those with RGB frames, which demonstrates the potential of event data in [SLT|MODEL] task.
+202	Ablation study.
+203	As shown in Table 6, we conduct ablation analysis on both [PHOENIX14T|MODEL] and [EvSign|MODEL]. we introduce a modified [VAC|MODEL] [CITE] as our baseline (B), with removing the visual alignment loss.
+204	Compared to the baseline with RGB input, the event-based baseline achieves better performance on real event, which reveals the potential of event in handling CSLR tasks.
+205	All of the proposed modules contribute positively to the recognition performance on both datasets.
+206	The sparse backbone (SConv) can significantly drop the computational load and parameters while maintaining recognition [accuracy|METRIC], which can fully leverage the sparsity of event data.
+207	The simple yet effective [LTF|MODEL] module obtains [0.47%|VALUE] and [0.53%|VALUE] on the test set of [PHOENIX14T|MODEL] and [EvSign|MODEL], respectively.
+208	Compared to the BiLSTM, the designed [GATA|MODEL] module can learn the temporal cues more comprehensively, leading to [0.81%|VALUE] and [1.12%|VALUE] [WER|METRIC] decrease on the test sets.
+209	The final model obtains the best performance with regard to all the metrics.
+210	Compared to B(EV), the final model achieves 1.16% and 1.39% improvement on the test sets, which can serve as a strong baseline for further research.
+211	Visualization of gloss-aware mask.
+212	As shown in Fig. 3, we provide a visualization results of SLR task and the gloss-aware mask in GATA module.
+213	With the guidance of GATA module, our method learns comprehensive motion cues, thus predicting all the glosses correctly.
+214	We visualize the gloss-aware mask between the tokens in corresponding gloss and visual tokens.
+215	It demonstrates that the gloss-aware mask can precisely provide a intra-gloss correlation without any supervision, achieving gloss-aware temporal token aggregation.
+216	Analysis of token aggregation strategy.
+217	We compare several token aggregation strategies and the performance on [EvSign|MODEL] dataset is shown in Table 7a(a).
+218	We implement the `w/o aggregation' by removing the selection module, where the visual tokens are directly sent to GATA modules to output the probability of gloss.
+219	The inferior performance indicates the necessity of token aggregation module.
+220	The useless information may lead to a delete or insert error, which significantly affects the recognition performance.
+221	We also compare the simplest selection strategies, which are denoted as [MaxPooling|MODEL] and [AvgPooling|MODEL].
+222	Those methods can decrease the [WER|METRIC], while selection in a soft manner ([AvgPooling|MODEL]) is better than the hard one ([MaxPooling|MODEL]).
+223	This indicates the local fusion is necessary for learning discriminative tokens for temporal modeling.
+224	Both [1D-CNN|MODEL] designed in [CITE] and our method apply local aggregation before selection, leading to favorable performances.
+225	Our method achieves [0.22%|VALUE] and 0.2% improvement than [1D-CNN|MODEL], which shows the effectiveness of [LTF|MODEL] module.
+226	Analysis of temporal aggregation module.
+227	Temporal information module is the key component in sign language tasks.
+228	To this end, we compare various methods to demonstrate the capabilities of our method in temporal modeling.
+229	As shown in Table 7a(b), we set our method without intra-gloss temporal aggregation ([GAMA|MODEL]) as baseline.
+230	The method solely relies on inter-gloss temporal modeling via global self-attention. ρ-only and δ-only [GAMA|MODEL] denote that the mask M in Eq. ((3)) is set to ρ and δ in Eq. ((4)) and Eq. ((5)).
+231	Compared with the baseline, ρ-only and δ-only [GAMA|MODEL] achieve [1.4%|VALUE] and 1.31% performance gain in the test set.
+232	Furthermore, we compare the effectiveness of soft and hard mask in [GAMA|MODEL].
+233	[GAMA-hard|MODEL] means that we binarize the learned M with a threshold 1e-3. we find that the hard mask will lead to a performance decrease.
+234	Soft manners exhibit greater flexibility, resulting in improved aggregation performance.
+235	In this paper, we unveil the power of events in sign language tasks.
+236	We first build a comprehensive dataset for event-based sign language recognition and translation.
+237	The dataset contains more than 6.7K sign videos captured by high-quality event camera, which covers most of daily topics.
+238	It can greatly promote the development of event-based vision and sign language related tasks.
+239	Furthermore, we propose a transformer-based framework for both tasks by fully exploiting the sparsity and high temporal resolution characteristics of events.
+240	The proposed gloss-aware temporal aggregation module could effectively model temporal information in a global-and-local manner and a gloss-aware representation is computed for SLR and [SLT|MODEL] tasks.
+241	Our method shows favorable performance on the sign language datasets with synthetic and real events with only 0.34% FLOPS and 44.2% network parameters.
+242	Acknowledgment The research was partially supported by the National Natural Science Foundation of China, (grants No. 62106036, U23B2010, 62206040, 62293540, 62293542), the Dalian Science and Technology Innovation Fund (grant No. 2023JJ11CG001).

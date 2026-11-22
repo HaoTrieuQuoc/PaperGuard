@@ -1,0 +1,196 @@
+# dev paper 19: 978-3-031-72633-0_16 | Latent-INR: A Flexible Framework for Implicit Representations of Videos with Discriminative Semantics
+0	Implicit Neural Networks (INRs) have emerged as powerful representations to encode all forms of data, including images, videos, audios, and scenes.
+1	With video, many INRs for video have been proposed for the compression task, and recent methods feature significant improvements with respect to encoding time, storage, and reconstruction quality.
+2	However, these encoded representations lack semantic meaning, so they cannot be used for any downstream tasks that require such properties, such as retrieval.
+3	This can act as a barrier for adoption of video INRs over traditional codecs as they do not offer any significant edge apart from compression.
+4	To alleviate this, we propose a flexible framework that decouples the spatial and temporal aspects of the video [INR|MODEL].
+5	We accomplish this with a dictionary of per-frame latents that are learned jointly with a set of video specific hypernetworks, such that given a latent, these hypernetworks can predict the [INR|MODEL] weights to reconstruct the given frame.
+6	This framework not only retains the compression efficiency, but the learned latents can be aligned with features from large vision models, which grants them discriminative properties.
+7	We align these latents with [CLIP|MODEL] and show good performance for both compression and video retrieval tasks.
+8	By aligning with VideoLlama, we are able to perform open-ended chat with our learned latents as the visual inputs.
+9	Additionally, the learned latents serve as a proxy for the underlying weights, allowing us perform tasks like video interpolation.
+10	These semantic properties and applications, existing simultaneously with ability to perform compression, interpolation, and superresolution properties, are a first in this field of work.
+11	In today's age of content explosion, large quantities of data are created every second, and storing them reliably and efficiently is of utmost importance for many applications.
+12	A scalable compression technique enables companies to provide better services at reduced cost and helps the end consumer by improving their access to high-fidelity data in addition to decongesting the network.
+13	Since the early 90s, several compression techniques have been created and widely deployed for this exact purpose.
+14	Out of these, [JPEG|MODEL] [CITE] for images, [HEVC|MODEL] [CITE], [AV1|MODEL][CITE], and [H.264|MODEL] [CITE] for videos have emerged as the most popular choices, owing to their simple design and scalable performance.
+15	In the past decade, the rise of deep learning led to a renaissance in computer vision, eventually impacting the visual data compression landscape [CITE].
+16	Despite their success, these ML-based codecs have not seen widespread adoption like traditional codecs.
+17	This is in part due to failure to generalize, since ML codecs [trained|STAGE] on large datasets can give sub-optimal compression for data points that differ significantly from their training set [CITE].
+18	Implicit Neural Representations ([INR|MODEL]) attempt to avoid the generalization issue by operating internally.
+19	Instead of training large models that learn to identify general patterns in [training|STAGE] data and apply them to specific out-of-distribution data, implicit techniques involve [training|STAGE] a small model to exploit the specific patterns for the given data point.
+20	That is, for video compression, this approach would train one network per video, and for image compression, it would train one network per image.
+21	The resulting model is essentially a function that represents the underlying signal in spatial/temporal space.
+22	Despite these advances, neural video compression remains unsolved.
+23	Various methods address issues of compression quality [CITE], but
+24	two crucial questions remain unanswered – (i) how to scale for longer videos given architectural rigidity and (ii) how to reduce long encoding time due to [training|STAGE] a network for every video.
+25	Although recent works make some progress for these [CITE],
+26	the training time is still quite long, and [INR|MODEL] behavior for lossy compression is not well-understood [CITE], limiting potential for practical adoption.
+27	Furthermore, these approaches for [INR|MODEL] tackle only one axis of the problem, i.e., how to formulate video INRs with the primary goal of compression.
+28	These aim to solve problems like long encoding time directly, by reducing it.
+29	In contrast to these works, we instead aim to justify the compute and time needed to train implicit representations.
+30	So, as a step towards ML-based codecs with compelling real-world potential, we present [Latent-INR|MODEL] – a new flexible framework for formulating video INRs, where in addition to compression, the [INR|MODEL] enables downstream tasks like retrieval and video question answering, without the need to decode the video.
+31	Our framework consists of two parts: (i) a dictionary of learnable latents, one for each frame, and (ii) a set of hypernetworks learned on the entire video which, given a latent as input, predict frame-specific weight modulations on the shared base network.
+32	This shared base takes a spatial coordinate grid as input and outputs the specific frame
+33	This design allows us to separate the spatial and temporal aspects of the video by modeling them separately.
+34	We can view the set of hypernetworks as a base model that learns the general structure and style of the video, while each learned latent conditions it to output a specific frame.
+35	The latent here acts as a proxy for the weights of the frame-specific [INR|MODEL].
+36	This property is apparent from the video interpolation ability of our model - a task that other video [INR|MODEL] representations struggle to perform.
+37	Like other video INRs, our method is competitive for compression, but uniquely retains the properties of original coordinate-based [INR|MODEL].
+38	That is, our continuous representations of frames allows for spatial interpolation, which can be leveraged for superresolution and a decoding paradigm we refer to as "any-resolution [inference|STAGE]." That is, at [inference|STAGE]/decoding time, our same model, with no changes to latents or architecture, can decode a video at any resolution - a key feature missing from traditional codecs.
+39	This latent is also quite flexible, and according to the procedure shown in Figure 1, we can align it with the features from a large vision model, such as [CLIP|MODEL] [CITE] to encode the visual semantics of the frame while retaining nice properties such as alignment with [CLIP|MODEL] text embeddings.
+40	This allows for a whole spectrum of applications, including frame, concept, and whole video retrieval with text queries.
+41	In summary, our framework gives that extra edge apart from compression to ML-based codecs, paving the way for their widespread adoption.
+42	Concretely, We propose an auto-decoder latent-based framework with spatio-temporal decoupling for implicit video representations.
+43	Compared to other video [INR|MODEL] methods, this is a new way of formulating the problem.
+44	Our system has good compression performance, competing well with other ML-based codecs for [PSNR|METRIC], [BPP|METRIC], and decoding speed while also enabling any-resolution [inference|STAGE].
+45	The learnt latent embeddings from our framework demonstrate internal generalization from the encoded dataset, achieving video interpolation, a task that other [INR|MODEL] based methods struggle to achieve.
+46	We align our latents with large foundational models like [CLIP|MODEL] [CITE], thus making our representations useful for retrieval tasks.
+47	We align our entire dictionary with video features for [VideoLlama|MODEL] [CITE] to enable chat-style applications, including video question answering and captioning.
+48	Implicit Neural Representations ([INR|MODEL]'s) are a class of neural networks designed with the intention of representing a given data point or dataset perfectly rather than exploiting general patterns and generalizing for unseen data.
+49	[SIREN|MODEL] [CITE] pioneered the use of periodic activations to train simple MLP's that worked well across images, SDF and audio.
+50	This was followed by a host of works that improved the training process of [INR|MODEL]'s by making them faster [CITE] work across multiple scales [CITE] and encode multiple data points [CITE].
+51	Models that used meta learning [CITE] started gaining ground as they offered the advantages of compression along with generalization.
+52	[CITE] further made improvements to this line of work by directly learning sparse-INR's leading to improved compression and improved optimization by dataset selection respectively.
+53	Hypernetworks are a class of networks optimized for predicting parameters of another network, with the aim of generalizing across unseen tasks[CITE].
+54	Some utilized these for scenes [CITE].
+55	[Trans-INR|MODEL] [CITE] introduced the paradigm of using a transformer based hypernetwork to convert data directly from image-space to [INR|MODEL]'s.
+56	[CITE] improved upon this idea and made the important observation that it is sufficient to modulate only the first hidden layer of an [INR|MODEL] to represent a dataset of points.
+57	Unfortunately, these hypernetworks act on input data points which require test-time optimizations, making them unsuitable for compression tasks.
+58	[CITE] try to overcome this with an "auto-decoder" framework, where learnable latents represent a dataset of videos, with each latent corresponding to a single video, such that no encoder is needed.
+59	Others have investigated this paradigm for a variety of modalities[CITE].
+60	Still, the lack of decoupling space from time prohibits the method from scaling to real-world videos.
+61	Video INRs have recently gained popularity for compression.
+62	[CITE] was the first implicit representation which modelled a video as a function mapping the temporal coordinates to the corresponding frames.
+63	Later works [CITE] iterated on this method, providing improvements in performance.
+64	[CITE] enhanced this concept by incorporating hash-grid [CITE] representations to speed up encoding times.
+65	[NIRVANA|MODEL] [CITE] represented a video using a series of smaller [INR|MODEL] models trained in an autoregressive manner to scale for longer videos.
+66	Video Interpolation has been a fundamental task in computer vision, helping in creating smoother visual experiences.
+67	Over the past few years, deep learning based methods have vastly improved the quality of these interpolations [CITE].However, current INR-based video encoders lack this feature (see discussion in [CITE], for example), hindering their widespread usage.
+68	Video Retrieval is an essential process in the digital media landscape, where the objective is to efficiently search and extract specific video content from expansive datasets.
+69	The complexity of understanding and indexing diverse video content has traditionally posed significant challenges.
+70	However, with the advent of machine learning-based methods, there has been a remarkable improvement in both the [accuracy|METRIC] and efficiency of video retrieval systems [CITE].
+71	These advances are limited to systems requiring an additional model, which can act as a burden on the system as they do not compress the data.
+72	Implicit Neural Representations parameterize a function,
+73	which represents a mapping between the coordinate space, with height H and width W, and the underlying signal Y.
+74	This formulation is usually [trained|STAGE] with a standard MSE-loss: ||fθ(X) - Y||2. For a given video V RN × H × W × 3 containing N frames, [CITE] represents them as pixels moving across time, i.e.,
+75	Other formulations exist which learn frame-based [CITE] or patch-based [CITE] representation, yet in each of these formulations, the focus is on representing the underlying data, with the added motivation of compressing it.
+76	However, none of these systems are designed with the goal of making these representations, fθ, useful for downstream tasks [CITE].
+77	Instead, we utilize a learnable latent, z, as a part of an auto-decoder framework, along with a hypernet h to not only compress but to create useful representations.
+78	The resulting latent z can be used for various downstream tasks like interpolation and retrieval, as we show in our work.
+79	Directly predicting the weights θ of the base network f, using the hypernet h, is expensive, parameter-heavy, and unsuitable for compression.
+80	Hence, we follow [CITE] [CITE] and instead predict low-rank matrices, which are then applied to the base network weights.
+81	This type of modulation acts as a form of subnetwork selection, analogous to systems proposed in [CITE] [CITE].
+82	For a base network f with L layers, our formulation now looks like
+83	where θl represents the weights of the l-th layer and θlt denotes the modulated weights for frame t.
+84	Here, σ signifies an activation function on the matrix-product of low rank matrices Pl , Ql, which are of dimensions RN × r and RM × r, where N × M is the width of the base network fθ and rank r (N,M).
+85	These matrices are responsible for adjusting the weights θl as dictated by the corresponding hypernetwork hl.
+86	Note that all hypernetworks use the same latent zt RD as input.
+87	The rank r and the number of modulated layers essentially act a hyperparameters that control the compression-performance trade-off.
+88	In our experiments, both the base network fθ and hypernetworks hl are feedforward MLP's that take in a coordinate input.
+89	Following [CITE], we also propose a variation to the base network with an additional convolutional up-sample block, which accepts coordinates of centroids as input and gives frame patches as output.
+90	We use the standard ReLU for base network and tanh for the hypernetwork as the respective non-linearities.
+91	The latents Z are initialized to be a standard normal with small variance, as we found empirically that this made the convergence faster.
+92	The complete model architecture is presented in Figure 2. For more details, see Appendix.
+93	We [train|STAGE] this entire system end-to-end with MSE-loss as the objective function.
+94	Once trained, we apply a standard quantization to all network parameters, further reducing the required storage.
+95	Given φ, a flattened parameter tensor, we transform it according to the following equations
+96	where the · (round) operation converts its argument to the nearest integer as dictated by bit width b of the quantization process.
+97	We also store the scale, φmax, φmin and the parameter shapes.
+98	These quantized values for all parameters are concatenated and further compressed using Huffman encoding.
+99	Given a video of N frames and a scale α, the task of interpolation involves creating α · N coherent frames.
+100	Once we encode a video using our framework, we perform linear interpolation on the frame latents {zt} and pass the resulting latent through the hypernetwork.
+101	This gives us the weight modulation required in the [INR|MODEL], and the updated base network is used to obtain the interpolated frames:
+103	essentially generating α - 1 frames between any two given frames.
+104	We [train|STAGE] with held out frames and show results for α {2,4,8}.
+106	Video retrieval involves searching and retrieving videos or clips from a large database based on similarity to given user search queries that are usually in the form of text.
+107	This can be viewed as a function R mapping query q to a set of corresponding videos V.
+108	The function R can use any similarity measure like cosine, euclidean, or nearest neighbors to retrieve matches.
+109	We encode a dataset of videos using our [Latent-INR|MODEL] framework and use the resulting trained latents as our frame level representations.
+110	To ensure these latents share the same space as the text queries, we add a cosine similarity loss between the latents and the [CLIP|MODEL] image embeddings of the corresponding frames.
+111	Our encoding loss function is modified to be:
+112	where Zclipt is the [CLIP Image|MODEL] embedding of the input frame and λ controls the strength of this loss.
+113	In all our experiments, λ is set to 0.01.
+115	We modify the formulation from retrieval slightly, aligning our dictionary of features to [VideoLlama|MODEL] [CITE] instead of [CLIP|MODEL].
+116	Since the shapes are not compatible, we treat our latents as tokens and project the dimension to match the VideoLlama space.
+117	With this, we are able to integrate our latents with a powerful LLM, substituting our latents for the raw video input tokens.
+118	We can then perform any task that VideoLlama can, in particular question answering and captioning.
+119	We wish to emphasize that our latents are flexible – we can align well with any large off the shelf model, for any downstream task.
+120	We perform comparative analysis for video compression on the standard Ultra Video Group (UVG) dataset [CITE].
+121	This dataset comprises seven high-quality videos, each featuring diverse scenes shot at 120fps over a duration of five seconds.
+122	While most videos contain 600 frames, the `shakendry' video is an exception with 300 frames, all at a resolution of 1080x1920. To assess the visual quality, we use standard metrics such as Peak Signal-to-Noise Ratio ([PSNR|METRIC]) and Structural Similarity index ([SSIM|MODEL]).
+123	We measure the storage efficiency of these methods using bits per pixel ([BPP|METRIC]).
+124	As mentioned earlier, we use feedforward MLPs for both the base network fθ and hypernetworks hl.
+125	The base network consists of 6 layers with layer size of 512 and each hypernetwork that modulates a selected layer has one hidden layer of size 128 with tanh non-linearity, followed by the output layer.
+126	In the case where we use patch centroids as inputs, we add a convolutional layer followed by a pixel-shuffle [CITE] for upsampling.
+127	We use hash-grids [CITE] for positional encoding due to their high quality reconstruction, although it should be noted we can use other schemes, such as Fourier features [CITE] to exchange some quality for faster training (see Appendix).
+128	We compare our method against [NeRV|MODEL] [CITE] and [NVP|MODEL] [CITE], with each of them encoding a video per model, and the results are presented in Figure 3. We observe that compression from our framework is comparable to baselines at similar bpp ranges, in addition to the other downstream benefits it offers.
+129	Due to our architecture, we are also able to operate in a novel paradigm,"any-resolution [inference|STAGE]." Without changing the network architecture at all, we can decode the video at arbitrary smaller resolutions, as well as at higher resolutions (super-resolution) by leveraging the continuous resolution property of our hash grids and MLPs.
+130	We show our [FPS|METRIC] decoding at various resolutions in Figure 5, although it should be noted that HEVC, the standard codec we compare to, must encode separately for every resolution while we can store all in the same model.
+131	Figure 5 provides samples that showcase our method's fidelity.
+132	In our framework, we can interpolate in the latent space to generate valid interpolated frame outputs.
+133	We conduct experiments on two datasets: the "big buck bunny sequence" and a selection of ten videos from the Taichi test set.
+134	Frames are held out at a scale stride α during encoding.
+135	During [testing|STAGE], we interpolate the resulting latents on the held out frames and evaluate their performance.
+136	We use the same [INR|MODEL] models utilized for compression as our baselines, with a reduction in network layer size and modulating mask rank.
+137	While NeRV [CITE] and [NVP|MODEL] [CITE] interpolate time positions used as input, NIRVANA interpolates the weights.
+138	In Table 1, we observe that while other [INR|MODEL] methods fail to produce perceptual frames at scale of 2, our model can give reasonable interpolations even at a scale of 8. We confirm this qualitatively also, by inspecting interpolated frames such as those shown in Figure 6. Our outputs have noticeably fewer artifacts, and while imperfect, handle the motion better.
+139	Compared to other video [INR|MODEL] methods, our approach of using learnt latents facilitates the model to have an internal representation of the video content.
+141	To showcase the flexibility of our latents, we align them with [CLIP|MODEL] and evaluate their performance on standard retrieval tasks.
+142	We utilize the validation set of [COIN|DATASET] dataset [CITE] and a subset of [Howto100m|MODEL] dataset to evaluate performance.
+143	We first encode each video in our split using our [Latent-INR|MODEL] framework with a loss that encourages the latents to be closer to the [CLIP-Image|MODEL] embeddings of the frames, in addition to the standard reconstruction loss.
+144	We consider two distinct problems – retrieval of the correct class across all videos and retrieval of the correct segment within a video.
+145	These two use cases cover both ends of the spectrum, from localizing an event in a given video to searching for similar events across videos.
+146	We utilize the standard [recall|METRIC] at K, where we have selected k [1,5, 10] to evaluate the efficacy of our method.
+147	The results are presented in Table 3. We can see that our method matches [CLIP|MODEL] in its retrieval performance and even exceeds it in some cases.
+148	The qualitative results are presented in Figure 7, where we visualize the top 5 nearest neighbours of the text query that map to trained latents across all videos.
+149	Further results can be found in the supplementary.
+150	We even find that our method can perform whole-video retrieval on [MSR-VTT|MODEL] [CITE] and a custom 1,000 video sample from the [ActivityNet|MODEL] Captions [CITE] `val-1' split.
+151	We average-pool both our features and [CLIP|MODEL] features (similar to [CITE]) and use [CLIP|MODEL] features computed on video captions.
+152	In Table 4 we find that our retrieval is quite competitive to retrieval using the [CLIP|MODEL] features themselves, showing that the learnt latents have similarly good averaging and summarizing properties even over longer (180 seconds) videos, as well as alignment even to the paragraph-length captions used in [ActivityNet|MODEL].
+153	Video-based Chat
+154	We evaluate the performance of our trained latents, when aligned to intermediate VideoLlama features.
+155	This alignment enables access to the full scope of text chat with video understanding.
+156	We show a sample of such results, in the form of text and video prompts with text response, in Figure 8. These results show the LLM is able to understand video inputs when provided in the form of [INR|MODEL] latents rather than raw video tokens.
+157	While not perfect, we infer the majority of the shortcomings of this system are primarily the fault of the LLM we align to.
+158	Furthermore, on the basis of our success in aligning with [CLIP|MODEL] and now VideoLlama, we believe our latents can be aligned to any representation.
+159	So, for more powerful chat, one simply needs to align to a more powerful chatbot.
+160	We thus provide these results two purposes.
+161	First, we show our model's capability to power efficient open-ended captioning and question answering, while still retaining reconstruction capabilities.
+162	Second, we point to the immense potential of our model (or a similar paradigm) to continue to be leveraged with such models as they expand in their size and performance.
+163	The trained latents, representing the modulated frames, offer intriguing insights when visualized in a reduced dimensional space.
+164	Utilizing Uniform Manifold Approximation and Projection (UMAP)[CITE] we project the embeddings Zt into a 2D space, allowing for an intuitive interpretation of their relationships.
+165	In Figure 9, we plot the UMAP for three distinct videos from the UVG dataset: `Bosphore,' `Honeybee,' and `Jockey,' each offering unique characteristics for examination.
+166	`Bosphore', characterized by its slow-moving object and relatively static foreground, exhibits a smooth latent trajectory in the 2D space.
+167	This smoothness reflects the minimal variance in frame content, suggesting that our method effectively captures the subtle dynamics of the scene.
+168	In contrast, the `Honeybee' video, with its repetitive frames, results in latents that cluster tightly together, signifying our model's ability to recognize and encode repetitive patterns efficiently.
+169	The most dynamic of the three, `Jockey', presents a more complex scenario with rapid changes in both the foreground and background.
+170	Here, the latents form clusters around similar scenes, yet maintain a discernible trajectory through the 2D space.
+171	These visualizations illustrate the semantic richness embedded within the latents obtained from our framework even when trained only for compression.
+173	We investigate the impact of the large model alignment weighting term on both reconstruction and retrieval for [MSR-VTT|MODEL].
+174	In Table 2, we find that [PSNR|METRIC] decreases slightly as λ increases.
+175	However, the retrieval performance seems to saturate at [λ|HPARAM_NAME] = [0.01|HPARAM_VALUE]. So, we suggest not tuning the λ too high for any application, given the diminishing returns.
+176	Layer Modulations.
+177	In our approach, we have separate hypernetworks that modulated the selected layers.
+178	To evalute the importance of each, we design an experiment where they are modulated in isolation.
+179	We use the same setup as the compression experiments with the modulating mask rank fixed at 20 for all models.
+180	In Figure 10, we can clearly see that the first few layers have a significant impact on the encoding performance.
+181	This matches the observations from [CITE] about the out sized impact of first few layers while modulating INRs.
+183	Scaling to higher-resolution videos can be memory-intensive.
+184	This is particularly true when employing memory-demanding positional encoding schemes such as hash-grids [CITE].
+185	To investigate this aspect further, we experiment with models that process centroids of fixed-size patches, directly predicting the corresponding frame patches, to save memory.
+186	From Figure 10, performance is consistent for smaller patch sizes, but drops off sharply for higher patch sizes.
+188	Our latents are somewhat restricted by the quality of the embeddings they are aligned to.
+189	Additionally, more work is still required to match standard codecs in terms of storage and encoding time, in spite of impressive gains in terms of quality and decoding speed.
+190	Future work could both improve the compression, and leverage more powerful vision models.
+191	Broader Impacts.
+192	Our method for simultaneously compressing and learning useful features for recognition could reduce the need to decode videos for these tasks and thus save computational resources, cutting costs and helping the environment.
+193	However, work that advances performance for compression and recogntion also has applications in surveillance and warfare.
+194	In this work, we propose a new framework, [Latent-INR|MODEL], where we decouple the temporal aspect from the spatial into a dictionary of learnable latents.
+195	These auto-decoder based learnable latents modulate the layers of the base [INR|MODEL] network via low-rank modulation using hypernetworks.
+196	[Latent-INR|MODEL] is not only well-suited to video compression, but the resulting latents learn an internal representation of the data they encode that lends itself to SOTA interpolation for video INRs.
+197	Additionally, we also augment these latents by [training|STAGE] them to be aligned with [CLIP|MODEL] and VideoLlama, which allows us to bring the power of foundational models to compressed representations, and perform retrieval and chat-based applications like captioning and question answering.
+198	Our work thus opens up new possibilities of research in the implicit neural space where downstream tasks can be performed by these model without the need for decoding.
+199	Acknowledgements This work was partially supported by NSF CAREER Award (#2238769) to AS.
+200	The U.S. Government is authorized to reproduce and distribute reprints for Governmental purposes notwithstanding any copyright annotation thereon.
+201	The views and conclusions contained herein are those of the authors and should not be interpreted as necessarily representing the official policies or endorsements, either expressed or implied, of NSF or the U.S. Government.

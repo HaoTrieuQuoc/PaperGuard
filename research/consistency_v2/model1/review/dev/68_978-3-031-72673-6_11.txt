@@ -1,0 +1,214 @@
+# dev paper 68: 978-3-031-72673-6_11 | Listen to Look into the Future: Audio-Visual Egocentric Gaze Anticipation
+0	Egocentric gaze anticipation serves as a key building block for the emerging capability of Augmented Reality.
+1	Notably, gaze behavior is driven by both visual cues and audio signals during daily activities.
+2	Motivated by this observation, we introduce the first model that leverages both the video and audio modalities for egocentric gaze anticipation.
+3	Specifically, we propose a Contrastive Spatial-Temporal Separable ([CSTS|MODEL]) fusion approach that adopts two modules to separately capture audio-visual correlations in spatial and temporal dimensions, and applies a contrastive loss on the re-weighted audio-visual features from fusion modules for representation learning.
+4	We conduct extensive ablation studies and thorough analysis using two egocentric video datasets: Ego4D and Aria, to validate our model design.
+5	We demonstrate the audio improves the performance by +2.5% and +2.4% on the two datasets.
+6	Our model also outperforms the prior state-of-the-art methods by at least +1.9% and +1.6%.
+7	Moreover, we provide visualizations to show the gaze anticipation results and provide additional insights into audio-visual representation learning.
+8	The code and data split are available on our website ( [URL] ).
+9	Egocentric Vision Gaze Behavior Audio-Visual Learning
+10	A person's eye movements during their daily activities are reflective of their intentions and goals (see [CITE] for a representative cognitive science study).
+11	The ability to predict the future gaze targets of the camera-wearer from egocentric videos, known as egocentric gaze anticipation, is therefore a key step towards understanding and modeling cognitive processes and decision making.
+12	Furthermore, this capability could enable new applications in Augmented Reality and Wearable Computing, especially in social scenarios – for example, providing memory aids for patients with cognitive impairments, or reducing the latency of content delivery in such [AR|METRIC] systems.
+13	However, forecasting the gaze fixations of a camera-wearer using only the egocentric view (, without eye tracking at [testing|STAGE] time) is very challenging due to the complexity of egocentric scene content and the dynamic nature of gaze behaviors.
+14	We argue that audio signals can serve as an important auxiliary cue for egocentric gaze forecasting.
+15	Consider the example in Figure 1. In the input sequence, the camera view shifts from the paper held by the camera wearer to the standing speaker who asks a question.
+16	Then the sitting speaker on the far right answers the question, which is captured by the audio stream.
+17	In the anticipation sequence, the camera wearer's gaze shifts towards the sitting person's head after hearing her response.
+18	In this case, the audio stream (the sitting person's response) is an important stimulus that triggers this gaze movement.
+19	The influence of audio signals on eye movements is also evidenced by neuroscience research [CITE].
+20	Therefore, we address the problem of forecasting the gaze fixation of the camera-wearer in unseen future frames using a short egocentric video clip and corresponding audio.
+21	As shown in Figure 1, the model's ability to fuse the audio and visual cues enables it to correctly predict the future attention to the seated subject.
+22	Though many works have addressed egocentric gaze estimation [CITE], the egocentric gaze anticipation task is largely understudied [CITE].
+23	Moreover, how to leverage both the visual modality and the audio modality for egocentric gaze modeling has not been explored yet.Existing methods on audio-visual learning commonly [CITE] fuse visual and audio embeddings simultaneously in time and space.
+24	However, such a fusion mechanism is not ideal under the egocentric setting, where the camera wearer's reaction to the audio stimuli causes a drastic change of camera viewpoint.
+25	In Figure 1, as a reaction to the question and answer, the camera wearer shifts the attention from the paper to the standing person and then to the sitting person.
+26	The viewpoint and scene also have changed because of head movement (see the first and last frame).
+27	Moreover, due to the natural delay of reaction time, the audio stimulus and gaze reaction will not occur at the same time.
+28	Therefore, predicting the future gaze behavior demands a model can (1) learn possible viewpoint and scene change driven by the audio stream over time and (2) locate the potential future gaze target in the visual space.
+29	Fusing two modalities in time and space simultaneously may result in limited performance in the two targets because of spurious audio-visual correlations.
+30	Hence, a spatial-temporal separable fusion model is a better solution for egocentric gaze anticipation task.
+31	To address the challenges in our task, we propose a novel Contrastive Spatial-Temporal Separable ([CSTS|MODEL]) audio-visual fusion method for egocentric gaze anticipation.
+32	Specifically, we input the egocentric video frames and the corresponding audio spectrograms into a video encoder and an audio encoder respectively.
+33	Then we develop a spatial fusion module and a temporal fusion module in parallel based on self-attention mechanism for modeling the spatial and temporal audio-visual correlation separately, exactly addressing the aforementioned demands.
+34	The output representations from the two branches are merged by channel-wise reweighting and fed into a visual decoder to predict the future gaze target.
+35	We also propose a novel strategy that uses a multi-modal contrastive loss [CITE] on the reweighted representations (referred to as post-fusion contrastive loss) from the fusion modules to facilitate audio-visual correspondence learning.
+36	We demonstrate the benefits of our approach on two egocentric video datasets that capture social scenarios and everyday activities: [Ego4D|MODEL] [CITE] and [Aria|MODEL] [CITE].
+37	The proposed model achieves state-of-the-art gaze anticipation performance on both datasets.
+38	Our contributions are summarized as follows: [•] We introduce the first approach that utilizes visual and audio signals for modeling egocentric gaze behaviors.
+39	[•] We propose a novel [CSTS|MODEL] model that leverages a spatio-temporal separable fusion module and a post-fusion contrastive learning scheme to facilitate audio-visual representation learning for egocentric gaze anticipation.
+40	[•] We present comprehensive experiment results on the [Ego4D|MODEL] [CITE] and Aria [CITE] datasets.
+41	Our ablation studies show audio modality can improve the performance by +[2.5%|VALUE] and +[2.4%|VALUE] respectively in [F1 score|METRIC] on [Ego4D|DATASET] and [Aria|DATASET].
+42	The experiments also demonstrate our model outperforms prior state-of-the-art method by +[1.9%|VALUE] and +[1.6%|VALUE] in [F1 score|METRIC] on the two datasets.
+43	Egocentric Gaze Modeling.
+44	Modeling human gaze behavior in egocentric videos is an important topic in egocentric vision.
+45	Most prior efforts target at egocentric gaze estimation [CITE].
+46	[Huang|MODEL] [CITE] propose learning temporal attention transitions from video features that reflect drastic gaze movements.
+47	[Li|MODEL] [CITE] and [Huang|MODEL] [CITE] utilize the correlation of gaze behaviors and actions, modeling them jointly with a convolutional network.
+48	[Lai|MODEL] [CITE] encode global scene context into a single global token and explicitly model the global-local correlations in the visual embedding for gaze estimation.
+49	In contrast, egocentric gaze anticipation, which seeks to predict future gaze targets from past video frames, addresses an understudied dimension of modeling gaze.
+50	[Zhang|MODEL] [CITE] introduce this task and utilize a convolutional network and a discriminator to generate future video frames, which are further used to anticipate future gaze targets.
+51	They enhance their model by adding an additional branch for gaze forecasting [CITE].
+52	All previous efforts on both egocentric gaze estimation and anticipation model gaze behavior from only the visual properties of the video stream, and do not consider the relationship between audio signals and gaze behavior.
+53	In this work, we introduce the first model that leverages both visual and audio signals for egocentric gaze anticipation task.
+54	Audio-Visual Saliency Prediction.
+55	Audio-visual saliency prediction is a well-studied problem in computer vision [CITE].
+56	Another related research topic is sound source localization [CITE] which localizes sound source in the image/video corresponding to a given audio stream.
+57	Here, we mainly discuss previous approaches for fusing audio and visual representations in saliency prediction problem.
+58	Early CNN-based approaches adopt a late-fusion strategy [CITE] for saliency prediction.
+59	Recently, new findings suggest audio-visual fusion at the intermediate features is a more effective way to leverage advantages of both modalities [CITE] for saliency prediction.
+60	[Jain|MODEL] [CITE] investigate two fusion methods at the middle level which achieve new state of the art on multiple datasets.
+61	[Yao|MODEL] [CITE] propose to incorporate the audio signal at multiple decoder layers by using an inner-product operation.
+62	Similarly, [Chang|MODEL] [CITE] and [Xiong|MODEL] [CITE] merge audio features into visual features at multiple levels of the visual encoder.
+63	Notably, our problem differs from the audio-visual saliency prediction in two aspects: First, the goal of our task is forecasting gaze behavior in the future, while saliency prediction focuses more on studying human's attention mechanism in the current video frame.
+64	Second, our problem focuses egocentric videos that capture the changing viewpoint when people respond to audio and visual stimuli, while saliency prediction uses videos captured from a fixed viewpoint, and fail to reflect gaze reaction to real-time events.
+65	Apart from the difference on problem settings, we also want to emphasize that the transformer-based fusion methods have not been applied in the audio-visual saliency prediction problem.
+66	Moreover, we propose a well-motivated spatio-temporal separable fusion module to address this challenging problem
+67	Contrastive Audio-Visual Representation Learning.
+68	Our work draws from a rich literature on leveraging contrastive learning to learn audiovisual feature representations [CITE].
+69	These works learn correspondences between audio and visual signals in an self-supervised manner, constructing positive pairs from matching video frames and audio segments, and negative pairs from all other pairwise combinations.
+70	We employ a similar contrastive loss to learn correspondences between co-occurring audio and visual features.
+71	However, while prior methods calculate contrastive loss on the raw embedding from each modality, we propose to apply contrastive loss on re-weighted audio and visual representations from our proposed spatial and temporal fusion mechanism.
+72	The egocentric gaze anticipation problem is illustrated in Figure 1. Given an egocentric video and audio from time t-τo to t, the goal is to predict the future gaze from t to t+τa seconds.
+73	We denote the input video and audio as x and a, respectively, and model the gaze fixation as a probabilistic distribution on a 2D image plane (following [CITE]).
+74	Notably, visual and audio signals have correlations in both spatial and temporal dimensions for gaze modeling.
+75	Spatially, the visual region (, sound source) that has a stronger correlation with audio signals is more likely to be the potential future gaze target.
+76	Temporally, events in the audio signal may drive both egocentric viewpoint change (via head movement) and gaze movements as the camera wearer responds to new sounds.
+77	Our key insight is thus separating the connection of audio and visual signals into spatial and temporal correlations.
+78	Figure 2 demonstrates the overview of our model.
+79	We exploit the transformer-based encoders φ(x) and (a) to extract the representations of the video frames x and audio signals a.
+80	We then employ a Contrastive Spatial-Temporal Separable ([CSTS|MODEL]) audio-visual fusion approach.
+81	Specifically, a spatial fusion module captures the correlation between audio embeddings and spatial appearance-based features; a temporal fusion module captures the temporal correlation between the visual and audio embeddings; and a contrastive loss is applied on fused audio-visual embeddings to facilitate the representation learning.
+82	Finally, spatially and temporally fused audio-visual features are merged and fed into a decoder for future gaze anticipation.
+83	Visual Feature Embedding.
+84	We adopt the multi-scale vision transformer ([MViT|MODEL]) architecture [CITE] as the video encoder φ(x). φ(x) splits the 3D video tensor input into multiple non-overlapping patches, and thereby extracts T× H× W visual tokens with feature dimension D from x.
+85	Audio Feature Embedding.
+86	We follow [CITE] to adopt a sliding window approach for audio signal preprocessing.
+87	Specifically, for a video frame at time step ti, the corresponding audio segment has a range of [ti-12Δ tw, ti+12Δ tw].
+88	We then use STFT to convert all audio segments into log-spectrograms and feed the processed audio segments into a transformer-based audio encoder (a).
+89	Since the audio stream has more sparse information than video stream, we adopt a light-weighted transformer architecture (inspired by [CITE]) for the audio encoder (a).
+90	In this way, (a) extracts T× M tokens with feature dimension D from the audio inputs a.
+91	Spatial Audio-Visual Fusion.
+92	The spatial fusion branch identifies correlations between the audio signal corresponding to a video frame and its visual content in space.
+93	We first use convolutional operations to generate the audio representation za,s for spatial fusion with dimensions T× 1× D from the audio embedding (a).
+94	This allows the model to extract a holistic audio embedding within each sliding window.
+95	We then input the visual embedding φ(x) and pooled audio embedding za,s into an in-frame self-attention layer σ.
+96	In this layer, we masked out all cross-frame connections and only calculate the correlations among visual tokens within each frame and the corresponding single audio token.
+97	Therefore, the input to the spatial fusion consists of T groups of visual tokens, and T single audio embeddings.
+98	Formally, we have:
+99	where φ(x)(i) [R1|METRIC]× N× D, za,s(i)[R1|METRIC]×1× D with i{1,...,T}, and N = H× W. Hence, the input from each time step is denoted as:
+100	The in-frame self-attention operation for time step i can be written as:
+101	where Qs(i), Ks(i), Vs(i) refer to query, key, and value of the spatial self-attention at time step i, respectively.
+102	We apply (4) independently for each time step i and have the following overall in-frame self-attention:
+103	In practice, we input all tokens to the in-frame self-attention layer simultaneously, mask out cross-frame correlations and calculate (4) in one shot to speed up training.
+104	We further add two linear layers after the self-attention outputs σ(zs), following the standard self-attention layer design.
+105	The output of the spatial module is finally denoted as usRT×(N+1)× D.
+106	Temporal Audio-Visual Fusion.
+107	The temporal fusion branch models relationships between audio and visual content across time.
+108	We apply two convolutional layers to integrate the embedding from each modality at each time step into a single token.
+109	The resulting visual and audio tokens are denoted as zv,tRT×1× D and za,tRT×1× D, respectively.
+110	Then we feed zt=[zv,t,za,t]R2T×1× D into a cross-frame self-attention layer π that can be formulated as:
+111	where Qt,Kt,Vt are query, key and value matrices with dimension 2T×1× D. Similar to the spatial fusion, two additional linear layers are added after π(zt) and result in the final temporal fusion output utR2T×1× D.
+112	Merging of Two Fusion Modules.
+113	After obtaining audio-visual representations from the two fusion modules, we merge the two branches by reweighting the output from spatial fusion with the temporal weights from temporal fusion in each channel, which produces a new representation for each modality that has been refined by multimodal spatial and temporal correlation.
+114	Specifically, we break down the output from spatial fusion usRT×(N+1)× D into uv,sRT× N× D and ua,sRT×1× D, and the output from temporal fusion utR2T×1× D into uv,tRT×1× D and ua,tRT×1× D. The reweighted visual representation is formulated as
+115	where denotes element-wise multiplication with broadcast mechanism. uv is then fed into a decoder to generate final prediction for future gaze target.
+116	We follow [CITE] to add skip connections from the video encoder to the decoder and optimize the network with a KL-Divergence loss Lkld.
+117	In addition to using KL-Divergence loss to supervise gaze anticipation, we propose to leverage the intrinsic alignment of visual and audio modalities to learn a more robust audio-visual representation by using a contrastive learning scheme.
+118	Multi-modal contrastive loss has been proved to be effective in self-supervised learning [CITE].
+119	Rather than calculating the contrastive loss directly on the raw embedded features, we innovatively propose to use the reweighted video and audio representations from the spatial and temporal fusion modules, which has not been studied in prior works.
+120	In our experiments, we show this is a more effective representation learning method for egocentric gaze anticipation.
+121	To this end, we reweight the raw audio embedding (a)RT× M× D from the audio encoder by temporal weights ua,t from the temporal fusion module in a similar way to (7).
+122	We then get the reweighted audio feature as
+123	We don't use an additional learnable token to aggregate information from other tokens as prior works did [CITE].
+124	We instead average all tokens of uv and ua respectively to obtain the single-vector representations u'v, u'aR1× D and then map them to a low-dimensional common space using linear layers followed by [L2|METRIC] normalization.
+125	It can be formulated as wv = Norm(f1(u'v)) and wa = Norm(f2(u'a)), where f1(·),f2(·) are linear layers.
+126	The resulting visual vector and audio vector are denoted as wv,waR1× D', where D' is the new dimension of the common space.
+127	Within each mini-batch, corresponding audio and visual embeddings are considered as positive pairs, and all other pairwise combinations are considered as negative.
+128	Following [CITE], we calculate video-to-audio loss and audio-to-video loss separately.
+129	The video-to-audio contrastive loss is defined as
+130	where B is the training batch B={1,2,…,n} and T is the [temperature|HPARAM_NAME] factor.
+131	Superscripts (i) and (j) denote the i-th and j-th samples in the batch.
+132	The audio-to-video loss is defined in a symmetric way.
+133	Finally, the contrastive loss is defined as Lcntr=Lcntrv2a+ Lcntra2v.
+134	Lkld and Lcntr are linearly combined with a parameter α for the final training loss, , L = Lkld + αLcntr.
+135	In our experiments, we set observation time τo as 3 seconds and anticipation time τa as 2 seconds.
+136	For video input, we sample 8 frames from the observable segment and resize to a spatial size of 256×256. For audio input, following [CITE], we first resample the audio signal to 24kHz and set a time window with Δ tw =1.28s to crop the audio segment corresponding to each video frame.
+137	We then convert it to a log-spectrogram using a STFT with window size 10ms and hop length 5ms.
+138	The number of frequency bands is set as 256 resulting in a spectrogram matrix of size 256×256. The output of the decoder is the gaze distribution on 8 frames uniformly sampled from the 2-second anticipation time.
+139	More details about model architecture and training hyper-parameters can be found in supplementary.
+140	We first introduce the datasets and evaluation metrics used in our experiments.
+141	We then present detailed ablation studies to validate the contribution of each component in our method, and demonstrate the performance improvement over prior state-of-the-art methods for gaze anticipation as well as gaze estimation models applied to the gaze anticipation task.
+142	Finally, we visualize the predictions and weights of our model to provide qualitative insight into our method.
+144	We conduct experiments on two egocentric datasets that contain aligned video and audio streams and gaze tracking data – [Ego4D|MODEL] [CITE] and [Aria|MODEL] [CITE].
+145	Note that another widely used gaze estimation benchmark [EGTEA|DATASET] Gaze+ [CITE] does not release audio data and thus is not feasible for our study.
+146	Other popular egocentric video datasets, such as [Epic-Kitchens|MODEL] [CITE] and [Charades-Ego|MODEL] [CITE], are also not applicable to our task because they don't have eye-tracking labels.
+147	Ego4D and Aria are the two largest public datasets that provide all necessary data and labels (, egocentric videos, aligned audio streams and eye-tracking data) for egocentric audio-visual gaze anticipation.
+148	The Ego4D eye-tracking subset is collected in social settings (, social interaction benchmark) and totals 31 hours of egocentric videos from 80 participants.
+149	All videos have a fixed 30 fps frame rate and spatial resolution of 1088×1080, and audio streams are recorded with a sampling rate of 44.1kHz.
+150	We use the train/test split released in [CITE] in our experiments, , 15310 video segments for [training|STAGE] and the other 5202 video segments for [testing|STAGE].
+151	The Aria dataset contains 143 egocentric videos (totaling 7.3 hours) collected with Project Aria glasses.
+152	It covers a variety of indoor everyday activities including cooking, exercising and spending time with friends.
+153	All videos have a fixed 20 fps frame rate and spatial resolution of 1408×1408. A sliding window is used to trim long videos into 5-second video segment with a stride of 2 seconds.
+154	We use 107 videos (10456 segments) for [training|STAGE] and 36 videos (2901 segments) for [testing|STAGE].
+155	We will release our split to facilitate future studies in this direction.
+156	Evaluation Metrics.
+157	As suggested in recent work on egocentric gaze estimation [CITE], [AUC|METRIC] score can easily get saturated due to the long-tailed distribution of gaze on 2D video frames.
+158	Therefore, we follow [CITE] to adopt [F1|METRIC] score (primary), [recall|METRIC] and [precision|METRIC] as our evaluation metrics.
+159	We first quantify the performance contribution of each key module from our proposed method.
+160	Specifically, we denote the model only using our proposed spatial fusion module as S-fusion, the model only using our proposed temporal fusion module as T-fusion, the model using both modules and our spatial-temporal separable fusion strategy without the contrastive learning schema as [STS|MODEL].
+161	We finally present the performance of our full [CSTS|MODEL] model (, [STS|MODEL] + contrastive learning).
+162	As demonstrated in Table 1, compared with models trained solely on RGB frames (Vision only), [S-fusion|MODEL] and [T-fusion|MODEL] boost the [F1 score|METRIC] by +[1.4%|VALUE] and +[1.5%|VALUE] on [Ego4D|DATASET], and +[1.1%|VALUE] and +[1.1%|VALUE] on [Aria|DATASET].
+163	Moreover, the [STS|MODEL] model further achieves a [F1 score|METRIC] of [39.2%|VALUE] on [Ego4D|DATASET] and [59.3%|VALUE] on [Aria|DATASET].
+164	These results suggest that both the spatial and and the temporal correlation between video and audio signal play a vital role for egocentric gaze anticipation.
+165	[Contrastive loss|MODEL] further improves [F1 score|METRIC] by +[0.5%|VALUE] and +[0.6%|VALUE] suggesting its contributions to audio-visual representative learning.
+166	We also observe that the full model doesn't achieve the best in [recall|METRIC].
+167	This is because some incomplete baselines don't leverage audio modality as effectively as the full model and thus produce more uncertainty in output, resulting in higher [recall|METRIC] and lower [precision|METRIC].
+168	Therefore, we consider [F1|METRIC] as the primary metric.
+169	Similar phenomenon is also observed in the following experiments.
+170	Directly feeding all visual and audio tokens into a fusion layer (, joint fusion) is a widely used approach for audio-visual saliency prediction [CITE] and action recognition [CITE].
+171	To show the superiority of the proposed spatial-temporal separable ([STS|MODEL]) fusion approach in handling the unique challenges of our task, we provide additional comparison with four joint fusion strategies that are widely used in audio-visual saliency prediction and audio-visual action recognition.
+172	Specifically, the four strategies are (1) fusing two modalities with a few linear layers [CITE] (denoted as Linear); (2) feeding video and audio embeddings to a single bilinear layer [CITE] (denoted as Bilinear); (3) concatenating audio and visual embeddings along channel dimension (denoted as [Concat|MODEL].) as in [CITE]; (4) feeding all embedded video and audio tokens together into a standard self-attention layer (denoted as [Vanilla SA|MODEL]), inspired by [CITE].
+173	We replace our fusion modules with the four strategies in our framework for a fair comparison.
+174	We elaborate the implementation details of each baseline in supplementary.
+175	As shown in Table 2, Linear, Bilinear, [Concat|MODEL]. and [Vanilla SA|MODEL] methods have limited improvement over the vision-only baseline, suggesting that previous fusion strategies for audio-visual saliency prediction and general action recognition are sub-optimal for our problem setting.
+176	In contrast, our proposed fusion strategy ([STS|MODEL]) yields larger performance boost ([+2.0%|VALUE] on Ego4D and +1.8% on Aria) even without using the contrastive loss, which shows the benefits of spatial-temporal separable fusion mechanism.
+177	The possible reason is that prior joint fusion methods are designed for third-person videos without a drastic viewpoint change.
+178	However, forecasting gaze in egocentric view has the unique challenges caused by camera movement and the latency of gaze response to audio stimuli.
+179	Our approach fuses two modalities in space and time separately and hence avoids spurious correlations that may happen in joint fusion baselines.
+180	We also evaluate the benefits of our proposed post-fusion contrastive learning scheme in Table 3. Here, we consider another baseline (denoted as Vanilla Contr) that calculates the contrastive loss using raw video and audio embeddings (, φ(x) and (a) in Figure 2), as is typical in prior work [CITE].
+181	Our novel strategy of adding contrastive loss on fused features is denoted as Post Contr.
+182	Vanilla Contr makes only minor differences on [Vanilla SA|MODEL] model and even slightly reduces performance when accompanied by our proposed [STS|MODEL] mechanism.
+183	In contrast, our proposed Post Contr scheme improves the performance of [Vanilla SA|MODEL] by [+0.4%|VALUE] and 0.8% and improves [STS|MODEL] by [+0.5%|VALUE] and +0.6% on the two datasets.
+184	These results further suggest that post-fusion contrastive learning is more robust for audio-visual learning in our task.
+185	More experiments of different contrastive learning strategies are provided in supplementary.
+186	Most existing works on egocentric gaze modeling target at egocentric gaze estimation rather than anticipation.
+187	In order to provide a thorough comparison, in addition to comparing against SOTA egocentric gaze anticipation models ([DFG|MODEL][CITE], [DFG+|MODEL][CITE]), we also adapt the recent SOTA egocentric gaze estimation model [GLC|MODEL][CITE] and all baselines from [CITE] ([I3D-Res50|MODEL] [CITE], [MViT|MODEL][CITE], [GazeMLE|MODEL][CITE] and [AttnTrans|MODEL][CITE]) to the anticipation task.
+188	As presented in Table 4, our method outperforms its direct competitor [DFG+|MODEL], which is the previous SOTA model for egocentric gaze anticipation, by +[2.4%|VALUE] [F1|METRIC] on [Ego4D|DATASET] and +[2.3%|VALUE] [F1|METRIC] on [Aria|DATASET].
+189	Note that the original [DFG|MODEL] and [DFG+|MODEL] used a less powerful backbone encoder, so for fair comparison, we reimplement their method using the same [MViT|MODEL] backbone as our method.
+190	We also observe that methods originally designed for egocentric gaze estimation still work as strong baselines for the egocentric gaze anticipation task.
+191	Our proposed [CSTS|MODEL] model also outperforms these methods, surpassing the recent SOTA for egocentric gaze estimation – [GLC|MODEL] by +[1.9%|VALUE] [F1|METRIC] on [Ego4D|DATASET] and +[1.6%|VALUE] [F1|METRIC] on [Aria|DATASET].
+192	In addition, We also incorporate audio stream into the strongest baseline ([GLC|MODEL]) by a straightforward concatenation whose [F1 score|METRIC] is [38.1%|VALUE] on [Eg4D|DATASET] and [58.5%|VALUE] on [Aria|DATASET].
+193	The marginal gain over [GLC|MODEL] ([+0.3%|VALUE]/+0.2%) suggests that simply using audio stream in a strong baseline without specific design leads to sub-optimal solution in egocentric gaze anticipation problem, which in turn validates the effectiveness and necessity of our approach.
+194	In addition, we evaluate gaze anticipation on each anticipation time step independently and compare with previous methods in Figure 3. Unsurprisingly, the anticipation problem becomes more challenging as the anticipation time step increases farther into the future.
+195	Our [CSTS|MODEL] method consistently outperforms all baselines at all future time steps.
+196	Moreover, we note that our model also produces new SOTA results on egocentric gaze estimation, demonstrating the generalizability and robustness of our approach across gaze modeling tasks.
+197	We include these results in supplementary.
+198	We visually showcase the anticipation results of [CSTS|MODEL] and the baselines in Figure 4. We can see that [GazeMLE|MODEL] [CITE] and [AttnTransit|MODEL] [CITE] produce more uncertainty in prediction heatmaps.
+199	Other methods fail to anticipate the true gaze target, and are likely to be misled by other salient objects.
+200	Our [CSTS|MODEL] approach produces the best gaze anticipation results among all methods.
+201	We attribute this improvement to our novel model design that effectively addresses the unique challenges of forecasting gaze targets in egocentric view.
+202	We provide further insight on our model by visualizing the audio-visual correlations from the spatial fusion module.
+203	For each time step t, we calculate the correlation of each visual token with the single audio token and map it back to the input frames.
+204	The correlation heatmaps are shown in Figure 5. In the first example, the speaker in the middle speaks, then turns her head around to talk with a social partner in the background (frame 1-3).
+205	We observe that our model captures that the audio signal has the highest correlation with spatial region of the speaker while she is speaking.
+206	Then, when she stops talking and turns her head back, the correlation is highest in the background regions, indicating the potential location of her social partner.
+207	The second example illustrates a similar phenomenon: the model captures the speaker at the beginning when she is talking, then attends to background locations when she stops.
+208	These examples suggest our model has the capability to model the audio-visual correlations in spatial dimension to learn a robust audio-visual representation.
+209	In this paper, we propose a novel contrastive spatial-temporal separable fusion approach ([CSTS|MODEL]) for egocentric gaze anticipation.
+210	Our key contribution is breaking down the fusion of the audio and visual modalities into a separate spatial fusion module for learning the spatial co-occurrence of visual features and audio signals, and a temporal fusion module for modeling the changing viewpoint and scene driven by audio stimuli.
+211	We further adopt a contrastive loss on the reweighted audio-visual representations from the fusion modules to facilitate multimodal representation learning.
+212	We demonstrate the benefits of our proposed model design on two egocentric video datasets: Ego4D and Aria.
+213	Our work is a key step for probing into human cognitive process with computational models, and provides important insights into multimodal representation learning, visual forecasting and egocentric video understanding.

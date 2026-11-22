@@ -1,0 +1,183 @@
+# dev paper 117: 978-3-031-73242-3_14 | VisFocus: Prompt-Guided Vision Encoders for OCR-Free Dense Document Understanding
+0	In recent years, notable advancements have been made in the domain of visual document understanding, with the prevailing architecture comprising a cascade of vision and language models.
+1	The text component can either be extracted explicitly with the use of external OCR models in OCR-based approaches, or alternatively, the vision model can be endowed with reading capabilities in OCR-free approaches.
+2	Typically, the queries to the model are input exclusively to the language component, necessitating the visual features to encompass the entire document.
+3	In this paper, we present [VisFocus|MODEL], an OCR-free method designed to better exploit the vision encoder's capacity by coupling it directly with the language prompt.
+4	To do so, we replace the down-sampling layers with layers that receive the input prompt and allow highlighting relevant parts of the document, while disregarding others.
+5	We pair the architecture enhancements with a novel [pre-training|STAGE] task, using language masking on a snippet of the document text fed to the visual encoder in place of the prompt, to empower the model with focusing capabilities.
+6	Consequently, [VisFocus|MODEL] learns to allocate its attention to text patches pertinent to the provided prompt.
+7	Our experiments demonstrate that this prompt-guided visual encoding approach significantly improves performance, achieving state-of-the-art results on various benchmarks.
+8	Document Understanding OCR-free Models
+9	Visual Document Understanding (VDU) aims to extract meaningful information from digitized documents, such as PDFs or images, extending beyond the scope of Optical Character Recognition (OCR).
+10	This field encompasses various tasks, including [DocVQA|MODEL] [CITE], [ChartQA|MODEL] [CITE], [InfoVQA|MODEL][CITE], Key-Value Identification in forms [CITE], [Entity Extraction|MODEL] [CITE] and [Document Classification|MODEL] [CITE].
+11	Traditional VDU approaches rely on OCR to extract textual information from the document[CITE].
+12	These Vision-Language (VL) approaches then take OCR text and spatial features as well as visual tokens of the document as input to generate predictions.
+13	However, running OCR at [training|STAGE] and [inference|STAGE] as a pre-processing step adds additional latency and computational costs [CITE].
+14	In addition, errors originated in the OCR step might propagate to the VL model and deteriorate its performance [CITE].
+15	The OCR-free [CITE] approach emerged as an alternative way for VDU.
+16	Here, the document image is directly fed as input to the vision-language model, bypassing the need for explicit OCR text extraction.
+17	The architecture usually consists of a visual encoder, followed by a language model [CITE] which receives as input the visual representation as well as the input query.
+18	The model is expected to internally first learn to read, and then perform the down-stream task.
+19	To avoid the need for OCR input, an extensive [pre-training|STAGE] stage is performed to endow the vision model with reading capabilities [CITE].
+20	In most OCR-free VDU prior art [CITE], the user query is used as an input to the language model alone, as illustrated on the top left of Figure 1. Specifically, since the visual features are processed independently of the input language query we posit that the visual features could be sub-optimal, containing information irrelevant to the user query.
+21	This misalignment is particularly critical for dense documents, that contain a large amount of text.
+22	For such documents, reading the text properly requires high-resolution input images, containing many pixels of blank areas, figures and text irrelevant to the user query.
+23	Intuitively, these can draw a large portion of the encoded visual tokens, while missing sufficient focus on the desired query.
+24	We suggest a new approach for OCR-free VDU, [VisFocus|MODEL], to generate prompt-aware visual features.
+25	This is achieved by (1) incorporating the user prompt directly in the vision-encoder architecture (top middle of Figure 1) and (2) proposing a complimentary [pre-training|STAGE] scheme (bottom middle of Figure 1), that through this coupling, enables the prompt to focus the model on the relevant text in the document (right part of Figure 1).
+26	Our approach is inspired by the selective scanning method one might employ when searching for an answer within a document: rather than meticulously reading through every word, attention is focused on identifying keywords pertinent to the question.
+27	Once these keywords are identified, closer scrutiny is applied to the surrounding text to extract the desired answer.
+28	Similarly, in [VisFocus|MODEL], the language prompt assigns more weight to relevant visual features by repeatedly merging visual patches of the input document through designated cross-attention mechanism [CITE] with the input prompt.
+29	We term the newly introduced layers Vision-Language Merging Attention (ViLMA) layers.
+30	We empirically show that those carefully located ViLMA layers lead to better alignment of visual and language information, enabling the model to focus on contextually relevant information associated with the language prompt, as illustrated in Figure 1 (right).
+31	Once the interactions between the textual prompt and visual features are enabled within the model architecture, a complimentary [pre-training|STAGE] stage is devised.
+32	This newly introduced [pre-training|STAGE] task, Localized Masked Prompt Modeling ([LMPM|MODEL]), leverages these interactions for guiding the model to search for semantically-related text to the prompt rather than reading the entire document.
+33	This task is illustrated on the bottom middle of Figure 1. The underlying concept is to enable the model to develop hierarchical understanding of the document, initially learning general reading skills [CITE] and subsequently refining its ability to focus on specific parts of the text during the [second stage|STAGE].
+34	By carefully combining the ViLMA layers and the the [LMPM|MODEL] task, the visual encoder learns to focus its attention on the most relevant patches of the input document.
+35	Our empirical analysis shows the contributions of the suggested components (see 4.3); the [LMPM|MODEL] [pre-training|STAGE] stage, the ViLMa layers.
+36	Thus, exhibiting a symbiosis between those architectural and [pre-training|STAGE] enhancements.
+37	To summarize our key contributions: We propose novel patch-merging layers, termed ViLMA , which imbue the visual encoding process with prompt awareness, resulting in improved alignment between vision and language for VDU tasks.
+38	A new [pre-training|STAGE] task tailored for OCR-free VDU, named [LMPM|MODEL], is introduced.
+39	This task encourages the visual encoder to extract visual features relevant for the specific prompt, enhancing the model's ability to discern relevant information.
+40	Through extensive experimentation, we showcase the synergistic impact of combining these architecture enhancements with the introduced [pre-training|STAGE] task.
+41	This leads to state-of-the-art performance on multiple benchmarks compared to previous similarly sized OCR-Free methods.
+42	Document understanding approaches have been widely explored in recent years.
+43	In this domain, two primary approaches have emerged: (a) OCR-based approaches, which rely on document OCR to interpret document images, and (b) OCR-free approaches, which bypass OCR to directly solve high-level tasks.
+44	Initially, research in VDU predominantly relied on OCR-based approaches, where a general natural language model is employed alongside spatial features extracted from 2D document images, in conjunction with pre-extracted OCR text[CITE].
+45	In recent years, advancements in this field have been notable.
+46	Modern methodologies, such as [DocFormer|MODEL] [CITE] and [LayoutLM|MODEL][CITE] leverage transformer-based architectures.
+47	These models are specifically designed to integrate spatial features, text tokens, and their corresponding bounding boxes into rich representations, enabling more effective document understanding.
+48	Additionally, frameworks like [UDOP|MODEL] [CITE] aim at establishing aligned representations of spatial and textual embeddings, which are then fed into a unified encoder.
+49	This strong reliance on OCR presents several drawbacks: (1) it relies on off-the-shelf tools, making it susceptible to their errors; (2) it increases the complexity of models and computational overhead (3) processing the entire extracted text can result in unnecessary computations, especially in cases where only specific regions or aspects of the document are relevant to the task at hand.
+50	This paved the way for OCR-free approaches.
+51	[Donut|MODEL] [CITE] and [Dessurt|MODEL] [CITE] were pioneering works in the realm of OCR-free VDU, introducing models that exclusively process document images without reliance on OCR.
+52	These works have shown the significance of equipping models with reading capabilities during [pre-training|STAGE] to enhance downstream task performance.
+53	Subsequently, [Pix2Struct|MODEL] [CITE] demonstrated performance gains by training larger models with expanded datasets and incorporating additional [pre-training|STAGE] tasks.
+54	Notably, [Pix2Struct|MODEL] opts for rendering the prompt onto the input image, integrating it visually rather than inputting it directly to the language model.
+55	This makes the visual features prompt-dependant; however, the use of rendering limits the semantic usefulness of the input prompt.
+56	In contrast, [VisFocus|MODEL] leverages the prompt in a manner that facilitates semantic understanding, enabling the visual features to prioritize relevant information more effectively.
+57	A concurrent work to ours [CITE] injects the user prompt to arbitrary self-attention layers [CITE] of a [ViT|MODEL] [CITE] encoder to promote the alignment of visual and lingual features of VL models.
+58	While excelling on scene-text images of typically few words, it lacks the crucial complementary [pre-training|STAGE] task for reading text segments relevant to the prompt and thus reports low performance for VDU.
+59	A notable category of OCR-free methods is [Large Vision-Language|MODEL] Models (LVLMs), including [Qwen-VL|MODEL][CITE], [PaLi-3|MODEL][CITE], [MPlug-DocOwl|MODEL][CITE], [ScreenAI|MODEL][CITE] and others [CITE].
+60	Their main theme is scaling up both the vision encoder, e.g. to [ViT-L|MODEL], ViT-H or [ViT-G|MODEL] [CITE], and the LM to [Large Language|MODEL] Models (LLMs), e.g. [CITE].
+61	Those two components are often connected by advanced alignment modules [CITE], such as [Q-Former|MODEL][CITE].
+62	Altogether, these components accumulate to models with billions of parameters, necessitating a significant amount of memory, computational resources, and training data to achieve their superior performance in VDU tasks.
+63	We suggest a new OCR-free document understanding method called [VisFocus|MODEL].
+64	Our approach revolves around the need to enable interaction between the visual features and the language prompt.
+65	To do so, new layers named ViLMA are incorporated into the vision encoder architecture as described in 3.1. During these interactions, a specifically designed [pre-training|STAGE] stage ([LMPM|MODEL]) guides the vision encoder to concentrate on the pertinent text patches within the document image in relation to the prompt([3.2|VALUE]).
+66	OCR-free architectures are typically composed of two main components: a visual encoder MV responsible for encoding an input document image X into visual features Z:
+67	and a language model ML, that receives both the encoded image and the user prompt p as an input to produce the final prediction Y:
+68	Our objective is to improve the performance over document understanding tasks by introducing the prompt sequence earlier in the model.
+69	To this end, instead of having a visual representation of the input document independent of the prompt, [VisFocus|MODEL]'s encoder MV3.5ptp encodes the document image with respect to the language prompt (a question, instruction, etc.) to produce prompt-aware features Zp:
+70	When integrated with our proposed [pre-training|STAGE] scheme which we present in 3.2, this enables the encoder to focus on more relevant text patches of the image with respect to the prompt, as demonstrated at the right side of Fig. 1.
+71	In both previous approaches and in ours, the prompt is also used as an input to the language model, such that the overall model M formulation reads:
+72	Next we specify the architectural enhancements in MV3.5ptp, to enable interaction between visual feature maps and the prompt p.
+73	The vision encoder MV3.5pt of [VisFocus|MODEL] is based on the [Swin|MODEL] transformer[CITE], chosen for its hierarchical architecture designed to capture both local and global information effectively.
+74	The model merges neighbouring patches via patch merging layers, and thus aggregates information into larger more abstract representations at higher scales.
+75	To promote the model's attention towards patches relevant to the input prompt, we chose to intervene at the patch merging layers and modify them accordingly, ensuring that the captured information is contingent on the prompt.
+76	We term the newly introduced patch merging mechanism ViLMA, which stands for VIsion-Language Merging Attention.
+77	The upper part of Figure 2 illustrates where the ViLMA layers are incorporated in [SwinV2|MODEL] transformer instead of the original patch merging layers, and the mechanism of a single ViLMA layer is shown at the bottom.
+78	Similarly to the original [Swin|MODEL] patch-merging layers, ViLMA concatenates the features of each group of 2× 2 neighbouring patches, creating a feature map of size L/4 × 4c from the original feature map of size L × c, where L is the spatial dimension and c is the corresponding number of channels.
+79	Then, a linear layer is applied to aggregate the spatial information into higher-level features, concurrently decreasing the feature count by a factor of 2, yielding a feature map with dimensions L/4 × 2c.
+80	To ensure that the feature reduction aligns with the prompt, we introduce an interaction layer between the visual features and the prompt.
+81	This cross-attention layer is incorporated just before the projection layer, enabling down-sampling to be conducted relative to the prompt.
+82	Following [CITE] rather than utilizing the original prompt p to guide the encoding of visual features, we employ a frozen language encoder to generate a context-aware representation of the prompt: emb(p).
+83	Subsequently, the visual feature map, F, is passed through a Multi-Head Cross Attention (MHCA) layer [CITE], together with the prompt encoding.
+84	This is followed by normalization and additive layers.
+85	Thus, for every feature map:
+86	where in the cross attention layer, the visual feature map F is used as the query and the prompt embeddings emb(p) are used as both the keys and values.
+87	While incorporating ViLMA facilitates the model's interaction with the user prompt during downsampling, it does not explicitly guide the vision encoder towards focusing on the most relevant text patches.
+88	To address this, we introduce a new [pre-training|STAGE] task called [LMPM|MODEL] (Localized Masked Prompt Modeling), as an additional stage in the [pre-training|STAGE] scheme outlined in Figure 3. The overall training process comprises three stages: (1) an LtR (Learn to Read) [CITE] stage, (2) an [LMPM|MODEL] stage and (3) a [fine-tuning|STAGE] stage over the downstream task.
+89	The objective of this stage is to equip the model with the ability to comprehend text effectively.
+90	The crucial role of this step has been demonstrated in OCR-Free literature [CITE],where its significance in improving the model's ability to process textual information within documents has been shown.
+91	Hence, for this basic stage, we align with previous work and adopt the [pre-training|STAGE] task of predicting the words in the document in their order of appearance, supervised by external annotations or OCR transcription of the text.
+92	The corresponding loss function reads:
+93	where LCE denotes the cross entropy loss, and YOCR3.5pt is the top-to-bottom and left-to-right raster-scan order of the text in the input document X.
+94	The primary objective of this stage is to guide the model's attention towards the pertinent sections of the document.
+95	To address this, we leverage T5's [CITE] denoising objective: for a given sequence, a portion of the tokens are randomly masked and replaced by sentinel tokens, where spans of consecutive tokens are assigned to a single sentinel token.
+96	The task is to predict the omitted spans of tokens, separated by the same sentinel tokens utilized in the input sequence.
+97	While adopting this general approach, instead of processing the entire document text, we opt to randomly sample a local span of tokens as illustrated on the right side of Figure 3. We then apply the Masked Language Modeling (MLM) task to this span while keeping the visual text visible.
+98	This masked span s is subsequently used as a prompt, as we apply the cross entropy loss to predict the masked tokens:
+99	where YLMPM3.5pt is the set of masked tokens, and s is the masked sampled sequence.
+100	Given that the LtR task remains constant and is not dependent on the prompt, this stage is [trained|STAGE] with the original [Swin|MODEL] patch merging layers.
+101	The integration of ViLMA layers into the architecture occurs only in the [LMPM|MODEL] stage where those layers are randomly initialized.
+102	While feeding the prompt embedding directly to the language model is the common practice, and has been shown to be effective [CITE], incorporating the prompt as input for both the vision encoder and the language model presents a challenge: the language model might compensate for any missing visual information from the vision encoder, effectively performing the Masked Language Modeling (MLM) task.
+103	To address this concern and encourage the vision encoder to develop its own focusing capabilities independently of the language model, both components need to be trained accordingly.
+104	To foster this independence, inspired by the [Dropout|HPARAM_NAME] technique [CITE], we adopt a strategy where the prompt is concatenated to the language model's input with a certain probability ρ[0,1] and omitted otherwise, such that,
+105	where ε[0,1] is sampled uniformly at random at every training step.
+106	The benefits of applying [LMPM|MODEL] are illustrated in Figure 4 where the attention maps of the last ViLMA layer are depicted relative to words from the input query.
+107	In the top panel, where [LMPM|MODEL] is utilized, the model exhibits a focused attention on relevant words, while in the bottom panel, where the [LMPM|MODEL] stage is omitted, the model's attention appears scattered.
+108	For instance, when examining attention relative to the word "diameter" the model [trained|STAGE] with [LMPM|MODEL] focuses on related terms such as "under-ream" and "180 degrees" showcasing its improved ability to discern contextually relevant information.
+109	Further quantitative analysis of [LMPM|MODEL] and (8) are demonstrated in 4.3.
+110	We first present our experimental setup in 4.1, followed by results comparing to previous approaches on various Document [VQA|DATASET] benchmarks in 4.2. We then present an ablation study showing the contribution individual components of our method and their synergy in 4.3. Finally we show a performance analysis [VisFocus|MODEL] on varying document densities, showcasing its even increasing contribution for dense documents.
+111	Implementation details and further information on all datasets can be found in the appendix.
+112	As stated in 3, [VisFocus|MODEL] is composed of three main components: a vision encoder trained to extract visual features from high-resolution documents images, a projection module, and an Language Model (LM) that receives both the prompt and the projected visual features, yielding the final output.
+113	[VisFocus|MODEL] utilizes [SwinV2|MODEL][CITE] and T5 models [CITE] as the vision encoder and language model, [pre-trained|STAGE] on [ImageNet-1K|MODEL] [CITE] and "Colossal Clean Crawled Corpus" (C4) [CITE], respectively.
+114	In all our experiments, we utilize the SwinV2-Small variant.
+115	To align the output visual features with the LM, we employ a small multi-layer perceptron.
+116	This module, [trained|STAGE] from scratch, projects the vision encoder's output into a shared latent space with the LM's input, before feeding it into the LM as input embeddings.
+117	We introduce two variants of our model: [VisFocus-S|MODEL] and [VisFocus-B|MODEL], which incorporate the T5-Small and T5-Base variants, respectively.
+118	We compare [VisFocus|MODEL] against corresponding baselines without the ViLMA layers and [LMPM|MODEL] [pre-training|STAGE] stage.
+119	We refer to those as "Baseline-{S,B}".
+120	In all our experiments, for both training and [fine-tuning|STAGE], we [train|STAGE] on 8 A100 GPUs with bfloat-[precision|METRIC].
+121	We use [AdamW|OPTIMIZER] [CITE] optimizer with [cosine|HPARAM_VALUE] annealing [CITE] [learning rate|HPARAM_NAME] scheduler and [warm-up|HPARAM_NAME].
+122	We [train|STAGE] on high resolution input images of 1536× 768. The complete implementation details and training recipes can be found in the Appendix.
+123	At the [pre-training|STAGE] stages, we [train|STAGE] our models on the IDL dataset [CITE] of document pages with OCR annotations.
+124	We evaluate our method against previous approaches over five different [VQA|DATASET] benchmarks containing various domains: documents, infographics, charts and book covers.
+125	[DocVQA|MODEL][CITE], a subset of IDL, consists of 14k document images and 40k questions.
+126	InfographicsVQA (InfoVQA)[CITE] consists of 5k infographic images crawled from the web and 30k questions.
+127	[ChartQA|MODEL][CITE] contains chart images with questions requiring both visual and logical reasoning.
+128	It consists of 9.6K human-written questions and 23.1K generated questions based on summaries.
+129	[OCR-VQA|MODEL][CITE] is a large-scale dataset of 200k book cover images and 1M questions.
+130	AI2 Diagrams (AI2D)[CITE] consists of 5K grade-school science diagrams, with corresponding multiple-choice questions.
+131	For DocVQA and InfoVQA we report Average Normalized Levenshtein Similarity ([ANLS|METRIC]) metric [CITE], for ChartQA we follow [CITE] and report average Relaxed [Accuracy|METRIC] ([RA|METRIC]), and on [OCR-VQA|DATASET] and AI2D we report Exact Match ([EM|METRIC]).
+132	All of which are defined in the appendix for brevity.
+133	More information about datasets and metrics can found in Appendix.
+134	We compare [VisFocus|MODEL] to state-of-the-art OCR-free approaches for the small and base model size category.
+135	In the small category we compare to [Dessurt|MODEL] [CITE] and [Donut|MODEL] [CITE] which are [pre-trained|STAGE] using the LtR task ((6)) on a corpus of real and synthetic documents.
+136	In the base category we compare to [Pix2Struct-B|MODEL] [CITE] which uses screen-shot parsing as a [pre-training|STAGE] task, and [ScreenAI|MODEL] [CITE] which uses screen user interfaces for [pre-training|STAGE].
+137	For completeness, we present the results of other notable LVLMs.
+138	We compare the performance of our model to previous methods over five different benchmarks in Table 1 as specified in 4.1.3. The listed methods are categorized into three groups by model size.
+139	Those of base and small sizes are compared against our [VisFocus|MODEL] variants of the same size category.
+140	[Large|MODEL] models with billions of parameters are included for completeness, as those require substantially more data and computational resources.
+141	[VisFocus|MODEL] improves over the baseline across all datasets in the base category and most datasets in the small category.
+142	It can be seen that [VisFocus-S|MODEL] and [VisFocus-B|MODEL] yield a performance gap of +[1.6|VALUE], +[1.2|VALUE] points on [DocVQA|DATASET], +[3.8|VALUE], +[5.1|VALUE] on [InfoVQA|DATASET], +3.7, +4.6 on ChartQA, +0.7, +3.1 on [OCR-VQA|DATASET] and -0.1, +2.2 on AI2D over their corresponding baselines.
+143	Notice that the additional parameter count attributed to the introduction of ViLMA layers are an order of magnitude smaller than the model size.
+144	Our approach achieves state-of-the-art performance, surpassing prior methods on four out of five benchmarks for the small category and on all benchmarks for the base category.
+145	While the performance of [VisFocus|MODEL] over InfoVQA is significantly better than other methods oriented at equipping the model with reading capabilities (e.g., Donut and Dessurt), it is still lower than [Pix2Struct|MODEL].
+146	Considering that reasoning about infographics not only requires reading textual information but also processing other visuals, the gap is likely attributed to our focus on reading the most relevant parts of the document compared to [Pix2Struct|MODEL], which [trains|STAGE] with more diverse [pre-training|STAGE] tasks and over a larger diverse dataset, not publicly available.
+147	We conduct an ablation study breaking down the impact of each component of [VisFocus|MODEL] individually and pilling those up gradually to showcase the synergy when using both architectural enhancements and the [pre-training|STAGE] scheme together.
+148	We evaluate [VisFocus-B|MODEL] and report [ANLS|METRIC] on the formal validation set of DocVQA for simplicity and the formal test set of ChartQA in Table 2. Each row in the table represents each of our contributions added independently, starting from our baseline, with all of the examined components disabled.
+149	We first quantify the contribution of architectural enhancements alone.
+150	As can be seen in the second line of Table 2, the transition from [Swin|MODEL]'s patch-merging layers to [ViLMA layers|MODEL] add +[0.4|VALUE] and +[2.2|VALUE] points on [DocVQA|DATASET] and [ChartQA|DATASET] respectively.
+151	The contribution of the ViLMA layers fulfills its potential when complemented by an appropriate [pre-training|STAGE] task to encourage the encoded visual features to focus on relevant text patches.
+152	This is reflected by the additional +[0.5|VALUE] and +[1.0|VALUE] points on [DocVQA|DATASET] and [ChartQA|DATASET] respectively, as specified in the third row of Table 2. To ensure that the vision encoder attends to the prompt (provided via the ViLMA layers) and does not ignore it, we employ (8) to randomly skip the concatenation of the prompt to the LM’s input.
+153	The final row in Table 2 quantifies the benefits of this technique by +[0.4|VALUE] and +[1.4|VALUE] point gains on [DocVQA|DATASET] and [ChartQA|DATASET], respectively.
+154	In this section we examine alternative ways to insert the prompt to the model, comparing our ViLMA layers to previous approaches.
+155	Table 3 compares between (1) the baseline approach of inserting the prompt to the language model alone (as done in e.g. Donut and Dessurt), (2) the approach suggested in [Pix2Struct|MODEL] of rendering the prompt on top of the input image, and (3) our newly introduced ViLMA layers.
+156	ViLMA layers insert the prompt directly to the vision encoder patch-merging layers in addition to the LM input.
+157	This approach yields an improvement over the baseline, achieving gains +0.4 and +2.2 points on DocVQA and ChartQA, respectively.
+158	The rendering approach on contrast, lowers the results compared to the baseline approach.
+159	Note that for a fair comparison we [pre-trained|STAGE] all of the models in the same way with LtR only ((6)) and without [LMPM|MODEL].
+160	Hence, we hypothesize that rendering the prompt on top of the image was more effective when applied under the [pre-training|STAGE] tasks and data suggested in [Pix2Struct|MODEL], but underperforms when only [fine-tuned|STAGE] using this approach.
+161	To further quantify the contribution of substituting patch-merging layers with ViLMA layers within each block, we perform an ablation study as presented in Table 4. Each row of the table corresponds to a [fine-tuning|STAGE] experiment where a subset of patch-merging layers are replaced with ViLMA layers.
+162	Our findings indicate that integrating ViLMA layers into deeper blocks yields more significant improvements.
+163	Specifically, employing [ViLMA layers|MODEL] in all blocks results in the highest performance enhancement of +[1.3|VALUE] and +[4.6|VALUE] points, compared to a relatively lower improvement of [+0.7|VALUE] and +2.8 points on [DocVQA|DATASET] and [ChartQA|DATASET] respectively, when replacing only the last two layers.
+164	Figure 5 provides qualitative examples comparing [Baseline-B|MODEL] and [VisFocus-B|MODEL]. In the [Baseline-B|MODEL], the visual tokens represent the entire document content rather than just what is relevant to the specific prompt.
+165	This sometimes leads to incorrect predictions, as the baseline model may extract an answer from irrelevant text patches.
+166	This effect is visualized in Figure 4, where the cross-attention maps inside the ViLMA layers are plotted as heatmaps on top of the input image, showing the interactions between different tokens in the prompt and the visual patches.
+167	These visualizations offer clear insights into how [VisFocus|MODEL] learns to subjectively encode the document in relation to the given input query.
+168	In the following experiment we showcase the benefits of [VisFocus|MODEL]'s ability to focus on the most relevant text patches among all, possibly many, irrelevant text patches in dense documents.
+169	To this end, we measure the performance on subsets of documents with increasing densities (word counts).
+170	This is done by grouping the validation set of DocVQA to overlapping groups according to the minimum number of words (400, 500, 600, 700 and 800).
+171	For example, the first group consists of all documents containing at least 500 words, while the last group consists of all documents with at least 800 words.
+172	We compare the performance of [VisFocus|MODEL] versus the baseline across these groups in Figure 6. The consistently increasing performance gap on denser documents, ranging from [+0.7|VALUE] to [+2.3|VALUE] for all documents containing at least 400 and 800 words, respectively.
+173	This is aligned with our conjecture that in denser documents, focusing on the most relevant text patches to the specific user prompt is even more significant, given the larger amount of redundant information in the document.
+174	In this work, we propose a novel way to make the visual encoding in OCR-Free VDU models aware of the user query.
+175	Consequently, the model learns to focus on reading the most relevant text in the document.
+176	The proposed method, [VisFocus|MODEL], couples the patch merging layers of a [Swin|MODEL] transformer encoder with the user query inside newly introduced Vision-Language Merging Attention (ViLMa) layers.
+177	These are trained to focus mostly on encoding text relevant to the user query via a designated Localized Masked Prompt Modeling ([LMPM|MODEL]) task.
+178	Those complementary components work in synergy to achieve state-of-the-art performance over a variety of document [VQA|DATASET] tasks.
+179	The purpose of this work is to equip the model with prompt-guided reading capabilities, and thus it is encouraged to focus on relevant text.
+180	A valid future research direction is the design of additional prompt-aware [pre-train|STAGE] tasks, that guide the visual encoder to focus on content relevant to the user query beyond text.
+181	Specifically, this has the potential to improve performance on documents containing infographics, charts, and figures as well as on other domains.

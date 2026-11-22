@@ -1,0 +1,241 @@
+# test paper 2: 978-3-031-72624-8_6 | AMEGO: Active Memory from long EGOcentric videos
+0	Egocentric videos provide a unique perspective into individuals' daily experiences, yet their unstructured nature presents challenges for perception.
+1	In this paper, we introduce [AMEGO|MODEL], a novel approach aimed at enhancing the comprehension of very-long egocentric videos.
+2	Inspired by the human's ability to maintain information from a single watching, [AMEGO|MODEL] focuses on constructing a self-contained representations from one egocentric video, capturing key locations and object interactions.
+3	This representation is semantic-free and facilitates multiple queries without the need to reprocess the entire visual content.
+4	Additionally, to evaluate our understanding of very-long egocentric videos, we introduce the new [Active Memories Benchmark|DATASET] (AMB), composed of more than 20K of highly challenging visual queries from EPIC-KITCHENS.
+5	These queries cover different levels of video reasoning (sequencing, concurrency and temporal grounding) to assess detailed video understanding capabilities.
+6	We showcase improved performance of [AMEGO|MODEL] on AMB, surpassing other video QA baselines by a substantial margin.
+7	Long video understanding Egocentric vision
+8	Episodic memory is a fundamental aspect of human cognition, which allows us to remember and [recall|METRIC] our unique personal experiences [CITE].
+9	Recently, there has been growing interest in leveraging first-person or egocentric videos to develop artificial episodic memory systems [CITE] that identify temporal segments from the video that contain answers to questions [CITE] or occurrences of objects [CITE] and activities [CITE].
+10	Critically, these approaches build representations of long videos from uniformly sampled frame or clip features, and then [train|STAGE] a model to retrieve salient moments from the video using them.
+11	This has three drawbacks: (1) they are human activity agnostic –- the simplistic uniform sampling of frames is done without an understanding of where the camera-wearer is, when object interactions occur, or what hand the camera-wearer uses, which are key parameters of human activity, (2) they rely on semantically labelled training data –- explicitly training encoders to relate the query to the input video representations, and (3) they are difficult to interpret –- the implicit representations do not directly reveal human activity leaving such approaches largely as black boxes.
+12	To address these issues, we present [AMEGO|MODEL], an Active Memory of the EGOcentric video, which serves as an explicit, structured representation that captures both objects interacted with, locations visited, and the interplay between the two (see Figure 1).
+13	Specifically, [AMEGO|MODEL] is composed of (i) a collection of hand-object interaction (HOI) tracklets, which contain consistent interactions between the camera wearer and objects, and (ii) location segments, representing temporal intervals during which the camera wearer engages in activities within specific locations.
+14	Importantly, the tracklets and segments are built using visual perception models of human activity and motion rather than a naive sampling of frames.
+15	Such models capture information like "has an object-interaction begun or ended?", "is an interaction ongoing, despite hands not visible?", and so on, leading to representations that are directly tied to activities.
+16	We populate our [AMEGO|MODEL] memory following a three-step process: first, we identify the onset of object interactions; second, we detect the conclusion of ongoing interactions; and finally, we match concluded interactions to previously observed object or location instances.
+17	This online pipeline is preferred for efficiently storing and preserving only the relevant information, mirroring the way humans build episodic memories in everyday activities [CITE].
+18	Each step uses off-the-shelf visual perception models, resulting in a training-free approach.
+19	Noticeably, the resulting tracklets and segments are not associated with any fixed taxonomy of objects or locations, resulting in a semantic-free, queryable memory that can be used to answer questions about the video.
+20	By simply providing an image of an object or a location of interest, it is possible to access the related information using feature matching.
+21	Thanks to its ability to use visual features in a semantic-free manner, [AMEGO|MODEL] is more adept at distinguishing objects with subtle differences.
+22	This enhances its robustness and flexibility in capturing a wide range of interactions.
+23	To evaluate [AMEGO|MODEL], we propose the [Active Memories Benchmark|DATASET] (AMB) – composed of more than 20K visual question-answer pairs covering active objects, locations, and their interplay.
+24	We center the questions around 3 levels of reasoning, i.e. sequencing, concurrency, and temporal grounding.
+25	Notably, our benchmark is the first to tackle simultaneously interacting objects and locations.
+26	[AMEGO|MODEL] achieves state of the art results on [AMB|DATASET], surpassing other common Video QA baselines by [12.7%|VALUE].
+27	This performance underlines its capabilities across the three reasoning levels.
+28	Long video understanding.
+29	Long videos have gained significant interest recently, largely due to the emergence of large-scale egocentric datasets [CITE].
+30	The task involves understanding videos lasting for minutes or even hours, leading to the creation of specialised models [CITE].
+31	Several question-answering benchmarks have been introduced to evaluate models' proficiency in understanding long videos [CITE].
+32	Among these, the widely adopted benchmark [EgoSchema|MODEL] [CITE] focuses on videos of up to 3 minutes in duration.
+33	Another benchmark, [ReST|MODEL] [CITE], shares similarities with ours as it focuses on visual queries over long egocentric videos.
+34	However, it does not target locations and only emphasises object interactions.
+35	Different approaches have tackled long video understanding: some treat it as a natural language question answering task by first captioning the video and then using LLMs to answer queries [CITE].
+36	Others integrate LLMs with a video encoder, leveraging the powerful comprehension and generation capabilities of LLMs [CITE].
+37	Our approach is similar to [CITE], proposing a structured representation of the video, but we specifically focus on interactions rather than indiscriminately memorising all the objects in the video.
+38	Structured video representations.
+39	Various studies have explored methods for enhancing video representations by incorporating structured information.
+40	Contextual relationships have been a key focus, with numerous works investigating relationships between objects and actors [CITE], as well as among actions [CITE] using graph-based models.
+41	In the realm of egocentric vision, efforts have been made to construct structured representations of videos.
+42	For instance, [CITE] proposes grouping clips by activity threads, while [CITE] introduces egocentric scene graphs to capture interactions of the camera wearer.
+43	[CITE] focuses on constructing a human-centric representation of scenes by capturing the spatial locations of interactions, while [CITE] builds an allocentric top-down semantic scene representations, grounding the position of objects, from a video capturing a tour of the environment.
+44	Despite addressing various aspects of activities, these approaches do not capture the multiple dimensions inherent in egocentric videos –- namely, object interactions, key locations, and their interplay.
+45	Video summarisation.
+46	Another related task is video summarisation [CITE] whose aim is to generate a shorter version of the video in the form of key frames or key shots.
+47	Egocentric summarisation approaches consider important people and objects [CITE], essential events [CITE] or aesthetic characteristics of key frames [CITE].
+48	Some works have also proposed generating the summaries in an online fashion [CITE] but do not target a structured representation of the video.
+49	[CITE] proposes a generic object finder, which automatically detects and clusters manipulated objects generating a timeline of the interactions.
+50	However, they do not exploit the temporal dimension proposing a system which is affected by noise coming from the detector.
+51	Another work which is related to ours is [CITE].
+52	The method introduces a storyline representation for egocentric videos, summarising them based on actors, events, locations, and objects.
+53	It allows querying across dimensions using boolean operators.
+54	However, it mainly detects predefined attractions and supporting objects, which are visually distinct.
+55	Our work focuses on finer activities in cluttered scenes.
+56	Given a long and untrimmed egocentric video, we aim to capture the knowledge of active objects, key locations and their interplay using a unified structured representation.
+57	Such a representation must be self-contained –- providing a full description of the camera-wearer's interactions with objects and locations –- and queryable –- as it should help retrieve temporal segments in the video indicating when an object was used, when a location was visited and their intersection (i.e. when an object was used in a specific location).
+58	In short, it is an Active Memory of the EGOcentric video, named hereinafter [AMEGO|MODEL].
+59	We decompose the long egocentric video V into a set of hand-object interaction (HOI) tracklets (O) and location segments (L).
+60	Each HOI tracklet is a spatio-temporal representation of an object consistently interacting with at least one hand of the subject.
+61	It is characterised by spatio-temporal bounding boxes and their appearence features.
+62	Each location segment corresponds to the window of time where the camera-wearer visits a location to perform interactions, i.e we are interested in activity-centric zones or hot-spots for interactions.
+63	Put together, the HOI tracklets and location segments form a memory of what objects the camera-wearer interacts with over time, in which locations, and how those objects are moved around the scene.
+64	This memory E = {O, L} is built online, eliminating the need for reprocessing past visual information, and then queried to answer a variety of questions about objects, locations and their interplay, as our experiments will show.
+65	Critically, our representations are semantic-free –- they represent instances of objects and locations but are not tied to a fixed taxonomy of labels or a known vocabulary.
+66	They are tied to the visuals of objects and not to discrete categories, allowing a more fine-grained distinction.
+67	In the following sections, we describe our pipeline to characterise and store object interactions (3.1), to identify location segments (3.2), and then to put them together to form our [AMEGO|MODEL] representation.
+68	Finally, we describe how to query it to answer various questions (3.3).
+69	We begin by characterising object interactions as HOI tracklets O. Each tracklet oi O is a tuple (ts, te, bt, h, id) where (ts, te) are the start and end frames of the interaction, bt is the sequence of bounding boxes representing the object in each frame, h is the hand side that performs the interaction (i.e., left or right), and id is the object instance associated to the tracklet.
+70	We iteratively build O. At each frame Vt we perform 3 main steps: (1) initialise possible new candidate HOI tracklets, (2) update the HOI tracklets that are active (i.e. corresponding to ongoing interactions), and (3) store the ones that terminate in the memory E, and assign their corresponding object instance.
+72	We use a class-agnostic hand-object interaction detector [CITE], which provides a set of active object and hand bounding boxes denoted as Bot and Bht respectively.
+73	We initiate a new HOI tracklet oi for each new hand-object interaction, defined as a tubelet comprising at least so bounding boxes exhibiting strong spatial overlap within a temporal window of ws frames (Figure 2, top-left).
+74	This spatio-temporal filtering allows us to account for noise as the result of hand-object detectors applied independently over frames.
+75	By leveraging the duration of natural hand-object interactions, we can reliably identify new active HOI tracklets, ensuring spatio-temporal consistency in the detections.
+76	The HOI tracklet oi is now considered active and is added to O.
+77	For all subsequent frames, we calculate the intersection over union ([IoU|MODEL]) for each object interacting with the same hand side.
+78	Matching bounding boxes over a threshold, θ, are assigned to the tracklet oi.
+79	When bounding boxes cannot be assigned to the tracklet, it is considered complete.
+80	Updating Next, we need to capture the entire duration of the interaction, and concurrently, capture all spatial occurrences of the object, performing interaction-aware tracking.
+81	While the frame-level HOI detectors are sufficient to identify new interactions, they are unable to reliably extend tracks over time where hands or objects exit the egocentric field of view.
+82	Instead, we use an off-the-shelf single-object tracker (SOT) [CITE] which can reliably track the object across the whole interaction.
+83	(Figure 2, bottom-left).
+84	Specifically, for each active object track oi we initialise a SOT.
+85	We consider the track oi completed if there are no associated detections Bo for eo consecutive frames, while the hand h remains visible.
+86	This is because when the hand is out of view, it is likely to still be holding the object.
+87	This results in a spatio-temporal track Toi which tracks the object's position, but lacks information about the interaction itself.
+88	At this point, oi contains information about its temporal duration (start and end time) and spatial bounding boxes corresponding to the active object, by combining the strengths of frame-based HOI detection and the SOT.
+89	Assignment and storing Finally, we match oi to already seen object instances in our memory.
+90	Specifically, given the set of stored HOI tracklets Ot observed so far, and the set of running SOT tracks Tt, we check whether oi can be matched to an existing object instance or if we need to start a new one.
+91	To do this, we first compute the visual features of oi:
+92	where Voi is the set of frames associated with oi, bok is the detection for frame k and γ is a visual feature extractor (in our experiments, [DINOv2|MODEL] [CITE]).
+93	To match oi with instances in Ot, we use an online clustering approach based on f(oi).
+94	The similarity between oi and a specific object instance idj is computed as follows:
+95	where Ot idj are the HOI tracklets belonging to instance idj and <.> measures the cosine similarity.
+96	We assign oi to the object instance idj* that maximizes Eqn.
+97	(2), and is above a specified threshold, θ.
+98	Note that if any tracker in Tt overlaps significantly with oi, and the tracker confidence is higher than the maximum similarity above, then it is assigned to the tracker's instance.
+99	Otherwise, oi is assigned to the corresponding instance idj*.
+100	If the maximum similarity is below the threshold, a new instance is created for oi (Figure 2, bottom).
+101	At the end of this stage we associate f(oi) and the assigned instance to oi, and store it into E. We will refer to this confirmed tracklet as Oi.
+102	It becomes part of [AMEGO|MODEL] and can be consequently used in the querying process.
+103	We define the set of location segments L as the temporal segments when the subject is carrying out interactions at different activity-centric zones.
+104	As a subject may interact with multiple objects simultaneously but can only be present in one hot-spot at a time, each location segment li L is modelled as a temporal interval corresponding to the start and end of an interaction.
+105	Like object interactions, L is populated online, and in two steps as follows.
+106	Temporal segmentation Given the egocentric frame Vt and the hand detections Bht, to understand whether the hand is interacting with an object while being in a location, we compute the optical flow between Vt-1 and Vt and check hand presence via |Bht|>0. We consider the subject carrying out a task if both optical flow has low norm and there is at least one detected hand.
+107	We used the criteria discussed above as proxies to determine whether the subject has paused (through low optical flow) and is actively interacting with the scene (through a detected hand).
+108	Similar to the process for determining HOI tracklets, we adopt temporal filtering and consider a location segment, lj, to be active only if these two conditions are verified for a consecutive number of frames, sl.
+109	Similarly, we terminate lj when we observe a consecutive number of frames, el, with either optical flow norm above the threshold or absent of hand detections.
+110	At the end of this stage, we have temporally defined lj but we still need to match it to previous location segments at the same hot-spot.
+111	Assignment and storing We utilise a visual feature extractor σ for locations, to compute average features for the location segment denoted as g(lj).
+112	Next, we calculate similarity scores between the stored location instances and lj by computing the average cosine similarity.
+113	We assign lj to the instance that maximizes the similarity beyond a specified threshold, τ.
+114	If the threshold is not met, a new instance is created.
+115	Finally, we pair g(lj) and the assigned instance to lj, and store it into E. We will refer to this confirmed location segment as Lj.
+116	After processing the whole video we obtain our [AMEGO|MODEL]: a complete set of HOI tracklets O and Location segments L (see Figure 3).
+117	Utilising [AMEGO|MODEL], we can determine whether any object has been in use and if the person has interacted at any locations.
+118	We achieve this in a semantic-free retrieval manner.
+119	Given an object image, qo, we first extract its visual features, f(qo), using γ.
+120	Subsequently, we assign it an object instance, qid, based on the similarity between its visual features and those in O. With the obtained qid, we can query E to retrieve information about its interactions.
+121	For instance, by searching for all tracklets in O qid, and their interaction intervals (ts, te), we can identify all the temporal segments when qid has been used.
+122	Similarly, using σ, we can match any input location image to L in an identical manner.
+123	Consequently, leveraging the common temporal dimension, we can understand where query objects have been used or what objects have been used at the query location.
+124	This process allows us to answer any set of queries involving objects and locations without reprocessing the entire video.
+125	Inside E, we encapsulate all the information about what occurred in the video.
+126	This transforms [AMEGO|MODEL] into an active memory of the video that, regardless of queries, is aware of what interactions took place at any point in the video.
+127	We propose the [Active Memories Benchmark|DATASET] (AMB) –- a comprehensive framework to study the interaction between active objects, locations, and their interplay in long egocentric videos, which form key components of daily human activity.
+128	The benchmark consists of 20.5k queries covering various levels of reasoning.
+129	The queries take the form of multiple-choice questions ranging from simple questions about object use (e.g., What did I use with [VQ]? where [VQ] is a visual crop of an object).
+130	Given a set of [VA] visual answers, the task is to select the correct representation of an object that has been used at the same time as the object represented in [VQ].
+131	Similarly, questions can be answered on the interplay between locations and objects, e.g. What locations did I use [VQ] in?
+132	The answer here would be a set of correct location representations [{LA, ...}].
+133	Critically, each visual query of an object [VQ], visual object answer [VA], location query [LQ] or location answer [LA] are parameterised as visual crops [CITE] to mitigate the need for a fixed vocabulary or taxonomy resulting in biases associated with language.
+134	Forming a language-free benchmark avoids models that neglect visual data when answering the questions [CITE].
+135	See Fig. 4 for a visual example.
+136	To construct our benchmark, we build a set of visual query templates that involve objects, locations, and their natural interplay (See Table 1).
+137	We structure our benchmark evaluation around three main reasoning levels, which serve as essential building blocks to enable higher-level activity understanding.
+138	Sequencing ([SQ|MODEL]) questions assess the ability to discriminate the temporal order of events.
+139	For example, can the model order interactions in time and identify which object the subject used before or after using another object?
+140	These are captured by templates Q1-4.
+141	Concurrency ([CO|MODEL]) questions assess the ability to capture multiple interactions happening at the same time.
+142	For example, can the model reason about whether different objects have been used together (i.e. object-object concurrency), as well as whether an object interaction took place in a specific location (i.e. object-location concurrency)?
+143	These are captured by Q5-6.
+144	Temporal grounding ([TG|MODEL]) questions assess the model's ability to retrieve all intervals of interactions with an active object or a location within the long video.
+145	For example, can the model identify when a given object was used or a location was visited (i.e. the start and end time).
+146	These are captured by Q7-8.
+147	These three aspects provide a holistic view of information stored in the active memory when observing the long video, serving as the foundational elements for task understanding and causal [inference|STAGE] within procedural egocentric videos.
+148	We build our queries adopting the templates listed in Table 1 and express them as multiple-choice questions.
+149	Egocentric Videos We construct our benchmark using 100 videos sourced from the EPIC-KITCHENS dataset [CITE].
+150	This dataset is composed of long, unscripted egocentric recordings of participants performing daily living activities in a kitchen environment.
+151	On average, the selected videos are 14 minutes long.
+152	More specifically, 18 videos are shorter than 3 minutes, 35 videos are of medium length (between 3 and 10 minutes), 35 videos are long (10-30 minutes) and 12 are very long (> 30 minutes).
+153	To define our ground truth, we leverage the publicly available dense camera poses from [EPIC Fields|MODEL] [CITE] and active object masks from [VISOR|MODEL] [CITE].
+154	We segmented videos into activity-centric zones by leveraging camera positions from EPIC Fields to track the subject's attention on the scene.
+155	We merged EPIC-KITCHENS actions involving prolonged object usage and aligned VISOR masks with class semantics to obtain object bounding boxes.
+156	It is important to note that while we utilised these annotations for benchmark construction, our focus was solely on their application in evaluation.
+157	Additional details can be found in Supp.
+158	Query generation We generate queries in a semi-automatic manner from our templates.
+159	AMB consists of 20.5K multiple choice question answer pairs.
+160	Each question consists of five possible options which are extracted semi-automatically from ground truths, to increase the challenge of these questions.
+161	In particular, we select candidate answers differently according to the type of question.
+162	For instance, for question Q6, options include locations visited immediately after the subject interacted with a specific object.
+163	Similarly, for questions Q3-4, options might include objects used with the opposite hand.
+164	This design makes AMB particularly challenging, demanding a detailed understanding of the events in the long video.
+165	Similarly for Q2-3, the query time t is set such that [VQ] is yet to be used – requiring the search for the interaction with [VQ] first before finding interactions before/after [VQ].
+166	This systematic approach enabled us to create over 20,500 questions, of which 61.7% are sequencing questions, 21.6% concurrency questions, and 16.7% temporal grounding questions, see Table 1. Our dataset comprises 2614 object instances across videos and 809 activity-centric locations.
+167	On average, short videos (< 3 mins) contain 62 questions, medium-length videos (3-10 mins) contain 134 questions, and long videos (> 10 mins) have 313 questions.
+168	We use the hand-object interaction detector from [CITE] for identifying object-hand interactions at the frame level.
+169	Visual features of objects are extracted using the DINO-v2 [pre-trained|STAGE] model [CITE] (γ), with resizing to 224×224 and evaluation on ViT-S and ViT-L versions.
+170	Object tracking during interactions employ the EgoSTARK tracker [CITE] and we set θ=0.6, [ws|HPARAM_NAME]=[30|HPARAM_VALUE], [so|HPARAM_NAME]=[20|HPARAM_VALUE], and eo=20.
+171	For locations we use [SWAG|MODEL] [CITE], σ, as the visual feature extractor, [trained|STAGE] for image classification using weak supervision of hashtags.
+172	This model is currently state of the art in scene classification on [Places-365|DATASET] [CITE].
+173	We evaluate on ViT-B and ViT-L versions with frames resized to 384×384 and 512×512. We estimate optical flow with the [Flowformer|MODEL] model [CITE], and use a threshold of 2000 for the optical flow [L2|METRIC] norm.
+174	We set [sl|HPARAM_NAME] = [el|HPARAM_NAME] = [5|HPARAM_VALUE] and [τ|HPARAM_NAME]=[0.5|HPARAM_VALUE].
+175	Baselines Our approach is the first able to create a complete representation of the long video which captures multifaced interacting elements.
+176	Prior works in this direction focused just on one specific dimension (e.g. locations [CITE] or activities [CITE]).
+177	SOT trackers would be able to track the object in the video but this would happen regardless of whether the object was interacted with.
+178	Consequently, we compare [AMEGO|MODEL] against common baselines adopted for video QA on the proposed [Active Memories Benchmark|DATASET]: 0em [] Semantic-free QA ([SF-QA|MODEL]) uses vision-language models, i.e. [CLIP|MODEL] [CITE], to map the query, the video, and the answers into the same embedding space.
+179	This process involves extracting visual features from frames of the long video, query patches, and answers, while textual features are obtained from the question.
+180	The query embedding is generated by averaging the features from the video, patches, and question.
+181	Then, the similarity between this embedding and all answer embeddings is computed.
+182	The answer with the highest similarity score is selected.
+183	[] [SF-QA|MODEL] (obj) is a variant of [SF-QA|MODEL], with visual features extracted also from active objects detected by [CITE].
+184	[] Semantic QA ([S-QA|MODEL]) uses off-the-shelf captioners to generate a semantic summary of our video.
+185	We use the egocentric video captioner, i.e. [LaViLa|MODEL] [CITE] at 1 fps, as in [CITE], and an image captioner, [BLIP-2|MODEL] [CITE], for generating captions of both the video and of the query patches.
+186	Increasing the captioning rate for video would only introduce redundancy in the resulting textual summary.
+187	Then, we input captions into an LLM and prompt it with the question.
+188	We use [LLaMA-2-7B|MODEL] [CITE] because of its public availability, ensuring the reproducibility of our results.
+189	Due to the limited context window, we uniformly subsample textual summaries when they contain more than 4096 tokens.
+190	[] Multi-round semantic QA ([LLoVi|MODEL]) [CITE] is similar to the previous one but it queries the LLM twice.
+191	First to summarise the video captions given the question, and then to answer the actual query based on the previously generated summary.
+192	We evaluate [AMEGO|MODEL] alongside the baselines in a zero-shot setting, measuring the [accuracy|METRIC] over the queries provided in AMB.
+193	We first evaluate the effectiveness of the different [AMEGO|MODEL] components against the ground truth.
+194	To do so, we manually annotate temporal interactions of objects and locations for two long videos: a 20-minute video from [EPIC-KITCHENS|MODEL] [CITE] (which is not included in AMB) and a 10-minute video from [Ego4D|MODEL] [CITE].
+195	Our annotations identify 22 distinct location instances and 67 different objects, allowing for a temporal comparison with the capabilities of [AMEGO|MODEL] in defining interaction intervals.
+196	We evaluate [AMEGO|MODEL] using three metrics: (i) [AIoU P|METRIC], Average Intersection over [Union|MODEL] between each predicted segment and its best-matching ground truth segment, indicating the [precision|METRIC] of the predicted tracklets; (ii) [AIoU GT|METRIC], Average Intersection over [Union|MODEL] between each temporal ground truth segment and its best-matching predicted segment, evaluating the [recall|METRIC] of [AMEGO|MODEL]; (iii) Δ N, the difference between the number of predicted and ground truth segments.
+197	Performance is improved when this number is closer to 0 Δ N → 0; Table 2 show the results for the both object and location interactions.
+198	In particular, it is possible to see the negative effect of noisy detections either at the beginning ([so|HPARAM_NAME]=[1|HPARAM_VALUE]) or at the end ([eo|HPARAM_NAME]=[1|HPARAM_VALUE]) of the HOI tracklet.
+199	While [AIoU GT|METRIC] is high for [so = 1|MODEL], this is due to the large number of segments predicted (Δ N > 3K).
+200	Without using the hand detections, the tracking is stopped after eo consecutive missing matches, regardless of hand presence.
+201	Accordingly, leveraging hand detections as a proxy to terminate the tracklet helps in detecting long interactions.
+202	Without using the tracker, the method performs worse as it is unable to track the object when the hands exits the field of view.
+203	Similar results for location segments show the importance of the various design decisions.
+204	It can be noticed how both flow and hand detection help to detect visited locations and, they are complementary.
+205	To query [AMEGO|MODEL] on AMB, we follow simple processes.
+206	As an example, to answer temporal grounding queries (Q7-8), we compare the query patch with instances in E, as explained in 3.3, then extract the intervals in E corresponding to the matched instance.
+207	Additional details can be found in the Supplementary material.
+208	We report results on [AMEGO - S|MODEL], and [AMEGO - L|MODEL], depending on the size of the visual feature extractors adopted (ViT-S/B vs ViT-L).
+209	Table 3 shows the main results on [Active Memories Benchmark|DATASET].
+210	All the baselines struggle to perform slightly better than random among the five answers.
+211	Particularly, it is noticeable that despite reaching high results on high-level understanding datasets [CITE], Semantic-QA approaches show limited understanding of fine-grained details on long videos.
+212	All the baselines show better results on concurrency-related questions (wrt the other reasoning proposed), which may hint at the fact that they might leverage training patterns, e.g. a pan often used at the cooktop.
+213	The semantic-free QA baseline performs the worst, demonstrating that features by themselves, without a proper representation, are not enough.
+214	On average, [BLIP-2|MODEL] performs better on object-related queries.
+215	Indeed, differently from LaViLa, it has been [trained|STAGE] on object-centric datasets and therefore shows superior capability to recognise them.
+216	Finally, we observe that multi-stage LLM pipelines, such as [CITE], perform worse than standard-QA.
+217	This likely depends on the fact that directly processing the textual summary reduces the amount of information at subsequent stages for correctly answering the query.
+218	[AMEGO|MODEL] achieves good results on the whole set of queries, outperforming baselines by a large margin (+[12.7%|VALUE]).
+219	It can be noticed that Q5 is the question where [AMEGO|MODEL] struggles the most.
+220	This difficulty arises from current hand-object interaction detectors facing obstacles in predicting concurrent objects interacting with the same hand of the subject.
+221	Hence, despite our initialisation and tracking process allowing multiple objects to interact with the same hand, further improvements are needed in this regard.
+222	Does video duration impact performance?
+223	We separately evaluate short (<3min), medium (3-10min) and long (>10min) videos.
+224	Figure 5 compares the best performing semantic-free QA, semantic QA and [AMEGO - L|MODEL]. In general, concurrency and temporal grounding questions are the ones that create more difficulty in long videos for [SF-QA|MODEL] and [AMEGO|MODEL].
+225	This is reasonable as temporally locating objects and locations in longer videos is intuitively harder.
+226	Qualitative results Figure 6 shows two examples of concurrency and sequencing queries with the answers obtained querying [AMEGO|MODEL] (in green) against the ones obtained via Semantic-QA (in red).
+227	[AMEGO|MODEL] can understand the correct order of usage of items.
+228	Indeed it is possible to observe the steps performed by the camera wearer for preparing a coffee (upper part).
+229	The [S-QA|MODEL] approach is not able to capture all fine-grained details in the video and is limited only to part of the sequence.
+230	In the bottom query, instead, it is possible to observe the training biases of LLMs preferring a cupboard (typically used to store a pan) rather than a washing machine.
+231	In this work, we introduce [AMEGO|MODEL], an innovative Active Memory approach tailored for egocentric videos.
+232	By dynamically organising interactions and activities into a structured representation, in an online manner, [AMEGO|MODEL] mimics the episodic memory cognition.
+233	Through semantic-free querying, [AMEGO|MODEL] offers a powerful solution for efficient video comprehension without the need for exhaustive reprocessing.
+234	We evaluate [AMEGO|MODEL] on a newly proposed [Active Memories Benchmark|DATASET] which underscores the effectiveness of [AMEGO|MODEL], showcasing its superior performance over common Video QA baselines.
+235	This highlights its ability to capture and represent intricate interactions within egocentric videos, paving the way for enhanced video understanding and analysis.
+236	[3pt] Acknowledgements G. Goletto is supported by PON “Ricerca e Innovazione” 2014-2020 – DM 1061/2021 funds and acknowledges travel support from ELISE (GA no 951847).
+237	G. Averta is supported by the project FAIR and Next-GenerationEU (PIANO NAZIONALE DI RIPRESA E RESILIENZA (PNRR) – MISSIONE 4 COMPONENTE 2, INVESTIMENTO 1.3 – D.D. 1555 11/10/2022, PE00000013).
+238	This manuscript reflects only the authors’ views and opinions, neither the European [Union|MODEL] nor the European Commission can be considered responsible for them.
+239	D. Damen is supported by EPSRC Visual AI EP/T028572/1 and UMPIRE EP/T004991/1.
+240	We thank Chiara Plizzari for help in extracting the ground truths for AMB, Jian Ma for assistance in computing hand-object detections, and the members of the MaVi group for helpful discussions.

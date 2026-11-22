@@ -1,0 +1,194 @@
+# val paper 5: 978-3-031-72640-8_19 | Deceptive-NeRF/3DGS: Diffusion-Generated Pseudo-Observations for High-Quality Sparse-View Reconstruction
+0	Novel view synthesis via [Neural Radiance Fields|MODEL] ([NeRFs|MODEL]) or [3D Gaussian Splatting|MODEL] ([3DGS|MODEL]) typically necessitates dense observations with hundreds of input images to circumvent artifacts.
+1	We introduce [Deceptive-NeRF|MODEL]/[3DGS|MODEL] to enhance sparse-view reconstruction with only a limited set of input images, by leveraging a diffusion model [pre-trained|STAGE] from multiview datasets.
+2	Different from using diffusion priors to regularize representation optimization, our method directly uses diffusion-generated images to train [NeRF/3DGS|MODEL] as if they were real input views.
+3	Specifically, we propose a deceptive diffusion model turning noisy images rendered from few-view reconstructions into high-quality photorealistic pseudo-observations.
+4	To resolve consistency among pseudo-observations and real input views, we develop an uncertainty measure to guide the diffusion model's generation.
+5	Our system progressively incorporates diffusion-generated pseudo-observations into the training image sets, ultimately densifying the sparse input observations by 5 to 10 times.
+6	Extensive experiments across diverse and challenging datasets validate that our approach outperforms existing state-of-the-art methods and is capable of synthesizing novel views with super-resolution in the few-view setting.
+7	Project page: https://xinhangliu.com/deceptive-nerf-3dgs .
+8	[NeRF|MODEL] [3D Gaussian Splatting|MODEL] Few-view reconstruction
+9	Recent novel view synthesis approaches like [Neural Radiance Fields|MODEL] ([NeRFs|MODEL]) [CITE] and [3D Gaussian Splatting|MODEL] [CITE] have achieved unprecedented results.
+10	However, without exception, all these pipelines [CITE] require a large number of training views to produce visually pleasing results and are prone to generating severe artifacts when dealing with sparse observations.
+11	This issue can hamper their further consumer-level usage, where casual data collection by lay users is often made up of only sparse image capture using mobile devices.
+12	To adapt [NeRF|MODEL] to the few-view setting, some methods leverage large-scale datasets comprising various scenes to [pre-train|STAGE] their models and inject prior knowledge [CITE].
+13	A larger portion of methods [CITE] employs a range of regularizations derived from depth supervision [CITE], appearance [CITE], semantic consistency [CITE], visibility [CITE], or frequency patterns [CITE].
+14	Although these techniques have improved the reconstruction quality, undesirable artifacts remain in the synthesized novel views.
+15	While [3DGS|MODEL] [CITE] has improved rendering quality and efficiency using differentiable splatting, it still struggles with the few-view setting, a direction that has not been sufficiently explored.
+16	[Diffusion|MODEL] models [CITE] have illuminated potential pathways for addressing the few-view [NeRF/3DGS|MODEL] reconstruction challenge.
+17	By lifting the comprehensive visual priors learned from vast 2D datasets into 3D, there have been significant advancements in 3D content generation [CITE].
+18	Given this backdrop, an intuitive and investigated approach to utilizing 2D diffusion models for sparse view reconstruction is to employ them as a "scorer" evaluating the quality of rendered images and thus a regularizer for [NeRF|MODEL] training similar to score distillation sampling ([SDS|DATASET]) [CITE].
+19	This approach [CITE] however necessitates a large diffusion model be inferred at each training step of the radiance field, a computationally intensive process.
+20	In this paper, we propose [Deceptive-NeRF|MODEL]/[3DGS|MODEL] to efficiently leverage large diffusion models for sparse view reconstruction.
+21	Instead of using diffusion models only as a means to regularize the [NeRF/3DGS|MODEL] training process, we produce pseudo-observations by a diffusion model, directly applying them to the training pipeline as if they were real input views, as shown in Figure 1.
+22	Specifically, we propose a deceptive diffusion model that turns coarsely rendered noisy images from few-view reconstructions into high-quality photorealistic pseudo-observations.
+23	To achieve seamless integration of real input views and synthetic pseudo-observations in the training process, we develop a reconstruction uncertainty measure to guide the diffusion model’s generation.
+24	With a trained deceptive diffusion model, our method alternates between the two steps (Figure 2): 1) feeding rendered images into a diffusion model for generating pseudo-observations and 2) optimizing the representation using both the real input images and the newly generated pseudo-observations.
+25	Consequently, this novel approach tackles the issue of sparsity by "densifying" observations by 5 to 10 times, while not demanding excessive time or computation, thanks to the one-time usage of diffusion models.
+26	As a by-product of such densification of input observations, our method acquires an additional feature at no extra cost—rendering novel views with super-resolution.
+27	This enables our approach to perform high-quality novel view synthesis even under the stringent conditions of few-view, low-resolution settings.
+28	In summary, our contributions include the following: We propose a novel approach for few-view reconstruction, agnostic to the underlying scene representation.
+29	Our approach leverages large diffusion models to generate pseudo-observations and densify input observations fivefold to tenfold.
+30	Compared to using diffusion models as a "scorer" to regularize the training process, this manner largely reduces the computational cost, with nearly ten times the training speed.
+31	We propose a deceptive diffusion model to generate high-quality photorealistic pseudo-observations preserving scene semantics and view consistency.
+32	Our method can render novel views with super-resolution, surpassing the limitations posed by low-quality inputs.
+33	Neural 3D Representations.
+34	Using continuous 3D fields modeled by MLPs and volumetric rendering, [Neural Radiance Fields|MODEL] ([NeRFs|MODEL]) [CITE] have enabled a new and effective approach for novel view synthesis and reconstruction.
+35	Follow-up works have since emerged to enhance [NeRFs|MODEL] and expand their applications [CITE], such as improving rendering quality [CITE],
+36	modeling dynamic scenes [CITE],
+37	acceleration [CITE],
+38	and 3D scene editing [CITE].
+39	Recent work has shown that replacing the deep MLPs with a feature voxel grid network can significantly improve training and [inference|STAGE] speed [CITE].
+40	More recently, [3D Gaussian Splatting|MODEL] [CITE] further improves visual quality, rendering time, and performance.
+41	Despite significant progress, [NeRF|MODEL], [3DGS|MODEL], and their variants still struggle to reconstruct high-quality 3D models when there are only a limited number of input views.
+42	Few-view Reconstruction.
+43	Several studies have been conducted to enhance [NeRF|MODEL] when provided with only sparse observations.
+44	Some approaches [pre-train|STAGE] their models utilizing prior knowledge from extensive datasets of 3D scenes to generate novel views from the given sparse observations [CITE].
+45	On the other hand, more attempts [CITE] employ a range of regularizations to the [NeRF|MODEL] training pipeline.
+46	Among them, [CITE] use the estimated depth information from Structure-from-Motion (SfM) or depth estimation networks as supplementary supervision.
+47	[FreeNeRF|MODEL] [CITE] regularizes the visible frequency range of [NeRF's|MODEL] inputs to avoid overfitting.
+48	[CITE] impose regularization on rendered patches from semantic consistency, geometry, and appearance.
+49	Other attempts include the use of cross-view pixel matching [CITE], cross-view feature matching [CITE], ray-entropy regularization [CITE], and visibility priors [CITE].
+50	Yet, existing approaches still fall short of the requirement of consumer-level usage and necessitate scene-specific heuristic adjustments.
+51	Our approach achieves improvements over the previously mentioned few-view [NeRF|MODEL] techniques and, for the first time, enhances [3DGS|MODEL] performance in the few-view setting.
+52	[Diffusion|MODEL] models for 3D.
+53	By capitalizing on powerful 2D diffusion models, many works have advanced the frontier of 3D computer vision tasks, such as 3D content generation [CITE].
+54	To achieve this, [CITE] uses a diffusion model [trained|STAGE] on synthetic data as geometric priors to synthesize novel views given one single image.
+55	Closer to our work, [DiffusioNeRF|MODEL] [CITE] and [ReconFusion|MODEL] [CITE] regularize few-view [NeRFs|MODEL] with priors from diffusion models.
+56	Unlike these methods that utilize diffusion models in a 3D setting, our approach does not employ them as a "scorer" for regularization.
+57	Instead, we use the images generated by the diffusion model as auxiliary pseudo-observations directly for [NeRF|MODEL] training, treating them as if they were real input views.
+58	As a result, our method avoids inferring the diffusion model at every training step, reducing computational costs and achieving nearly ten times the training speed.
+59	[Neural Radiance Fields|MODEL].
+60	A radiance field is a continuous function f mapping a 3D coordinate xR3 and a viewing directional unit vector dS2 to a volume density σ[0,∞) and RGB values c[0,1]3.
+61	A neural radiance field ([NeRF|MODEL]) [CITE] uses a multi-layer perceptron (MLP) to parameterize this function:
+62	where θ denotes MLP parameters.
+63	While existing [NeRF|MODEL] variants employ explicit voxel grids [CITE] instead of MLPs to parameterize this mapping for improved efficiency,
+64	our proposed approach is compatible with both MLP-based [NeRFs|MODEL] and voxel grid-based variants.
+65	Rendering each image pixel given a neural radiance field fθ involves casting a ray r(t)=o+td from the camera center o through the pixel along direction d.
+66	The predicted color for the corresponding pixel is computed as:
+67	where T(tk)=exp(-k'=1k-1σ(tk)δ(tk)), α (x) = 1-(-x), and δp = tk+1 - tk.
+68	A vanilla [NeRF|MODEL] is optimized over a set of input images and their camera poses by minimizing the mean squared error (photometric loss):
+69	[3D Gaussian Splatting|MODEL]. [3DGS|MODEL] [CITE] represents a 3D scene explicitly through a collection of 3D Gaussians.
+70	Each of the Gaussians is parameterized with a position vector μ R3 and a covariance matrix R3× 3.
+71	Each Gaussian influences a point x in 3D space following:
+72	Each Gaussian stores an opacity logit o R and the appearance feature is represented by spherical harmonic (SH) coefficients.
+73	To render the RGB color of a pixel, one orders all the Gaussians that contribute to it and blends the ordered Gaussians using:
+74	where ci is the color computed from the SH coefficients. αi is given by evaluating a 2D Gaussian multiplied by the opacity logit o.
+75	Given only W observations of a scene, i.e., input images I = {I1,I2,…,IW} with their calibrated camera poses, our approach enhances the [NeRF|MODEL] reconstruction through employing diffusion models to "densify" the inputs, as illustrated in Figure 2.
+76	In 4.1, we describe our pipeline, which continuously densifies the input observations through synthetic pseudo-observations generated by diffusion models during the [NeRF|MODEL] training process.
+77	In 4.2, we propose an uncertainty measure that accompanies rendered RGB images to enforce 3D consistency on the generated pseudo-observations.
+78	In 4.3, we introduce our proposed deceptive diffusion model, that can generate high-quality photorealistic pseudo-observations conditioned on coarse-rendered images and uncertainty maps.
+79	We start by [training|STAGE] the [NeRF/3DGS|MODEL] representation using the few-view input images.
+80	After a set number of epochs, we obtain a coarse reconstruction,
+81	from which we can generate RGB images, depth predictions, as well as uncertainty maps at novel views.
+82	To synthesize pseudo-observation, we randomly sample novel views within a bounding box defined by the outermost input views.
+83	At novel viewpoint A, we render RGB image IA and depth map DA and further compute an uncertainty map UA.
+84	We defer describing the process of obtaining DA and UA until 4.2.
+85	We generate a pseudo-observation at viewpoint A, denoted as PA, using our proposed deceptive diffusion model.
+86	Thanks to the natural image prior from the latent diffusion model and multi-view uncertainty measures, the pseudo-observations could eliminate the artifacts in IA.
+87	After accumulating a sufficient number of pseudo-observations, we continue [training|STAGE] the [NeRF|MODEL] representation, using the combination of both the original input images (real) and pseudo-observations (synthesized).
+88	We discard 20% of the pseudo-observations with the lowest perceptual similarity to input images, quantified through the [LPIPS|METRIC] metric.
+89	This helps avoid generating content that is far from the original inputs.
+90	We iterate the above processes, each time sampling new viewpoints to render images and generating corresponding pseudo-observations, enhancing the training image set until we accumulate more than a sufficient number of observations.
+91	In other words, we alternate between the two steps to get a final reconstruction: 1) feeding [NeRF-rendered|MODEL] images into a diffusion model for generating pseudo-observations and 2) optimizing the [NeRF|MODEL] representation using both the real input images and the newly generated pseudo-observations.
+92	To ensure consistency between the synthesized pseudo-observations and real input views, we further guide the diffusion model with an uncertainty measure.
+93	While there are approaches to quantify the uncertainty from feature space perspectives through ensemble learning [CITE], variational [inference|STAGE] [CITE] or spatial perturbations [CITE], we instead acquire uncertainty maps through correspondence matching for rendered RGB images to explicitly enforce view consistency.
+94	Compared to [CITE], our proposed measure of uncertainty does not involve modifying the underlying representation and only requires reprojecting real input observations to novel views, thus minimizing additional computation while enforcing epipolar constraints.
+95	Given a rendered RGB image at a novel view, we leverage its associated rendered depth map to warp the image at its nearest input view to the unobserved viewpoint.
+96	Similar to (2), we compute the depth value for each ray as a weighted composition of distances traveled from the origin as:
+97	At an arbitrary novel view A, after getting the rendered image IA, we use its associated rendered depth map DA to warp the ground truth image IB towards A, where B is its nearest input viewpoint.
+98	This results in a warped image
+99	where RB→ A is the viewpoint difference between A and B.
+100	More specifically, each pixel location p in IA is transformed to q in IB as:
+101	where K is the camera parameter matrix.
+102	We define the uncertainty map for the viewpoint A as the squares of the distance between IB → A and IA:
+103	Our proposed deceptive diffusion model will condition on UA to generate pseudo-observations with view-consistency guidance.
+104	We propose a 2D diffusion model G that conditions on a [NeRF-rendered RGB|MODEL] image IA along with its corresponding depth prediction DA and uncertainty map UA to generate a refined natural image as the pseudo-observation PA:
+105	where G in essential rectifies renderings from [NeRF/3DGS|MODEL] and is thus termed the deceptive diffusion model.
+106	Our approach capitalizes on latent diffusion models [CITE], which leverages natural image priors derived from internet-scale data to help ameliorate unnaturalness caused by sparse input observations.
+107	Artifacts generated by [NeRFs|MODEL] often float in empty space and are therefore highly conspicuous in depth prediction.
+108	Conditioning the diffusion model also on the depth prediction takes advantage of this.
+109	On the other hand, the uncertainty map introduced in 4.2 provides cross-view constraints for the generation of pseudo-observations.
+110	To this end, given a dataset of quartets {(Ifine,Icoarse,D,U)}, we [fine-tune|STAGE] a [pre-trained|STAGE] diffusion model, consisting of a latent diffusion architecture with an encoder E, a denoiser [U-Net|MODEL] εθ, and a decoder D.
+111	We solve for the following objective to [fine-tune|STAGE] the model:
+112	where the diffusion time step t~ [1,1000] and c(Icoarse,D,U,s) is the embedding of the coarse RGB image, depth estimation, uncertainty map, and a text embedding s of the coarse image.
+113	To enable diffusion models to learn such specific input conditions without disrupting their prior for natural images, we leverage [ControlNet|MODEL] [CITE] to efficiently implement the training paradigm discussed below while preserving the production-ready weights of [pre-trained|STAGE] 2D diffusion models.
+114	Text embedding.
+115	To derive text embedding s from the coarse rendered image, we first generate a text prompt s0 using a [pre-trained|STAGE] image captioning network.
+116	While image captioning reliably provides descriptive textual representations for most coarse images, its efficacy can diminish for images of lower quality or those with pronounced artifacts.
+117	To counteract this, we adopt the textual inversion [CITE].
+118	We optimize a shared latent text embedding s* shared by all the input observations and coarse images.
+119	By concatenating the embeddings we formulate a composite feature s=[s0,s*] that encapsulates both the semantic and visual attributes of the input image.
+120	This combined strategy not only ameliorates the shortcomings of image captioning but also ensures the stylistic congruence of the generated pseudo-observations with the input images.
+121	Data augmentation.
+122	To [train|STAGE] the deceptive diffusion model to generate pseudo-observations from the same viewpoint's rendered RGB image, depth map, and uncertainty map, we need to construct a dataset of quartets (Ifine, Icoarse, D, U).
+123	Ifine is a fine image with minimal artifacts, closely resembling a real image or a perfectly rendered [NeRF|MODEL] image.
+124	Icoarse is a coarse image from the same viewpoint, likely presenting obvious artifacts, while D and U represent the associated depth map and uncertainty map, respectively.
+125	We can construct such a dataset by training two versions of [NeRF|MODEL] for the same scene: a fine version of [NeRF|MODEL] [trained|STAGE] on all images and a coarse version of [NeRF|MODEL] [trained|STAGE] on a small subset of input images.
+126	By rendering from the same viewpoint, such a coarse-fine [NeRF|MODEL] duo can render paired training data samples, as well as depth and uncertainty maps.
+127	However, due to limited computational resources, we cannot afford to conduct [NeRF|MODEL] duos training across a plethora of scenarios.
+128	Therefore, we introduce a data augmentation paradigm to mitigate the computational cost associated with preparing training data.
+129	Rather than exclusively relying on image pairs derived from [NeRF|MODEL] duos, we exploit a more straightforward data source during the initial phase of training.
+130	We add random Gaussian noise to RGB images, utilizing these noisy images and accompanying depth maps as training inputs, while retaining the original RGB images as the training objectives.
+131	In this manner, we can readily obtain training samples by simply pairing RGB-depth data.
+132	Despite the gap between the data obtained in this manner and the data previously discussed from [NeRF|MODEL] duos, we find that they effectively enable diffusion models to better utilize depth maps to understand imperfect RGB images.
+133	(When [training|STAGE] with such additional data, we do not feed uncertainty maps into the diffusion model.)
+134	In this section, we assess the performance of our proposed [Deceptive-NeRF|MODEL] for the task of few-shot novel view synthesis across a range of challenging datasets, comparing it with state-of-the-art methods.
+135	We introduce the setup of our experiments in 5.1.
+136	To demonstrate our method's capability for super-resolution on novel views, we showcase experimental results under the challenging setting of few views and low resolution in 5.3.
+137	To elucidate the effectiveness of our design, we conduct a series of evaluations of our approach, including analyses of the input densification scale and generated pseudo-observations, as well as an ablation study of other designs and components in 5.4.
+138	Implementation Details.
+139	We [train|STAGE] our deceptive diffusion model on a mixture of [Hypersim|DATASET] [CITE] and [CO3D|MODEL] [CITE].
+140	For [training|STAGE] data augmentation, we corrupt 60,000 images from [Hypersim|DATASET] [CITE] by adding additive Gaussian noise with a standard deviation of [0.3|VALUE].
+141	We use these noisy images and their depth maps as training input and the original images as training targets, without running [NeRF|MODEL] reconstruction.
+142	For the major section of the training dataset for our deceptive diffusion model, we train coarse and fine [NeRF|MODEL] duos for the same scenes, where coarse [NeRFs|MODEL] are trained only with one-fifth of input images.
+143	Coarse [NeRFs|MODEL] render RGB images and depth maps as training inputs while fine [NeRFs|MODEL] render fine RGB images from the same viewpoints as training targets.
+144	We use a total of 200 scenes and approximately 20,000 images for the data generation of this stage, with [Hypersim|DATASET] [CITE] and [CO3D|MODEL] [CITE] each contributing half of them.
+145	We [fine-tune|STAGE] a [pre-trained|STAGE] Stable [Diffusion|MODEL] model with [ControlNet|MODEL] [CITE] into our deceptive diffusion model.
+146	We set five (3 for coarse RGB, 1 for depth, and 1 for uncertainty) control map channels to match the inputs and use all default parameters for the [fine-tuning|STAGE] task.
+147	We randomly crop all images to a resolution of 512 × 512.
+149	To validate the performance and generalizability of our method for sparse view reconstruction, we employed a series of datasets with distinct characteristics, including [Hypersim|DATASET] [CITE], a synthetic indoor dataset (from which we avoided scenes already used in [training|STAGE] the deceptive diffusion model), [ScanNet|DATASET] [CITE], a real-world indoor dataset, [LLFF|MODEL] [CITE], a real-world facing-forward dataset, and [Mip-NeRF|MODEL] 360 [CITE], a real-world 360-degree outdoor dataset.
+150	Evaluation Metrics.
+151	We evaluate using the following standard metrics: (i) Peak Signal-to-Noise Ratio ([PSNR|METRIC]), (ii) Structural Similarity Index Measure ([SSIM|METRIC]) [CITE] and (iii) Learned Perceptual Image Patch Similarity ([LPIPS|METRIC]) [CITE], by comparing the reconstructed frames against ground truth images.
+152	These metrics are computed on the held-out view and averaged across all frames.
+153	[Baselines.We|MODEL] compare our method with several methods within a similar scope.
+154	[PixelNeRF|MODEL] [CITE], [MVSNeRF|MODEL] [CITE], and [SRF|MODEL] [CITE] are representative [pre-trained|STAGE] methods, exploiting the [DTU|DATASET] and [LLFF|DATASET] datasets for [pre-training|STAGE].
+155	We also compare our approach against diverse regularization approaches, including [DS-NeRF|MODEL] [CITE], [DietNeRF|MODEL] [CITE], [RegNeRF|MODEL] [CITE], [DiffusioNeRF|MODEL] [CITE], [FlipNeRF|MODEL] [CITE], and [FreeNeRF|MODEL] [CITE].
+156	We show the qualitative results in Figure 3 and report the quantitative comparisons in Table 1 and Table 2, with more results showcased in the supplementary material.
+157	On challenging datasets such as those featuring indoor scenes facing outwards or 360-degree outdoor scenes, existing state-of-the-art methods can easily generate discernible artifacts.
+158	By utilizing pseudo-observations to densify inputs, our method avoids such artifacts produced by overfitting.
+159	Both [Deceptive-NeRF|MODEL] and [Deceptive-3DGS|MODEL] surpass the baseline methods across all metrics, demonstrating high-quality reconstruction under various challenging scenes and with different numbers of inputs.
+160	Due to the generation of high-quality pseudo-observations, our method is capable of super-resolving synthesized novel views under low-resolution and sparse-view conditions.
+161	We train [Deceptive-NeRF|MODEL] on the [Hypersim|DATASET] dataset [CITE] with 10 input views and the [LLFF|DATASET] dataset [CITE] with 6 input views.
+162	All input images were downsampled by a factor of 4 and rendered in multiple views at the original resolution.
+163	As shown in Figure 4, our results can achieve high-quality super-resolution in novel views and recover fine details such as the glossiness of plant leaves and the texture of dinosaur skeletons.
+164	We compared [Deceptive-NeRF|MODEL] with the few-view reconstruction approach [FreeNeRF|MODEL] [CITE] and the [NeRF|MODEL] super-resolution method [NeRF-SR|MODEL] [CITE].
+165	[FreeNeRF|MODEL], due to not incorporating 2D diffusion priors, fails to restore complex object details, while [NeRF-SR|MODEL] suffers from performance degradation due to sparse observations and creates artifacts.
+166	Densification scales.
+167	To study the impact of the densification scale on the results, we conducted experiments with observations densified by varying scales.
+168	We carry out these experiments using the [Hypersim|DATASET] dataset [CITE] with 10 input views.
+169	As illustrated in Figure 5, not performing densification (vanilla [NeRF|MODEL] or [3DGS|MODEL]) leads to severe artifacts while densifying fivefold significantly reduces artifacts but still falls short of high-quality detail restoration.
+170	Densifying tenfold, however, results in high-quality reconstructions.
+171	Please refer to the appendix for related quantitative results.
+172	Pseudo-observations.
+173	To better understand our generated pseudo-observations and validate the effectiveness of our deceptive diffusion model, we compare them with images processed using an image restoration model [CITE].
+174	Figure 6 shows pseudo-observations synthesized by our deceptive diffusion model effectively remove floating artifacts caused by sparse observation in coarse [NeRFs|MODEL] and also mitigate blurriness as well.
+175	In contrast, image restoration models (motion deblurring and denoising) fail to convert coarse [NeRF|MODEL] images into reasonable pseudo-observations.
+176	This is primarily because they are designed and [trained|STAGE] for specific image restoration tasks, not for generating pseudo-observations.
+177	Ablation studies.
+178	We conduct ablation studies on the following design choices using the [Hypersim|DATASET] dataset [CITE] under the [20-view|METRIC] setting: Depth Conditioning.
+179	Our deceptive diffusion model generates pseudo-observations conditioned on rendered depth maps.
+180	To gauge the significance of this choice, we [train|STAGE] a variant that solely conditions on raw RGB images for generating pseudo-observations.
+181	Data Augmentation.
+182	We evaluate the impact of our data augmentation procedure when [training|STAGE] our deceptive diffusion model.
+183	Specifically, we [train|STAGE] the model without the initial stage and rely solely on coarse-fine [NeRF|MODEL] pairs to generate training samples.
+184	Text Embedding.
+185	Our approach integrates both image captioning and textual inversion to address severely artifacted images while ensuring stylistic consistency.
+186	We test two variants of our model, one without image captioning and the other without textual inversion.
+187	As illustrated in Figure 7 and Table 3, our complete model synthesizes the most photorealistic novel views and outperforms other methods in all quantitative metrics.
+188	We introduce [Deceptive-NeRF|MODEL] and [Deceptive-3DGS|MODEL], which utilize 2D diffusion models to generate plausible and consistent pseudo-observations, thereby enhancing sparse view reconstruction by densifying input observations.
+189	This fundamentally differs from recent methods that employ 2D diffusion priors to introduce regularization to [NeRF|MODEL] [training|STAGE] for sparse inputs, by significantly reducing computational costs.
+190	Our proposed deceptive diffusion model, guided by an uncertainty measure, can generate high-quality, photorealistic pseudo-observations.
+191	Experimental evidence demonstrates that our method can generate pseudo-observations of high quality for synthesizing novel views, surpassing current state-of-the-art approaches.
+192	Moreover, our method is capable of rendering novel views with super-resolution, effectively overcoming the challenges posed by low-quality inputs.
+193	Acknowledgements This work was supported in part by Dartmouth A&S Startup fund.

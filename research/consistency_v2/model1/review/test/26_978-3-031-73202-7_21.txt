@@ -1,0 +1,183 @@
+# test paper 26: 978-3-031-73202-7_21 | GlobalPointer: Large-Scale Plane Adjustment with Bi-Convex Relaxation
+0	Plane adjustment (PA) is crucial for many 3D applications, involving simultaneous pose estimation and plane recovery.
+1	Despite recent advancements, it remains a challenging problem in the realm of multi-view point cloud registration.
+2	Current state-of-the-art methods can achieve globally optimal convergence only with good initialization.
+3	Furthermore, their high time complexity renders them impractical for large-scale problems.
+4	To address these challenges, we first exploit a novel optimization strategy termed Bi-Convex Relaxation, which decouples the original problem into two simpler sub-problems, reformulates each sub-problem using a convex relaxation technique, and alternately solves each one until the original problem converges.
+5	Building on this strategy, we propose two algorithmic variants for solving the plane adjustment problem, namely [GlobalPointer|MODEL] and [GlobalPointer|MODEL]++, based on point-to-plane and plane-to-plane errors, respectively.
+6	Extensive experiments on both synthetic and real datasets demonstrate that our method can perform large-scale plane adjustment with linear time complexity, larger convergence region, and robustness to poor initialization, while achieving similar [accuracy|METRIC] as prior methods.
+7	The code is available at github.com/wu-cvgl/[GlobalPointer|MODEL] .
+8	Plane Adjustment Semidefinite Programming (SDP) Convex Relaxation
+9	With the widespread adoption of LiDAR technology in applications such as 3D reconstruction and [LiDAR SLAM|MODEL] [CITE], tasks involving localization and scene modeling have gained significant attention.
+10	As a fundamental building block, there is an increasing demand for a more efficient, robust, and accurate multi-frame point cloud registration algorithm for downstream tasks.
+11	Although the two-frame point cloud registration problem [CITE] has been extensively studied in the computer vision community for decades, transitioning to multi-frame scenarios introduces new challenges.
+12	Specifically, the relative poses obtained from pairwise point cloud registration often result in the well-known pose drift problem [CITE].
+13	Many efforts, such as pose graph optimization [CITE] and rotation averaging [CITE], have been made to address this challenge by introducing additional pose observations to average out pose errors.
+14	However, these methods often yield sub-optimal and biased results due to the complex pose noise models.
+15	Inspired by the success of bundle adjustment [CITE], researchers have explored its replication in multi-frame point cloud registration, leading to the recent development of plane adjustment techniques [CITE].
+16	Similar to bundle adjustment, plane adjustment simultaneously optimizes the camera poses and plane parameters (as the counterpart of 3D points in bundle adjustment) by minimizing point-to-plane [CITE] or plane-to-plane [CITE] errors, as shown in Figure 3.
+17	Prior state-of-the-art methods explore both nonlinear least square methods [CITE] and spectral-based methods [CITE] to improve the performance of plane adjustment.
+18	While existing works on plane adjustment have shown promising results, these methods are limited to small-scale problems, and their [accuracy|METRIC] depends on the quality of initialization.
+19	Achieving both large-scale and globally optimal plane adjustment remains challenging.
+20	To address these challenges, we exploit a novel optimization strategy termed Bi-Convex Relaxation for the large-scale plane adjustment problem.
+21	This strategy decouples the original complex formulation into two sub-problems.
+22	Each sub-problem is reformulated using convex relaxation techniques [CITE] and solved alternately until the overall problem converges.
+23	The advantages of our method are two-fold: 1) the convex sub-problem enlarges the convergence region, enhancing robustness to poor initialization; and 2) decoupling the high-dimensional problem into multiple low-dimensional sub-problems avoids solving intractable large Semidefinite Programming (SDP) problem, enabling efficient optimization for large-scale scenarios.
+24	Building upon this framework, we present two algorithmic variants, namely [GlobalPointer|MODEL] and [GlobalPointer|MODEL]++, based on point-to-plane and plane-to-plane errors, respectively.
+25	The former algorithm exhibits a larger convergence region and better stability, while the latter demonstrates superior efficiency.
+26	Although there is no theoretical globally optimal guarantee, exhaustive empirical evaluations in both synthetic and real experiments demonstrate that our method can provide an empirical globally optimal solution, as shown in Figure 3.
+27	In summary, our contributions are as follows: We exploit a novel optimization strategy termed Bi-Convex Relaxation, which combines the advantages of both alternating minimization [CITE] and convex relaxation techniques [CITE]; Building on this novel optimization strategy, we develop two algorithmic variants for plane adjustment, namely [GlobalPointer|MODEL] and [GlobalPointer|MODEL]++, which depend on point-to-plane and plane-to-plane errors, respectively; Extensive synthetic and real experimental evaluations demonstrate that our method can perform large-scale plane adjustment with linear time complexity and robustness to poor initialization, while achieving similar [accuracy|METRIC] as prior methods.
+28	[Kaess|MODEL] [CITE] exploiting plane-to-plane error to formulate the plane adjustment problem as a nonlinear least squares problem, which they solved efficiently using the Gauss-Newton optimization method.
+29	[Hsiao|MODEL] [CITE] extend this approach to a keyframe-based SLAM system.
+30	[Zhou|MODEL] [CITE] later demonstrate that using point-to-plane error in the energy function formulation improves stability and efficiency over plane-to-plane error formulations.
+31	They utilize the matrix factorization trick to solve the resulting nonlinear least squares problem, avoiding the accumulation of a large number of point clouds.
+32	This method has been widely adopted in plane-based SLAM systems [CITE].
+33	While these formulations are very efficient for small-scale problems (, with a small number of camera poses and planes), they struggle in large-scale problems due to the inherent time complexity.
+34	To address this issue, [Ferrer|MODEL] [CITE] propose to use the minimum eigenvalue of the covariance matrix to obtain a surrogate energy function.
+35	This approach avoids the explicit plane updates and requires only eigenvalue decomposition at each iteration.
+36	Analytical gradients are derived, and a first-order solver is used for solving this problem.
+37	To further improve the convergence speed, they derive the analytical Hessian matrix, enabling more efficient optimization with a second-order solver [CITE].
+38	Similarly, Liu derive a similar analytical Hessian matrix and further improve overall efficiency in [CITE].
+39	While methods based on eigenvalue decomposition can avoid explicit plane parameter updates, constructing the Hessian matrix itself is time-consuming, and performing eigenvalue decomposition at each iteration further increases the computational burden.
+40	Recently, [Zhou|MODEL] [CITE] proposes a novel approach to exploit implicit constraints of eigenvalues to derive analytical Hessian matrices and gradient vectors.
+41	However, direct implicit function differentiation would potentially pose a numerical stability issue.
+42	More recently, the convex relaxation technique has been increasingly employed to solve challenging non-convex optimization problems in computer vision tasks [CITE].
+43	Nevertheless, the efficiency of SDP, as a core computational tool, is highly related to the size of the state matrix [CITE], making it intractable for large-scale plane adjustment.
+44	To address these challenges, we propose to hybridize two techniques, , alternating minimization [CITE] and convex relaxation [CITE], to decouple the original complex plane adjustment problem into two simpler sub-problems.
+45	This technique, termed Bi-Convex Relaxation, avoids solving high-dimensional SDP problem, significantly reduces time complexity, and enlarges the convergence region.
+46	Although there is no theoretical guarantee for the entire problem, our empirical results indicate that our formulation can converge to a global minimum.
+47	We use MATLAB notation to denote sub-matrix operations.
+48	Specifically, [a;b] denotes the vertical concatenation of vectors of a and b, while [a,b] denotes the horizontal concatenation of the transpose vectors of a and b.
+49	The operator denotes the Kronecker product, and × denotes the cross product of vectors.
+50	The operator vec(.) denotes vertical vectorization.
+51	For the efficiency of the algorithm, we use a unit quaternion parameterized rotation matrix in some tasks.
+52	Given the rotation matrix R SO(3) and translation vector t R3 , we can transform each 3D point from local coordinates Pl R3 to world coordinates Pg R3 as Pg = RPl + t.
+53	For each Pg, the corresponding plane parameters n R3, q R3 are defined as the normal vector and an arbitrary point on the plane, respectively.
+54	To simplify, we introduce an auxiliary scalar d=-nq.
+55	We then establish a point-to-plane distance as a metric for measuring the registration error, illustrated in Figure 6, as n (Pg - q) 22= n Pg + d 22.
+56	Similar to the point-to-plane error, we can define the plane-to-plane error.
+57	Since LiDAR point clouds are typically dense, we can always find many LiDAR points in a single frame that correspond to the same 3D plane.
+58	We can use plane segmentation and fitting algorithms to obtain the parameters of these planes nkl and qkl, in the local LiDAR coordinate system.
+59	Given the rotation matrix R, translation vector t, normal vector nl, and an arbitrary point ql, we can readily transform them to the world coordinate as ng = Rnl and qg = Rql + t, respectively.
+60	Given the corresponding global plane parameters n and q, we can establish a plane-to-plane distance as a metric for measuring the registration error, illustrated in Figure 6, as ng - n 22 + ngqg - nq 22= ng - n 22 + d - dg 22.
+61	Quadratically Constrained Quadratic Program (QCQP), as a general but NP-hard optimization problem, has various applications across computer vision and machine learning [CITE].
+62	It can be defined as:
+63	where C, A1,...,Am Sn and Sn denotes the set of all real symmetric n × n matrices.
+64	The convex relaxation technique serves as a general tool to reformulate the original QCQP problem into a new convex problem, allowing it to be solved to a global minimum.
+65	Specifically, we first rewrite x C x as trace(C xx ) and subsequently replace xx with a new symmetric positive semidefinite (PSD) matrix X. This leads to a new Semidefinite Programming (SDP) problem:
+66	The primary benefit of employing convex relaxation instead of directly solving the original problem lies in the convex nature of the SDP formulation.
+67	Although relaxation is applied, researchers have found that strong duality properties still hold for many problems [CITE].
+68	This implies that solving the relaxed problem is often equivalent to solving the original problem [CITE].
+69	With any off-the-shelf SDP solver [CITE], we can always find the global minimum within a polynomial time.
+70	In this section, we first define the formal plane adjustment algorithm in 4.1. Then, a new optimization strategy called Bi-Convex Relaxation will be established in 4.2. Building on this strategy, we propose the [GlobalPointer|MODEL] algorithm, based on the point-to-plane error, in 4.3. In 4.4, we accelerate the original algorithm with two closed-form solvers in [GlobalPointer|MODEL]++ based on the plane-to-plane error.
+71	We further incorporate some empirical insights and intuitive remarks on our solvers in 4.5.
+72	Let us consider m LiDAR frames and n reconstructed planes.
+73	For the ith (i {1,2,…,m}) LiDAR frame, we define its absolute pose in the global world coordinates by a rotation matrix Ri SO(3) and a translation vector ti R3. For the jth (j { 1,2,…,n}) reconstructed plane, we define nj as its normal vector and qj as its origin point.
+74	PA with Point-to-Plane Error.
+75	When utilizing the point-to-plane error in 3.2, the plane adjustment problem with point-to-plane error can be defined as:
+76	where obs(i, j) denotes the observation index set related to the jth reconstructed plane and the ith LiDAR frame, Ti = [Ri, ti; 0 ,1] represents the transformation matrix for LiDAR frame i, and Pkl = [Pkl;1] denotes homogeneous coordinates of point Pkl .
+78	The matrix B(i, j) accumulates all relevant local points in advance, avoiding time-consuming point cloud accumulation operations.
+79	Nonetheless, solving this problem is still hard due to the non-convex nature of both the objective function and constraints, making it highly reliant on a good initialization.
+80	When utilizing the plane-to-plane error in 3.3, the plane adjustment problem with plane-to-plane error can be defined as:
+81	where the optimal local plane parameters [nijl*; dijl*] is obtained by minimizing the point-to-plane error for LiDAR points observed in the ith LiDAR frame associated with the jth reconstructed plane as:
+83	As detailed in the subsequent section, the formulation akin to a nonlinear least squares problem simplifies (4).
+84	However, this also comes at a price.
+85	The direction of the normal vector for each local plane introduces ambiguity.
+86	Failure to unify these directions can lead to divergence in the entire optimization process.
+87	As shown above, whether based on point-to-plane or plane-to-plane error, direct plane adjustment presents a non-convex optimization problem.
+88	Fortunately, when either the planes or the poses are fixed, the remaining optimization problem becomes a QCQP problem, which can be reformulated with convex relaxation and solved to the global minimum.
+89	Thus, we adopt an alternating minimization approach to achieve convergence in the original plane adjustment.
+90	We term this strategy, which combines alternating minimization and convex relaxation, as Bi-Convex Relaxation, shown in Figure 7. Although the non-convex nature of the original problem prevents Bi-Convex Relaxation from guaranteeing global convergence, extensive experiments demonstrate that this algorithm significantly enlarges the convergence region and even provides empirical global optimality guarantees under certain conditions.
+91	Additionally, fixing a subset of parameters decouples the inter-dependence among the remaining parameters for optimization ( fixing p1, p2, p3 makes l1, l2 independent in Figure 7).
+92	This allows for parallel optimization of each plane or pose, avoiding high-dimensional SDP optimization and significantly reducing time complexity.
+93	InputInput OutputOutput Random initialized LiDAR poses {Ri,ti i=1,…,m}, random initialized plane parameters {nj,qj j=1,…,n}, and labeled LiDAR points {Pk k obs(i,j)}.
+94	Optimized LiDAR poses and plane parameters {R*,t*,n*,q*}.
+95	(not reach max iteration) and (not satisfy stopping criteria) Find {X*} by solving the (14) Rounding {X*} and recover LiDAR poses Find {Y*} by solving the (17) Rounding {Y*} and recover plane parameters [GlobalPointer|MODEL]
+96	In this subsection, we will follow the Bi-Convex Relaxation technique to derive the SDP formulation for each sub-problem based on point-to-plane error.
+97	The algorithm is summarized in Alg. ?.
+98	For simplicity, we omit the derivation from primal to QCQP and QCQP to SDP.
+99	For detailed derivation, please refer to the supplementary material.
+100	Pose-Only Optimization.
+101	After fixing the plane parameters, we can readily convert the original plane adjustment problem in (3) to a pose-only SDP as:
+102	where the auxiliary vector bj R4 is defined as bj = [nj ;-nj qj] and rank one symmetric PSD matrix Xi = vec(Ti) vec(Ti) represents the ith primal pose variable.
+103	The redundant rotation constraints are defined as:
+104	InputInput OutputOutput Random initialized LiDAR poses {Ri,ti i=1,…,m}, random initialized plane parameters {nj,qj j=1,…,n}, and labeled LiDAR points {Pk k obs(i,j)}.
+105	Optimized LiDAR poses and plane parameters {R*,t*,n*,q*}.
+106	Find the optimal local plane parameters {nl*, dl*} Global normal direction calibration by solving the (9) (not reach max iteration) and (not satisfy stopping criteria) Find LiDAR poses {R*,t*} by solving (11) Find plane parameters {n*,q*} by solving (12) [GlobalPointer|MODEL]++
+107	Plane-Only Optimization.
+108	Similar to pose-only optimization, we can conduct plane-only optimization by fixing the pose parameters.
+109	This reformulates the original plane adjustment problem in (3) into a plane-only SDP as:
+110	where the rank one symmetric PSD matrix Yj = bjbj denotes the jth primal plane variable.
+111	In this subsection, we introduce a new variant of the plane adjustment algorithm, [GlobalPointer|MODEL]++, which accelerates the original [GlobalPointer|MODEL] method.
+112	Similar to [GlobalPointer|MODEL], [GlobalPointer|MODEL]++ decouples the original formulation and alternately solves each sub-problem in closed form until convergence.
+113	Unlike [GlobalPointer|MODEL], [GlobalPointer|MODEL]++ relies on the plane-to-plane error defined in (4) for registration instead of the point-to-plane error.
+114	Although this formulation can be solved in closed form, the ambiguity of the normal direction prevents practical usage, as discussed in 4.1.1. In the following, we first address the ambiguity issue by introducing global normal direction calibration and then derive the closed-form solvers.
+115	The algorithm is summarized in Alg. ?.
+116	Global Normal Direction Calibration.
+117	To resolve the ambiguity of the normal direction, we reformulate the simultaneous rotation and normal direction search problem as a new SDP problem.
+118	Firstly, we rewrite the cross term -2 nj Rinijl* in nj - Rinijl* 22 ((4)) using quaternion-based rotation representation as qi Mij qiθij, where qi is the unit quaternion of rotation Ri, Mij is the corresponding auxiliary matrix, and θij={+1,-1} represents the normal direction sign.
+119	We then define a single column vector qi = [qi; qi θi1; …; qi θin] and the corresponding rank one symmetric PSD matrix Qi=qiqi.
+120	This can be relaxed to a rotation-only SDP as:
+121	where Mi includes all Mij as
+123	Following this calibration, all local plane normal directions are made consistent.
+124	It is worth noting that this calibration can also be applied to two-frame registration.
+125	Consequently, we employ this solver to sequentially initialize the normal directions by incrementally registering point clouds, thereby reducing computational time.
+126	Once the normal directions are corrected, we then apply the following closed-form solvers to each sub-problem.
+127	Pose-Only Closed-Form Solver.
+128	After fixing the plane parameters, we can convert the original plane adjustment problem in (4) to a pose-only closed-form solver as:
+129	where the auxiliary matrix Mij is defined as in (9).
+130	The quaternion can be analytically determined as the eigenvector corresponding to the minimum eigenvalue.
+131	Subsequently, by substituting the quaternion into the second term, the translation vector can be obtained in closed form using linear least squares.
+132	Plane-Only Closed-Form Solver.
+133	Similar to the pose-only closed-form solver, by fixing the plane parameters, we can convert the original plane adjustment problem in (4) to a plane-only closed-form solver as:
+134	The optimal nj can be determined through eigen decomposition.
+135	Subsequently, the optimal dj can be analytically obtained by substituting the optimal nj.
+136	In this section, we provide some intuitive remarks on our solver.
+137	For more detailed discussions, please refer to the supplementary material.
+138	Remark 1. For general scenes, the proposed Bi-Convex Relaxation optimization strategy consistently ensures convergence to a local minimum of the original plane adjustment problem.
+139	Intuitively, the two sets of parameters are not mutually constrained by equalities or inequalities, making the overall problem more stable and straightforward.
+140	Remark 2. In the absence of outliers and noise, each SDP sub-problem (, (14), (17), and (9)) converges to a global minimum with zero duality gap.
+141	Moreover, even in the presence of low noise levels, our algorithm maintains empirical global optimality.
+142	Remark 3. Although our original problem is non-convex, experimental results demonstrate that our algorithm achieves empirical global optimality.
+143	While this global optimality is empirical, further analysis can be conducted through other means, which is beyond the scope of this paper.
+144	Remark 4. The overlap between planes and poses is a critical factor for our algorithm.
+145	Problems with a larger overlap result in a more stable and efficient optimization convergence process.
+146	From a practical perspective, a larger overlap is preferred.
+147	Remark 5. The time complexity of the proposed [GlobalPointer|MODEL] is linear with respect to the number of planes and poses.
+148	The time complexity of the proposed [GlobalPointer|MODEL]++ is linear when the number of planes and poses is small, and quadratic when both are extremely large.
+149	In our experiments, the proposed method is compared to the state-of-the-art methods including [BALM2|MODEL] [CITE], [EF|MODEL] [CITE], [ESO-Full|MODEL] [CITE], ESO-BFGS (the first-order version of [CITE]), [PA-Full|MODEL] [CITE], and PA-Decoupled (the decoupled version of [CITE]).
+150	We implement our method in Matlab and run it on a laptop with an i9-13900HX CPU and 32 GB RAM.
+151	The maximum number of iterations is set to 200 for all second-order solvers, and the relative stop tolerance is set to 10-4. We use Yalmip as our solver's interface and Mosek as the core SDP solver.
+153	We generate numerous virtual planes and virtual observation poses.
+154	Each pose is set to be inside a box with a maximum size of 50 meters, and each plane is set to be observed from any pose.
+156	We evaluate the runtime of [GlobalPointer|MODEL] and [GlobalPointer|MODEL]++.
+157	The number of planes and poses increases gradually, using well-initialized parameters.
+158	All statistics are computed over 50 independent trials.
+159	As illustrated in Figure 8, the runtime of [GlobalPointer|MODEL] exhibits a linear growth trend with increasing numbers of planes and poses, while [GlobalPointer|MODEL]++ achieves a 5-10x speedup compared to [GlobalPointer|MODEL].
+160	Interestingly, as the number of planes and poses reaches a certain magnitude, the most time-consuming part in the [GlobalPointer|MODEL]++ is neither the eigen decomposition nor the linear least squares, but rather the data preparation for each iteration.
+161	Due to the quadratic growth complexity of data preparation time, the entire algorithm demonstrates quadratic time complexity when the number of planes and poses is large.
+163	We extensively compare our proposed algorithms with other methods in terms of [accuracy|METRIC] under varying levels of point cloud noise and pose initialization noise.
+164	We choose the total point-to-plane error, defined as etotal = (n(RP+t) + d)2, as the evaluation metric.
+165	All statistics are computed over 50 independent trials.
+166	As shown in Figure 9, [GlobalPointer|MODEL] consistently converges to the global optimum across all settings, while [GlobalPointer|MODEL]++ is more sensitive to point cloud noise.
+167	[ESO|MODEL] [CITE] performs poorly due to unstable numerical stability in Hessian matrix derivation.
+168	Other methods fail to converge to the global minimum above a certain level of noise.
+169	Time Complexity.
+170	We also evaluate the growth of time complexity for the algorithms.
+171	Starting with 5 planes and 5 poses, we incrementally increase the number of poses and planes.
+172	[Time|METRIC] complexity is measured as the multiple of the optimization time relative to the initial setting.
+173	We conduct 50 independent trials and use the median time as the metric.
+174	Experimental results in Figure 10 demonstrate that our two algorithms exhibit similar time complexity.
+175	[BALM2|MODEL] [CITE], [EF|MODEL] [CITE], and [ESO-BFGS|MODEL] [CITE] show less sensitivity to increasing numbers of planes.
+176	However, [ESO-Full|MODEL] [CITE] and [PA-Full|MODEL] [CITE] exhibit time complexities approaching cubic.
+177	[PA-Decoupled|MODEL] [CITE], which also employs alternating minimization, demonstrates time complexity similar to our method.
+179	For real datasets, we select sequences from the Hilti dataset [CITE] with a higher number of indoor planes.
+180	Initially, we transform the local point clouds of each frame into the global coordinate system using ground truth poses.
+181	Subsequently, we employ plane segmentation and fitting algorithms to extract point clouds [CITE] associated with the same plane, with a RANSAC fitting threshold of 0.01. The segmentation results can be found in the supplementary material.
+182	Furthermore, to align with our hypothesis that each plane should be observed by as many LiDAR frames as possible, we randomly divide all point cloud frames into 50 subsets and accumulate them into individual sub-cloud frames.
+183	All statistics are computed over 50 independent trials.
+184	In Figure 11, we compare the [accuracy|METRIC] of our algorithms with other methods.
+185	It is evident that our proposed [GlobalPointer|MODEL] and [GlobalPointer|MODEL]++ consistently demonstrate global convergence performance across all settings, while other methods require well-initialized values to converge to the ground truth.
+186	In this paper, we exploit a novel optimization strategy, Bi-Convex Relaxation, and apply it to solve the plane adjustment problem with two variants of errors, resulting in the proposals of [GlobalPointer|MODEL] and [GlobalPointer|MODEL]++, respectively.
+187	Extensive synthetic and real experiments demonstrate that our method enables large-scale plane adjustment with linear time complexity, larger convergence region, and without relying on good initialization, while achieving similar [accuracy|METRIC] as prior methods.
+188	This work was supported in part by NSFC under Grant 62202389, in part by a grant from the Westlake University-Muyuan Joint Research Institute, and in part by the Westlake Education Foundation

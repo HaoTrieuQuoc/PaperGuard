@@ -1,0 +1,206 @@
+# test paper 7: 978-3-031-72649-1_11 | CoReS: Orchestrating the Dance of Reasoning and Segmentation
+0	The reasoning segmentation task, which demands a nuanced comprehension of intricate queries to accurately pinpoint object regions, is attracting increasing attention.
+1	However, Multi-modal Large Language Models (MLLM) often find it difficult to accurately localize the objects described in complex reasoning contexts.
+2	We believe that the act of reasoning segmentation should mirror the cognitive stages of human visual search, where each step is a progressive refinement of thought toward the final object.
+3	Thus we introduce the Chains of Reasoning and Segmenting ([CoReS|MODEL]) and find this top-down visual hierarchy indeed enhances the visual search process.
+4	Specifically, we propose a dual-chain structure that generates multi-modal, chain-like outputs to aid the segmentation process.
+5	Furthermore, to steer the MLLM's outputs into this intended hierarchy, we incorporate in-context inputs as guidance.
+6	Extensive experiments demonstrate the superior performance of our [CoReS|MODEL], which surpasses the state-of-the-art method by [6.5%|VALUE] on the [ReasonSeg|DATASET] dataset.
+7	Reasoning Segmentation Multi-Modal Chain-of-Thought
+8	Recently, multi-modal large language models (MLLM) have gained increasing recognition for their powerful capabilities in various tasks.
+9	By utilizing the knowledge repository contained in MLLM, humans can demand more complex multi-modal tasks than ever before.
+10	Among them, [inference|STAGE]-based segmentation tasks can achieve more intelligent fine-grained understanding by combining traditional visual tasks with the reasoning process.
+11	Currently, there are mainly two ways to handle this task: one is to equip MLLM with a segmentation decoder, and the other is to use LLM to output the mask in text form directly.
+12	For example, [LISA|MODEL] [CITE] equips [SAM|MODEL] [CITE] decoder for [LLaVA|MODEL] [CITE] and constructs an [inference|STAGE] segment database for [training|STAGE].
+13	[VistaLLM|MODEL] [CITE] directly uses LLM to generate text-formatted segmentation masks and designs an adaptive sampling algorithm to optimize the masks.
+14	The existing MLLM can effectively segment objects at the object level but struggles to differentiate objects referred to in reasoning text accurately.
+15	As shown in Fig.1, when segmenting "part gives dogs sense of smell," the reasoning process directly searches for nose-like items that are round, dark, and important in sensory perception.
+16	Since the eyes of the dog have similar characteristics, [LISA|MODEL] erroneously segments them as the object.
+17	The semantic similarity of such instances presents a substantial challenge to MLLM's ability to accurately localize and segment complex reasoning tasks.
+18	How can we complete complex reasoning segmentation tasks?
+19	From the way humans handle similar tasks, we gain inspiration.
+20	The brain realizes object localization and searching typically in a top-down, targeted manner, where each step is a progressive refinement of thought toward the final object.
+21	Specifically, it is guided by pre-existing knowledge including a broad understanding of the typical positions of objects in the scene.
+22	Then a detailed analysis and synthesis of the specific item is followed to gradually approach the precise segmentation of objects.
+23	For example, when asked to find "the wedding token usually exchanged by the groom and the bride" in a picture, people draw upon their knowledge to presuppose that we should focus on the fingers where rings are usually worn.
+24	Therefore, people first identify the typical location of the hand, and then narrow the field of view to locate and segment the ring in the local area of the hand.
+25	This top-down hierarchical structure can effectively help improve segmentation.
+26	Considering the disparities between modalities, how can we build such a visual logical hierarchy for multi-modal reasoning segmentation?
+27	Drawing inspiration from LLM's chain of thought, we propose the Chain of Reasoning and Segmentation ([CoReS|MODEL]), a multi-modal chain of thought for fine-grained tasks, to establish such a unified visual hierarchy.
+28	As is shown in Fig.1, it is a dual-chain structure aimed at decoupling the hierarchical thinking process.
+29	Specifically, the reasoning chain is reflected in the output of MLLM, injecting semantic information for different logical levels into different tokens in the chain.
+30	The segmentation chain utilizes the logic of the reasoning chain to iteratively optimize the segmentation results.
+31	Since MLLM cannot actively extract outputs conforming to this top-down hierarchy without guidance, we propose adding extra in-context inputs for MLLM.
+32	This involves providing randomly sampled textual examples that indicate the desired chain-like rules of output.
+33	Although unrelated to the user's query input, these text-formed question-answer pairs contain the anticipated chain-like output rules.
+34	MLLM reads and transfers these rules to the output of multi-modal tasks, implicitly guiding the generation of the reasoning chain.
+35	Our contributions can be summarized as follows: We propose [CoReS|MODEL], a multi-modal chain of thought.
+36	It provides a more accurate visual search for multi-modal fine-grained tasks through a top-down chain-like visual hierarchy.
+37	To form a chain-like multi-modal process, we propose a dual-chain structure, integrating both modalities in the same visual hierarchy.
+38	Moreover, to lead MLLM to generate such a hierarchy actively, we provide guidance through in-context input.
+39	With these randomly sampled text-based question-answer pairs, MLLM learns the chain-like rule and transfers it to multi-modal tasks.
+40	Extensive experiments demonstrate the effectiveness of our proposed method, which achieves state-of-the-art [accuracy|METRIC] on [ReasonSeg|DATASET] benchmarks.
+41	Traditional segmentation tasks use single images as input, requiring the segmentation of objects belonging to a set of predefined categories [CITE].
+42	These tasks are straightforward, with simple images, and distinct objects.
+43	Existing methods have already achieved impressive results in this area [CITE].
+44	To meet the demands of more complex task requirements, the field of segmentation research is gradually evolving from purely visual to multi-modal approaches.
+45	One extension is the open-vocabulary segmentation task, which involves segmenting objects specified by class names that do not belong to a fixed set of categories [CITE].
+46	Such tasks often employ visual language models like [CLIP|MODEL] as a bridge between modalities [CITE].
+47	To facilitate more convenient interaction, the referring segmentation task [CITE] enables interaction with human language rather than the semantic category list, aiming to leverage explicit text description to segment the target object.
+48	To expand the diversity of interaction methods, existing works [CITE] design a variety of prompting methods including points, boxes, scribbles, noise masks, and so on.
+49	[Kirillov.et.al|MODEL] [CITE] introduced [SAM|MODEL], [trained|STAGE] with billions of high-quality masks, supporting bounding boxes and points as prompts while demonstrating exceptional segmentation quality.
+50	[X-Decoder|MODEL] [CITE] and [SEEM|MODEL] [CITE] further support various human interaction methods.
+51	Recently, Lai. et.al proposes [LISA|MODEL] [CITE], simply integrated the MLLM with [SAM|MODEL] [CITE] to tackle the reasoning segmentation task and enhance existing visual segments with self-reasoning abilities.
+52	Although [LISA|MODEL] inherits the excellent abilities of large language models in text reasoning, its performance in segmentation, especially for hard-to-perceive part objects, is not satisfactory.
+53	The multi-modal large language models integrate the LLM [CITE] and vision encoder [CITE] to transfer the reasoning ability and huge world knowledge for the vision tasks.
+54	[Flamingo|MODEL] [CITE] proposes a cross-attention structure to integrate visual information into the nlp contexts, enabling visual in-context learning.
+55	Several works (such as [BLIP-2|MODEL] [CITE], [mPLUG-OWL|MODEL] [CITE] [Otter|MODEL] [CITE], [LLaVA|MODEL] [CITE], [MiniGPT-4|MODEL] [CITE], [FROMAGe|MODEL] [CITE] and so on) leverage the visual encoder and projection module (such as linear projection, Qformer, Casual Qformer and so on) to translate the visual features and directly feed them into the LLM along with the NLP token embeddings.
+56	Recently, the use of MLLMs is no longer limited to understanding tasks, and there has been an attempt to utilize them for fine-grained visual tasks, such as grounding and segmentation.
+57	[Kosmos-2|MODEL] [CITE] constructs large-scale data of grounded image-text pairs, attempting to infuse grounding capabilities into LLMs.
+58	[DetGPT|MODEL] [CITE] bridges the fixed MLLM and open-vocabulary detector.
+59	[GPT4RoI|MODEL] [CITE] introduces RoI visual features as input and [trains|STAGE] the model on region-text pairs.
+60	[LISA|MODEL] [CITE] integrates [SAM|MODEL] [CITE] as a segmentation decoder into MLLMs and proposes the reasoning segmentation task.
+61	[VistaLLM|MODEL] [CITE] proposes a unified framework for MLLMs with single and multiple visual scene inputs and introduces an adaptive sampling algorithm to refine the NLP format mask of the MLLM's output.
+62	In this paper, we design a novel chain-of-thought manner to enable MLLM to realize fine-grained reasoning tasks.
+63	[CoT|DATASET], as a convenient and efficient method for enhancing complex reasoning in large language models (LLMs) [CITE], has significantly improved their performance in generating rationales and inferring accurate answers in numerous domains, including commonsense and arithmetic.
+64	Existing [CoT|DATASET] prompting for LLMs is primarily used in [inference|STAGE] and can be categorized into two major paradigms: Zero-shot-CoT and Few-shot-CoT.
+65	[Zero-shot-CoT|MODEL] [CITE] directly leverages a single prompt like "Let’s think step by step" to generate reasoning chains.
+66	[Few-shot-CoT|MODEL] [CITE] uses reasoning demonstrations one by one as the prompt information.
+67	For MLLMs, due to limitations in model size and performance, directly employing these two kinds of [CoT|DATASET] in [inference|STAGE] does not lead to an effective enhancement.
+68	Therefore, multi-modal [CoT|DATASET] [CITE] typically acquires this ability by [fine-tuning|STAGE] the model on the constructed multi-modal [CoT|DATASET] dataset.
+69	However, leveraging vision information effectively and fusing visual features with text representation in a multi-modal chain of thought ([CoT|DATASET]) poses a significant challenge.
+70	Prior work [CITE] attempts to use image captions and incorporate them after text input, but this approach results in substantial information loss of images.
+71	To avoid the complexity of constructing extra multi-modal [CoT|DATASET] dataset, [KAM-CoT|MODEL] [CITE] proposes a two-stage training process with knowledge graphs grounding to generate effective rationales and answers for reducing the computational cost and substantial hardware resources.
+72	Utilizing the concept of a thought chain, V* [CITE] combines LLM and MLLM to construct a visual search algorithm that surpasses the performance of [GPT-4V|MODEL].
+73	As far as we know, the multi-modal application of COT has been confined to visual understanding tasks like visual question answering and has not extended to dense prediction tasks.
+74	In line with the process of human visual search, a top-down visual hierarchy can aid the MLLM in progressively pinpointing objects referred to in reasoning texts.
+75	Inspired by this concept, we introduce [CoReS|MODEL], which applies the idea of the chain of thought from natural language processing to the execution of fine-grained tasks in a multi-modal context.
+76	As illustrated in Fig.2, the core of [CoReS|MODEL] lies in its dual-modal, dual-chain structure, which consists of a chain-of-reasoning and a chain-of-segmenting.
+77	In addition to this, the extra in-context guidance plays a critical role in the formation of a chain-like hierarchy.
+78	Detailed explanations of these two components are provided in Sec.3.1 and Sec.3.2.
+79	To achieve consistency between the modalities in the multi-modal chain of thought, the output of MLLM needs to conform to the top-down semantic logic required for fine-grained visual tasks.
+80	To this end, we use the kind of response templates like "It appears on [LOC].
+81	It is [SEG]." By constraining the sentence structure of the MLLM outputs, implicit constraints are imposed on the logical chain output H by MLLM.
+82	Given the image Qimg and query input Qtext, this template of output compels MLLM to incorporate different information at different positions of the token, thus forming a semantic-level chain of reasoning.
+83	Specifically, MLLM injects the information about the scene or item that the object most likely to appear on into the [LOC] token while the information about the object itself is injected into the [SEG] token of the following sentence.
+84	We [fine-tune|STAGE] MLLM using LoRA and employ cross-entropy loss for the supervision of the chain of reasoning.
+85	The specific formula of LCoR is as follows.
+86	p(H|Qimg, Qtext) and t refer to output logits of MLLM and the token embedding of our chain-like template, respectively.
+87	LCE is the cross-entropy loss.
+88	Upon obtaining text-form outputs that align with the visual hierarchy, the next task is to apply them as guidance for the visual modal.
+89	Thus we propose the Chain-of-Segmenting, iteratively generating segmentation results in a unified hierarchical manner.
+90	Obtaining mask annotations for intermediate logical layers is impractical due to the logic subjectivity, so MLLM with world knowledge is used for a unified unsupervised representation.
+91	The scene-level information injection of C1 is analyzed in the appendix.
+92	During the hierarchical generation of segmentation, the segmentation result from the previous level mt-1 serves as a cue.
+93	Since the [LOC] and mt-1 in the first logical layer focus on common locations and do not entirely represent inclusion relationships, we choose its logical form to serve as a soft mask prompt, processed by the prompt encoder θ of the [SAM|MODEL] framework.
+94	Mt is the output of prompt encoder from the t-th logical level.
+95	The implementation of text guidance follows the embedding-based approach in [LISA|MODEL].
+96	From the last layer feature output by MLLM, the embedding (h0, h1 [R1|METRIC]× 256) are extracted at positions of [LOC] and [SEG].
+97	They serve as a prompt in the text modality to guide the corresponding segmentation process.
+98	To further enhance the inter-modal connections in a top-down hierarchy, we propose to refine the token embedding of the reasoning chain with the help of the visual output mt-1 from the previous logical level.
+99	Specifically, we use masked-average-pooling ([MAP|METRIC]) to create a prototype.
+100	This prototype corresponds to the visual features activated at the current stage.
+101	We then use this prototype to calibrate text tokens at the next logical level.
+102	This process allows for iterative optimization of tokens generated in a single forward pass of the reasoning chain, aligned with the hierarchy.
+103	ht is the refined token embedding from the t-th logical level while ht is the unrefined one in the chain-of-reasoning. β is a multilayer perceptron (MLP) to project output features.
+104	We employ the [SAM|MODEL] image encoder Fv as the visual backbone.
+105	R refers to the token refiner whose working function can be expressed by the following formula.
+106	CA and [MAP|METRIC] refer to cross-attention and masked average pooling, respectively.
+107	Subsequently, the extracted features of the query image Qimg are passed to the mask generator γ as input.
+108	For brevity, the aforementioned process is omitted in Fig.2. In summary, the generation process of the segmentation chain can be expressed as follows.
+109	where mt is the t-th level output in the segmenting chain.
+110	In the dual-level setting of the segmentation chain, t=0/1.
+111	[Parameters|METRIC] in the projection layer and mask decoder are set trainable, while the [SAM|MODEL] image encoder and prompt encoder are kept frozen to keep the generalization ability.
+112	For the segmentation chain, we only provide supervision for the final mask generated at the last level of the chain.
+113	We choose dice loss and cross-entropy loss as the loss function, which can be represented as:
+114	where mT and Mgt are the predicted final mask and the ground truth, respectively.
+115	In the dual-level setting of the segmentation chain, T=1. The analysis for the case when T > 1 can be found in Sec.4.4. The weights λd and λc are set to 0.5 and 2.0 empirically.
+116	As the following equation shows, the final loss is a weighted sum of the textual loss from the chain-of-reasoning LCoR and the visual loss LCoS from the chain-of-segmenting.
+117	where the weights λR and λS are set to 0.5 empirically.
+118	The impact of these weights can be found in the Appendix.
+119	The described hierarchical dual-chain structure progressively identifies the objects referred to in the reasoning text.
+120	However, if only sentence templates are used as the supervisory signal, the MLLM cannot actively uncover and output hierarchical logical relationships.
+121	We thus propose a training paradigm involving in-context guidance to provide logical cues to the output of MLLM.
+122	To present the required top-down output logic rules to the MLLM, we introduce some contextually provided examples as guidance, before the initial user input of image-query pairs, as depicted in Fig.3.
+123	Specifically, we pre-construct a context library in a pure text format.
+124	This process is to induce ChatGPT to generate more question-answer pairs with several manually written examples.
+125	For the question part of the examples, we utilize the same questioning format.
+126	For the sake of conciseness, [CoReS|MODEL] does not include corresponding images and directly poses questions based on the name of the segmented object.
+127	For the answer format, no special tokens are used in the examples; instead, normal replies are given based on the logical aspects of where the questioning object usually appears and its common features.
+128	During each forward pass in [CoReS|MODEL], we randomly draw examples from the context library to serve as in-context input.
+129	The reason we opt not to generate query-specific textual prompts lies in the high computational and parameter demands.
+130	The two-stage method requires forward passes through two different MLLMs, which is quite inefficient.
+131	Examples extracted in this manner are unrelated to the current query image but implicitly embed the logic rules for output.
+132	As a rule provider, this in-context input serves as a prompt for MLLM to inject specific information into specific token positions.
+133	For instance, the token at the [LOC] position should be injected with location-related information such as "a knife or propeller", while the token at the [SEG] position should be injected with information regarding "the flat, cutting or propelling surface" of the object.
+134	In this way, MLLM extracts the top-down rules from pure textual context and transfers it to the output for new instances referred to by multi-modal queries.
+135	Unlike in-context learning traditionally used solely to enhance the [inference|STAGE] performance, our in-context question-answer pairs also play a role in the training process.
+136	Through this contextual prompting, [CoReS|MODEL] teaches the model what semantic logic to follow in generating answers during the tuning phase.
+137	For [training|STAGE] datasets, we follow [LISA|MODEL] to utilize a combination of datasets for semantic, referring, and reasoning segmentation while abandoning the use of the visual-question-answering dataset.
+138	[Related|MODEL] reasons and details can be found in the appendix.
+139	For the test dataset, we conduct experiments on the [ReasonSeg|DATASET], which comprises image-question pairs with reasoning difficulty and the ground truth segmentation masks.
+140	For evaluation metrics, we use graph-averaged Intersection-over-Union (gIoU), which is the most commonly used metric in referring segmentation.
+141	The cumulative Intersection-over-Union (cIoU) is used as an auxiliary indicator, despite its bias to large-area targets of images.
+142	We conduct experiments in the Appendix to clarify this bias.
+143	The multi-modal LLM, unless specifically indicated otherwise, refers to the [LLaVA-7B-v0|MODEL]. Moreover, we use SAM-ViT-H as the image backbone.
+144	Other specific implementation details are presented in the Appendix.
+145	We compare the performance of [CoReS|MODEL] with other methods on the [ReasonSeg|DATASET] dataset, as shown in Tab.1. Our approach improves by approximately [35%|VALUE] compared to the multi-modal grounding models that do not use LLM.
+146	Furthermore, we also compare the performance of [LISA|MODEL], a baseline method that similarly incorporates world knowledge by MLLM.
+147	This comparison with [CoReS|MODEL] is made using MLLM of different scales.
+148	Without [fine-tuning|STAGE] the [ReasonSeg|DATASET] dataset, our method outperforms [LISA|MODEL] by [10.4%|VALUE], and this margin remains [6.5%|VALUE] after [fine-tuning|STAGE].
+149	It is worth noting that the un-tuned version of [CoReS|MODEL] outperforms the [fine-tuned|STAGE] version of [LISA|MODEL] by [1.9%|VALUE].
+150	This demonstrates that the performance improvement brought by [CoReS|MODEL] does not rely on provided training data but fundamentally leverages the potential of the MLLM more efficiently.
+151	When using [LLaVA-13B|MODEL] and [LLaVA-v1.5-13B|MODEL] as MLLMs, [CoReS|MODEL] also outperforms [LISA|MODEL] by a considerable margin.
+152	Achieving the same level of improvement becomes more challenging on a higher-performing base than [LISA|MODEL], thus the slight decrease in the magnitude of improvement is reasonable.
+153	Overall, these significant performance improvements prove the efficacy of [CoReS|MODEL].
+154	Qualitative results also prove the effectiveness of [CoReS|MODEL] in Fig.4, Fig.5, and the appendix.
+155	As shown in Fig.4, when facing complex reasoning problems, [LISA|MODEL] exhibits errors in grounding the exact instance referred by the reasoning query, while [CoReS|MODEL] achieves the correct answers.
+156	Fig.5 provides a more detailed demonstration of the effects of the multi-modal chain of thought.
+157	Whether it is complex reasoning, such as "moth evading predators," or segmentation difficulties caused by underwater reflections, [CoReS|MODEL] gives the right mask.
+158	It is the chain-like hierarchy that results in correct and fine-grained segmentation, which cannot be achieved by [LISA|MODEL].
+159	We also evaluate the performance of [CoReS|MODEL] on the referring segmentation task, as shown in Tab.2. As a degraded form of reasoning segmentation, the results of the referring segmentation are compared on [refCOCO|DATASET], [refCOCO|DATASET]+, and [refCOCOg|DATASET], and its performance is measured using cIoU.
+160	For general models, we compare with [X-Decoder|MODEL] and [SEEM|MODEL].
+161	For specialized models, we compare [CoReS|MODEL] with methods like [PolyFormer|MODEL].
+162	Without using their REC [pretraining|STAGE] and mass data from tasks like object detection and caption for targeted training, [CoReS|MODEL] still achieves competitive results, as shown in Tab.2. However, these methods could not handle the [ReasonSeg|DATASET] tasks that [CoReS|MODEL] is designed for.
+163	Compared to [LISA|MODEL], [CoReS|MODEL] does not exhibit a significant improvement on [refCOCO|DATASET] and [refCOCO|DATASET]+, whose average query lengths are 3.6 and 3.5, respectively.
+164	However, on [refCOCOg|DATASET] with an average query length of [8.4|VALUE], our method outperforms [LISA|MODEL] by about [2%|VALUE].
+165	We attribute this to the fact that [CoReS|MODEL]'s multi-modal chain of thought primarily enhances the performance under complex and challenging queries.
+166	Therefore, the improvement is less significant for simpler referential objects in the former two datasets, but more pronounced for datasets involving more complex object references such as [refCOCOg|DATASET].
+167	This demonstrates that the proposed multi-modal chain of thought can indeed reduce the difficulty of finding the referred instance by complex reasoning query, proving the effectiveness of [CoReS|MODEL].
+168	We include performance results on other benchmarks in the appendix.
+169	Different design choices of [CoReS|MODEL].
+170	To demonstrate the effectiveness of our proposed in-context input and the dual-chain-of-thought structure, we conduct ablation experiments on the model design details mentioned for the [CoReS|MODEL] in Tab.3 and different design alternatives in the Appendix.
+171	In the case of using chain-of-segmenting without chain-of-reasoning, we use the same [SEG] embedding as the prompt input for each level, resulting in only a [1.1%|VALUE] improvement in [gIoU|METRIC].
+172	This demonstrates that the improvement brought by our method is not due to an increase in computational power.
+173	When using chain-of-reasoning without the segmentation chain, to avoid information loss, we take the average of the two token embeddings as the input for the mask decoder, resulting in a 1.0% boost, demonstrating that the decomposition of thinking levels can indeed reduce the difficulty and improve performance.
+174	The CoS guided by CoR leads to a 4.6% performance increase, proving the effective interaction and guidance between the two modalities through chain thinking.
+175	By adding in-context input to the dual-chain structure, [CoReS|MODEL] can continue to gain a 1.9% improvement.
+176	This demonstrates that the strategy of in-context training can provide prompts and guidance for the dual-chain structure.
+177	Consistent with Sec.3, this proves that our practices are reasonable and reliable.
+178	Different numbers of the in-context input.
+179	We conduct experiments with different numbers of the in-context input to further explore their effect.
+180	As shown in Tab.?, adding one in-context example can lead to a 1.9% improvement.
+181	However, as the number of examples continues to increase, performance improvement is slightly decreased.
+182	This may be due to the limited quality of the context library, which may not be conducive to the performance.
+183	In general, regardless of the number of in-context examples added, compared to not using in-context input, it always leads to improved results.
+184	This proves the effectiveness of the logical guidance of in-context inputs.
+185	Different logical levels.
+186	We also look into the effect of different logical levels of the dual chain of thought.
+187	In Sec.3 and Tab.1-Tab.?, [CoReS|MODEL] selects a logical depth of 2, resulting in a [5.8%|VALUE] improvement in [gIoU|METRIC], where both the in-context input and the dual-modal chain adhere to a two-level semantic structure from [LOC] to [SEG].
+188	table Ablation studies of different numbers of the in-context input.
+189	[1pt] num&[ReasonSeg|DATASET] & [0.2][c]gIoU & [0.2][c]cIoU 0&57.5&60.4 1&59.4&62.1 2&59.4&61.9 4&59.3&62.0 [1pt] table Ablation studies of different logical levels.
+190	[S], [P], and [L] refer to the [SEG], [POS], and [LOS] token.
+191	[1pt] token&[ReasonSeg|DATASET] & gIoU & cIoU [1pt] [S]&53.2&55.4 [L]+[S]&59.4&62.1 [L]+[P]+[S]&59.7&60.8 [1pt]
+192	Similarly, we test the performance of [CoReS|MODEL] with a three-level semantic hierarchy.
+193	For the corresponding levels, we heuristically select "commonly occurring categories", "specific locations in the image" and "intrinsic features".
+194	The template of the chain-of-reasoning, the mask proposal process, and the in-context inputs are also adjusted accordingly to the three levels.
+195	The performance does not increase much.
+196	We deem the reason to be that questions in [ReasonSeg|DATASET] are not so particularly complex that require three levels of thinking and grounding.
+197	Furthermore, the specific content of each level of the three-level logic is heuristically, and its scientificity and reasonableness need to be considered.
+198	Besides, the longer logic chains itself is associated with increased backpropagation difficulty and slower convergence speed.
+199	However, [overall|METRIC], multi-level logic does bring a significant improvement in performance compared to single-plane logic, which is all consistent with the theoretical analysis in Sec.3.
+200	We propose [CoReS|MODEL], a dual-modal chain-of-thought framework for fine-grained reasoning tasks.
+201	Adopting a top-down logic for visual search, we propose a dual-chain hierarchical structure that assists the MLLM in accurately localizing objects referred to in reasoning texts.
+202	Additionally, the integration of in-context inputs enables the MLLM to achieve rule transfer, guiding the generation of chain-like outputs in multi-modal tasks.
+203	Experimental results confirm that our approach yields a substantial improvement over state-of-the-art methods in reasoning segmentation tasks.
+204	We hope that [CoReS|MODEL] will inspire future research on a broader range of complex multi-modal tasks. splncs04

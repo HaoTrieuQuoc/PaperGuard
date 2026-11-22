@@ -1,0 +1,204 @@
+# dev paper 104: 978-3-031-73232-4_10 | Weakly Supervised 3D Object Detection via Multi-Level Visual Guidance
+0	Weakly supervised 3D object detection aims to learn a 3D detector with lower annotation cost, e.g., 2D labels.
+1	Unlike prior work which still relies on few accurate 3D annotations, we propose a framework to study how to leverage constraints between 2D and 3D domains without requiring any 3D labels.
+2	Specifically, we employ visual data from three perspectives to establish connections between 2D and 3D domains.
+3	First, we design a feature-level constraint to align LiDAR and image features based on object-aware regions.
+4	Second, the output-level constraint is developed to enforce the overlap between 2D and projected 3D box estimations.
+5	Finally, the training-level constraint is utilized by producing accurate and consistent 3D pseudo-labels that align with the visual data.
+6	We conduct extensive experiments on the [KITTI|DATASET] dataset to validate the effectiveness of the proposed three constraints.
+7	Without using any 3D labels, our method achieves favorable performance against state-of-the-art approaches and is competitive with the method that uses 500-frame 3D annotations.
+8	Code will be made publicly available at: [URL] . 3D Object Detection Weakly-Supervised 3D Object Detection Visual Guidance
+9	A key feature of autonomous systems is the ability to perceive and localize 3D objects accurately in the surrounding environments [CITE], enabling the agent (e.g., vehicles) to make informed decisions and navigate safely.
+10	However, acquiring annotated 3D labels for [training|STAGE] 3D object detection models poses challenges due to its cost and complexity, particularly when compared with the speed of labeling 2D boxes on visual data (e.g., 3-16 times slower, as shown in [CITE]).
+11	Hence, weakly supervised learning for 3D object detection has emerged as a practical approach to address the annotation bottleneck.
+12	Recently, numerous approaches have been proposed to train 3D object detectors with reduced annotation requirements.
+13	[FGR|MODEL] [CITE] proposes to generate 3D box candidates from the corresponding 2D boxes with frustum geometric relationships in a non-learning manner.
+14	[WS3D|MODEL] [CITE] annotates the center of objects in BEV as weak labels and uses a few 3D labels for model [training|STAGE] with cylindrical constraints.
+15	Several approaches [CITE] incorporate image and LiDAR information to learn the detectors jointly.
+16	Nevertheless, existing methods either still require precise 3D box labels [CITE], or they only achieve suboptimal performance [CITE] due to limited learning supervisions.
+17	Notably, none of these approaches explore the potential of incorporating various visual guidance across 2D and 3D during [training|STAGE].
+18	In this work, we explore the integration of visual data into the training process of 3D object detectors, utilizing solely 2D annotations for weakly supervised 3D object detection, which is unique compared with the above-mentioned methods (see Table 1 for comparisons).
+19	As shown in Figure 1, we investigate the learning process with visual guidance from three perspectives: objectness learning from the feature level, response learning from the output level, and pseudo-label learning from the training level, with the following three observations.
+20	Observation 1: Feature-level Guidance.
+21	For the well-calibrated image and LiDAR, the objectness predictions obtained from the image should align with the corresponding regions in the LiDAR data.
+22	For instance, when a point cloud is recognized as a foreground object by the 3D detector, its corresponding projected pixel on the image plane should align with a similar prediction made by the 2D detector, and vice versa.
+23	Hence, we utilize this idea on the feature level by mapping image features to point features and considering only the objectness part to enhance the feature learning process of 3D object detectors.
+24	Observation 2: Output-level Guidance.
+25	We notice a substantial overlap between the 2D and projected 3D bounding boxes on the image plane.
+26	Based on this insight, we establish a distinct 2D-3D constraint to guide the supervision of 3D proposals.
+27	With this constraint, the model ensures that the estimated 3D box is accurately positioned within the frustum of the object's image region to generate higher-quality proposals.
+28	Observation 3: Training-level Guidance.
+29	We find that using the initial 3D labels through a non-learning heuristic [CITE] can be noisy and partially missing objects due to the sparsity of point cloud data.
+30	Hence, it is crucial to refine these labels iteratively for higher [accuracy|METRIC].
+31	Another challenge is to reduce false positives of generated pseudo-labels since during the self-training process, the model may easily produce unexpected estimations with high confidence scores.
+32	Thus, we propose a solution by integrating prediction scores of 2D boxes from the visual domain into the pseudo-label technique to ensure score consistency for any object within both 2D and 3D domains.
+33	Based on these observations, we propose a multi-level visual guidance approach for weakly supervised 3D object detection, named [VG-W3D|MODEL].
+34	We leverage visual cues to [train|STAGE] a robust 3D object detector using only 2D annotations from three perspectives: feature, output, and training levels.
+35	Our method can further integrate with 2D annotations obtained from the off-the-shelf image object detectors [trained|STAGE] from a different domain, making our method applicable to more scalable and cost-efficient 3D object detection.
+36	Comprehensive experimental results validate the effectiveness of the proposed approaches.
+37	Specifically, when compared with methods in a similar annotation cost, our approach demonstrates a substantial improvement of at least [5.8%|VALUE] in [AP3D|METRIC] on the [KITTI|DATASET] [CITE] dataset.
+38	Moreover, our method showcases comparable performance with state-of-the-art weakly supervised 3D detection methods that necessitate 500-frame 3D annotations.
+39	LiDAR-based 3D Object Detection.
+40	LiDAR-based 3D object detectors [CITE] have gained much attention recently.
+41	Depending on different point aggregation techniques, they can be roughly classified into voxel and point-based methods.
+42	Voxel-based methods [CITE] voxelize the point cloud as voxel grid representations, followed by the 2D and 3D convolution operations for object detection.
+43	In [CITE], VoxelNet encodes the voxel features from the raw point cloud, followed by the dense region proposal network for 3D object detection.
+44	[CIA-SSD|MODEL] [CITE] utilizes a lightweight network on the bird's eye view (BEV) grid to learn spatial and semantic features and incorporates an IoU-aware confidence refinement module for robust detection.
+45	Furthermore, [Voxel-RCNN|MODEL] [CITE] applies voxel Region of Interest (RoI) pooling to extract voxel features within proposals for subsequent refinement, while [VoxelNeXt|MODEL] [CITE] introduces a fully sparse architecture that directly predicts objects upon sparse voxel features instead of dense representations.
+46	Numerous methods [CITE] directly utilize the raw point clouds as inputs to extract point-level features.
+47	[PointRCNN|MODEL] [CITE] proposes a two-stage framework that segments the foreground points, generates the object-wise proposal, and then refines the canonical coordinates.
+48	On the other hand, 3DSSD [CITE] introduces a fusion sampling technique using feature distance to ensure comprehensive information preservation.
+49	In [CITE], Point-GNN employs a graph neural network to create a more condensed representation of the point cloud data.
+50	Recently, [Pointformer|MODEL] [CITE] uses a transformer module for local and global attention that operates directly on point clouds.
+51	While these existing 3D object detectors have demonstrated desirable performance, they rely on 3D annotations for supervised learning, which is less efficient.
+52	In contrast, our approach emphasizes the development of a robust 3D detector without incurring labor-intensive costs.
+53	3D Object Detection using Weak Labels.
+54	Annotating 3D bounding boxes on point clouds is time-consuming.
+55	As such, several methods focus on how to [train|STAGE] a 3D detector with lower annotation costs to reduce the labor-intensive effort [CITE].
+56	[VS3D|MODEL] [49] produces 3D proposals by analyzing point cloud density in an unsupervised manner.
+57	Then, points within boxes are projected onto the image plane, guided by a 2D model [trained|STAGE] with class labels to determine whether the proposal contains an object.
+58	[WS3D|MODEL] [CITE] utilizes center clicks to annotate the coarse location of the objects in BEV for producing the initial cylindrical object proposals, followed by the refinement process at the [second stage|STAGE] with few accurate 3D labels.
+59	In [CITE], [FGR|MODEL] introduces a non-learning technique that utilizes 2D bounding boxes to identify frustum sub-point clouds and then calculates the most precise 3D bounding box based on the segmented point cloud using heuristic methods.
+60	[MAP-Gen|MODEL] [CITE] and [MTrans|MODEL] [CITE] utilize rich image data to address the sparsity challenge inherent in 3D point clouds.
+61	However, most methods mentioned above still require partial centroid or accurate 3D annotation to develop their approaches.
+62	In this work, we propose an approach that does not require any 3D annotations while still achieving competitive performance against existing weakly-supervised methods.
+63	Given a LiDAR point cloud P and its corresponding camera image I, our goal is to develop a 3D object detector without using any 3D object annotation.
+64	In this paper, we introduce [VG-W3D|MODEL], a multi-level visual guidance approach for weakly-supervised 3D object detection, aiming to learn precise 3D bounding boxes using dense visual signals and annotated 2D boxes from the image domain.
+65	As illustrated in Figure 2, [VG-W3D|MODEL] utilizes feature-level, output-level, and training-level cues to guide 3D object detection.
+66	To obtain initial 3D boxes for [training|STAGE], we adopt a non-learning approach similar to [FGR|MODEL] [CITE] to identify frustum point clouds of the objects, followed by a heuristic algorithm to estimate provisional 3D labels (see [CITE] for more details).
+67	In the initial phase, we [train|STAGE] a 2D detector [CITE] using the provided 2D box annotations BI, to extract visual features FI and predict 2D bounding boxes BI along with their corresponding confidence scores σI.
+68	Subsequently, we employ a 3D PointNet-based detector [CITE] to extract point cloud features FP and generate 3D bounding boxes BP with their detection scores σP.
+69	In the following, we introduce three 2D visual cues to guide the 3D learning.
+70	First, the feature-level cues constrain the attention towards foreground objects in images and point clouds, ensuring consistent predictions between the two modalities (Section 3.2).
+71	Second, the output-level guidance ensures the logical positioning of predicted 3D proposals by enforcing the substantial overlaps between projected 3D boxes and 2D boxes on the image plane (Section 3.3).
+72	Finally, to produce high-quality pseudo-labels for retraining the 3D object detector, we incorporate image boxes and scores into the self-training technique, ensuring the improvement of pseudo-labels (Section 3.4).
+73	For weakly-supervised 3D object detection, individual points usually lack clear guidance.
+74	Even when initial 3D labels are available [CITE], it is still challenging to learn good 3D representations since these 3D labels are sometimes incomplete and noisy.
+75	Hence, we utilize dense visual hints to guide feature learning with known pixel-point mapping.
+76	Feature Mapping.
+77	As shown in Figure 3, we consider image features FI RH × W × C (H × W and C denote the feature size and the number of feature channels) and point cloud features FP RP × C, with P being the number of points.
+78	Initially, we project the point cloud features onto the image plane using the camera calibration parameters, yielding the projected point features: FP'=Proj(FP) RH × W × C.
+79	Consequently, we obtain the projected point cloud features matching pixel points on the image plane for better feature learning.
+80	Feature Guidance.
+81	One straightforward approach is enforcing point cloud features to mimic the image representations [CITE] that learn the features of image modality from the LiDAR modality with [L2|METRIC] loss:
+82	where A is the valid pixel region on the image that matches with the projected points and · 2 is the [L2|METRIC] norm distance.
+83	However, this may harm the procedure of point cloud feature learning since the image features cannot provide more geometric information than point clouds.
+84	Instead, we propose to enforce the predicted objectness probability for both image and point cloud features, FI and FP', to ensure that the 3D detector can recognize the foreground points with feature-level guidance.
+85	We employ the segmentation map for objectness supervision to allow guidance only in object regions.
+86	Without incurring additional annotation costs, we utilize self-supervised segmentation methods [CITE] to generate the foreground map without annotations.
+87	Specifically, within each ground truth 2D bounding box, objects are extracted along with their foreground maps for each object obtained by [DINO|MODEL] [CITE].
+88	These individual maps are then merged to form a segmentation ground truth map S RH × W.
+89	We then exploit a classifier MP' to map the point cloud features to the binary probabilities that predict the objectness of the projected point cloud: CP'=MP'(FP') via the focal loss FL:
+90	On the other hand, for the image domain, we add another branch on the 2D image detector with a linear classifier MI to learn the objectness for the pixels on the image: CI=MI(FI), using a similar loss function to (2):
+91	To this end, we can utilize [KL|MODEL] divergence loss to enforce the objectness in point cloud modality and learn the similar distribution as image modality without losing the geometric information from point clouds:
+92	It is worth mentioning that any object detected with both 2D and 3D bounding boxes should exhibit a high overlap [CITE], as illustrated in Figure 4. This implies that in weakly-supervised learning scenarios where the 3D bounding box is unknown, we can utilize the ground truth 2D box to supervise the 3D boxes predicted by the 3D detector.
+93	First, given the predicted 3D bounding box BP, we obtain its eight corners in 3D coordinates denoted as C3(BP) R8 × 3.
+94	Then, we obtain projected corners C R8 × 2 in 2D by using the known camera calibration parameters.
+95	Next, the bounding box of C can be determined by:
+96	where (xa,ya) and (xb,yb) are the top-left and bottom-right coordinates of the box Bproj.
+97	As a result, we utilize the corresponding 2D box prediction BI to constraint the difference between these two boxes:
+98	where [GIoU|MODEL] is the generalized intersection over union [CITE] to guide box learning.
+99	Compared with the normal [IoU|MODEL] loss, [GIoU|MODEL] loss can better alleviate the vanishing gradient issue of the non-overlapping case [CITE] between the projected 3D box and the ground truth 2D box.
+100	In addition, σI = σI / iNσIi is the normalized score for each predicted 2D box across all N objects in the same scene.
+101	We observe that objects with low confidence by the 2D detector indicate the uncertainty of the predicted box, which may not be a high-quality box.
+102	Therefore, it is not suitable to treat each box equally.
+103	As such, we introduce the prediction score σI as the weight of the loss in (6) for each box.
+104	To this end, the proposed output-level guidance can ensure precise alignment between the projected bounding box and its 2D counterpart.
+105	1em InputInputOutputOutput Point cloud P, initial 3D box B0, [pre-trained|STAGE] image detector I with 2D box annotations BI, and predicted confidence σI;
+106	3D bounding box predictions BP
+107	convergence [Train|STAGE] a 3D detector with Bt, BI and I Obtain 3D pseudo-labels Bt+1 with confidence σP
+108	Update pseudo-labels Bt+1 to Bt+1 with: 1) Boverlap={Bt+1|[IoU|MODEL](Proj(Bt+1), BI) > α0, (σP + σI)/2 > α1} 2) Bunmatch= Bt+192Boverlap; Bscore = {Bunmatch|σP > α2} 3) Bt+1 = Boverlap + Bscore BP = Bt+1 Training-level Guidance
+109	One common approach to providing direct supervisory signals is to use pseudo-labels.
+110	We initially consider other approaches like [CITE] to produce 3D pseudo-labels without learning.
+111	However, they are prone to noise and may miss numerous objects.
+112	For instance, only about 2700 frames contain pseudo-labels among the training dataset (3712 frames) generated by [CITE].
+113	Moreover, pseudo-labels may introduce additional false positives that may negatively affect self-training.
+114	To handle these issues, we introduce an image-guided approach to generate high-quality pseudo-labels, outlined in Algorithm ?.
+115	The method starts with initial 3D pseudo-labels B0 from [CITE], 2D box annotation BI, and a [pre-trained|STAGE] 2D object detector I.
+116	We utilize a 2D detector to predict the confidence score σI for each 2D annotation.
+117	In practice, we extract the confidence of the center index for each ground truth object from the heatmap predicted by the image detector.
+118	Each iteration consists of three main steps.
+119	First, we [train|STAGE] the 3D object detector based on pseudo-labels Bt at round t and use the feature- and output-levels guidance as mentioned in Section 3.2 and 3.3, respectively.
+120	Second, we generate the initial pseudo-labels Bt+1 along with corresponding confidence σP for the next round.
+121	Finally, we filter pseudo-labels based on the following criteria to ensure the quality:
+122	1) Utilizing the Hungarian algorithm, we match 2D and projected 3D bounding boxes, retaining those with an [IoU|MODEL] score greater than the threshold α0. Moreover, the averaged confidence score from 2D and 3D boxes should be larger than α1. The generated pseudo-labels are denoted as Boverlap.
+123	2) For the remaining projected 3D boxes Bunmatch=Bt+192Boverlap, we apply the non-maximum suppression (NMS) to eliminate redundant boxes, retaining only those with high confidence α2, termed as Bscore.
+124	The final selected 3D pseudo-labels are the two sets: Bt+1=Boverlap+Bscore.
+125	We apply two loss functions to [train|STAGE] our weakly-supervised 3D object detection framework.
+126	For scenes with the 3D pseudo-labels:
+127	where Lrpn and Lrcnn represent the loss functions of RPN and refinement network proposed in [CITE], respectively.
+128	LsegP and Lkl are the feature-level guidance as in (2) and (4).
+129	For scenes with only 2D labels, the weakly-supervised loss functions are applied:
+130	where Lbox is the loss of box-level guidance defined in (6).
+131	For the 2D object detector, we adopt the same loss function as [CenterNet|MODEL] [CITE] with an additional loss LsegI in (3).
+133	We evaluate the proposed method on the [KITTI|DATASET] 3D object detection [CITE] dataset,
+134	which comprises 7481 images for [training|STAGE] and 7518 images for [testing|STAGE].
+135	Following the protocol established in [CITE], we divide the training samples into a training set (3712) and a validation set (3769) for conducting experiments for the validation set and ablation studies.
+136	Evaluation Metrics.
+137	We assess performance using the average [precision|METRIC] ([AP|METRIC]) metric for 3D object detection and bird's eye view (BEV) detection tasks.
+138	To mitigate bias [CITE], we adopt the [40|VALUE] [recall|METRIC] positions metric (AP40) instead of the original 11 (AP11).
+139	The benchmark categorizes detection difficulty into three levels ("Easy," "Mod.," "Hard"), considering size, occlusion, and truncation.
+140	All methods are ranked based on AP3D score in the moderate setting (Mod.), aligning with the [KITTI|DATASET] benchmark.
+141	Implementation Details.
+142	We adopt [CenterNet|MODEL] [CITE] as the 2D detector [trained|STAGE] for [140|HPARAM_VALUE] [epochs|HPARAM_NAME] with an extra head for foreground map segmentation in (3).
+143	On the other hand, we utilize [PointRCNN|MODEL] [CITE] as the 3D detector for fair comparisons, [trained|STAGE] for [30|HPARAM_VALUE] [epochs|HPARAM_NAME].
+144	For output-level guidance, we choose the overlapped bounding box with [IoU|MODEL] larger than 0.5 for [training|STAGE].
+145	For [training|STAGE]-level guidance, we set [α0|HPARAM_NAME]=[0.5|HPARAM_VALUE], [α1|HPARAM_NAME]=[0.5|HPARAM_VALUE] and [α2|HPARAM_NAME]=[0.95|HPARAM_VALUE].
+146	We will make the source codes and models available to the public.
+147	[KITTI|DATASET] test set.
+148	Table 2 compares our [VG-W3D|MODEL] with several state-of-the-art weakly-supervised 3D object detection methods and fully-supervised baselines on the [KITTI|DATASET] test set.
+149	Compared with the fully-supervised baseline, [PointRCNN|MODEL], our [VG-W3D|MODEL] achieves competitive performance without using any 3D annotations, demonstrating the effectiveness of our method.
+150	Furthermore, compared with our weakly-supervised baseline, [FGR|MODEL] [CITE], our approach obtains improvements by [3.83|VALUE]/[5.81|VALUE]/[6.33|VALUE] in [AP3D|METRIC] at [IoU|MODEL] threshold [0.7|VALUE] on three settings, which show the effectiveness of the proposed visual guidance approach.
+151	Furthermore, compared with methods (e.g., [WS3D|MODEL] [CITE]) that require 3D or BEV central annotations, our method performs favorably against these approaches.
+153	We also conduct experiments on the [KITTI|DATASET] validation set in Table 3. Similarly, our approach achieves favorable performance against several weakly-supervised methods.
+154	Specifically, compared to [MTrans|MODEL] [CITE] that requires 500-frame 3D annotations for [training|STAGE], our [VG-W3D|MODEL] with the same 3D detector (i.e., [PointRCNN|MODEL] [CITE]) achieves better results on most metrics, which validates the effectiveness of our approach.
+155	Furthermore, compared with [VS3D|MODEL] [CITE] and [WS3DPR|MODEL] [CITE] that only utilize class-level labels for classifying the proposal, our approach can effectively guide the learning from multiple perspectives, resulting in significant performance improvement.
+156	Importance of different levels of visual guidance.
+157	In Table 4, we show the effectiveness of different levels of visual guidance.
+158	Without any proposed visual guidance, the baseline (a) we reproduce via [FGR|MODEL] [CITE] only achieves undesirable performance since the initial 3D annotations from the non-learning method are noisy.
+159	After adding the training-level constraint in row (b), the model is able to learn the objectness of the points.
+160	Utilizing the proposed output-level guidance in row (c) can further enforce the model to generate reasonable proposals to enhance detection ability.
+161	We also show the benefit of retraining the model with our training-level guidance in row (d).
+162	Finally, the results in rows (e) and (f) demonstrate the efficacy of combining visual guidance from feature-, output-, and training-levels.
+163	Designs in feature-level guidance.
+164	We investigate the effectiveness of the proposed feature-level guidance in Table 5.
+165	In the first row, a performance drop is observed when the objectness probability learned from the image domain is omitted.
+166	In addition, substituting the [KL|MODEL] divergence loss with [L2|METRIC] loss and attempting to mimic features instead of objectness prediction yields unsatisfactory results, aligning with our expectations outlined in Section 3.2. Finally, using the 2D bounding box as a mask for foreground supervision is not effective, as it fails to provide valuable signals for point clouds, e.g., certain regions inside the box might belong to the background.
+167	Designs in output-level guidance.
+168	In Table 6, various options for output-level guidance are compared.
+169	Instead of regressing the [IoU|MODEL] between 2D and 3D bounding boxes, we can utilize the L1 loss to learn the corners of the 3D box predicted from the [pre-trained|STAGE] image detector.
+170	However, this approach is less effective due to the noisy nature of initial 3D box annotations, impacting the ability of the image detector to learn the corners as guidance.
+171	Furthermore, our results indicate that the Generalized Intersection over [Union|MODEL] ([GIoU|MODEL]) loss yields better performance than the Intersection over [Union|MODEL] ([IoU|MODEL]) loss, since the projected 3D box often does not perfectly overlap with the 2D box.
+172	Designs in [training|STAGE]-level guidance.
+173	We explore the effectiveness of various training-level guidance designs in Table 7. Initially, we employ the pseudo-labeling (PL) technique to re-generate labels using the trained model.
+174	However, this approach yields less favorable results as the model generates numerous false positives, causing some negative effects in the training process.
+175	Adding the constraints of overlapping the projected 3D box and ground truth 2D box (Boverlap in Algorithm ?) slightly helps self-training.
+176	Finally, integrating two of our training-level guidance (i.e., Boverlap + Bscore in Algorithm ?) preserves predictions with high confidence scores, enables us to identify more objects lacking annotations in the image domain.
+177	This significantly improves the pseudo-labeling process.
+178	Quality of pseudo-labels.
+179	In Table 8, we investigate the quality of the initial pseudo-label [CITE] and our proposed pseudo-label approach.
+180	The 3D labels generated through the non-learning approach often contain noise and missing information, particularly when the frustum point cloud lacks clear separation to locate the bounding box accurately.
+181	Therefore, the [recall|METRIC] only achieves [46.71%|VALUE] at [IoU|MODEL]=[0.7|VALUE].
+182	After the first round of [training|STAGE] with our approach, the quality of the pseudo-label is improved by approximately [25%|VALUE] [recall|METRIC], showcasing the effectiveness of our approach.
+183	Finally, the [recall|METRIC] improvement of the pseudo label saturates after the second-round training.
+184	Cooperate with [pre-trained|STAGE] 2D object detector.
+185	Our approach is able to cooperate with existing [pre-trained|STAGE] off-the-shelf 2D object detectors, as shown in Table 9.
+186	With the [DETR|MODEL] [CITE] object detector [trained|STAGE] on the [COCO|DATASET] dataset [CITE], we can directly use it to detect the objects on the [KITTI|DATASET] dataset and generate 2D boxes.
+187	Initially, we generate 3D bounding boxes using [CITE] and [train|STAGE] our model, establishing baseline results.
+188	Subsequently, we apply our proposed visual guidance approach.
+189	It is worth noting that our method achieves competitive performance compared to using 2D annotations.
+190	This demonstrates the potential scalability and effectiveness of the proposed framework.
+191	We show qualitative examples of the [KITTI|DATASET] validation set in Figure 5.
+192	In the results, we show predictions of our method both on the LiDAR and BEV (denoted as purple boxes), while results of [FGR|MODEL] [CITE] and ground truths on BEV are denoted as pink and green boxes, respectively.
+193	Compared to [FGR|MODEL] [CITE] which is only [trained|STAGE] with initial 3D labels, the predictions from our [VG-W3D|MODEL] show a closer alignment with the ground truth.
+194	This validates the efficacy of the three proposed visual guidances in enhancing object detection performance.
+195	In addition, we observe that the non-learning approach typically fails to enclose the point cloud tightly, resulting in labels with inaccurate heading and consequently producing incorrect guidance.
+196	In this paper, we introduce a multi-level visual guidance approach for weakly-supervised 3D object detection by only using 2D annotations.
+197	Leveraging rich information from the image domain, our method employs visual data to guide the 3D learning process from feature-, output-, and training-level perspectives.
+198	At the feature level, our guidance ensures that point cloud features predict objectness distributions similar to those of the image detector.
+199	Output-level guidance enforces the LiDAR model to generate proposals located at reasonable positions.
+200	Moreover, training-level guidance generates high-quality 3D labels consistent with 2D bounding boxes, facilitating the retraining process.
+201	Extensive experiments conducted on the [KITTI|DATASET] dataset demonstrate that our method outperforms state-of-the-art approaches, achieving competitive performance without needing any 3D annotations.
+202	Acknowledgements.
+203	This work was supported in part by the Intelligence Advanced Research Projects Activity (IARPA) via Department of Interior/ Interior Business Center (DOI/IBC) contract number 140D0423C0074. The U.S. Government is authorized to reproduce and distribute reprints for Governmental purposes notwithstanding any copyright annotation thereon.
+204	Disclaimer: The views and conclusions contained herein are those of the authors and should not be interpreted as necessarily representing the official policies or endorsements, either expressed or implied, of IARPA, DOI/IBC, or the U.S. Government.

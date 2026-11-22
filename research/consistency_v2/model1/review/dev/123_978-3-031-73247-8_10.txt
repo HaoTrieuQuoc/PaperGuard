@@ -1,0 +1,192 @@
+# dev paper 123: 978-3-031-73247-8_10 | Intrinsic Single-Image HDR Reconstruction
+0	The low dynamic range (LDR) of common cameras fails to capture the rich contrast in natural scenes, resulting in loss of color and details in saturated pixels.
+1	Reconstructing the high dynamic range (HDR) of luminance present in the scene from single LDR photographs is an important task with many applications in computational photography and realistic display of images.
+2	The HDR reconstruction task aims to infer the lost details using the context present in the scene, requiring neural networks to understand high-level geometric and illumination cues.
+3	This makes it challenging for data-driven algorithms to generate accurate and high-resolution results.
+4	In this work, we introduce a physically-inspired remodeling of the HDR reconstruction problem in the intrinsic domain.
+5	The intrinsic model allows us to train separate networks to extend the dynamic range in the shading domain and to recover lost color details in the albedo domain.
+6	We show that dividing the problem into two simpler sub-tasks improves performance in a wide variety of photographs.
+7	HDR Reconstruction Inverse Tonemapping Computational Photography
+8	Real-world scenes contain a wider range of luminance than most consumer-grade cameras can record or store.
+9	As a result, everyday photographs can only represent a low dynamic range (LDR) version of the scene that lacks details and color in very dark or bright regions.
+10	High dynamic range (HDR) imaging aims to capture and store the full contrast present in the scene.
+11	HDR images allow realistic display of photographs using high-contrast displays as well as many computational photography applications such as tone mapping and illumination-aware image editing.
+12	However, HDR imaging typically requires multi-exposure image stacks which limits their applications to static scenes.
+13	To extend the HDR-enabled applications to everyday photographs, there has been a growing interest in methods to estimate HDR images from only LDR photographs called single-image HDR reconstruction, or LDR-to-HDR conversion.
+14	Single-image HDR reconstruction aims to extend the dynamic range of LDR photographs by recovering the details lost during capture.
+15	The missing information in LDR images is typically characterized by saturated pixels in bright regions, lacking textural details and color.
+16	This makes HDR reconstruction a high-level problem, requiring networks to utilize geometric and context-dependent cues in the scene to infer the lost information.
+17	Formulating this reconstruction problem using standard color spaces such as RGB or Luv requires the networks to statistically model the complex relationship between luminance, surface colors, and geometry, which limits their performance.
+18	In this work, we present a physically-inspired remodeling of the HDR reconstruction problem in the intrinsic domain.
+19	Intrinsic image decomposition is a mid-level vision problem that separates the effect of the illumination in the scene from the reflectance of surfaces [CITE], representing the input as a combination of a shading and an albedo layer.
+20	The shading of an image is highly correlated with the scene geometry and illumination, while the albedo contains the color information and the high-frequency textures.
+21	The saturated pixels we aim to recover create different degradations in the shading and albedo layers.
+22	The clipping of high values is observed in the shading, while the loss of color information causes desaturation in the albedo.
+23	We propose an HDR reconstruction pipeline that individually addresses the loss of information in the LDR image in the two intrinsic components.
+24	Our HDR shading reconstruction network extends the dynamic range, taking advantage of the high correlation between shading and the scene geometry.
+25	Our LDR albedo reconstruction network, on the other hand, recovers the lost color information in saturated regions.
+26	A final refinement stage combines the two components to generate our full HDR reconstruction.
+27	Figure ? shows different stages of our pipeline.
+28	In our formulation, we take advantage of the intrinsic image formation model by dividing the recovery of lost details and colors into two separate tasks which are more convenient for networks to model.
+29	We show that our physically inspired approach can generate high-fidelity details with rich colors in complex in-the-wild scenes.
+30	We evaluate our method qualitatively and quantitatively to demonstrate the state-of-the-art performance of our formulation in a wide variety of scenes.
+31	Common imaging sensors for photography are inherently limited in the portion of the scene's dynamic range they can capture in a single shot.
+32	This results in saturated pixels in bright regions, representing a significant challenge in the capture and realistic display of real-world scenes.
+33	Multi-exposure fusion methods can reconstruct an HDR image by combining a stack of LDR images taken at different exposures [CITE].
+34	Their formulation successfully addresses contrast range extension and reversal of the quantization and nonlinearity of LDR images.
+35	The multi-exposure capture, however, assumes a static camera and scene, requiring a challenging alignment process and limiting their application scenario.
+36	To enable HDR-related applications in everyday photography, single-image HDR reconstruction approaches aim to recover the lost information directly from an LDR image.
+37	Earlier approaches apply specially designed filters [CITE] or median-cut [CITE] to fill in overexposed regions, using different heuristics to scale the intensity of a selected area.
+38	Similarly, [Bayesian|MODEL] [CITE] and graph-based formulations [CITE] have been introduced for chroma restoration.
+39	Due to the high-level nature of the reconstruction problem, these low-level approaches struggle to generate realistic details in real-world scenarios.
+40	In their concurrent publications, [Eilertsen|MODEL] [CITE] and [Endo|MODEL] [CITE] present the first data-driven approaches to the single-image HDR reconstruction problem.
+41	They train their networks for direct conversion to HDR from the LDR input, addressing quantization, nonlinearity, and saturation in the LDR image in a single step.
+42	Many works in recent literature adapt this unified inverse model [CITE] and develop tailored solutions for underexposed [CITE] or overexposed [CITE] areas or losses for color recovery [CITE].
+43	The direct estimation of HDR outputs, however, creates the challenge of an unconstrained color distribution that hinders training efficiency.
+44	Several methods [CITE] instead adopt the concept of exposure stacks and predict a set of over- and underexposed images from the input LDR image.
+45	With each prediction still in the LDR domain, the HDR image can later be created with multi-exposure fusion [CITE].
+46	Other methods [CITE] employ generative approaches, either generating separate LDR detail layers [CITE] or full HDR images directly [CITE], with image-specific HDR reconstruction via GAN inversion.
+47	[Liu|MODEL] [CITE] approach HDR reconstruction by inverting the in-camera image formation process, modeling the dequantization, nonlinearization, and saturated pixel reconstruction in three separate steps.
+48	They show that this decomposition of the task simplifies the modeling of each individual sub-problem.
+49	In this work, we adopt the modular formulation of [Liu|MODEL] [CITE] and focus on recovering the lost details and color information in the saturated pixels.
+50	Our method takes inspiration from prior works that formulate computational photography problems in the intrinsic image domain [CITE].
+51	Rather than defining a direct mapping from LDR to HDR, we divide this task into two sub-problems: shading reconstruction that extends the dynamic range, and reflectance reconstruction that recovers the color information.
+52	Our physical deconstruction of the problem significantly improves the recovery of details and color information.
+53	The focus of our work is the formulation of the single-image LDR-to-HDR reconstruction problem in the intrinsic domain.
+54	We begin our discussion by first introducing the LDR imaging pipeline and the intrinsic model of image formation.
+55	We then draw connections between the two models and motivate our intrinsic HDR formulation.
+56	The acquisition of standard RGB photographs involves a series of operations in the camera-internal image processing pipeline, or ISP, that result in different forms of information loss.
+57	The initial acquisition of the image is in a raw format, where the luminance received by the sensor from a real-world scene is scaled and stored in 16- or 32-bit data structures.
+58	The scale of the captured raw values is determined by the analog camera settings such as the shutter speed, the aperture size, and the ISO.
+59	Given the natural high dynamic range of real-world scenes, the raw values are clipped at a maximum due to saturation at the sensor level.
+60	As shown in Figure 1, the remainder of the ISP applies nonlinear color and gamma corrections before finally decreasing the bit rate to 8 bits per channel for storage.
+61	The LDR image formation process causes three different types of corruption of the HDR information: quantization, non-linearization, and clipping.
+62	Single-image HDR reconstruction methods, as a result, have to address all three of these challenges.
+63	While many methods in the literature address all three simultaneously within a single architecture, [Liu|MODEL] [CITE] design their pipeline to address each type of information loss with a separate dedicated network.
+64	They propose a dequantization network to first increase the bit depth of the input LDR image and then estimate a CRF curve for linearization.
+65	Both tasks are convenient for a network to learn, taking advantage of the ease of dataset generation for dequantization and a simple parametric curve estimation for linearization.
+66	They then reconstruct the values lost to clipping with a third network in what they call the hallucination stage.
+67	This last stage of the inverse pipeline addresses the most significant challenge in single-image HDR reconstruction, namely the recovery of the highlights and the color information in clipped regions.
+68	Diverging from Liu 's terminology, we refer to this stage as dynamic range extension.
+69	We adopt Liu 's inverse pipeline and use their [pre-trained|STAGE] networks for dequantization and linearization.
+70	In the following, we focus on the dynamic range extension problem and present our solution using an intrinsic model of image formation.
+71	Intrinsic image decomposition is a fundamental mid-level computer vision problem that represents a core step in inverse rendering pipelines [CITE].
+72	It aims to separate the image into illumination and reflectance components following the physical image formation model.
+73	Adopting the commonly used Lambertian shading assumption with a single-channel shading representation [CITE], the intrinsic equation can be written as:
+74	where I represents the linear image reflecting relative luminance, A represents albedo, i.e. the surface reflectance containing the color information, and S represents shading reflecting the effect of illumination in the scene.
+75	Shading and albedo represent two orthogonal characteristics of a scene, one containing the effect of light and its interaction with the scene geometry and the other representing material properties.
+76	As a result, the two intrinsic components have very different characteristics as demonstrated in Figure 2. Shading is highly correlated with surface orientations, appearing smooth over continuous surfaces and having a high gradient in depth discontinuities and shadow boundaries.
+77	Albedo, on the other hand, contains the high-frequency textures present on the materials in the scene while having a sparse set of values per image as the variation in brightness due to geometry is isolated in the shading layer.
+78	In the single-channel shading representation, albedo also contains any variation caused by colorful illumination [CITE].
+79	The bounded representation of LDR images limits the range of luminance values they can contain.
+80	HDR reconstruction aims to extend this range of luminance by exploiting statistical properties of real-world photographs derived from high-level scene properties such as geometry and appearance.
+81	A brief look at the intrinsic components of HDR images, as shown in Figure 2, reveals the different characteristics of the shading and albedo layers.
+82	The distribution of reflectance values in real-world scenes typically has a narrow distribution, making the albedo a variable that can be represented linearly between [0,1].
+83	The high dynamic range of the HDR image, on the other hand, is reflected in the shading layer that similarly has an unbounded representation.
+84	As a result, the limited dynamic range of LDR images has different effects on the shading and albedo layers.
+85	As Figure 2 demonstrates, the clipping of HDR values results in a similar clipping in shading, showing the relationship between the dynamic range and illumination that has been previously discussed in the literature [CITE].
+86	The loss of colors induced by clipping, on the other hand, appears in the albedo layer as the dullification of colors in over-exposed regions.
+87	Based on this observation, we formulate the HDR reconstruction problem separately in shading and albedo.
+88	In our setup, the network tasked with converting LDR shading into HDR shading models the high dynamic range of the illumination in the scene, taking advantage of the high correlation between shading and high-level scene properties such as geometry.
+89	We task another network with converting the LDR albedo into HDR albedo, [training|STAGE] it to recover the lost color information in clipped regions.
+90	We detail our full pipeline in Section 4.
+91	Our approach effectively separates the two challenges in dynamic range reconstruction, reconstruction of high luminance regions and recovery of the color information, into two separate tasks.
+92	Formulating the reconstruction of high luminance in the shading domain results in a more convenient way for the network to statistically model the problem.
+93	This can be attributed to the high correlation between shading and geometry, which is often violated in luminance due to textured surfaces as highlighted in Figure 4. Formulating the color recovery problem in the albedo domain simplifies the task similarly, allowing the exploitation of the sparsity of reflectance values in real-world scenes.
+94	Our albedo LDR-to-HDR network, as a result, acts comparable to a simple inpainting model, filling in the lost color details based on the scene content.
+95	In this work, we propose a physically inspired system for dynamic range extension in the single-image HDR reconstruction pipeline.
+96	The input to our pipeline is the dequantized and linearized LDR photograph IL.
+97	We first compute the intrinsic components of IL, the LDR shading SL, and albedo AL, using the in-the-wild intrinsic decomposition method by Careaga and [Aksoy|MODEL] [CITE].
+98	We then estimate an HDR shading and an HDR albedo from the corresponding LDR components using dedicated networks.
+99	The estimated HDR intrinsic components are then combined and refined by a subsequent HDR reconstruction network yielding our final result.
+100	We present an overview of our pipeline in Figure 3. In this section, we present our formulation and training details for each step.
+101	The shading layer in the intrinsic model contains the effect of illumination in the scene.
+102	The high dynamic range of illumination in the scene, shadows, and specular objects cause a long-tailed distribution of values in the shading map.
+103	An LDR input with clipped values similarly produces a clipped LDR shading layer after intrinsic decomposition.
+104	We [train|STAGE] our HDR shading reconstruction network to extend the range of shading values beyond this clipping.
+105	Several works in the literature define the dynamic range extension task in the luminance domain, targeting a similar goal of isolating the effect of illumination.
+106	In their work, [Eilertsen|MODEL] [CITE] motivate this choice from a perceptual standpoint, citing earlier work that explores the effect of illumination versus surface colors in human perception [CITE].
+107	The luminance, however, is computed as a linear combination of RGB channels and, as a result, still contains information on the reflectance.
+108	Shading, on the other hand, directly reflects the illumination and is accordingly highly correlated with the scene geometry as Figure 4 demonstrates.
+109	Defining the range extension task in shading instead of luminance benefits the network to model the clipped shading values by easily utilizing the geometry-related cues in the input.
+110	Following Careaga and [Aksoy|MODEL] [CITE], we represent shading in the inverse domain that fits the long-tailed shading in a representation bounded in [0,1]:
+111	The motivation behind this inverse representation is similar to the use of the log space in HDR reconstruction: It allows the definition of balanced loss functions on variables that could take very large or small values otherwise.
+112	The advantage of the inverse domain over the log space lies in its bounded nature that allows using the variable as input without clipping or normalization as well as the use of bounded activation functions such as sigmoid.
+113	Our HDR shading reconstruction network receives the LDR image IL and the estimated LDR inverse shading DL as a concatenated h × w × 4 input.
+114	Its output is defined as the HDR inverse shading DH.
+115	We use multiple loss functions to [train|STAGE] our network.
+116	The first one is the standard mean-squared error loss defined in the inverse space:
+117	where D*H and DH denote the ground-truth and estimated HDR inverse shading, respectively.
+118	We also use the multi-scale gradient loss [CITE] as an edge-aware smoothness loss:
+119	where denotes the spatial gradient and DHm denotes the estimated inverse HDR shading at scale m.
+120	Although the output of our HDR shading reconstruction network is defined only as the HDR inverse shading, we can use the ground-truth HDR image I*H and the intrinsic model in Eq. (1) to compute an implied HDR albedo [AH|MODEL] [CITE]:
+121	We define the [MSE|METRIC] and multi-scale gradient loss also for the implied albedo:
+122	and backpropagate these losses to our network through Eq. (5).
+123	Our HDR shading reconstruction network only estimates the HDR shading and the HDR albedo component will be estimated with a separate network defined in the next section.
+124	Estimating the HDR intrinsic components separately results in possible reconstruction errors when these components are combined to produce an estimation for the HDR image.
+125	While we will refine the HDR reconstruction in our [final stage|STAGE] with a dedicated network, we define these losses on the implied albedo to promote a better fit within the intrinsic model.
+126	Our final loss for the HDR shading reconstruction network is defined as:
+127	The clipping in the LDR image formation process results in the loss of color information in the saturated pixels of the LDR albedo map.
+128	Our HDR albedo reconstruction network is tasked with recovering the corrupted colors.
+129	While the LDR shading map has saturated values, signaling the regions to be reconstructed to our HDR shading reconstruction networks, the LDR albedo map does not carry the same signal as albedo maps are not saturated.
+130	To denote the regions that require color reconstruction, we provide the network with a soft guidance mask α defined as:
+131	similar to the soft mask defined by [Liu|MODEL] [CITE].
+132	It should be noted that, unlike Liu , we use this mask as an input to our network rather than a blending mask.
+133	Our HDR albedo reconstruction network receives the LDR image IL, the estimated LDR albedo AL, and the soft attention mask α, as a concatenated h × w × 7 input.
+134	Similar to our loss formulation for shading, we define the [MSE|METRIC] and multi-scale gradient losses:
+135	as well as losses on implied inverse shading DH = AH/(I*H + AH) using the ground-truth HDR image I*H and the intrinsic model in Eq. (1):
+136	Our final loss for the HDR albedo reconstruction network is defined as:
+137	The outputs of our HDR reconstruction networks for shading and albedo can be combined using the intrinsic model to give us an initial estimation for the HDR image:
+138	However, as the two intrinsic components are estimated separately, the perfect reconstruction of the HDR image is not guaranteed as shown in Figure 5. In the final step of our pipeline, we [train|STAGE] a refinement network that takes the intrinsic HDR reconstruction results as input and generates our final HDR reconstruction result.
+139	This network has a similar goal to the hallucination network used in [Liu|MODEL] [CITE]: Reconstructing the final HDR image by extending dynamic range.
+140	However, as it receives the intrinsic reconstruction of the HDR image readily as input, its task is significantly easier.
+141	Unlike a network [trained|STAGE] for direct LDR-to-HDR conversion, it does not need to reason about the high-level cues in the image which is performed by our HDR shading reconstruction network.
+142	Similarly, it does not need to recover the corrupted colors in saturated regions, which is performed by our HDR albedo reconstruction network.
+143	It is simply tasked with combining the rich input information it receives to reconstruct the final HDR image, which allows it to generate more accurate and sharper results.
+144	Following the inverse representation we adopt for shading, we use the inverse representation for the HDR images as a bounded representation that fits the long-tailed distribution in HDR images between [0,1]:
+145	where JH, and J*H denote the estimated and ground-truth inverse HDR images and JH is the inferred inverse HDR image following Eq. (12).
+146	Our refinement network receives the LDR image IL, the inferred inverse HDR image JH, the estimated HDR inverse shading DL, and the estimated HDR albedo AL as a concatenated h × w × 10 input.
+147	We use the [MSE|METRIC] and multi-scale gradient losses to [train|STAGE] our refinement network:
+148	with the final loss defined as LJ = LmseJ + γ · LmsgJ, [γ|HPARAM_NAME]=[0.1|HPARAM_VALUE].
+149	We utilize the same architecture for our 3 networks.
+150	We use [EfficientNet|MODEL] [CITE] as the backbone with the decoder from [CITE], replacing the output activation with a sigmoid.
+151	We use [RAdam|MODEL] [CITE] as the optimizer with a [learning rate|HPARAM_NAME] of [1e-4|HPARAM_VALUE] and [CosineAnnealing|MODEL] [CITE] scheduling.
+152	To [train|STAGE] our intrinsic formulation, we use the provided synthetic intrinsic ground truth from [Hypersim|MODEL] [CITE] and construct ground truth intrinsics from the raw images of the MultiIllum dataset [CITE] as described in [CITE].
+153	We follow the preprocessing steps from [Liu|MODEL] [CITE] to create clipped, linearized LDR images with randomly sampled exposure values t [-3..3] from the ground truth data which we then decompose into our LDR input intrinsics using [CITE].
+154	Our refinement network in contrast does not require supervision in intrinsic space.
+155	We can thus extend our training set by real images from [MultiRAW|MODEL] [CITE], [LSMI|MODEL] [CITE], and the HDR-Real training subset from [Liu|MODEL] [CITE].
+156	For this stage, we follow the ISP model in [CITE] to convert the ground truth images into [JPEG|MODEL] files, use their [pre-trained|STAGE] networks to retrieve linearized LDR images, and again retrieve the intrinsic decomposition via [CITE].
+157	We provide a more detailed description of our training procedure in the supplementary material.
+158	In this section, we present a thorough evaluation of our proposed method using multiple standard benchmarks.
+159	First, we discuss the datasets, metrics and prior work used in our experimental setup, then we present qualitative and quantitative comparisons to state-of-the-art approaches.
+160	We present a more detailed evaluation and our ablation studies in the supplementary material.
+161	To quantitatively evaluate our approach against existing methods we follow the evaluation protocol proposed by [Hanji|MODEL] [CITE].
+162	For a given ground truth HDR image, we follow the preprocessing of [Liu|MODEL] [CITE] and map the values into the range [1-1000].
+163	We determine the best scale to align the input reconstruction with the ground truth with least-squares, using only values between the 10th and 90th percentiles to avoid outliers.
+164	We then perform CRF correction to match the reconstruction to the ground truth by fitting a per-channel third-degree polynomial in log-RGB space.
+165	We follow the guidance of [Hanji|MODEL] [CITE] when choosing metrics to evaluate our approach.
+166	In their study, they find that certain metrics better correlate with results from qualitative experiments.
+167	We focus our evaluation on the popular [HDR-VDP3|METRIC] [CITE] metric as it is purpose-built for HDR evaluation and models the subjective evaluation of a human observer.
+168	We specifically use the "quality" task of [HDR-VDP3|METRIC]. Furthermore, we evaluate multiple recommended SDR metrics using the [PU21|MODEL] [CITE] encoding and provide those results in the supplementary material.
+169	We evaluate our method on five publicly available datasets.
+170	We use the recent high-resolution [SI-HDR Benchmark|MODEL] [CITE] as well as commonly used real-world datasets [HDR-Eye|MODEL] [CITE], [HDR-Real|MODEL] [CITE], [HDR-Synth|MODEL] [CITE], and [RAISE|MODEL] [CITE].
+171	We compare our method against a collection of baselines that share their implementation publicly.
+172	Table 1 shows the results of our quantitative evaluation.
+173	Each value represents the average [HDR-VDP3|METRIC] score in Just-Objectionable-Differences (JOD) units.
+174	We show a significant improvement in quality in the [SI-HDR Benchmark|MODEL] [CITE] while achieving state-of-the-art performance on 3 of the other 4 datasets.
+175	As our qualitative evaluation in the next section and our results presented in the supplementary material demonstrate, the favorable performance of our method comes from our physically-motivated intrinsic formulation, allowing us to reliably reconstruct the high luminance details and recover lost colors.
+176	We provide additional metrics and analysis in the supplementary material.
+177	We present qualitative comparisons in Figures 6 and 7, showing the differences in both detail and color reconstruction.
+178	On SI-HDR [CITE], prior works struggle with predicting accurate details around edges where over- and under-exposed pixels meet.
+179	This becomes notable around the leaves in the [roof] scene with visible halos and color shifts.
+180	On the floor in the [book] scene, most competitors fail to reconstruct the homogenous surface and hallucinate patterns and color blobs.
+181	In both cases, our method seamlessly recovers missing details in over-exposed areas without artifacts.
+182	For the woman in Figure 7, [HDRUnet|MODEL] [CITE] and [SingleHDR|MODEL] [CITE] both exhibit strong artifacts as bright spots in the hand and the face, similar to the faces of the [bust] and the [kids].
+183	Our method in contrast can recover the correct color information due to our modeling of the albedo.
+184	The results showcase the advantage of the intrinsic formulation for creating visually pleasing results.
+185	We provide an extensive qualitative comparison in the supplementary material.
+186	In this work, we remodel the HDR reconstruction problem in the intrinsic domain and propose a multi-stage pipeline to recover lost details.
+187	The luminance range extension can be conveniently modeled in the shading space which allows the network to better model the correlation between illumination and geometry.
+188	Similarly, neural networks can easily take advantage of albedo sparsity to recover lost color information with high fidelity.
+189	Through qualitative and quantitative evaluations, we show that our physically-inspired modeling of the HDR reconstruction problem achieves state-of-the-art performance, improving upon prior work in terms of both detail recovery and color reproduction in a wide variety of in-the-wild photographs.
+190	We acknowledge the support of the Natural Sciences and Engineering Research Council of Canada (NSERC), [RGPIN-2020-05375].

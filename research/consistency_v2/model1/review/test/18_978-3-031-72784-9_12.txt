@@ -1,0 +1,199 @@
+# test paper 18: 978-3-031-72784-9_12 | Model Stock: All we need is just a few fine-tuned models
+0	This paper introduces an efficient [fine-tuning|STAGE] method for large [pre-trained|STAGE] models, offering strong in-distribution (ID) and out-of-distribution ([OOD|DATASET]) performance.
+1	Breaking away from traditional practices that need a multitude of [fine-tuned|STAGE] models for averaging, our approach employs significantly fewer models to achieve final weights yet yield superior [accuracy|METRIC].
+2	Drawing from key insights in the weight space of [fine-tuned|STAGE] weights, we uncover a strong link between the performance and proximity to the center of weight space.
+3	Based on this, we introduce a method that approximates a center-close weight using only two [fine-tuned|STAGE] models, applicable during or after training.
+4	Our innovative layer-wise weight averaging technique surpasses state-of-the-art model methods such as Model Soup, utilizing only two [fine-tuned|STAGE] models.
+5	This strategy can be aptly coined [Model Stock|MODEL], highlighting its reliance on selecting a minimal number of models to draw a more optimized-averaged model.
+6	We demonstrate the efficacy of [Model Stock|MODEL] with [fine-tuned|STAGE] models based upon [pre-trained|STAGE] [CLIP|MODEL] architectures, achieving remarkable performance on both ID and [OOD|DATASET] tasks on the standard benchmarks, all while barely bringing extra computational demands.
+7	Our code and [pre-trained|STAGE] models are available at [URL] .
+8	[Pre-train|STAGE]/[fine-tune|STAGE] paradigm [CITE] has proven to be a strong framework for [training|STAGE] models to reach state-of-the-art performance.
+9	This approach, especially pivotal in [fine-tuning|STAGE] [pre-trained|STAGE] models, involves models acquiring general knowledge during [pre-training|STAGE] and task-specific knowledge during [fine-tuning|STAGE].
+10	How we perform a [fine-tuning|STAGE] stage is crucial, affecting task performance and robustness against distribution shifts.
+11	Recent advancements, notably Model Soup [CITE], which merges weights from multiple [fine-tuned|STAGE] models trained under different training setups, have shown impressive performance without increasing [inference|STAGE] costs.
+12	This method is believed to be effective because these models often reside in the same loss basin, and their merging results in a lower and flat loss basin.
+13	However, Model Soup's requirement for multiple [fine-tuned|STAGE] models (more than dozens) raises concerns about efficiency and practicality in general scenarios where the models need to be prepared from scratch.
+14	Thus, our question is: Is there an efficient way to achieve an effective merged weight from very few [fine-tuned|STAGE] models?
+15	We initially explore the dynamics of [fine-tuned|STAGE] weights under the simplest scenario: varying the random seeds while maintaining the other training setups.
+16	It reveals that the [fine-tuned|STAGE] weights with different random seeds reside on a very thin shell layer-wise during and after training.
+17	We then delve into the impact of a model-soup-like weight averaging approach.
+18	Our findings show that the closer proximity of the averaged weights correlates with improved In-Distribution (ID) and Out-Of-Distribution ([OOD|DATASET]) performance.
+19	Building upon the findings, we propose a novel approach of [fine-tuning|STAGE] method coined [Model Stock|MODEL], analogous to chicken stock in cooking, distinguishing it from what Model Soup intended.
+20	Now, the answer to our question is indeed affirmative: [Model Stock|MODEL] approximates the merged weight using just a few [fine-tuned|STAGE] models, leveraging the weight space's geometric properties and a [pre-trained|STAGE] model's anchoring effect.
+21	This strategy offers a more computationally efficient alternative to the labor-intensive averaging of [fine-tuned|STAGE] models, streamlining the process while enhancing model performance.
+22	Fig. 1 illustrates our brief comparison of [Model Stock|MODEL] vs. Model Soup [CITE].
+23	We reproduce the Model Soup experiments based on the [CLIP ViT-B/32|MODEL] initialization by [fine-tuning|STAGE] 48 models with various hyper-parameters, which is defined as zero-shot initialization setting.
+24	Fig. 1 shows that [Model Stock|MODEL] outperforms Model Soups with much smaller computational costs.
+25	Our comprehensive experiments demonstrate the effectiveness of [Model Stock|MODEL].
+26	We achieve performance comparable to, or even surpassing, that of the more resource-intensive methods such as Model Soup [CITE], using only a fraction of the models.
+27	Specifically, our method achieves [87.8%|VALUE] [ImageNet|DATASET] [top-1 accuracy|METRIC] (ID) and averaged [74.9%|VALUE] in five distribution shift benchmarks ([OOD|DATASET]) on [ViT-L|MODEL]/14 fairly compared with the prior arts using the [CLIP|MODEL] [pre-trained|STAGE] weight.
+28	We believe that our study not only underscores [Model Stock|MODEL]'s practicability but also opens new directions in the [pre-train|STAGE]/[fine-tune|STAGE] paradigm for superior performance across various tasks.
+29	Our study is driven by two fundamental findings related to the performance and robustness of [fine-tuned|STAGE] models.
+30	The first one is that model weights are [fine-tuned|STAGE] on different random seeds lie on thin shell in weight space layer-wise.
+31	The second posits that closer proximity to the center of this thin shell is beneficial for improving performance across the [ImageNet|DATASET] and distribution shift benchmarks.
+32	The substantiation and implications of these observations are discussed in the subsequent sections.
+33	We begin by examining the intrinsic properties of the weights in [fine-tuned|STAGE] models.
+34	We define the weight vector of the [fine-tuned|STAGE] model at k-th layer as w(k) Rn(k) where n(k) is the number of weight parameters at k-th layer, and the origin 0 as the [pre-trained|STAGE] model weight w0(k) at k-th layer.
+35	Then the angle θ(k) between two weight w(k)1 and w(k)2 is defined by: θ(k) = ( w(k)1 · w(k)2 w(k)1 w(k)2 ), where the Euclidean l2-norm w(k) of a n(k) defined as w(k) = i=1n(k) wi(k)2. Angle and norm will provide a geometric view of the weights at k-th layer between [fine-tuned|STAGE] models.
+36	We investigate the weight space of models [fine-tuned|STAGE] on [ImageNet|DATASET] from a [pre-trained|STAGE] model with various random seeds.
+37	Our first observation is that both angle θ(k) between two different models and norm w(k) of a weight exhibit consistent values with very low standard deviations, as shown in Fig. 2. This consistency can be mathematically represented as follows: For all i and j [1, N] when the number of [fine-tuned|STAGE] weights, N , is sufficiently large, the following holds:
+38	where l(k) and θ(k) are constants that describe the magnitude and angle between weights at k-th layer, respectively.
+39	Henceforth, to simplify notation, we will omit the superscript (k) indicating the layer index.
+40	Interestingly, these consistencies in angle and norm are observed 1) across diverse setups and 2) both during and after training.
+41	Fig. 2 shows this consistency over 50 [fine-tuned|STAGE] [CLIP ViT-B/32|MODEL] [CITE] models.
+42	It illustrates that the layer-wise norm and angle of these models exhibit almost constant values with extremely minimal error.
+43	While this figure depicts a specific model (, [CLIP ViT-B/32|MODEL]), we establish that such regularity is not confined to a single model or setting but is consistent across various [CLIP|MODEL] [fine-tuning|STAGE] scenarios.
+44	We conjecture this holds irrespective of networks ([ViT|MODEL] [CITE], [Hybrid-ViT|MODEL] [CITE], [ResNet|MODEL] [CITE], [ConvNext|MODEL] [CITE]), optimizers ([SGD|OPTIMIZER], [AdamW|OPTIMIZER] [CITE]), data augmentations ([RRC|MODEL] [CITE], [RandAug|MODEL] [CITE]), datasets ([CIFAR|DATASET] [CITE], [ImageNet|DATASET] [CITE]), or initialization of the classifier (zero-shot, [LP-FT|MODEL] [CITE]).
+45	Remarkably, this regularity also holds for [fine-tuned|STAGE] weights at each step during [training|STAGE] as well as after training.
+46	A comprehensive analysis supporting these findings is presented in the Appendix A.
+47	Based on the observation, we presume the distribution of the [fine-tuned|STAGE] weights.
+48	The center of the [fine-tuned|STAGE] weights is defined as μ=N → ∞ 1N i=1N wi.
+49	We then deduce the following properties among [fine-tuned|STAGE] weights: (i) wi - μ = constant , indicating a thin shell distribution; (ii) (w0-μ) (wi-μ) ; and (iii) (wi-μ) (wj-μ) for all i, j [1, N] .
+50	These properties are depicted in Fig. 5 for better understanding.
+51	The detailed proof is in the Appendix B.
+52	We proceed to explore the relationship between the proximity to the center of [fine-tuned|STAGE] weights and their performance on ID and [OOD|DATASET] datasets.
+53	Given that computing the exact center is infeasible, we approximate it by averaging differently seeded 50 [fine-tuned|STAGE] weights, using it as a pseudo-center ( μwavr(50)).
+54	Table 1 offers quantitative observations about the [fine-tuned|STAGE] weights and their performance using [CLIP ViT-B/32|MODEL]. The results include distances from the weight center (μ) of [fine-tuned|STAGE] models and their averaged counterparts with their ID and [OOD|DATASET] performances.
+55	Going closer to the center by averaging the weights leads to improving both performances.
+56	Interestingly, the standard deviation of the distances is less than 0.1% of the mean distance, suggesting highly consistent [fine-tuned|STAGE] weight distances from the center across different weights.
+57	This suggests that [fine-tuned|STAGE] weights occupy a thin shell as discussed in §2.1.
+58	We present an additional observation regarding the test error landscape, which relates to the performance around the center of weights.
+59	Fig. 3 depicts the test error landscape on the [ImageNet|DATASET] test dataset within a two-dimensional plane.
+60	This plane includes a [pre-trained|STAGE] model's weight (w0), a single [fine-tuned|STAGE] model (w1), and the pseudo-center (wavr(50)).
+61	This landscape reveals that a [fine-tuned|STAGE] model typically occupies the boundary of test error regions.
+62	On the other hand, centered near pseudo-center (wavr(50)), the test error is the lowest and gets higher as the weights get far from the center.
+63	Interestingly, along the line segment w0w1 (, a WiSE-FT curve [CITE]), the [fine-tuned|STAGE] weight w1 is neither the point closest to the pseudo-center nor the one with the lowest test error.
+64	We will connect this observation in §3 to find wH, the weight on the line closest to the center.
+65	To further investigate the impact of proximity to the center on performance, we conduct a toy experiment to measure [ImageNet|DATASET] performance using random weights generated by adding layer-wise noise to the weight at the center.
+66	The standard deviation of the noise for each layer is adjusted to align with the distribution of [fine-tuned|STAGE] weights.
+67	Fig. 4 presents a scatter plot correlating the distance of model weights from the distribution's center with corresponding [ImageNet|DATASET] accuracies.
+68	Remarkably, randomly sampled weights demonstrate performance comparable to [fine-tuned|STAGE] and averaged models, highlighting the importance of center proximity.
+69	Finally, the above observations naturally raise a question: Why do [fine-tuned|STAGE] weights through optimization not reach the center, staying constantly close instead?
+70	Previous studies [CITE] tell us that optimization steps might struggle to guide [fine-tuned|STAGE] weights to the center of the weight distribution due to the many stationary points in the loss surface.
+71	Alternatively, averaging independently [fine-tuned|STAGE] models is a unique solution but both laborious and resource-intensive.
+72	It appears that there are no better alternatives for getting closer to the center, as optimization proves ineffective near these flat local minima.
+73	Could there be a faster approach to reaching the center?
+74	This question will be addressed in §3.
+75	The observed geometric patterns in weight distributions closely align with mathematical properties of Gaussian distributions, represented as N(μ, ).
+76	Therefore, a plausible reason for the particular geometric pattern of [fine-tuned|STAGE] weights could be the influence of Gaussian noise within the weight space.
+77	In high-dimensional spaces, vectors sampled from such distributions tend to have nearly identical norms, specifically |μ|2 + trace() and consistent in-between angles, due to the concentration of measure phenomenon [CITE].
+78	The likelihood of the squared norm significantly deviating from this expected value is exponentially negligible in high-dimensional spaces, like a weight space.
+79	In other words, the vectors sampled from high-dimensional Gaussian distribution lie on a very thin shell with the radius ≈trace() around the center μ.
+80	Consequently, we hypothesize that [fine-tuned|STAGE] weights follow a Gaussian distribution in a layer-wise manner.
+81	While not necessary for our observation, this hypothesis provides a sufficient condition for understanding the geometric dynamics of [fine-tuned|STAGE] weights.
+82	For example, it aids in the intuitive understanding of the fact that the distance of wavr(N) from the weight center is proportional to 1/N, signifying the reduction of variance.
+83	Fig. 5 comprehensively illustrates the observations and our hypothesis discussed in §2.
+84	This section introduces our method, [Model Stock|MODEL], a cost-efficient weight merging method.
+85	As discussed in §2.2, getting closer to the center of weights μ induces improved model performance.
+86	A straightforward method to approximate μ is averaging multiple model weights, which can be computationally expensive.
+87	We propose an efficient alternative method by leveraging the [pre-trained|STAGE] model weights, an aspect previously neglected by existing weight-merging methods.
+88	A [pre-trained|STAGE] model usually possesses general knowledge and shows robust and reliable performance in out-of-distribution ([OOD|DATASET]) cases [CITE].
+89	Therefore, a [pre-trained|STAGE] model can become a robust anchor point.
+90	As shown in Fig. 3, we could readily identify a weight (wH) that is closer to the center–-and thus better–-by interpolating with the anchor.
+91	Building on this concept, we propose a method to approximate the center of weights more accurately with only a few [fine-tuned|STAGE] weights.
+92	Again, for readability, we omit the layer notation (k), but the subsequent method is applied layer-wise.
+93	On two [fine-tuned|STAGE] models.
+94	We observed in §2 that two [fine-tuned|STAGE] models with different random seeds have almost constant norms and the angle between them.
+95	Based on this, we define a plane connecting the [pre-trained|STAGE] model and two [fine-tuned|STAGE] models as shown in Fig. 6 (depicted as a gray triangular area).
+96	Any weight vector on this plane can be expressed as a linear combination of the [pre-trained|STAGE] model and two [fine-tuned|STAGE] models.
+97	Our goal is to find the weight closest to the center of [fine-tuned|STAGE] weights on this plane, which is the perpendicular foot (wH) from the center of distribution (μ) to the plane.
+98	Even without knowing the exact position of the center μ, wH can be specified solely using the angle between the [fine-tuned|STAGE] models with the following two conditions that μ must satisfy.
+99	First, as mentioned in §2.1, (w1-μ) (w2-μ) and wi - μ = w2 - μ hold, implying that △ w1 μw2 forms an isosceles right triangle.
+100	In Fig. 6, μ should lie on the dotted hyper-circle.
+101	Another condition is that the condition (w0-μ) (w12-μ) must be satisfied, where w12=w1 + w22. This condition arises from the second property in §2.1, where (w0-μ) (wi-μ).
+102	Combining these two conditions, μ is at the point where the line starting from w0 is tangent to the hyper-circle.
+103	We precisely determine the position of μ within a 3D volume slice that encompasses both μ and △w0 w1 w2. Consequently, we can find the position of the closest weight wH to the distribution's center on the plane using straightforward geometric principles.
+104	The position of the perpendicular foot is determined as follows:
+105	For more detailed proof, please refer to the Appendix D. Note that the interpolation ratio t=2θ1+θ is solely determined by the angle θ between two [fine-tuned|STAGE] models.
+106	Crucially, unlike previous methods, determining t does not require extra training [CITE] or heuristic hyper-parameter settings [CITE], thereby simplifying the process and enhancing its accessibility and efficiency.
+107	As the θ decreases, the [pre-trained|STAGE] model is less utilized for merging, as shown in Fig 6 (left).
+108	Coupled with the observation in Fig. 2, this indicates that bias layers rely less on [pre-trained|STAGE] models and focus more on [fine-tuned|STAGE] models, whereas weight layers depend more on [pre-trained|STAGE] models.
+109	This observation extends the findings of previous works such as [BitFit|MODEL] [CITE] and [LP-FT|MODEL] [CITE].
+110	In the case of BitFit and LP (, the first step of [LP-FT|MODEL]), bias and classifier layers fully utilize [fine-tuning|STAGE], while other weight layers (attention and MLP) rely on [pre-trained|STAGE] models.
+111	We present an additional analysis in the Appendix F.
+112	On N [fine-tuned|STAGE] models.
+113	We further extend the previous derivation to N [fine-tuned|STAGE] models to move even closer to the weight center.
+114	Let us denote wavr(N) as the N-averaged weight, i=1N wi / N, and wH(N) as the weight in the span(w0, w1, …, wN) closest to the distribution's center.
+115	Then, we derive the position of wH(N) as:
+116	Detailed proof is in the Appendix D. Similar to the case of two [fine-tuned|STAGE] models, the interpolation ratio t depends solely on the angle θ between the [pre-trained|STAGE] model and the N [fine-tuned|STAGE] models.
+117	Periodic merging.
+118	To move one step forward with our method, we propose periodic merging, which is performed between the [fine-tuned|STAGE] models and the [pre-trained|STAGE] model during [training|STAGE].
+119	As the geometric properties of weights are also applicable to weights during [training|STAGE] (refer to Appendix A.2 for more details), we fully utilize this phenomenon here.
+120	We strategically merge weights at the end of every epoch, allowing for the [fine-tuning|STAGE] process to be parallelized with merging.
+121	The interpolation ratio for merging is determined by the angle θ between the [pre-trained|STAGE] model and the [fine-tuned|STAGE] models at the current epoch.
+122	Fig. 7 visualizes this periodic merging process.
+123	We argue that employing a periodic merging can approximate the center of weights more accurately.
+124	In §4.3, we empirically show that the periodic merging yields superior performance and achieves a closer distance to the center.
+125	We present the key experimental results in this section.
+126	We first provide our experimental setups in §4.1. Then, we present the main results in §4.2, and ablation studies in §4.3. More detailed experimental setups, analysis, and further results are in the Appendix G. We will release our codes and weights publicly.
+127	We conduct the experiments on [CLIP ViT-B/32|MODEL], [CLIP ViT-B/16|MODEL], and [CLIP ViT-L/14|MODEL] models.
+128	We set the number of [fine-tuning|STAGE] models for [Model Stock|MODEL] as two.
+129	We compare [Model Stock|MODEL] against various [fine-tuning|STAGE] techniques, including Model Soups [CITE], [LP-FT|MODEL] [CITE], [CAR-FT|MODEL] [CITE], [FTP|MODEL] [CITE], and [FLYP|MODEL] [CITE].
+130	We use [CLIP ViT-B/32|MODEL] for ablation studies.
+131	We [fine-tune|STAGE] models on the [ImageNet-1K|DATASET] [CITE] training dataset.
+132	We report the [ImageNet-1K|DATASET] [CITE] [top-1|METRIC] [accuracy|METRIC] for evaluating in-distribution (ID) performance.
+133	For distribution shift scenarios, we consider five out-of-distribution ([OOD|DATASET]) benchmarks including [ImageNet-V2|DATASET] [CITE], [ImageNet-R|DATASET] [CITE], [ImageNet-Sketch|DATASET] [CITE], [ImageNet-A|DATASET] [CITE], and [ObjectNet|MODEL] [CITE].
+134	Since previous methods, except Model Soups [CITE], have not been evaluated on ObjectNet, we omit the ObjectNet results when comparing against them.
+135	We initialize the classifier weights (, 1000 classes for [ImageNet|DATASET]) using the text encoder of [CLIP|MODEL] and text prompts following Model Soup [CITE].
+136	We use [AdamW|OPTIMIZER] [CITE] with [batch size|HPARAM_NAME] [512|HPARAM_VALUE] and [weight decay|HPARAM_NAME] [0.1|HPARAM_VALUE] for all the experiments, including vanilla [fine-tuning|STAGE], Model Soup reproduction, and [Model Stock|MODEL].
+137	We employ two training setups for comparisons: (1) training [10|HPARAM_VALUE] [epochs|HPARAM_NAME] with minimal data augmentation, following Model Soup's zero-shot initialization setup, and (2) training [16|HPARAM_VALUE] [epochs|HPARAM_NAME] with strong data augmentation, following Model Soup's LP initialization setup [CITE], denoted with ⋆.
+138	These setups enable a balanced comparison of [Model Stock|MODEL] against zero-shot and LP-initialized Model Soups.
+139	Detailed hyper-parameters are in the Appendix G.
+140	Table 2 shows the results of [Model Stock|MODEL] on the [pre-trained|STAGE] [CLIP ViT-B/32|MODEL] model by comparing it with Model Soups. `Avg. shifts' denotes the average [accuracy|METRIC] of the five [OOD|DATASET] benchmark scores.
+141	Our [Model Stock|MODEL] and [Model Stock⋆|MODEL] show competitive performance with Model Soups.
+142	Furthermore, [Model Stock⋆|MODEL] achieves state-of-the-art performance on [ImageNet|DATASET] with [81.19%|VALUE] [top-1 accuracy|METRIC].
+143	As described in Fig. 1, [Model Stock|MODEL] with [WiSE-FT|MODEL] [CITE] enjoys a superior ID-OOD performance curve compared to Model Soup and its WiSE-FT curves.
+144	Note that Model Soups require dozens of [fine-tuned|STAGE] models (, zero-shot and LP-init Model Soups use 48 and 71 models, respectively), highlighting the effectiveness of [Model Stock|MODEL] along with efficiency utilizing only two models.
+145	We provide further comparison results with [WiSE-FT|MODEL] [CITE] curves on LP-init Model Soups in the Appendix H.
+146	Table 3 presents a comprehensive comparison of different [fine-tuning|STAGE] methods applied to [CLIP ViT-B/16|MODEL]. Previous works [CITE] lack [ObjectNet|MODEL] [CITE] results; therefore, we omit ObjectNet and report the other four [OOD|DATASET] benchmarks.
+147	Complete results with ObjectNet and [ImageNet-Real|DATASET] [CITE] are in the Appendix H.2. The results show [Model Stock|MODEL] exhibits exceptional performance on the [ImageNet|DATASET] [accuracy|METRIC], , [Model Stock⋆|MODEL] achieves [85.2%|VALUE] [top-1 accuracy|METRIC] on [ImageNet|DATASET], which is a state-of-the-art level.
+148	[Model Stock|MODEL] also shows robust performance across diverse distribution shift scenarios.
+149	Table 4 shows the results of [Model Stock|MODEL] on the [CLIP ViT-L/14|MODEL] model.
+150	The results show that [Model Stock|MODEL] can push the limit of benchmark scores with large-size backbone architecture.
+151	We remark that [Model Stock⋆|MODEL] achieves state-of-the-art performance with [87.7%|VALUE] [ImageNet|DATASET] [top-1 accuracy|METRIC], implying that [Model Stock|MODEL] is still effective in a scale-up scenario.
+152	The results consistently demonstrate the high efficacy and robustness of [Model Stock|MODEL] across diverse scales of models and various benchmark scenarios, reaffirming its potential in practical applications.
+153	We conduct ablation studies on [CLIP ViT-B/32|MODEL]. We train vanilla [fine-tuned|STAGE] models and [Model Stock|MODEL] for 16 and [8|HPARAM_VALUE] [epochs|HPARAM_NAME], respectively; thus, the training cost of [Model Stock|MODEL] matches with a single [fine-tuning|STAGE] process.
+154	Table 5 shows the effect of the number of [fine-tuned|STAGE] models.
+155	The results show that [Model Stock|MODEL] obtains enhanced performance and closer distance from the (pseudo-) center (w - μ) as the number of merging models increases.
+156	Considering the trade-off between the performance and training cost induced by increased N, our setting ([N|HPARAM_NAME]=[2|HPARAM_VALUE]) shows the best for [Model Stock|MODEL].
+157	Table 6 shows the results of various merging periods, including 1000 and [5000|HPARAM_VALUE] [iterations|HPARAM_NAME] settings.
+158	Note that [1 epoch|MODEL] is ~[2500|HPARAM_VALUE] [iterations|HPARAM_NAME] in our experiment.
+159	[Model Stock|MODEL] shows consistent performance with various periods.
+160	We study an alternative of [Model Stock|MODEL] that merges [fine-tuned|STAGE] weights only once after each [fine-tuning|STAGE] process is finished, similar to Model Soups [CITE].
+161	We denote it as [Model Stock|MODEL] (post-training).
+162	We utilize the individually [fine-tuned|STAGE] weights as we conducted in §2, using the same training settings with different random seeds for each model.
+163	We report the performance and distance from the pseudo-center of [Model Stock|MODEL] (post-training) in Table 7. On the left side of the table, we provide the performance of its counterpart, a uniform averaging of N models (wavgN).
+164	The improvements from the uniform averaging to [Model Stock|MODEL] (post-training) are denoted in the table's parentheses.
+165	The results show that [Model Stock|MODEL] (post-training) archives improved distribution shift scores with closer distances toward the center than its counterpart.
+166	We discuss related works and highlight how our method differs and contributes to the existing works.
+167	is a straightforward weight averaging method that merges weights from various [fine-tuned|STAGE] models [trained|STAGE] with different hyper-parameters.
+168	It demonstrates improved in-distribution (ID) and out-of-distribution ([OOD|DATASET]) performance.
+169	While effective, model soups typically require a large number of [fine-tuned|STAGE] models.
+170	Our method aims to achieve similar or superior performance improvements more efficiently, utilizing significantly fewer [fine-tuning|STAGE] costs.
+171	We provide further discussion about Model Soups with our new interpretation in Appendix E.
+172	When [fine-tuning|STAGE] generalist models like [CLIP|MODEL] [CITE], we often observe the [fine-tuned|STAGE] models lose the generalization ability of the original ones, with decreased [OOD|DATASET] performance.
+173	To address this issue, several robust [fine-tuning|STAGE] approaches have been proposed.
+174	[LP-FT|MODEL] [CITE] attempts to preserve [pre-trained|STAGE] weights by initially training only a [linear probing|STAGE] layer.
+175	[WiSE-FT|MODEL] [CITE] improves [OOD|DATASET] performance through linear interpolation between [fine-tuned|STAGE] and [pre-trained|STAGE] weights.
+176	While our method shares similarities with WiSE-FT in using [pre-trained|STAGE] weights, our method determines interpolation ratios layer-wise based on geometric properties.
+177	Focusing on [OOD|DATASET] performance, methods suggesting improved training objectives [CITE] have been proposed.
+178	Our approach differs from these methods as we do not propose a new [fine-tuning|STAGE] loss.
+179	Instead, we perform two fine-tunings and achieve robust performance by merging them.
+180	Recent machine learning research has extensively explored the significance of finding flat minima for improved generalization [CITE].
+181	[Keskar|MODEL] [CITE] and Hochreiter & [Schmidhuber|MODEL] [CITE] demonstrated that sharp optima by large batch [SGD|OPTIMIZER] have steep, harmful directions, while broader optima enhance generalization.
+182	Stochastic Weight Averaging (SWA) [CITE] targets the center of flat minima, enhancing robustness against shifts in the loss landscape between training and test datasets.
+183	[SWAG|MODEL] [CITE] builds on SWA by incorporating Bayesian model averaging with a Gaussian posterior to further boost performance.
+184	[SWAD|MODEL] [CITE] found that the generalization gap between flat and sharp minima is more pronounced in [OOD|DATASET] scenarios than in ID ones.
+185	Our method theoretically extends these approaches by efficiently identifying the center of flat minima with novel geometric properties, leading to significant improvements in both ID and [OOD|DATASET] performances.
+186	Recent research has explored merging models [fine-tuned|STAGE] on various tasks.
+187	Methods such as [Task Arithmetic|MODEL] [CITE] and [TIES|MODEL] [CITE] have been proposed.
+188	They are also based on the difference between [fine-tuned|STAGE] and [pre-trained|STAGE] weights (often referred to as the "task vector").
+189	However, our method distinguishes itself through geometric analysis for weight merging.
+190	In the domain of Large Language Models (LLMs), merging techniques like [WARM|MODEL] [CITE] and [WARP|MODEL] [CITE] have emerged.
+191	Our method has the potential for extension to these areas, offering new avenues for future research.
+192	Our study illuminated the [fine-tuning|STAGE] process in machine learning, revealing that [fine-tuned|STAGE] models' weights generally exhibit the properties of a Gaussian distribution.
+193	The proximity of these models to the center of weights was crucial for improved performance in target domains like [ImageNet|DATASET] and under diverse distribution shifts.
+194	Utilizing a [pre-trained|STAGE] model as a robust anchor point, we efficiently minimized the variance with fewer [fine-tuned|STAGE] models, eliminating the need for additional training to find the optimal interpolation ratio.
+195	Additionally, our findings suggested further knowledge and applicability to the models near flat minima and will offer new insights on model weight merging methods.
+196	As the [pretraining|STAGE]-[finetuning|STAGE] paradigm gains more prominence, our insights will provide a foundation for better understanding and optimizing the [fine-tuning|STAGE] process in both academia and industry.
+198	Due to resource limitations, we could not conduct larger-scale models such as ViT-G. Exploring this will be part of our future work.

@@ -1,0 +1,196 @@
+# val paper 15: 978-3-031-73232-4_7 | Robust Fitting on a Gate Quantum Computer
+0	Gate quantum computers generate significant interest due to their potential to solve certain difficult problems such as prime factorization in polynomial time.
+1	Computer vision researchers have long been attracted to the power of quantum computers.
+2	Robust fitting, which is fundamentally important to many computer vision pipelines, has recently been shown to be amenable to gate quantum computing.
+3	The previous proposed solution was to compute Boolean influence as a measure of outlyingness using the Bernstein-Vazirani quantum circuit.
+4	However, the method assumed a quantum implementation of an ∞ feasibility test, which has not been demonstrated.
+5	In this paper, we take a big stride towards quantum robust fitting: we propose a quantum circuit to solve the ∞ feasibility test in the 1D case, which allows to demonstrate for the first time quantum robust fitting on a real gate quantum computer, the IonQ [Aria|DATASET].
+6	We also show how 1D Boolean influences can be accumulated to compute Boolean influences for higher-dimensional non-linear models, which we experimentally validate on real benchmark datasets.
+7	Robust model fitting Gate quantum computer
+8	Many computer vision pipelines require estimating a geometric model from noisy and outlier-contaminated data D = { pi }Ni=1. Consensus maximization [CITE] is a popular framework for robust fitting in computer vision, where one attempts to find the model x that agrees with as many of the points as possible, ,
+9	Domain M Rd defines the allowable parameters x of the model, ri : M R≥ 0 is the residual of model x w.r.t. the i-th "point" pi, and
+10	is an indicator function that checks if the size of a residual is less than the user-supplied inlier threshold ε.
+11	Each x has a corresponding consensus set
+12	, the set of inliers of x, and (1) is equivalent to finding the x∗ with the largest consensus set I(x∗).
+13	The equivalent outlier removal interpretation of (1) is
+14	where z = [ z1, z2, …, zN ] is a binary vector selecting a subset of D as outliers, and the goal is to remove the least number of outliers to find a consensus set.
+15	Arguably the most popular class of methods for (1) are the random sampling techniques (, [RANSAC|MODEL] [CITE] and its variants), which do not provide any guarantees.
+16	Indeed, complexity results indicate that consensus maximization is generally intractable and inapproximable [CITE], and one must resort to exhaustive search to find x∗ (see [CITE] for a recent survey) or convex relaxation [CITE] to attempt to find a bounded approximation.
+17	Consistent with the theory [CITE], iterative optimization schemes [CITE] also do not provide optimality guarantees.
+18	More broadly, the difficulty of consensus maximization reflects the general hardness of robust fitting under different formulations and settings [CITE].
+19	This has motivated researchers to explore alternative approaches (including machine learning [CITE]) and computing paradigms to solve the problem.
+20	An active direction has been the development of quantum solutions for robust fitting [CITE].
+21	Such methods exploit quantum computers to solve robust fitting or appropriate subproblems within a classical optimization framework.
+22	[Chin|MODEL] [CITE] proposed to use the Bernstein-Vazirani (BV) quantum circuit to compute Boolean influence, which has proven to be a bona fide measure of outlyingness [CITE].
+23	The BV circuit allows influence computation to be parallelized across data points, thereby yielding a provable speedup.
+24	However, the solution rests upon the assumption that an ∞ feasibility test has a quantum implementation.
+25	While in theory any classically efficient routine has an efficient quantum realization [CITE], a quantum implementation of the ∞ test was not provided in [CITE], thereby precluding real quantum demonstrations.
+26	[Doan|MODEL] [CITE] exploited the ability of quantum annealers (QA) to conduct energy minimization to build a hybrid quantum-classical robust fitting algorithm.
+27	The key is to rewrite (1) as a hypergraph vertex cover (HVC) problem, which is amenable to quantum annealing.
+28	To avoid the exponential growth in the hyperedges, Doan iteratively sample the hyperedges (on a classical machine) and solve the resulting HVC instances (on a D-Wave QA) to yield intermediate solutions with error bounds.
+29	[Farina|MODEL] [CITE] proposed quantum multi-model fitting, where quantum annealing is used to solve disjoint set cover to select the optimal combination of hypotheses that fit the input data.
+30	Gate quantum computers (GQC) and adiabatic quantum computers (AQC), aka QA, are the two major paradigms to realize quantum computers.
+31	Briefly, GQC operates by sequential application of quantum gates to manipulate quantum states encoded in a set of qubits to execute quantum algorithms.
+32	On the other hand, AQC follows the adiabatic theorem to gradually evolve a system from an easily prepared initial state to the ground state of a problem Hamiltonian, thereby finding the solution to optimization problems.
+33	GQC is more general than AQC in the sense that the former can implement arbitrary algorithms, potentially with significant speed-ups over the classical counterparts.
+34	In fact, some of the most prominent quantum algorithms, , Shor's algorithm for prime factorization [CITE] and Grover's algorithm for unstructured search [CITE], are based on GQC.
+35	On the other hand, AQC solves optimization problems in the form of quadratic unconstrained binary optimization (QUBO), hence, the targeted problem needs to be mapped to QUBO form, often by introducing additional variables and hyparameters.
+36	The speed-up achievable by AQC is also more difficult to be ascertained [CITE].
+37	Since it is still unclear which quantum technology will reach maturity (, realizing a million-qubit system that is robust against noise), it is vital for computer vision researchers to explore both pathways.
+38	Indeed, both [GQC|MODEL] [CITE] and [AQC|MODEL] [CITE] have been investigated for robust fitting.
+39	However, demonstration of [CITE] on a GQC is still lacking due to the fundamental gap alluded to above.
+40	This paper bridges the critical gap in [CITE] by presenting a novel quantum sub-circuit to conduct the ∞ feasibility test in the BV circuit.
+41	Although our solution is limited to 1D problems, it is sufficient to achieve important demonstration of quantum robust fitting on a real GQC, specifically the [IonQ Aria|MODEL] [CITE].
+42	Further, we show how 1D Boolean influence computation can be embedded in a random sampling framework and accumulated to compute higher-dimensional Boolean influence.
+43	This enabled us to demonstrate the validity of the computed influences on real benchmark datasets for two-view geometry estimation.
+44	Current gate quantum computers are in the noisy intermediate scale quantum (NISQ) era [CITE], meaning that the quantum processing units (QPU) contain small number of qubits (tens to low hundreds) and are not sufficiently fault tolerant.
+45	This limits the size of input problems and quality of outputs, hence, quantum robust fitting solutions cannot yet outperform established classical methods.
+46	The value of our work lies in exploring an alternative technique that is theoretically interesting and can inspire novel classical methods, , [CITE] (note that quantum computing is a subject area at ECCV 2024). could become practical in the medium term, given significant investments into building quantum computers, , IBM's Quantum Roadmap aims to deliver a fully error-corrected system with 200 qubits by 2029 [CITE].
+47	Quantum computing has been investigated for diverse applications and problems in computer vision (CV).
+48	[Larasati|MODEL] [CITE] provide a comprehensive survey on integrating quantum computing techniques within CV, with a particular emphasis on AQC-assisted algorithms.
+49	Their survey highlights key applications in robust fitting [CITE], transformation estimation [CITE], multiple object tracking (MOT) [CITE], defect detection in semiconductors [CITE], and permutation synchronization [CITE].
+50	Additional contributions to this field include advancements in motion segmentation [CITE], recognition [CITE], image classification [CITE], object detection [CITE], multi-model fitting [CITE], matching problems [CITE], and mesh alignment [CITE].
+51	All works mentioned above focus on employing AQC by translating problems into an AQC-admissible form, predominantly QUBO.
+52	Furthermore, there is growing interest in exploring GQC for CV tasks.
+53	Research in this area, such as robust fitting [CITE] and point set alignment [CITE], has laid down a theoretical groundwork, suggesting that quantum-classical hybrid solutions may offer viable paths forward.
+54	However, the realization of these concepts in practical quantum implementations has not yet been achieved, with most explorations remaining theoretical or confined to simulations.
+55	The application of quantum computing to assist learning-based approaches for CV tasks has also received significant attention.
+56	This approach represents a shift towards integrating the computational capabilities of quantum computing with conventional learning-based methods in CV.
+57	Recent examples of such endeavors are as follows: Rosenhahn and [Hirche|MODEL] [CITE] tackled anomaly detection by proposing to optimise an ordered set of quantum gates to compute a normalizing flow using quantum architecture search (QAS) [CITE].
+58	This work was inspired by a previous study [CITE] that formulated a proximity measure to quantify how anomalous a quantum state is.
+59	[Luo|MODEL] [CITE] implemented a 10-qubit quantum circuit for binary classification employing [stochastic gradient descent|OPTIMIZER] within Quantum Machine Learning (QML) and Quantum-Assisted Cluster Kernels (QuACK).
+60	Furthermore, [Silver|MODEL] [CITE] introduced MosaiQ, an enhanced generative adversarial network (GAN) framework, building upon [CITE], specifically tailored for the generation of high-quality quantum images.
+61	The paper details the quantum circuit ansatz for MosaiQ's generators, which is feasible for execution on contemporary NISQ computers.
+62	Training of MosaiQ occurs on a quantum simulator, with [inference|STAGE] conducted on both simulator and real QC.
+63	[CITE] proposed an end-to-end quantum-inspired spectral-spatial pyramid network (QSSPN) for hyperspectral image feature extraction and classification.
+64	These initiatives underscore the promising synergy between quantum computing and learning-based strategies, setting the stage for potential advancements in critical optimization challenges inherent to CV.
+65	We first review the concept of Boolean influence for robust fitting [CITE].
+66	[Recall|METRIC] the binary vector z {0,1 }N that represents selection of a subset of D, , [zi|HPARAM_NAME] = [1|HPARAM_VALUE] implies that pi is in subset z.
+67	The minimax value of z is
+68	, g(z) is the minimum over M of the maximum residual of points in subset z.
+69	We define the ∞ feasibility test on z as
+70	We say that z is feasible if f(z) = 0 and infeasible otherwise.
+71	Intuitively, f(z) = 0 means that there is an x to which all the points in z have residuals ≤ ε, which in the context of robust fitting implies that z is a consensus set.
+72	Conversely, f(z) = 1 implies that z contains outliers.
+73	Including new points to a subset cannot make the minimax value of the resultant subset smaller, ,
+74	where is bit-wise OR.
+75	Therefore, f is monotonic, ,
+76	Employing concepts from monotone Boolean function analysis [CITE], the Boolean influence (henceforth, just "influence") of the i-th point under f is
+77	where ei is the binary vector of all zeros except at the i-th element, is bit-wise XOR (, z ei flips the i-th element in z), and I(·) returns 1 if the input condition is true and 0 otherwise.
+78	Intuitively, αi is the probability that pi will change the feasibility of an arbitrary z, if pi is inserted or removed from z.
+79	[Tennakoon|MODEL] [CITE] and [Zhang|MODEL] [CITE] proved that under certain conditions the influences of the inliers in D are strictly smaller than that of the outliers, which supports using influence as a measure of outlyingness.
+80	Given N pairs of independent and response measurements { (ai, bi) }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE] where ai Rd and bi R, we wish to estimate the linear relationship aT x ≈ b that best fits the data, which is contaminated with outliers.
+81	Define the residual of the i-th point pi = (ai, bi) as
+82	which implies that the minimax problem (5) reduces to linear programming [CITE].
+83	Fig. 3 plots the normalized influences for an outlier-contaminated data for linear regression versus the residuals ri(x°) of the data to the true model x°.
+84	Clearly points with lower influences tend to have lower true residuals.
+85	We aim to find the fund. matrix F, a homogeneous 3× 3 matrix of rank 2, that defines the epipolar equation
+86	between two views, where u, u is a point correspondence with u = [ u & v ]T, u = [ u & v ]T, and u = [ uT & 1 ]T. Based on [CITE], we linearize (11) to
+87	where f R9 is vectorized F. Following [CITE], we dehomogenize (12) by fixing the first element of f to 1, and moving u u to the RHS to yield
+88	where x R8 contains the rest of f.
+89	Given a set of outlier-prone correspondences { ui, ui }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE], we take pi = (ai,bi) following (13), and adopt (10) as the residual.
+90	In short, we have converted fundamental matrix estimation into linear regression.
+91	Fig. 6 plots the normalized influences for an outlier-contaminated set of correspondences versus the residuals ri(x°) of the correspondences to the true model x°, which was derived from the true fundamental matrix F°.
+92	Evidently points with lower influences have lower true residuals.
+93	Given the influences { αi }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE], they can be thresholded to yield an inlier set, on which least squares can be applied to estimate M [CITE].
+94	More sophisticated heuristics guided by the influences have also been proposed [CITE].
+95	The viability of influence as an outlying measure on other non-linear estimation problems (, homography estimation, 3D triangulation) has also been established [CITE].
+96	However, the bottleneck lies in computing the influence (9).
+97	Note that (9) sums over all 2N combinations of z.
+98	In practice, a finite sample set Z = { zj }[Mj|HPARAM_NAME]=[1|HPARAM_VALUE] {0,1}N of size M is procured to approximate the influence
+99	Alg. ? summarizes the method for influence approximation.
+100	Note that Figs. 3 and 6 plot approximate influences for M = 1000. It can be shown [CITE] that αi approaches αi following the probabilistic bound
+101	where δ is the desired deviation.
+102	For example, if [M|HPARAM_NAME] = [1000|HPARAM_VALUE], Pr(|αi - αi | < 0.05) > 0.99, , not many samples are required to achieve a good approximation.
+103	However, Alg. ? can be costly if N is large, , N > 1000 points.
+104	[Chin|MODEL] [CITE] proposed a quantum algorithm to speed up (approximate) influence calculation; Alg. ? summarizes the method.
+105	The algorithm employs the BV circuit [CITE] (shown in Fig. 7), which we briefly describe below; see [CITE] for details.
+106	N input data points D, inlier threshold ε, number of iterations M. j = 1,…,M zj ← Randomly sample a subset of {1,…,N}. i = 1,…,N sj,i ← I[f(zj) f(zj ei)]. i = 1,…,N αi ← 1M j=1M sj,i. { αi }Ni=1. Classical method for influence approximation.
+107	N input data points D, inlier threshold ε, number of iterations M. j = 1,…,M [ sj,1, sj,2, …, sj,N ] ← Run BV circuit with D and ε and measure top-N qubits. i = 1,…,N αi ← 1M j=1M sj,i. { αi }Ni=1. Quantum method for influence approximation.
+108	The adopted BV circuit requires N+1 qubits: the top-N qubits z represent subset selection and the bottom qubit y is for auxiliary purposes.
+109	The major steps of the BV circuit in the context of Alg. ? are: [Initialization] Set z = 0 and y = 1, then pass them through Hadamard gates to generate uniform superposition for the top-N qubits
+110	while the auxiliary qubit is prepared in a state that will facilitate interference.
+111	[Oracle function] The quantum oracle, represented by gate Uf, implements the feasibility test (6) corresponding to the target problem (more in Sec. 4.2).
+112	[Interference] After the oracle function, another set of Hadamard gates perform constructive and destructive interference, resulting in the output state
+113	[Measurement] Measure the top-N qubits of out to yield binary string s.
+114	As outlined in [CITE], each element si in the measured binary string s = [s1,s2,…,sN] {0,1}N is a sample from the Bernoulli distribution
+115	By running the BV circuit M times, Alg. ? effectively acquires outcomes of the test I[f(zj) f(zj ei)] for M samples { zj }Mj=1. Moreover, the sampling is parallelized across the N points by the QPU, thus, Alg. ? can have a significant computational gain over Alg. ? if N is large.
+116	Kahl and [Hartley|MODEL] [CITE] showed that the ∞ feasibility test (6) is efficient for quasiconvex residuals (which include the linear case in Examples ? and ?).
+117	[Chin|MODEL] [CITE] relied on the fact that any classical computation has a comparably efficient quantum implementation [CITE] to argue for the existence of Uf, which is responsible for conducting the ∞ feasibility test on the quantum machine; however, no concrete solution was provided for Uf, which raises doubts of the feasibility of Alg. ? on a real gate quantum computer.
+118	In this section, we address the critical gap by proposing a quantum circuit for Uf.
+119	Although our solution is aimed at the simple 1D "point fitting" problem, it is a non-trivial and novel contribution that enables quantum robust fitting to be demonstrated for the first time on a real gate quantum computer. the computed influences for point fitting can be accumulated to achieve influence computation for more complex estimation tasks (Sec. 5).
+120	As alluded to above, our proposed quantum circuit is aimed at robust point fitting, which is a 1D special case of robust linear regression (Example ?) with d = 1 and [ai|HPARAM_NAME] = [1|HPARAM_VALUE], i.
+121	The residual reduces to
+122	and we aim to find the point x R that is representative (within ε) of the inlier population in the data D = { bi }Ni=1. The ∞ feasibility test (6) reduces to
+123	We first sort D decreasingly such that bi ≥ bj i < j.
+124	Also, we assume bi ≥ 0 i, by offsetting the values as necessary such that bN = 0.
+125	The proposed Uf is shown in Fig. 8, with the implementation of subcircuit D shown in Fig. 9. Our design introduces ancillary qubits a = a1 a2 and v = v1 v2, which are all initialized to 0. The major circuit blocks are: D is the main circuit that computes f(z), while D-1 performs "uncomputation" to restore the ancillary qubits as required for Uf in the BV circuit.
+126	A selects the largest (sorted) number in the subset indicated by z.
+127	For example, for input D = {7,5,3,2} and z = 1011, applying A yields [a1|HPARAM_NAME] = [1000|HPARAM_VALUE], implying the size of a1 being the number of data points N. Block A-1 reverses the computation such that z and a1 are restored.
+128	Note that following the sequence in Fig. 8, z is in uniform superposition (16) when input to A. B selects the smallest (sorted) number in the subset indicated by z, , for input D = {7,5,3,2} and z = 1011, applying B yields a2 = 0001. V1 and V2 encode the numerical values of the input data D. The number of qubits in v1 and v2 equals the bit [precision|METRIC] C of the data.
+129	An example data entry to V1 and V2 is demonstrated in Fig. 10. S1 calculates the absolute difference between the values encoded in v1 and v2 and selected by a1 and a2. The output is encoded in v2. The subtractor [CITE] is based on Quantum Fourier transform (QFT) [CITE].
+130	S2 takes in v2 and calculates its absolute difference with an inbuilt value of 2ε, which effectively conducts the feasibility test f(z) (20).
+131	For brevity, we provide the detailed design of the circuits in the supp. material.
+132	Denoting N as the number of points and C as the bit [precision|METRIC] of the data, the circuit in Fig. 8 consumes 3N+2C+1 qubits.
+133	Further optimization is possible to reduce the qubit count–-see supplementary material.
+134	Here, we show how influences computed for robust point fitting, which our quantum circuit is specialized for (Sec. 4.2), can be accumulated to obtain influences for more complex robust fitting tasks, specifically fundamental matrix estimation.
+135	Alg. ? summarizes the proposed method.
+136	Note that the main goal of Alg. ? is enabling validation of the computed and accumulated influences (Sec. 6.2).
+137	Point correspondences U = { ui, ui }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE], inlier threshold ε, number of hypotheses T, number of iterations M. D = {(ai,bi)}[Ni|HPARAM_NAME]=[1|HPARAM_VALUE] ← Linearize the measurements U (see Example ?). t = 1,…,T Kt ← Sample a minimal subset of 8 correspondences from U. Ft ← Estimate fundamental matrix from Kt using 8-point method [CITE]. { ri }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE] ← Evaluate linearized residual of D on Ft (see Example ?). { αi(t) }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE] ← Run Alg. ? or ? for M iterations with threshold ε to compute influences for point fitting problem with residuals { ri }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE] as data. i = 1,…,N αi ← 1T t=1T ( α(t)i). { αi }Ni=1. Influence accumulation for fundamental matrix estimation.
+138	The main idea is conducting RANSAC-style hypothesis sampling (Steps ?–?), evaluate the residual of the input correspondences on each hypothesis (Step ?), then use the residuals as input data for point fitting influence computation (Step ?).
+139	The point fitting influences are then accumulated via log averaging (Step ?) to obtain the influences for robust fundamental matrix fitting.
+140	Due to the limitations of current quantum hardware (Sec. 1.4), the number of points N that are feasible for the quantum method (Alg. ?) is restricted (see Sec. 6.1).
+141	Thus, to verify Alg. ?, we will mainly use the classical method (Alg. ?).
+142	We depart from previous influence-based estimation methods [CITE].
+143	We first normalize the influences { αi }[Ni|HPARAM_NAME]=[1|HPARAM_VALUE] to [0,1].
+144	For each γh from a uniform sample of thresholds [γ1,γ2,…,γH] [0,1], we solve
+145	, least squares fitting on points with influence ≤ γh.
+146	The model x∗h with the highest consensus I(x∗h) is returned as the final robust estimate.
+147	To validate the proposed quantum algorithm (Sec. 4.2), we used the State Vector Simulator (SV1) on [Amazon Braket|MODEL] [CITE], which contained 34 qubits.
+148	Via the Qiskit framework [CITE], we implemented the proposed quantum circuit (Fig. 8) with input data D = {7,5,3,2} at [C|HPARAM_NAME] = [3|HPARAM_VALUE] bit [precision|METRIC] and [ε|HPARAM_NAME] = [1|HPARAM_VALUE], which consumed [20|VALUE] qubits (see Sec. 4.2).
+149	Fig. 11 plots the computed influences as a function of iteration count M in Alg. ?.
+150	It is evident that the computed influences approached the true values {0.50,0.25,0.25,0.50} with increasing M. The results indicate the correctness of our circuit and Alg. ?.
+151	To demonstrate the feasibility of our proposed quantum algorithm (Sec. 4.2) on a real gate quantum computer, we tested it on IonQ [Aria|DATASET], which is IonQ's 5th generation trapped-ion quantum computer with 25 physical qubits.
+152	The proposed quantum circuit (Fig. 8) with several D and ε (see Tab. 1) were executed on [Aria|DATASET] and SV1 for comparison.
+153	Due to limited access to the [Aria|DATASET], only [M|HPARAM_NAME] = [50|HPARAM_VALUE] [iterations|HPARAM_NAME] were executed (with reported runtimes of seconds), as compared to [M|HPARAM_NAME] = [1000|HPARAM_VALUE] on SV1.
+154	Tab. 1 shows that the approximate influences from SV1 aligned closely with the true values.
+155	On [Aria|DATASET], the approximate influences were close to the true values when the circuit size was small; however, as the circuit size increased, the discrepancy with the true values also increased.
+156	This could be due to: Insufficient number of iterations M for Alg. ? on the [Aria|DATASET].
+157	Lack of error correction on the quantum hardware, which was difficult to implement anyway due to low QPU capacity.
+158	Note that the sizes of the larger circuits tested were close to the maximum number of qubits (25).
+159	Nevertheless, the good results from the smaller circuits establish the feasibility of Alg. ? and the proposed quantum circuit (Fig. 8) on real quantum hardware.
+160	We designed an experiment to validate the usefulness of the accumulated influences for a complex robust fitting task.
+161	Provided an efficient way to compute influences (e.g. with quantum computing), we showed that competitive CV algorithms can be built.
+162	We evaluated the method described in Sec. 5 on the image pairs collected by [CITE] from the [TUM|MODEL][CITE], [KITTI|MODEL][CITE], T&T[CITE] and [CPC|DATASET][CITE] datasets.
+163	Each collection has 1000 image pairs with views of the same scene and a ground truth fundamental matrix between the views.
+164	We used standard established techniques for keypoint extraction ([SIFT|MODEL][CITE]) and matching proposals[CITE], returning typically hundreds, up to a few thousands correspondences.
+165	The fundamental matrix estimation problem was linearized following Example ?.
+166	We constructed ground truth inliers/outliers labels.
+167	For each correspondence we calculated the epipolar lines and thresholded the sum of the two distances between pixels and the lines at 6 pixels to create the labels.
+168	First, the influences for the correspondences were obtained by Alg. ? together with Alg. ? for influence computation.
+169	As shown by [CITE], influences can be used to distinguish inliers from outliers.
+170	A Receiver Operating Characteristic (ROC) Area Under the Curve ([AUC|METRIC]) score was calculated for each image pair.
+171	The averages of the score over the datasets are shown in Tab. 2. We report the classification ROC [AUC|METRIC] score of a RANSAC estimator and of the influences estimated as in [CITE].
+172	Interestingly, the new method scored favorably compared to both RANSAC residuals and the original method from [CITE].
+173	We then focused on testing the capabilities of using influences for fundamental matrix estimation.
+174	To calculate the model we used the method summarized by (21) in Sec. 5.0.1. For the evaluation of the fundamental matrices we use the Symmetric Geometric Distance ([SGD|OPTIMIZER])[CITE] in pixels between virtual correspondences built with the estimated matrix and the ground truth matrix.
+175	We followed[CITE] and normalise [SGD|OPTIMIZER] between [0,1] by the length of the image diagonal [f|HPARAM_NAME] = [1|HPARAM_VALUE] / (w+ h2) obtaining Normalised [SGD|OPTIMIZER] (NSGD).
+176	The NSGD is a method to measure the distance between the ground truth fundamental matrix and the estimated fundamental matrix.
+177	Values close to 0 are optimal.
+178	When the estimated fundamental matrix has a NSGD lower that 0.05 it is considered accurate.
+179	We evaluated the models with the [recall|METRIC] of correctly estimated models ([recall|METRIC] = #correct#total).
+180	The performances are reported in Tab. 3. On the left half of the table we also reported RANSAC and USAC-openCV estimators run on the same set, with the same number of iterations and the same inlier/outlier threshold used with our method for fair comparison.
+181	On the right half of the table we collected the results from[CITE] for easy comparison.
+182	Our approach showed that an efficient way of calculating influences can be beneficial for robust fitting.
+183	In the above fundamental matrix experiments, the hyperparameters for our method (Sec. 5) were set as follows: The threshold of the linearized problem was set to [ε|HPARAM_NAME]=[0.6|HPARAM_VALUE]; M was set to 1000; T was set to 1000; and [H|HPARAM_NAME]=[50|HPARAM_VALUE] was the number of influence thresholds tested.
+184	Note that the AQC-based robust fitting methods of [CITE] employed very different problem formulations to ours (see Sec. 1.1).
+185	A comparison with our GQC-based method would thus not be a meaningful comparison of quantum robust fitting.
+186	Moreover, the amenable problem sizes and solution quality of AQC are also limited [CITE], thus, conclusions drawn would not be scalable.
+187	We demonstrated for the first time quantum robust fitting on a GQC using a novel quantum circuit for ∞ feasibility test in point fitting.
+188	We also showed how influence, a measure of outlyingness, can be accumulated to obtain influence for more complex estimation tasks.
+189	Results on a quantum simulator (Amazon Braket SV1) confirmed the algorithm’s correctness, while tests on a GQC (IonQ [Aria|DATASET]) proved its feasibility on real quantum hardware.
+190	A fundamental matrix estimation benchmark indicated the promise of our method on a practical task.
+191	Note that Alg. ? is a hybrid quantum-classical algorithm, similar to [CITE].
+192	While our method does not provide exponential speed-up to robust fitting, hybrid methods are nevertheless crucial to facilitate adoption of quantum computers in the near term [CITE].
+193	More broadly, developing quantum solutions for problems with existing classical solutions is a useful endeavor, since it can lead to new insights and techniques [CITE].
+194	In this spirit, our work represents an early but significant attempt at using GQC for a realistic computer vision problem, aiming to inspire more effective quantum methods for vision.

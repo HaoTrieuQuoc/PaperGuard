@@ -1,0 +1,184 @@
+# dev paper 120: 978-3-031-73242-3_25 | When Do We Not Need Larger Vision Models?
+0	Scaling up the size of vision models has been the de facto standard to obtain more powerful visual representations.
+1	In this work, we discuss the point beyond which larger vision models are not necessary.
+2	First, we demonstrate the power of Scaling on Scales (S2), whereby a [pre-trained|STAGE] and frozen smaller vision model (e.g., [ViT-B|MODEL] or [ViT-L|MODEL]), run over multiple image scales, can outperform larger models (e.g., [ViT-H|MODEL] or [ViT-G|MODEL]) on classification, segmentation, depth estimation, Multimodal LLM (MLLM) benchmarks, and robotic manipulation.
+3	Notably, S2 achieves state-of-the-art performance in detailed understanding of MLLM on the V∗ benchmark, surpassing models such as [GPT-4V|MODEL].
+4	We examine the conditions under which S2 is a preferred scaling approach compared to scaling on model size.
+5	While larger models have the advantage of better generalization on hard examples, we show that features of larger vision models can be well approximated by those of multi-scale smaller models.
+6	This suggests most, if not all, of the representations learned by current large [pre-trained|STAGE] models can also be obtained from multi-scale smaller models.
+7	Our results show that a multi-scale smaller model has comparable learning capacity to a larger model, and [pre-training|STAGE] smaller models with S2 can match or even exceed the advantage of larger models.
+8	We release a Python package that can apply S2 on any vision model with one line of code: [URL] .
+9	Scaling up model size has been one of the key drivers of recent progress in various domains of artificial intelligence, including language modeling [CITE], image and video generation [CITE], etc...
+10	Similarly, for visual understanding, larger models have consistently shown improvements across a wide range of downstream tasks given sufficient [pre-training|STAGE] data [CITE].
+11	This trend has led to the pursuit of gigantic models with up to tens of billions of parameters as a default strategy for achieving more powerful visual representations and enhanced performance on downstream tasks [CITE].
+12	In this work, we revisit the question: Is a larger model always necessary for better visual understanding?
+13	Instead of scaling up model size, we consider scaling on the dimension of image scales–-which we call Scaling on Scales (S2).
+14	With S2, a [pre-trained|STAGE] and frozen smaller vision model (e.g., [ViT-B|MODEL] or [ViT-L|MODEL]) is run on multiple image scales to generate a multi-scale representation.
+15	We take a model [pre-trained|STAGE] on single image scale (e.g., 2242), interpolate the image to multiple scales (e.g., 2242, 4482, 6722), extract features on each scale by splitting larger images into sub-images of the regular size (2242) and processing each separately before pooling them and concatenating with features from the original representation (Figure 1).
+16	Surprisingly, from evaluations on visual representations of various [pre-trained|STAGE] models (e.g., [ViT|MODEL] [CITE], [DINOv2|MODEL] [CITE], [OpenCLIP|MODEL] [CITE], [MVP|MODEL] [CITE]), we show that smaller models with S2 scaling consistently outperform larger models on classification, semantic segmentation, depth estimation, MLLM benchmarks, and robotic manipulation, with significantly fewer parameters ([0.28×|VALUE] to [0.07×|VALUE]) and comparable [GFLOPS|METRIC].
+17	Remarkably, by scaling up image scale to 10082, we achieve state-of-the-art performance in MLLM visual detail understanding on V∗ benchmark [CITE], surpassing open-source and even commercial MLLMs like [Gemini Pro|MODEL] [CITE] and [GPT-4V|MODEL] [CITE].
+18	We further examine conditions under which S2 is a preferred scaling approach compared to model size scaling.
+19	We find that while smaller models with S2 achieve better downstream performance than larger models in many scenarios, larger models can still exhibit superior generalization on hard examples.
+20	This prompts an investigation into whether smaller models can achieve the same level of generalization capability as larger ones.
+21	Surprisingly, we find that the features of larger models can be well approximated by multi-scale smaller models through a single linear transform, which means smaller models should have at least a similar learning capacity of their larger counterparts.
+22	We hypothesize that their weaker generalization stems from being [pre-trained|STAGE] with single image scale only.
+23	Through experiments of [ImageNet-21k|MODEL] [pre-training|STAGE] on [ViT|MODEL], we show that [pre-training|STAGE] with S2 scaling improves the generalizability of smaller models, enabling them to match or even exceed the advantages of larger models.
+24	Multi-scale representation has been a common technique to recognize objects in a scale-invariant way since the era of feature engineering [CITE] and is later introduced into convolutional neural networks [CITE] to extract features with both high-level semantics and low-level details.
+25	It has become a default test-time augmentation method for tasks such as detection and segmentation [CITE], albeit at the cost of significantly slower [inference|STAGE] speeds and typically limited image scales (up to 2×).
+26	Along with recent progress in vision transformers ([ViT|MODEL]), variants of multi-scale [ViTs|MODEL] [CITE] as well as hierarchical [ViTs|MODEL] [CITE] have been proposed.
+27	However, these studies have not explored multi-scale representation as a general scaling approach as they usually design special architectures and are not applicable to common [pre-trained|STAGE] vision models.
+28	Scaling Vision Models.
+29	Training models with an increasing number of parameters has been the default approach to obtaining more powerful representations for visual [pre-training|STAGE] [CITE].
+30	Previous research has studied how to optimally scale up vision models in terms of balancing model width, depth, and input resolution [CITE], although they are usually limited to convolutional networks or even specific architectures such as [ResNet|MODEL] [CITE].
+31	Recent work also explores model size scaling of vision transformers in various settings [CITE].
+32	Others have incorporated high-resolution images into [pre-training|STAGE] [CITE], although the maximum resolution typically does not exceed 5122 due to unbearable demands of computational resources.
+34	[CITE] study scaling on image scales through adjusting [patch size|HPARAM_NAME] for Masked Autoencoder ([MAE|MODEL]) [CITE] where scaling is only applied on [pre-training|STAGE] but not on downstream tasks.
+35	As an alternative to the conventional approach of scaling model size, we show the power of Scaling on Scales (S2), i.e., keeping the same size of a [pre-trained|STAGE] model while running it on more and more image scales.
+36	From case studies on image classification, semantic segmentation, depth estimation, Multimodal LLMs, as well as robotic manipulation, we observe that S2 scaling on a smaller vision model (e.g., [ViT-B|MODEL] or [ViT-L|MODEL]) often gives comparable or better performance than larger models (e.g., [ViT-H|MODEL] or [ViT-G|MODEL]), suggesting S2 is a competitive scaling approach.
+37	In the following, we first introduce S2-Wrapper, a mechanism that extends any [pre-trained|STAGE] frozen vision model to multiple image scales without additional parameters (Section 3.1).
+38	We then compare S2 scaling and model size scaling in Section 3.2 - 3.3.
+39	We introduce S2-Wrapper, a parameter-free mechanism to enable multi-scale feature extraction on any [pre-trained|STAGE] vision model.
+40	Regular vision models are normally [pre-trained|STAGE] at a single image scale (e.g., 2242).
+41	S2-Wrapper extends a [pre-trained|STAGE] model to multiple image scales (e.g., 2242, 4482) by splitting different scales of images to the same size as seen in [pre-training|STAGE].
+42	Specifically, given the image at 2242 and 4482 scales, S2-Wrapper first divides the 4482 image into four 2242 sub-images, which along with the original 2242 image are fed to the same [pre-trained|STAGE] model.
+43	The features of four sub-images are merged back to the large feature map of the 4482 image, which is then average-pooled to the same size as the feature map of 2242 image.
+44	Output is the concatenation of feature maps across scales.
+45	The whole process is illustrated in Figure 1. Note that instead of directly using the 4482 resolution image, we obtain the 4482 image by interpolating the 2242 image.
+46	This is to make sure no additional high-resolution information is introduced so we can make a fair comparison with model size scaling which never sees the high-resolution image.
+47	For practitioners, directly using the high-resolution image is recommended.
+48	There are several key designs that make S2-Wrapper efficient, effective, and easy to scale: (i) splitting the large image into small sub-images, instead of directly running on the whole large image, avoids quadratic computation complexity in self-attention and prevents performance degradation caused by position embedding interpolation [CITE], (ii) processing individual sub-images instead of using window attention allows using a [pre-trained|STAGE] model that does not support window attention and avoids training additional parameters (e.g., relative position embedding) from scratch, (iii) interpolating the large feature map into the regular size makes sure the number of output tokens stays the same, preventing computational overhead in downstream applications such as MLLMs.
+49	Ablations of the designs can be found in Appendix D. Note that we do not claim the novelty of extracting multi-scale features.
+50	Instead, we only choose the simplest algorithm design and study its scaling property.
+51	S2-Wrapper enables S2 scaling, i.e., keeping the same size of a [pre-trained|STAGE] model while getting more and more powerful features by running on more and more image scales.
+52	Here we compare the scaling curve of S2 to the regular approach of scaling up model size and show that S2 scaling is a competitive, and in some cases, preferred scaling approach.
+53	To get a holistic analysis of two scaling approaches, we test their scaling curves on three representative tasks (image classification, semantic segmentation, and depth estimation) which correspond to the three dimensions of vision model capability [CITE], as well as on MLLMs and robotic manipulation which reflect the comprehensive ability of visual understanding.
+54	Case study: image classification, semantic segmentation, and depth estimation.
+55	We use [ImageNet|MODEL] [CITE], [ADE20k|MODEL] [CITE], and [NYUv2|DATASET] [CITE] datasets for each task, respectively.
+56	We test on three families of [pre-trained|STAGE] models ([ViT|MODEL] [CITE], [DINOv2|MODEL] [CITE], and [OpenCLIP|MODEL] [CITE]), spanning [pre-training|STAGE] with different datasets ([ImageNet-21k|MODEL], [LVD-142M|DATASET], LAION-2B) and different [pre-training|STAGE] objectives (supervised, unsupervised, and weakly-supervised).
+57	To see if the same observation holds for convolutional networks, we also test on [ConvNeXt|MODEL] [CITE] (See Appendix C).
+58	To fairly evaluate the representation learned from [pre-training|STAGE], we freeze the backbone and only [train|STAGE] the task-specific head for all experiments.
+59	We use a single linear layer, [Mask2former|MODEL] [CITE], and VPD depth decoder [CITE] as decoder heads for three tasks, respectively.
+60	For model size scaling, we test the performance of base, large, and huge or giant size of each model on each task.
+61	For S2 scaling, we test three sets of scales including (1x), (1x, 2x), (1x, 2x, 3x).
+62	For example, for [ViT|MODEL] on [ImageNet|MODEL] classification, we use three sets of scales: (2242), (2242, 4482), and (2242, [4482|VALUE], [6722|VALUE]), which have the comparable [GFLOPs|METRIC] as [ViT-B|MODEL], [ViT-L|MODEL], and [ViT-H|MODEL], respectively.
+63	Note that the scales for specific models and tasks are adjusted to match the [GFLOPS|METRIC] of respective model sizes.
+64	The detailed configurations for each experiment can be found in Appendix A.
+65	The scaling curves are shown in Figure 2. We can see that in six out of nine cases ((a), (d), (e), (f), (g), (i)), S2 scaling from base models gives a better scaling curve than model size scaling, outperforming large or giant models with similar [GFLOPs|METRIC] and much fewer parameters.
+66	In two cases ((b) and (h)), S2 scaling from base models has less competitive results than large models, but S2 scaling from large models performs comparatively with giant models.
+67	The only failure case is (c) where both base and large models with S2 scaling fail to compete with the giant model.
+68	Note that [ViT-H|MODEL] is worse than [ViT-L|MODEL] on all three tasks possibly due to the sub-optimal [pre-training|STAGE] recipe [CITE].
+69	We observe that S2 scaling has more advantages on dense prediction tasks such as segmentation and depth estimation, which matches the intuition that multi-scale features can offer better detailed understanding which is especially required by these tasks.
+70	For image classification, S2 scaling is sometimes worse than model size scaling (e.g., multi-scale DINOv2-B vs..
+72	We hypothesize this is due to the weak generalizability of the base model feature because we observe that the multi-scale base model has a lower training loss than the large model despite the worse performance, which indicates overfitting.
+73	In Section 4.3 we show that this can be fixed by [pre-training|STAGE] with S2 scaling as well.
+74	Case study: Multimodal LLMs.
+75	We compare S2 scaling and model size scaling on MLLMs.
+76	We use a [LLaVA|MODEL] [CITE]-style model where LLM is a [Vicuna-7B|MODEL] [CITE] and the vision backbone is [OpenCLIP|MODEL].
+77	We keep the same LLM and only change the vision backbone.
+78	For model size scaling, we test vision model sizes of large, huge, and big-G. For S2 scaling, we keep the large-size model and test scales of (2242), (2242, 4482), and (2242, 4482, 8962).
+79	For all experiments, we keep the vision backbone frozen and only [train|STAGE] a projector layer between the vision feature and LLM input space as well as a [LoRA|MODEL] [CITE] on LLM.
+80	We follow the same training recipe as in [LLaVA-1.5|MODEL] [CITE].
+81	We evaluate three types of benchmarks: (i) visual detail understanding (V∗ [CITE]), (ii) [VQA|DATASET] benchmarks ([VQAv2|DATASET] [CITE], [TextVQA|MODEL] [CITE], [VizWiz|MODEL] [CITE]), and (iii) MLLM benchmarks ([MMMU|MODEL] [CITE], [MathVista|MODEL] [CITE], [MMBench|MODEL] [CITE], [SEED-Bench|MODEL] [CITE], [MM-Vet|MODEL] [CITE]).
+82	A comparison of the two scaling approaches is shown in Figure 3. We report the average [accuracy|METRIC] on each type of benchmarks.
+83	We can see that on all three types of benchmarks, S2 scaling on large-size models performs better than larger models, using similar [GFLOPs|METRIC] and much smaller model sizes.
+84	Especially, scaling to [8962|VALUE] improves the [accuracy|METRIC] of detailed understanding by about [6%|VALUE].
+85	On all benchmarks, larger image scales consistently improve performance while bigger models sometimes fail to improve or even hurt performance.
+86	These results suggest S2 is a preferable scaling approach for vision understanding in MLLMs as well.
+87	We also observe that [LLaVA-1.5|MODEL], when equipped with S2 scaling, is already competitive or better than state-of-the-art open-source and even commercial MLLMs.
+88	Results are shown in Table 1. Here we use [OpenAI CLIP|MODEL] [CITE] as the vision model for fair comparison.
+89	On visual detail understanding, [LLaVA-1.5|MODEL] with S2 scaling outperforms all other open-source MLLMs as well as commercial models such as Gemini Pro and [GPT-4V|MODEL].
+90	This is credited to the highly fine-grained features we are able to extract by scaling image resolution to 10082. A qualitative example is shown in Figure 4. We can see that [LLaVA-1.5|MODEL] with S2 is able to recognize an extremely small object that only takes 23 × 64 pixels in a 2250 × 1500 image and correctly answer the question about it.
+91	In the meantime, both [GPT-4V|MODEL] and [LLaVA-1.5|MODEL] fail to give the correct answer.
+92	More qualitative examples are shown in Appendix F. On [VQA|DATASET] and MLLM benchmarks, S2 consistently improves the model performance as well, especially on benchmarks such as [TextVQA|DATASET] which requires understanding of the fine details.
+93	Note that the improvement on certain MLLM benchmarks such as MathVista is not as significant as others, which is probably because these benchmarks require strong mathematical or reasoning capabilities which are not achievable by only improving vision but require stronger LLMs as well.
+94	In contrast to previous experiments, here we directly use the high-resolution image instead of interpolating from the low-resolution image in order to compare with the state of the arts.
+95	Note that despite the large image scale, we keep the same number of image tokens as baseline [LLaVA-1.5|MODEL] since we interpolate the feature map of the large-scale images to the same size as that of the original image (see Section 3.1).
+96	This makes sure the context length (and thus the computational cost) of LLM does not increase when using larger image scales, allowing us to use much higher resolution than the baselines.
+97	Case study: robotic manipulation.
+98	We compare S2 and model size scaling on a robotic manipulation task of cube picking.
+99	The task requires controlling a robot arm to pick up a cube on the table.
+100	We [train|STAGE] a vision-based end-to-end policy on 120 demos using behavior cloning, and evaluate the [success rate|METRIC] of picking on [16|VALUE] randomly chosen cube positions, following the setting in [CITE].
+101	We use [MVP|MODEL] [CITE] as the [pre-trained|STAGE] vision encoder to extract visual features which are fed to the policy.
+102	Please refer to Appendix A for the detailed setting.
+103	To compare S2 and model size scaling, we evaluate base and large models with single scale of (2242), as well as a multi-scale base model with scales of (2242, 4482).
+104	Results are shown in Figure 5. Scaling from base to large model improves the [success rate|METRIC] by about [6%|VALUE], while scaling to larger image scales improves the [success rate|METRIC] by about [20%|VALUE].
+105	This demonstrates the advantage of S2 over model size scaling on robotic manipulation tasks as well.
+106	While S2 scaling outperforms model size scaling on a wide range of downstream tasks, a natural question arises: on which model size should we perform S2 scaling?
+107	We show that it depends on different [pre-trained|STAGE] models.
+108	For certain models, S2 scaling from a large-size model gives an even better scaling curve when S2 scaling from base model already beats larger models.
+109	As an example, we compare S2 scaling from base and large models on semantic segmentation for [ViT|MODEL], [DINOv2|MODEL], and [OpenCLIP|MODEL].
+110	Results are shown in Figure 6. We can see that for [ViT|MODEL] and [OpenCLIP|MODEL], S2 scaling from base models is better than from large models when the amount of computation is less than that of the huge-size models.
+111	These two curves eventually converge after going beyond the [GFLOPs|METRIC] of the huge models.
+112	This means S2 scaling from large models has no significant benefit than from base models.
+113	On the other hand, for [DINOv2|MODEL] we observe a clear advantage for S2 scaling from the large model.
+114	When reaching the same level of [GFLOPs|METRIC] as the giant-size model, S2 scaling from the large model beats S2 scaling from the base model by about 1 [mIoU|METRIC].
+115	These results indicate the optimal balancing between model size scaling and S2 scaling varies for different models.
+116	Results from Section 3 suggest S2 is a preferred scaling approach than model size scaling for various downstream scenarios.
+117	Nevertheless, larger vision models seem still necessary in certain cases (such as Figure 2(c)) where S2 scaling cannot compete with model size scaling.
+118	In the following, we first study the advantage of larger models and show they usually generalize better on rare or hard instances than multi-scale smaller models (Section 4.1).
+119	Then, we explore if smaller models with S2 scaling can achieve the same capability.
+120	We find that features of larger models can be well approximated by features of multi-scale smaller models, which means smaller models can learn what larger models learn to a large extent (Section 4.2).
+121	Based on this observation, we verify that multi-scale smaller models have similar capacity as larger models, and [pre-training|STAGE] with S2 scaling endows smaller models with similar or better generalization capability than larger models (Section 4.3).
+122	We use image classification as a testbed to understand the advantage of larger models.
+123	We conduct a qualitative analysis of what kinds of images are recognized better by a larger model but not by using larger image scales.
+124	Specifically, we find samples in [ImageNet|MODEL] that a larger model ([ViT-L|MODEL]) improves the most over a smaller model ([ViT-B|MODEL]) but a multi-scale model (ViT-B-S2) fails to improve, as shown in Figure 7. For each sample, we also find two easy samples (which two models both recognize correctly) from the same class as a comparison.
+125	We can see that there are mainly two types of images that larger models have advantages on.
+126	The first type is rare samples.
+127	For example, a television or a flute but in the form of a sculpture instead of regular ones (Figure 7(a)).
+128	Larger models have larger capacity to learn to classify these rare examples during [pre-training|STAGE].
+129	The second type (Figure 7(b)) is ambiguous examples, where the object can belong to either category (e.g., lotion and soap dispenser), or there are two categories co-existing in the same image and both labels should be correct (e.g., airship and traffic light).
+130	In this case, despite multiple correct labels, the large model is able to remember the label presented in the dataset during [pre-training|STAGE].
+131	While the second type is due to the flawed labeling process of [ImageNet|MODEL] which makes it an unfair comparison and does not imply any disadvantage of multi-scale smaller models [CITE], the first type indicates larger model can generalize better on rare or hard cases.
+132	Is the advantage of larger models due to some unique representation they have learned that smaller models cannot learn?
+133	We design experiments to study how much of the representation of larger models is also learned by multi-scale smaller models.
+134	Surprisingly, our preliminary results suggest that most, if not all, of the representation of larger models is also learned by multi-scale smaller models.
+135	To quantify how much of the representation of a larger model (e.g., [ViT-L|MODEL]) is also learned by a multi-scale smaller model (e.g., ViT-B-S2), we adopt a reconstruction-based evaluation, i.e., we [train|STAGE] a linear transform to reconstruct the representation of a larger model from that of a multi-scale smaller model.
+136	Intuitively, low reconstruction loss means the representation of larger model can be equivalently learned by the multi-scale smaller model (through a linear transform) to a large extent.
+137	More formally, the reconstruction loss reflects the mutual information between two sets of representations.
+138	If we use [MSE|METRIC] loss for reconstruction, the mutual information equals I = - (l / l0), where l is the reconstruction loss and l0 is the loss of vanilla reconstruction where the large model representation is reconstructed by a dummy vector (See Appendix B).
+139	This quantifies how much information in the larger model representation is also contained in the multi-scale smaller model.
+140	We use a linear transform for reconstruction to (i) account for operations that keep the representation equivalence (e.g., channel permutation), (ii) measure the information that is useful for downstream tasks considering the task decoders are usually light-weight modules such as a single linear layer [CITE].
+141	Moreover, in practice we find the reconstruction loss is usually nowhere near zero.
+142	We hypothesize this is because part of the feature is non-reconstructable by nature, i.e., feature that is not relevant to the [pre-training|STAGE] task and is learned due to randomness in weight initialization, optimization dynamics, etc.., thus cannot be reconstructed from another model's feature.
+143	To this end, we use an even larger (e.g., [ViT-G|MODEL]) model to reconstruct the large model features as a comparison.
+144	Its reconstruction loss and corresponding mutual information are denoted by l∗ and I∗ = - (l∗ / l0).
+145	If we assume that, when [pre-trained|STAGE] on the same task and the same dataset, any task-relevant feature learned by a smaller model can also be learned by a larger model, then all the useful features in a large-size model should be reconstructable by a huge or giant model as well.
+146	This means I∗, the amount of information reconstructed from a huge or giant model, should serve as an upper bound of I. We empirically find this is indeed the case (see below).
+147	Therefore, we use the reconstruction ratio I / I∗ to measure how much representation in a larger model is also learned by a multi-scale smaller model.
+148	We evaluate three classes of models: (i) [ViT|MODEL] [CITE] [pre-trained|STAGE] on [ImageNet-21k|MODEL], (ii) [OpenCLIP|MODEL] [CITE] [pre-trained|STAGE] on LAION-2B, and (iii) [MAE|MODEL] [CITE] [pre-trained|STAGE] on [ImageNet-1k|DATASET].
+149	Reconstruction loss is averaged over all output tokens and is evaluated on [ImageNet-1k|DATASET].
+150	Results are shown in Table 2. Compared to base models, we observe that multi-scale base models consistently have lower loss and reconstructs more information of the large model representation (e.g., 0.521 vs.. 0.440 for [ViT|MODEL]).
+151	More interestingly, we find that the amount of information reconstructed from a multi-scale base model is usually close to that of a huge or giant model, although sometimes slightly lower but never exceeding by a large margin.
+152	For example, while [OpenCLIP-Base|MODEL] reconstructs 92.7% of the information, the multi-scale base model can reconstruct 99.9%.
+153	For other models, the reconstruction ratio of [Base-S2|MODEL] model is usually close to [100%|VALUE] while never exceeding by more than 0.5%.
+154	This implies (i) huge/giant models are indeed a valid upper bound of feature reconstruction, and (ii) most part of the feature of larger models is also learned by multi-scale smaller models.
+155	The only exception is when we reconstruct [OpenCLIP-Huge|MODEL] feature, the reconstruction ratio is 88.9%.
+156	Although it's not near 100%, it is still significantly better than the base-size model which means at least a large part of the huge model feature is still multi-scale feature.
+157	These results imply smaller models with S2 scaling should have at least a similar level of capacity to learn what larger models learn.
+158	On the other hand, we also notice that there exists a gap between train and test set, i.e., the reconstruction ratio on test set can be lower than train set (e.g. 96.3% vs.. 99.9% on [OpenCLIP-L|MODEL]).
+159	We hypothesize this is because we only apply multi-scale after [pre-training|STAGE] and the base model feature [pre-trained|STAGE] on single image scale only has weaker generalizability.
+160	Given that most of the representation larger models have learned is also learned by multi-scale smaller models, we conjecture smaller models with S2 scaling have at least similar capacity as larger models.
+161	Since larger capacity allows memorizing more rare and atypical instances during [pre-training|STAGE] when given sufficient data and thus improves generalization error [CITE], we further speculate smaller models can achieve similar or even better generalizability than larger models if [pre-trained|STAGE] with S2 scaling as well.
+162	We verify these in the following.
+163	Multi-scale smaller models have similar capacity as larger models.
+164	To measure the model capacity, we use two surrogate metrics: (i) memorization capability, and (ii) training loss on a specific task.
+165	For memorization capability, given a dataset (e.g., [ImageNet|MODEL]), we regard each image as a separate category and [train|STAGE] the model to classify individual images, which requires the model to memorize every single image.
+166	The classification loss reflects how well each instance is memorized and thus the model capacity [CITE].
+167	We adopt the training pipeline from [CITE].
+168	For [training|STAGE] loss, we report classification loss on the training set of [ImageNet-1k|DATASET] for [DINOv2|MODEL] and [OpenCLIP|MODEL].
+169	Lower loss means the model fits the training data better, which implies a larger model capacity.
+170	Results are shown in Table 3. For instance memorization, we can see that [ViT-B|MODEL] with S2 scaling (2242 and 4482) has a similar loss as [ViT-L|MODEL]. For [ImageNet|MODEL] classification, ViT-B-S2 has a similar training loss as [ViT-L|MODEL] for [OpenCLIP|MODEL], and an even lower loss for [DINOv2|MODEL]. These results suggest that multi-scale smaller models have at least comparable model capacity as larger models.
+171	[Pre-training|STAGE] with S2 makes smaller models better.
+172	We evaluate [ImageNet|MODEL] classification of a base model scaled with S2 either during [pre-training|STAGE] or after [pre-training|STAGE].
+173	We [pre-train|STAGE] the model on [ImageNet-21k|MODEL], using either [ViT|MODEL] image classification or [DINOv2|MODEL] as the [pre-training|STAGE] objective.
+174	We compare models with or without S2 during [pre-training|STAGE] with single-scale base and large models.
+175	Results are shown in Table 4. We can see that when the base models are [trained|STAGE] with single image scale and only scaled to multiple image scales after [pre-training|STAGE], they have sub-optimal performances compared to the large models, which aligns with our observation in Section 3.2. However, when adding S2 scaling into [pre-training|STAGE], the multi-scale base model is able to outperform the large model on [ViT|MODEL].
+176	For [DINOv2|MODEL], the base model [pre-trained|STAGE] with S2 achieves a performance that is significantly improved over the base model [pre-trained|STAGE] without S2, and is more comparable to the large model.
+177	Although it still slightly falls behind the large model, [pre-training|STAGE] a large model with S2 potentially can give a better scaling curve.
+178	These observations confirm our speculation that smaller models [pre-trained|STAGE] with S2 can match the advantage of larger models.
+179	In this work, we ask the question is a larger model always necessary for better visual understanding?
+180	We find that scaling on the dimension of image scales–-which we call Scaling on Scales (S2)–-instead of model size usually obtains better performance on a wide range of downstream tasks.
+181	We further show that smaller models with S2 can learn most of what larger models learn, and [pre-training|STAGE] smaller models with S2 can match the advantage of larger models and even perform better.
+182	S2 has a few implications for future work, including (i) scale-selective processing, i.e., not every scale at every position in an image contains equally useful features, and depending on image content and high-level task, it is much more efficient to select certain scales to process for each region, which resembles the bottom-up and top-down selection mechanism in human visual attention [CITE], (ii) parallel processing of single image, i.e., in contrast with regular [ViT|MODEL] where the whole image is processed together at once, the fact that each sub-image is processed independently in S2 enables parallel processing of different sub-images for a single image, which is especially helpful for scenarios where latency on processing single large images is critical [CITE].
+183	Acknowledgements.
+184	We would like to thank Sheng Shen, Kumar Krishna Agrawal, Ritwik Gupta, Yossi Gandelsman, Chung Min Kim, Roei Herzig, Alexei Efros, Xudong Wang, and Ilija Radosavovic for their valuable discussions and suggestions on our project.

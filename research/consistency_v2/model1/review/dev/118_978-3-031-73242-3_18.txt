@@ -1,0 +1,197 @@
+# dev paper 118: 978-3-031-73242-3_18 | GazeXplain: Learning to Predict Natural Language Explanations of Visual Scanpaths
+0	While exploring visual scenes, humans' scanpaths are driven by their underlying attention processes.
+1	Understanding visual scanpaths is essential for various applications.
+2	Traditional scanpath models predict the where and when of gaze shifts without providing explanations, creating a gap in understanding the rationale behind fixations.
+3	To bridge this gap, we introduce [GazeXplain|MODEL], a novel study of visual scanpath prediction and explanation.
+4	This involves annotating natural-language explanations for fixations across eye-tracking datasets and proposing a general model with an attention-language decoder that jointly predicts scanpaths and generates explanations.
+5	It integrates a unique semantic alignment mechanism to enhance the consistency between fixations and explanations, alongside a cross-dataset co-training approach for generalization.
+6	These novelties present a comprehensive and adaptable solution for explainable human visual scanpath prediction.
+7	Extensive experiments on diverse eye-tracking datasets demonstrate the effectiveness of [GazeXplain|MODEL] in both scanpath prediction and explanation, offering valuable insights into human visual attention and cognitive processes.
+8	Scanpath Explanation Interpretability Eye-Tracking
+9	Picture yourself driving through a bustling city at dusk, with your eyes scanning the surroundings for critical details like pedestrian crossings, brake lights, and turn signals.
+10	These seemingly random glances are guided by an internal dialogue questioning your environment.
+11	As depicted in Figure 1, when determining if a person on the sidewalk is standing or walking, our gaze naturally shifts from the car ahead to the sidewalk.
+12	We may fixate on their upper body to start with, and then move downward to assess their movement.
+13	Understanding this implicit language of gaze and translating it into explicit explanations, such as whether we correctly deduced the person's movement or overlooked subtle details, holds significant potential for enhancing human-machine interaction.
+14	Research on human attention modeling builds upon decades of study in psychology and cognitive science, aiming to understand how humans allocate their attention to visual stimuli [CITE].
+15	Recent studies have shifted from static fixation distribution modeling to dynamic gaze patterns, known as scanpaths [CITE].
+16	Current scanpath models excel at tracking visual exploration trajectories, predicting "when" and "where" people shift their attention.
+17	However, scanpath prediction models fall short of explicitly explaining the "what" and "why" – the insights behind each fixation.
+18	This lack of explainability hampers the understanding and potential applications of these models in real-world scenarios.
+19	To bridge this explainability gap, we introduce [GazeXplain|MODEL], a novel study that goes beyond predicting where people look; it demands models to explain them in natural language, weaving a narrative thread that connects fixations to their underlying meaning.
+20	Particularly, [GazeXplain|MODEL] features several key distinctions from existing scanpath prediction methods: (1) We annotate ground-truth explanations for scanpaths over diverse eye-tracking datasets.
+21	These annotations build a strong foundation for modeling scanpath explanation, unlocking explainable methods that understand user attention in applications.
+22	(2) We introduce a general model architecture with an attention-language decoder jointly predicting scanpaths and natural language explanations.
+23	(3) We present a novel semantic alignment mechanism that promotes consistency between the vision and language modalities, guiding the model toward generating explanations that faithfully reflect the fixated visual information.
+24	(4) While existing models target single task-specific datasets, such as free-viewing, object search, or visual question answering ([VQA|DATASET]), we generalize scanpath prediction and explanation with a cross-dataset co-training technique, overcoming data and task-specific biases.
+25	In summary, the contributions of this paper are outlined as follows: We introduce a novel task aiming to jointly predict and explain scanpaths, offering a deeper semantic understanding of what people look.
+26	We annotate ground-truth explanations on three public eye-tracking datasets, providing detailed fixation-level explanations.
+27	We propose a general model architecture with an attention-language decoder that jointly predicts scanpath and explanation.
+28	It incorporates a novel semantic alignment mechanism for consistent fixation-explanation alignment, along with cross-dataset co-[training|STAGE] for enhanced generalizability.
+29	Comprehensive experiments across various datasets demonstrate [GazeXplain|MODEL]'s effectiveness in generating accurate scanpaths and explanations, highlighting the importance of explanation prediction, semantic alignment, and cross-dataset co-[training|STAGE] on model performance.
+30	Visual Scanpath Prediction.
+31	Understanding human visual attention requires insight into the dynamic sequence of eye fixations.
+32	While static saliency prediction has been extensively studied [CITE], dynamic scanpath prediction remains relatively underexplored due to its complexity influenced by various factors.
+33	Early studies employed heuristics or statistical priors to generate scanpaths [CITE], while recent models leverage machine learning techniques, including supervised learning [CITE] and reinforcement learning [CITE], achieving promising results [CITE].
+34	However, these methods lack interpretability and struggle to explain the predicted fixations.
+35	Our method, [GazeXplain|MODEL], stands out in two aspects: Firstly, it generates natural language explanations for predicted fixations, going beyond mere scanpath prediction.
+36	Secondly, it ensures generalizability across visual tasks by [training|STAGE] on a combination of datasets.
+37	This improved explainability and generalizability represent significant advancements in understanding human visual attention processes.
+39	Automatic reasoning and explanation [CITE] initially rely on rules or predefined templates to explain medical diagnosis [CITE], simulator actions [CITE] and robot movements [CITE] .
+40	Recent explanation models explored deep learning-based natural language generation, with successful applications in producing natural language justifications for object classification [CITE], visual reasoning [CITE], recommendation systems [CITE], and sentiment analysis [CITE], .
+41	Different from these studies, we for the first time explore natural language explanations of eye-tracking data to facilitate a deeper understanding of human visual behaviors.
+42	Our proposed [GazeXplain|MODEL] model simultaneously predicts scanpaths and explanations, establishing a direct semantic connection to jointly improve the scanpath prediction and explanation [accuracy|METRIC].
+43	Vision and Language Models.
+44	[GazeXplain|MODEL] is inspired by the success of deep vision-language models [CITE].
+45	These models, [trained|STAGE] on multimodal image and language datasets [CITE], are able to generate fluent and accurate descriptions of visual information.
+46	The recent advent of transformer architecture [CITE] marked a significant breakthrough, providing a robust framework for handling intricate relationships and long-range dependencies.
+47	This advancement facilitated the development of large-scale vision-language models that excel in translating visual information into natural language descriptions [CITE].
+48	While these models have achieved impressive results in characterizing vision-language features, scanpath models haven't fully leveraged this capability to enhance human attention prediction.
+49	Unlike existing scanpath models, [GazeXplain|MODEL] builds upon the strengths of vision-language models, incorporating explainability in scanpath prediction.
+50	By leveraging the capabilities of vision-language models for both ground-truth annotations and language modeling, [GazeXplain|MODEL] deciphers the attention and reasoning behind fixations, bridging the gap between visual attention and language understanding.
+51	Human visual attention is a complex interplay across multiple visual features and cognitive factors [CITE] (, low-level contrasts, objects, semantics, goals, and prior knowledge, ) However, existing deep learning-based scanpath models lack transparency in explaining how different factors influence their predictions.
+52	Our work tackles this challenge through novel dataset construction and modeling approaches: (1) We annotate new scanpath explanations based on existing eye-tracking datasets, offering ground-truth explanations for fixations across diverse tasks like [VQA|DATASET], free-viewing, and search.
+53	(2) We propose the first scanpath prediction and explanation model generating natural language explanations alongside predicted scanpaths, featuring novel techniques including attention-language decoder, semantic alignment, and cross-dataset co-training.
+54	We propose data annotation to offer ground-truth explanations for fixations across various eye-tracking datasets.
+55	Compared to previous image-to-language datasets, it has two key distinctions: (1) We present the first natural-language annotations on scanpaths, offering explanations for each specific fixation within the scanpath, rather than image-wise descriptions such as image captioning [CITE] and visual storytelling [CITE].
+56	This granular level of detail offers deeper insights into the cognitive process behind each fixation.
+57	(2) While most image-to-language datasets focus on specific tasks, ours comprise a wider range of visual tasks, including free-viewing [CITE], object search [CITE], and [VQA|DATASET] [CITE].
+58	This ensures the diversity of explanations, allowing models to be co-trained across multiple datasets to enhance their generalizability.
+59	While the manual annotation of fixation-level explanations is subjective and time-consuming, we employ a novel semi-automated approach, leveraging the power of large vision-language models to efficiently generate accurate explanations for every eye fixation.
+60	Figure 2 illustrates our paradigm for annotating explanations.
+61	We utilize [LLaVA-1.6|MODEL] [CITE] (with a [Mistral-7B|MODEL] [CITE] base language model) for its renowned ability to understand and describe visual information.
+62	We combine visual and language prompts to guide the model's description: Firstly, we generate a visual prompt by enclosing each fixation within a red circle [CITE], mirroring the size of the human fovea [CITE] (, a diameter of 5 degrees), thereby directing [LLaVA's|MODEL] attention to the fixated region.
+63	Complementing this, we crafted a language prompt that instructs [LLaVA|MODEL] to describe the image information within the circled area in one sentence (see Figure 2).
+64	These prompts guide [LLaVA|MODEL] to generate concise and contextually relevant descriptions centered solely on the fixation.
+65	Preliminary evaluations have demonstrated the effectiveness of this prompting technique compared to alternative methods, such as describing multiple fixations simultaneously or generating foveated images as prompts, where the proposed one avoids issues related to information overload of multiple explanations or the complexity of computing foveated images.
+66	Finally, these generated descriptions are combined in the order of fixations to describe the full scanpath, enabling the extraction of meaningful insights into the dynamic shift of attention.
+67	While [LLaVA's|MODEL] capabilities are impressive, it may exhibit limited robustness in handling noisy or ambiguous visual inputs, such as small objects, text, or complex scenes with cluttered backgrounds.
+68	Therefore, manual quality control remains crucial for ensuring [accuracy|METRIC] and objectivity.
+69	To improve the data quality, we review and revise generated explanations based on the following criteria: Firstly, any reference to the red circle is eliminated to ensure that descriptions accurately reflect the information of the fixated regions.
+70	Secondly, for consistency and readability across datasets, the generated descriptions are maintained within a specific length (, 5-20 words), facilitating subsequent analysis and interpretation.
+71	Thirdly, in images containing English text, the text recognition is manually verified and corrected.
+72	Finally, to ensure the consistency of explanations of fixations on the same object or region, we apply [MeanShift|MODEL] [CITE] clustering to fixation positions and manually correct semantically different explanations in each cluster without sacrificing linguistic diversity.
+73	This quality control process enhances the overall [accuracy|METRIC], objectivity, and reliability of the annotations, mitigating potential errors introduced by automated processes.
+74	By leveraging the combined strengths of [LLaVA|MODEL] and human expertise, we annotat ground-truth explanations for three different eye-tracking datasets: [AiR-D|DATASET] [CITE], [OSIE|MODEL] [CITE], as well as [COCO-Search18|MODEL] [CITE] including target-present (TP) and target-absent (TA) subsets.
+75	As shown in Table 1, this results in a rich collection of natural-language explanations annotated on 7,004 images and 86,407 fixations across diverse visual tasks.
+76	The explanations are concise, with lengths falling within 10.66±3.54 words each.
+77	The [AiR-D|DATASET] dataset, involving question-answering scenarios, exhibited a range of explanation lengths (, 10.79 per fixation), likely reflecting the varied complexity of the questions and corresponding fixations.
+78	Explanations for free-viewing tasks in [OSIE|MODEL] tended to be slightly longer (, 11.43 words per fixation) compared to search-oriented tasks in [COCO-Search18|MODEL] (, 10.33 words per fixation).
+79	This aligns with the inherent differences in information processing during free exploration versus focused object search.
+80	Overall, the annotated explanations offer a valuable resource for researchers studying visual attention and its connection to language.
+81	The core challenge in scanpath explanation is the mapping ambiguity: translating brief fixations with limited context into clear natural language descriptions.
+82	This difficulty stems from inherent subjectivity in visual perception and the lack of explicit semantic meaning behind each fixation.
+83	To address this, [GazeXplain|MODEL] presents a three-fold solution (see Figure 3):
+84	[GazeXplain|MODEL] is built on top of a general vision-language encoder [CITE]: Given an image (, the visual stimuli) and a language instruction (, the task context) as inputs, the encoder computes the image features VT Rd× hw, the semantic embedding tI Rdtext, and the joint visual-semantic embedding VI Rd× hw, where h× w is the size of the image feature maps, dtext is the semantic embedding dimensionality, and d is the joint embedding dimensionality.
+85	Our attention-language decoder employs these features in predicting explanations alongside fixations, leveraging a novel semantic alignment mechanism to ensure that explanations accurately reflect fixated information.
+86	[GazeXplain|MODEL]'s language input generalizes it to a wider range of eye-tracking tasks, allowing it to be [trained|STAGE] on various eye-tracking datasets with different task designs.
+87	This cross-dataset co-training equips [GazeXplain|MODEL] with a broader range of knowledge across different tasks and prevents overfitting to specific datasets, improving model robustness and generalizability.
+88	[GazeXplain|MODEL] goes beyond conventional scanpath models by introducing a novel attention-language decoder to bridge the gap between visual attention patterns and natural language explanations.
+89	The attention decoder utilizes a transformer model to generate feature vectors {sk | sk Rd}k=1K, indicating salient features at each temporal step, where K is the maximum number of fixations.
+90	With a cross-attention mechanism, it computes the cosine similarity between sk and the joint vision-language embedding VI to predict the spatiotemporal distribution of fixations, denoted as {mk | mk Rh× w}k=1K.
+91	Additionally, it predicts parameters {μk, σk2}k=1K characterizing the log-normal distribution of fixation durations, along with a binary indicator {ek}k=1K denoting the end of the scanpath.
+92	Following [CITE], we perform Monte Carlo sampling to obtain fixation positions {yk}k=1K' and durations {τk}k=1K', where K' is the length of the sampled scanpath.
+93	The language decoder in [GazeXplain|MODEL] is a novel and distinguishing component designed to provide comprehensive semantic explanations for fixated regions, accomplished through three key steps: From the visual encoder's output VT, it extracts the local features according to the fixation position yk, which results in the fixated features gk Rd that captures the salient information within the fixated region, emphasizing localization over the entire image.
+94	To integrate visual features gk and semantic embedding tI effectively, we transform them into the same dimensionality gkd Rdtext =Wdgk+vI and tId Rdtext =tI+vT, through learnable parameters Wd Rdtext× d and positional encodings vI, vT Rdtext, allowing for the integration of both visual and textual information.
+95	This integration facilitates the description of local visual information in the context of task instruction.
+96	To generate the description, the features gkd and tId are stacked and fed into a [pre-trained|STAGE] language model (, [BLIP|MODEL] [CITE]), leveraging its contextual understanding and linguistic capabilities.
+97	This enables the generation of detailed and informative explanations {wk}=1L for each fixation, where L represents the length of the generated explanation.
+98	By integrating visual and semantic features and incorporating language models, our language decoder enables the explanations of the scanpath predictions.
+99	We propose a semantic alignment mechanism to ensure the semantic consistency between predicted fixations, explanations, and visual features.
+100	It operates by computing the cosine similarity S(·, ·) of different categories of features between the i-th and the j-th fixations of a scanpath: The visual similarity serves as pseudo labels for supervising the semantic alignment.
+101	It is computed as sri,j = S(ri, rj), where ri and rj represent the local image features at the fixation points, obtained from a [pre-trained|STAGE] and frozen [ResNet|MODEL] [CITE] model.
+102	The explanation similarity, computed as sei,j = S (eip,ejp), measures how closely the explanations of different fixations resemble each other semantically, where eip and ejp represents the language features of the corresponding explanations, obtained from the language decoder.
+103	The fixation similarity, computed as sfi,j=S(gi,gj), compares the fixated features acquiring global image information from the visual encoder.
+104	It measures whether the two fixations focus on similar visual information.
+105	The multimodal similarity, computed as smi,j=S(eip,gj), measures the gap between the language features eip and the visual features gj, evaluating how well the explanations align with the visual information fixated upon.
+106	Based on the similarity measures, the semantic alignment loss is denoted as
+107	which compares similarities sei,j, sfi,j, smi,j against their corresponding pseudo labels sri,j.
+108	Minimizing this loss during the optimization process encourages alignment of semantic representations across fixations, explanations, and visual features, ensuring consistency in the understanding of the scanpath, fostering explanations of the visual scene throughout the scanpath.
+109	Our final training objective combines this loss with a traditional scanpath prediction loss [CITE] and a language generation loss [CITE], jointly optimizing scanpath prediction and explanation.
+110	Please refer to the Supplementary Materials for the implementation details.
+111	Prior studies commonly focus on single dataset training [CITE].
+112	For example, ChenLSTM relies on external [VQA|DATASET] models to predict scanpaths on the [AiR-D|DATASET] dataset [CITE], while Gazeformer targets search-related tasks offered by [COCO Search-18|MODEL] [CITE].
+113	Such model and task dependencies limit their broader applicability.
+114	To address this, we propose cross-dataset co-training, enabling models to learn from multiple datasets simultaneously.
+115	We standardize inputs across datasets, ensuring compatibility and meaningful interaction.
+116	On the one hand, images and scanpaths are scaled to 384× 512 resolution.
+117	On the other hand, task-specific instructions are structured into a standard [VQA|DATASET] format.
+118	For example, for free-viewing, a general question "What do you see in the image?" is asked, while object search instructions are converted to a question "Is there a [search target] in the image?" with a binary "yes/no" answer.
+119	Optionally, on datasets with behavioral responses (, [AiR-D|DATASET], [COCO-Search18|MODEL]), the observer's answer is also added to the instruction, which helps the model to understand inter-observer variations.
+120	Different from general co-training techniques relying on structured input formats [CITE], [GazeXplain|MODEL]'s free-formed input captures rich semantics for scanpath explanation, allowing the model to understand the specific contexts and goals.
+121	In this way, models can be [trained|STAGE] with a combination of multiple datasets, unlocking their full potential in generalization across various tasks.
+122	We evaluate [GazeXplain|MODEL] through comprehensive experiments: (1) performance comparison against state-of-the-art methods, (2) ablation studies to understand component contributions, (3) evaluation of generated explanations, and (4) qualitative analysis of predicted scanpaths and explanations.
+123	Further results, analyses, and implementation details are reported in the Supplementary Materials.
+125	Our experiments utilize a combination of eye-tracking datasets.
+126	[AiR-D|DATASET] [CITE] provides insights into human gaze behavior in [VQA|DATASET] [CITE], capturing gaze patterns aligned with complex visual reasoning processes.
+127	[OSIE|MODEL] [CITE] enriches our evaluation with eye-tracking data from free-viewing scenarios, ensuring a comprehensive assessment of our model's predictive capabilities amidst multiple salient objects.
+128	[COCO-Search18|MODEL] [CITE] expands our evaluation to include both target-present and target-absent scenarios.
+129	The target-present subset focuses on gaze behavior when the search target is present, while the target-absent subset assesses our model's ability to predict gaze patterns without the target.
+130	Compared Models.
+131	We compare [GazeXplain|MODEL] against human ground truths and a diverse range of scanpath prediction models, including [SaltiNet|MODEL] [CITE], [PathGAN|MODEL] [CITE], [IOR-ROI|MODEL] [CITE], [ChenLSTM|MODEL] [CITE], [Gazeformer|MODEL] [CITE].
+132	Evaluation Metrics.
+133	We comprehensively evaluate [GazeXplain|MODEL] using a diverse set of metrics evaluating three aspects of models: First, with established metrics, including ScanMatch ([SM|METRIC]) [CITE], MultiMatch ([MM|METRIC]) [CITE], [SED|METRIC] [CITE], [SS|METRIC] [CITE] and [SemSS|METRIC] [CITE], we assess scanpath models' ability to accurately predict the temporal dynamics of gaze patterns.
+134	In addition, we aggregate the sampled fixations into a smoothed saliency map [CITE], and incorporate saliency metrics, including [CC|METRIC] [CITE], [NSS|METRIC] [CITE], [AUC|METRIC] [CITE], and [sAUC|METRIC] [CITE], to assess the spatial [accuracy|METRIC] of the prediction.
+135	Finally, to measure the linguistic quality of the generated textual explanations, we adopt [BLEU|MODEL] [CITE], [METEOR|MODEL] [CITE], [ROUGE|MODEL] [CITE] and [CIDEr-R|METRIC] [CITE].
+136	This comprehensive suite of metrics allows us to assess how well the model captures the temporal, spatial, and semantic accuracies in the fixations and explanations.
+137	[GazeXplain|MODEL] demonstrates remarkable spatiotemporal [accuracy|METRIC] in scanpath prediction, consistently surpassing state-of-the-art methods across various datasets.
+138	As shown in Table 2, [GazeXplain|MODEL]'s promising performance in scanpath metrics suggests its excellence in capturing spatial, temporal, and semantic aspects of human gaze behavior.
+139	In addition, its dominance in saliency metrics also indicates its ability to highlight visually important image regions.
+140	These comprehensive results suggest that [GazeXplain|MODEL] effectively captures the underlying patterns of human visual attention across diverse tasks and datasets, demonstrating its robustness and generalizability.
+141	The performance improvements suggest the significant role of integrated attention-language decoder, semantic alignment mechanism, and cross-dataset co-training strategy in characterizing human attention dynamics, particularly in tasks requiring semantic-level cognitive processing.
+142	Our [GazeXplain|MODEL] features three key components: the language decoder for scanpath explanations (EXP), the semantic alignment mechanism (ALN), and the cross-dataset co-training (CT).
+143	The ablation study conducted on the [AiR-D|DATASET] dataset, as shown in Table 3, reveals the role of each component and their joint impacts on the [accuracy|METRIC] of scanpath prediction and explanation.
+144	To evaluate the linguistic quality of a baseline, we directly crop fixated image regions and describe them with a [pre-trained|STAGE] [BLIP|MODEL] captioner [CITE].
+145	Please refer to the Supplementary Materials for ablation studies on the other datasets.
+146	Language Decoder.
+147	Table 3 presents notable improvements achieved by integrating the language decoder into the model architecture.
+148	Even in the absence of semantic alignment, [GazeXplain|MODEL] exhibits considerable improvements in scanpath prediction [accuracy|METRIC] by explaining the scanpath.
+149	For instance, the inclusion of fixation-based explanations elevates the [SM score|METRIC] from [0.356|VALUE] to [0.378|VALUE], which emphasizes the role of semantic comprehension in fostering precise and interpretable scanpath predictions.
+150	Compared to the off-the-shelf [BLIP captioner|MODEL] used in the baseline, the [CIDEr-R|METRIC] score is improved from [66.7|VALUE] to [97.3|VALUE], demonstrating the effects of our model design and [training|STAGE] on individual datasets.
+151	These results suggest that by providing explanations for individual fixations, the model gains deeper insights into the underlying visual semantics, thereby refining its predictive capabilities.
+152	Semantic Alignment.
+153	The semantic alignment mechanism further improves the model's [accuracy|METRIC] in identifying fixated visual semantics and generating coherent descriptions.
+154	Aligning the semantics of fixations with their corresponding explanations not only improves the [precision|METRIC] of explanations, as observed in the improved [CIDEr-R|METRIC] scores from [97.3|VALUE] to [123.1|VALUE], but also guides the model to produce more accurate fixations, reflected in the scanpath and saliency metrics (, [SM|METRIC] from [0.378|VALUE] to [0.386|VALUE], [CC|METRIC] from [0.647|VALUE] to [0.662|VALUE]).
+155	This indicates the importance of semantic coherence in guiding attention prediction models.
+156	Cross-Dataset Co-Training.
+157	Scanpath prediction research typically tackles individual tasks in isolation, each relying on its own dataset.
+158	However, our approach diverges by [training|STAGE] a unified model across multiple datasets, harnessing shared knowledge and contemporary features to enhance performance.
+159	By leveraging diverse data sources, our model achieves notable improvements in performance across various datasets.
+160	For instance, we observe a substantial enhancement in the [SM score|METRIC] (from [0.346|VALUE] to [0.386|VALUE]) as well as [CIDEr-R|METRIC] (from [115.1|VALUE] to [123.1|VALUE]) This demonstrates the effectiveness of integrating diverse data sources for robust scanpath prediction and explanation.
+161	We evaluate [GazeXplain|MODEL]'s explanatory capabilities through three main analyses: (1) assessing agreement with ground-truth annotations using language evaluation metrics, (2) analyzing the diversity and informativeness of explanations, and (3) examining its ability to accurately describe fixated objects.
+162	Language Evaluation.
+163	Table 4 comprehensively evaluates the agreement between generated explanations and ground-truth annotations with language metrics.
+164	[GazeXplain|MODEL] consistently outperforms its variants (without alignment, without co-training, or both) across all datasets.
+165	The semantic alignment mechanism results in consistent performance gains across datasets (, [BLEU-4|METRIC] from [27.7|VALUE] to [30.7|VALUE] and [CIDEr-R|METRIC] from [97.3|VALUE] to [123.1|VALUE] on [AiR-D|DATASET]), suggesting its significance in generating natural and fluent explanations.
+166	The co-training is more effective on [OSIE|MODEL] (free-viewing) and [COCO-Search18|MODEL] (target-absent) datasets involving less structured exploration compared to the other datasets where specific objects need to be identified.
+167	It allows the model to exploit the combined information from all available data sources to learn diverse visual and linguistic relationships under these more challenging scenarios (, [CIDEr-R|METRIC] is [48.6|VALUE] on [OSIE|DATASET], compared to the [139.6|VALUE] on [COCO-Search18|DATASET] target-present dataset).
+169	To assess explanation diversity with three metrics: vocabulary size (Voc.), total explanation length per scanpath (Len.), and the percentage of unique sentences per scanpath (UnP%).
+170	Table 4 reveals that incorporating semantic alignment significantly improved both vocabulary size and UnP%.
+171	For example, on the [COCO-Search18|MODEL] (target-absent) dataset, vocabulary size increased from 566 to 685 words, and UnP% increased from [66.04%|VALUE] to [71.35%|VALUE].
+172	Notably, this improvement in diversity occurred while maintaining consistent explanation lengths.
+173	The [COCO-Search18|MODEL] dataset, known for its shorter scanpaths, naturally yielded a smaller vocabulary size, shorter explanations, and a higher percentage of unique sentences.
+174	Our co-training method, while consistently boosting UnP%, also helped balance vocabulary sizes and explanation lengths across datasets.
+175	These findings highlight the importance of semantic alignment and co-training in promoting both diverse and specific explanations.
+177	We evaluate the faithfulness of explanations in describing the search targets of the [COCO-Search18|MODEL] dataset.
+178	Specifically, we examine whether the explanation describes the search target when it is fixated on, and refrain from falsely describing it when fixations are elsewhere.
+179	To achieve this, we employ two key metrics: fixation proximity to the search target, quantified as the distance between fixations and the bounding box of the target, and semantic similarity between the generated explanation and the target, computed as the cosine distance between their embeddings using state-of-the-art techniques such as [SBERT|MODEL] [CITE].
+180	By varying spatial and semantic distance thresholds, we construct ROC curves and calculate the area under the curve ([AUC|METRIC]) as a performance metric.
+181	Our findings, shown in Table 5, indicate that both semantic alignment and co-training lead to improved agreements between explanations and fixations, with [AUC|METRIC] values increasing from [0.878|VALUE] to [0.902|VALUE] and [0.871|VALUE] to [0.902|VALUE], respectively.
+182	It suggests the significance of these techniques in aligning explanations with fixated objects.
+183	Figure 4 presents qualitative examples of [GazeXplain|MODEL]'s scanpaths and explanations.
+184	For the Gazeformer model, we directly crop fixated image regions and describe them with a [pre-trained|STAGE] [BLIP|MODEL] captioner [CITE].
+185	For illustration, we select two explanations describing task-relevant fixations.
+186	We observe [GazeXplain|MODEL]'s enhanced capability in predicting fixations on key objects crucial for answering questions, mirroring human gaze behavior during high-level cognitive processing.
+187	For instance, in Figure 4a, [GazeXplain|MODEL] accurately identifies the cake on the left side.
+188	Similarly, in Figure 4b, the model focuses on the dog, while in Figure 4c, it prioritizes the trash can.
+189	This alignment with human scanpaths demonstrates [GazeXplain|MODEL]'s capability of characterizing complex gaze patterns associated with cognitive tasks.
+190	Regarding explanations, while Gazeformer wrongly describes its fixations (, Figure 4a: "a plate of food with a fork and knife" while there is no fork or knife present, Figure 4b: "a man riding a horse" while the man is walking, and Figure 4c: "a red wall with a black chair and a black chair" while the chair is not black), [GazeXplain|MODEL] provides more accurate and specific fixation descriptions.
+191	Particularly in scenes with multiple relevant objects (, different types of desserts and animals in Figure 4a-b), [GazeXplain|MODEL] successfully distinguishes them, demonstrating robust semantic understanding.
+192	These examples illustrate [GazeXplain|MODEL]'s effectiveness in integrating visual exploration with semantic understanding, yielding more explainable and robust scanpath predictions.
+193	We introduce [GazeXplain|MODEL], a novel scanpath explanation task to understand human visual attention.
+194	We provide ground-truth explanations on various eye-tracking datasets and develop a model architecture for predicting scanpaths and generating natural language explanations.
+195	The model features an attention-language decoder with a unique semantic alignment mechanism ensuring fixation-explanation consistency.
+196	Additionally, our proposed cross-dataset co-training approach enhances generalizability by leveraging diverse training datasets.
+197	Extensive experiments demonstrate [GazeXplain|MODEL]'s superior performance in both scanpath prediction and explanation, suggesting not only scanpath modeling benefits from language explanations but also [GazeXplain|MODEL]'s explanations can be integrated with other language-driven user environments.
+198	We anticipate that [GazeXplain|MODEL] will catalyze the development of interpretable attention models, fostering advancements in human visual behavior understanding.
+199	This work is supported by NSF Grant 2143197.

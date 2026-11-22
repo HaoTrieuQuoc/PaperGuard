@@ -1,0 +1,238 @@
+# dev paper 43: 978-3-031-72649-1_8 | You Only Learn One Query: Learning Unified Human Query for Single-Stage Multi-Person Multi-Task Human-Centric Perception
+0	Human-centric perception ( detection, segmentation, pose estimation, and attribute analysis) is a long-standing problem for computer vision.
+1	This paper introduces a unified and versatile framework ([HQNet|MODEL]) for single-stage multi-person multi-task human-centric perception ([HCP|MODEL]).
+2	Our approach centers on learning a unified human query representation, denoted as Human Query, which captures intricate instance-level features for individual persons and disentangles complex multi-person scenarios.
+3	Although different [HCP|MODEL] tasks have been well-studied individually, single-stage multi-task learning of [HCP|MODEL] tasks has not been fully exploited in the literature due to the absence of a comprehensive benchmark dataset.
+4	To address this gap, we propose [COCO-UniHuman|DATASET] benchmark to enable model development and comprehensive evaluation.
+5	Experimental results demonstrate the proposed method's state-of-the-art performance among multi-task [HCP|MODEL] models and its competitive performance compared to task-specific [HCP|MODEL] models.
+6	Moreover, our experiments underscore Human Query's adaptability to new [HCP|MODEL] tasks, thus demonstrating its robust generalization capability.
+7	Codes and data are available at [URL] .
+8	Human-Centric Perception Unified Vision Model
+9	Human-centric perception ( pedestrian detection, 2D keypoint estimation, 3D mesh recovery, human segmentation and attribute recognition) have attracted increasing research attention owing to their widespread industrial applications such as sports analysis, virtual reality, and augmented reality.
+10	The task of single-stage multi-person multi-task human-centric perception ([HCP|MODEL]) has not been fully exploited in the literature due to the absence of a representative benchmark dataset.
+11	Consequently, previous studies [CITE] resorted to training models on various datasets for each [HCP|MODEL] task, which can introduce certain limitations.
+12	Firstly, there is inherent scale variance across different datasets.
+13	For example, human detection datasets [CITE] consist of scene images with multiple interacting people, while attribute recognition datasets [CITE] typically contain images with a single cropped person.
+14	This hampers the development of single-stage multi-task algorithms that can comprehensively address various [HCP|MODEL] tasks as a unified problem.
+15	Secondly, single-task datasets are often designed for specific application scenarios, resulting in strong dataset biases across different datasets.
+16	For example, some datasets [CITE] are captured in controlled lab environments, while some [CITE] are captured from a surveillance viewpoint.
+17	Naively training models on a combination of these datasets inevitably introduces dataset biases and hinders performance in real-world, unconstrained scenarios.
+18	Although there are separate benchmarks for individual [HCP|MODEL] tasks, a comprehensive benchmark to simultaneously evaluate multiple [HCP|MODEL] tasks is still lacking.
+19	To address this problem, we introduce a large-scale benchmark dataset called [COCO-UniHuman|DATASET], specifically designed for unified human-centric perceptions.
+20	As shown in Figure 1, most popular [HCP|MODEL] tasks can be grouped into four fundamental categories: classification, detection, segmentation, and pose estimation.
+21	The [COCO-UniHuman|DATASET] dataset extends [COCO|DATASET] dataset by extensively annotating gender and age labels for each person instance.
+22	It encompasses all these four categories, covering 7 diverse [HCP|MODEL] tasks (marked with check marks in Figure 1).
+23	Prior works on multi-person multi-task [HCP|MODEL] have predominantly employed a multi-stage approach.
+24	These approaches typically involve employing a human detector to detect human instances, followed by task-specific models for each individual human perception task such as keypoint estimation and instance segmentation.
+25	However, these approaches exhibit three significant drawbacks.
+26	Firstly, they suffer from the issue of early commitment: the performance of the whole pipeline highly relies on body detection, and there is no recourse to recovery if the body detector fails.
+27	Secondly, the run-time is proportional to the number of individuals present in the image, making them computationally expensive for real-time applications.
+28	In contrast, single-stage methods estimate all required properties for human-centric analysis in a single pass, resulting in improved efficiency.
+29	Thirdly, these approaches overlook the potential inter-task synergy.
+30	Different [HCP|MODEL] tasks are highly correlated as they share a common understanding of human body structure.
+31	In this work, we develop a simple, straightforward and versatile baseline framework, called [HQNet|MODEL], for single-stage multi-task [HCP|MODEL].
+32	It unifies various distinct human-centric tasks, including pedetrian detection, human segmentation, 2D human keypoint estimation, 3D human mesh recovery, and human attribute analysis (specifically gender and age).
+33	Different [HCP|MODEL] tasks have their own relevant features of diverse granularity to focus on.
+34	For instance, pedestrian detection emphasizes global semantic features; attribute recognition necessitates both global and local semantic cues; person segmentation relies on fine-grained semantic features; and pose estimation require fine-grained semantic and localization information.
+35	In this paper, we propose to learn unified all-in-one query representations, termed Human Query, to encode instance-specific features of diverse granularity from multiple perspectives.
+36	Our work is inspired by DETR-based methods [CITE], which employ learnable query embeddings to represent objects and infer the relations of the objects and the image features.
+37	This study expands upon these works by learning versatile instance-level query representations for general human-centric perceptions.
+38	In addition, we design HumanQuery-Instance Matching (HQ-Ins Matching) and Gender-aided human Model Selection (GaMS) mechanisms to further exploit the interactions among different [HCP|MODEL] tasks and enhance the performance of multi-task [HCP|MODEL].
+39	We highlight several noteworthy characteristics of [HQNet|MODEL].
+40	(1) Flexibility: [HQNet|MODEL] can readily integrate with diverse backbone networks, such as [ResNet|MODEL] [CITE], [Swin|MODEL] [CITE] and [ViT|MODEL] [CITE].
+41	(2) Scalibility: the weight-sharing backbone, transformer encoder, and decoder in [HQNet|MODEL] enables seamless integration with multiple tasks, with minimal overhead from each task-specific head, thus demonstrating remarkable scalability.
+42	(3) Transferability: Experiments demonstrate strong transferability of the learned Human Query to novel [HCP|MODEL] tasks, such as face detection and multi-object tracking.
+43	Our work makes the following key contributions: (1) We introduce the [COCO-UniHuman|DATASET] benchmark, a large-scale dataset that comprehensively covers all representative [HCP|MODEL] tasks, classification (gender and age estimation), detection (body and face detection), segmentation, and pose estimation (2D keypoint and 3D mesh recovery).
+44	(2) We develop a simple yet effective baseline called [HQNet|MODEL], unifying multiple distinctive [HCP|MODEL] tasks in a single-stage multi-task manner.
+45	The key idea is to learn unified all-in-one query representations, termed Human Query, which encode instance-specific features of diverse granularity from various perspectives.
+46	Additionally, we design HumanQuery-Instance (HQ-Ins) Matching and Gender-aided human Model Selection (GaMS) mechanisms to improve the performance of multi-task [HCP|MODEL].
+47	(3) Our approach achieves state-of-the-art results on different [HCP|MODEL] tasks, demonstrating the strong representation capability of the learnt Human Query.
+48	Furthermore, experiments show the strong transferability of the learned Human Query to novel [HCP|MODEL] tasks, such as face detection and multi-object tracking.
+49	We hope our work can shed light on future research on developing single-stage multi-person multi-task [HCP|MODEL] algorithms.
+50	Approaches to multi-person human-centric perception ([HCP|MODEL]) can be categorized into top-down, bottom-up, and single-stage methods.
+51	Top-down methods follow a detect-then-analyze approach.
+52	They first localize human instances, and then perform single person analysis.
+53	Top-down approaches can be divided into two types: those using separate [pre-trained|STAGE] detectors and task-specific perception models [CITE], and those jointly learning detection and perception modules [CITE].
+54	Bottom-up methods learn instance-agnostic keypoints/masks and cluster them using integer linear programming [CITE], heuristic greedy parsing [CITE], embedding clustering [CITE], or learnable clustering [CITE].
+55	Single-stage methods directly predict keypoints or masks for each individual, with different representations for 2D keypoint estimation (coordinate-based [CITE], heatmap-based [CITE], or hybrid [CITE]), 3D mesh recovery [CITE] and segmentation (contour-based [CITE] or mask-based [CITE]).
+56	While existing approaches focus on individual [HCP|MODEL] tasks, we aim to unify [HCP|MODEL] by learning a single model that handles multiple tasks simultaneously, enabling a comprehensive understanding of humans.
+57	As shown in Table 1, there are task-specific datasets separately annotated for different [HCP|MODEL] tasks, including pedestrian detection [CITE], keypoint estimation [CITE], segmentation [CITE], and attribute recognition [CITE].
+58	Datasets for multiple [HCP|MODEL] tasks also exist.
+59	[COCO|DATASET] [CITE] offers thorough annotations: body box, keypoints, and segmentation mask.
+60	[COCO-WholeBody|MODEL] [CITE] provides dense annotations of face/hand boxes and 133 whole-body keypoints.
+61	Our [COCO-UniHuman|DATASET] dataset further extends [COCO-WholeBody|MODEL] featuring extensive gender, age and mesh annotations.
+62	General network architecture for different [HCP|MODEL] tasks.
+63	Some works design general network backbones, including CNN-based [CITE] and Transformer-based backbones [CITE].
+64	Others unify [HCP|MODEL] tasks with novel perception heads, such as [UniHead|MODEL] [CITE] and [UniFS|MODEL] [CITE].
+65	Unlike these methods, which employ separate task-specific models, we consolidate diverse [HCP|MODEL] tasks within a single network.
+66	[Pre-training|STAGE] on [HCP|MODEL] tasks.
+67	There are also works [CITE] on [pre-training|STAGE] on diverse human-centric tasks with large-scale data.
+68	More recently, [UniHCP|MODEL] [CITE] presents a unified vision transformer model to perform multitask [pre-training|STAGE] at scale.
+69	It employs task-specific queries for attending to relevant features, but tackles one task at a time.
+70	Unlike ours, our approach simultaneously solves multiple [HCP|MODEL] tasks in a single forward pass.
+71	Our approach contrasts with these [pre-training|STAGE] based methods by avoiding [pre-training|STAGE], minimizing [fine-tuning|STAGE], and circumventing resource-intensive multi-dataset training.
+72	Unlike them, we handle multiple [HCP|MODEL] tasks concurrently in a single-stage, multi-task manner, diverging from their single-person focus.
+73	Co-learning on [HCP|MODEL] tasks.
+74	Many works have investigated the correlations between pairs of [HCP|MODEL] tasks [CITE].
+75	We propose a single-stage model that learns a general unified representation to handle all representative human-centric perception tasks simultaneously.
+76	[DETR|MODEL] [CITE] pioneers learnable object queries to represent objects and interact with image features.
+77	[Deformable DETR|MODEL] [CITE] introduces deformable attention modules to focus on key sampling points, enhancing convergence speed.
+78	[DAB-DETR|MODEL] [CITE] treats each positional query as a dynamic 4D anchor box, updated across decoder layers.
+79	[DN-DETR|MODEL] [CITE] employs denoising [training|STAGE] for faster convergence.
+80	Recently, [DINO|MODEL] [CITE] amalgamates these techniques, introducing a mixed query selection and look-forward-twice strategy to expedite and stabilize training.
+81	Our work is inspired by DETR-based methods.
+82	Especially we build upon [DINO|MODEL] and extend it to develop a versatile framework for single-stage multi-task [HCP|MODEL], unifying multiple distinct human-centric tasks.
+83	[COCO-UniHuman|DATASET] v1 dataset is the first large-scale dataset, which provides annotations for all four representative [HCP|MODEL] tasks in multi-person scenarios.
+84	Building upon [COCO|DATASET] [CITE] dataset, we have enriched the annotations by including gender, age, 3D body mesh information for each individual.
+85	To ensure accurate annotations, we employ trained annotators to manually label the gender and apparent age for each human instance in the dataset.
+86	We discard images full of non-human objects, and exclude all Small category persons that are hardly attribute-recognizable.
+87	Gender annotation.
+88	For each valid human instance, we adopt a body-based annotation approach.
+89	Using the provided human bounding boxes, we crop the body images and request annotators to label the gender.
+90	To maintain data quality, we conduct quality inspections and manual corrections throughout the labeling process.
+91	Age annotation.
+92	To enhance the quality of annotation, we employ a two-stage strategy based on body-based annotation.
+93	Similar to gender annotation, age annotation is also performed on cropped body images.
+94	We implement a coarse-to-fine two-stage annotation strategy, considering age group annotation to be comparatively easier than apparent age annotation [CITE].
+95	In the [first stage|STAGE], age groups are annotated.
+96	Following [CITE], we divide the age ranges into six groups, "baby", "kid", "teen", "young", "middle aged", and "elderly".
+97	For each cropped person image, we request a group of 10 annotators to independently and repeatedly label the age groups (6-category classification task).
+98	We take the mode of the 10 votes as the ground-truth age group.
+99	In the [second stage|STAGE], the apparent age is annotated.
+100	Given the age group as a prior, a group of 10 annotators independently and repeatedly annotate the apparent age.
+101	Consequently, we obtain 10 votes for each human instance.
+102	We remove the outliers and take the average as the final ground-truth apparent age.
+103	As a summary, the dataset contains over 1M apparent votes.
+104	Experiments validate the effectiveness of the body-based annotation strategy and the two-stage annotation strategy (see Supplementary).
+105	Mesh Annotation.
+106	We follow [CITE] to apply Exemplar [Fine-Tuning|STAGE] (EFT) method with the gender neutral model to generate 3D pseudo-ground truth [SMPL|MODEL] parameters.
+107	To ensure data quality, we only retain instances with at least 12 keypoint annotations where all limbs are visible and filter out low-quality data manually.
+108	The newly introduced dataset possesses several noteworthy properties in comparison to existing [HCP|MODEL] datasets.
+109	(1) Comprehensiveness: This is the first large-scale multi-person [HCP|MODEL] dataset that encompasses all four basic [HCP|MODEL] tasks, classification, detection, segmentation, keypoint localization, and 3D body mesh recovery in multi-person scenarios.
+110	It facilitates the development and evaluation of single-stage multi-person multi-task [HCP|MODEL] algorithms.
+111	(2) Large scale and high diversity: With over 200,000 images and 273,000 identities, this dataset exhibits significant variations in terms of lighting conditions, image resolutions, human poses, and indoor/outdoor environments.
+112	(3) Multi-person attribute recognition: Unlike most existing human attribute recognition datasets that solely provide single-person center cropped images, our proposed dataset offers a valuable benchmark for multi-person attribute recognition in challenging scenarios.
+113	(4) Body-based apparent age estimation: While previous research has primarily focused on predicting a person's age based on facial images, our dataset emphasizes the utilization of richer visual cues derived from whole-body images.
+114	Incorporating body-based visual cues such as skin elasticity, body posture, and body height proves beneficial for estimating a person's age, particularly in situations where the facial image lacks clarity ( captured from a distance).
+115	Notably, existing large-scale pedestrian attribute datasets [CITE] typically only offer coarse age group annotations, while facial attribute datasets [CITE] often provide fine-grained apparent or real age annotations.
+116	Our proposed dataset bridges this gap and serves as the pioneering large-scale dataset for body-based apparent age estimation in the wild.
+117	(5) Enhanced human representation: The extended human attribute labels and 3D human mesh information provide additional descriptive information about individuals beyond the existing labels.
+118	By leveraging these information, models can learn improved representations of humans, consequently enhancing the performance of other [HCP|MODEL] tasks.
+119	This study endeavors to develop a single-stage framework that supports a wide range of human-centric perception ([HCP|MODEL]) tasks.
+120	The key is to learn a comprehensive human representation, which can be universally employed across various [HCP|MODEL] tasks.
+121	To achieve this, we employ a query-based methodology and investigate the feasibility of representing each human instance as a single shared query.
+122	Unlike previous task-specific [HCP|MODEL] models that may incorporate specialized designs tailored to specific tasks ( "mask-enhanced anchor box initialization" in [Mask DINO|MODEL] [CITE]), our approach aims to handle various human-centric analysis tasks in a unified manner.
+123	To maximize knowledge sharing among various [HCP|MODEL] tasks, we attempt to share most weights across different [HCP|MODEL] tasks.
+124	As illustrated in Figure 2, our framework consists of four key components: a backbone network, a Transformer encoder, a task-shared Transformer decoder and task-specific heads.
+125	The backbone network, such as [ResNet|MODEL] [CITE], takes an image as input and produces multi-scale features.
+126	These features, along with corresponding positional embeddings, are then passed through the Transformer encoder to enhance the feature representation.
+127	We use the mixed query selection technique to select initial anchor boxes as positional queries for the Transformer decoder.
+128	Following [DINO|MODEL] [CITE], we only initialize the positional queries but do not initialize content queries.
+129	Unlike previous approaches that employ task-specific Transformer decoders, we propose to use a task-shared decoder for all [HCP|MODEL] tasks.
+130	The Transformer decoder incorporates the deformable attention [CITE] to refine the queries across decoder layers.
+131	We refer to the refined content queries as "Human Query" as they encode diverse information pertaining to human instances.
+132	Finally, the Human Queries are fed into each light-weight task-specific head for final prediction.
+133	Queries in DETR-like models are formed by two parts: positional queries and content queries.
+134	Each positional query is formulated as a 4D anchor box, encoding the center x-y coordinates, width and height of the box, respectively.
+135	Our content query, denoted as Human Query, encapsulates various features (local and global appearance features, as well as coarse- and fine-grained localization features) specific to each instance.
+136	To enhance training stability and acceleration, we employ Contrastive DeNoising (CDN) as introduced in [DINO|MODEL] [CITE].
+137	Notably, we observe that incorporating auxiliary DeNoise losses for other tasks ( segmentation and pose) does not yield significant improvements.
+138	Consequently, we only apply DN losses for human detection.
+139	HumanQuery-Instance Matching.
+140	To ensure consistent and unique predictions for each ground-truth instance across all [HCP|MODEL] tasks, classification (Cls.), detection (Det.), pose ([Pose|MODEL].), and segmentation ([Seg.|METRIC]), we employ HumanQuery-Instance (HQ-Ins) Matching. λclsLcls + λdetLdet + λsegLseg + λposeLpose, where λ are loss weights.
+141	Details can be found in Supplementary.
+142	To ensure scalability, we categorize [HCP|MODEL] tasks into three groups and design specific implementation paradigms for each category.
+143	Coordinate prediction tasks ( object detection and keypoint estimation) share common reference points with bounding box prediction and directly regress the normalized offsets of each point.
+144	Dense prediction tasks ( instance segmentation and human parsing) follow the design of [Mask DINO|MODEL] [CITE], which involves constructing a high-resolution pixel embedding map by integrating features from both the backbone and the Transformer encoder.
+145	By performing a dot-product operation between the content query embedding and the pixel embedding map, an instance-aware pixel embedding map is generated, facilitating pixel-level classification.
+146	Classification tasks ( determining if an instance is human, gender and age estimation) directly map the Human Query to the classification prediction results, as the Human Query inherently encodes the positional information.
+147	To minimize the overhead of incorporating new tasks, we employ lightweight task-specific heads.
+148	Human detection head.
+149	A 3-layer multi-layer perceptron (MLP) with a [hidden dimension|HPARAM_NAME] of d is utilized to predict the normalized center x-y coordinates, height, and width of the bounding box w.r.t. the input image.
+150	Additionally, a linear projection layer (FC) is employed to predict the class label (human or non-human). 2D keypoint estimation head.
+151	Following the coordinate prediction paradigm, the learned Human Query is fed into a pose regression head (MLP) to regress the relative pose offsets w.r.t. the shared reference points of the detection head.
+152	A confidence prediction head (FC) is used to predict confidence score of having visible keypoints.
+153	Following [PETR|MODEL] [CITE], joint decoder layers are employed to refine body poses by leveraging structured relations between body keypoints.
+154	An auxiliary heatmap branch is used to aid training and discarded during [testing|STAGE].
+155	Human instance segmentation head.
+156	A 3-layer MLP is used to process the instance-aware pixel embedding map and output a one-channel mask, which is then upsampled to match the original input image size.
+157	Human attribute head.
+158	The gender estimation head and the age estimation head operate in parallel.
+159	Both heads consist of two-layer MLPs.
+160	Gender estimation involves binary classification, while age estimation is formulated as an 85-class ([1, 85]) classification with softmax expected value [CITE] estimation. 3D mesh recovery head.
+161	Two 3-layer MLPs with the same [hidden dimension|HPARAM_NAME] are used to predict the pose and shape parameters respectively.
+162	These parameters are then fed into a [SMPL|MODEL] body model to generate the 3D body meshes.
+163	There are three versions of [SMPL|MODEL] models: male, female and neutral.
+164	Previous works usually use the neutral model because of the lack of gender annotation.
+165	[COCO-UniHuman|DATASET] has both gender and 3D mesh annotations.
+166	To improve the performance of 3D mesh, we employ Gender-aided human Model Selection (GaMS) which selects different [SMPL|MODEL] models by gender labels during the training and the [inference|STAGE] stage.
+167	[COCO-UniHuman|DATASET] Dataset.
+168	Our model training exclusively employs [COCO-UniHuman|DATASET] train data (in addition to [ImageNet|MODEL] [pre-training|STAGE]).
+169	We follow [DINO|MODEL] [CITE] for augmentation and adopt the 100-epoch training schedule.
+170	Model evaluation takes place on [COCO-UniHuman|DATASET] val set (2693 images).
+171	Due to limitations of the [COCO|DATASET] test-dev evaluation server, which lacks support for "Person" category evaluation and attribute recognition, we mainly report results on the val set.
+172	The evaluation is based on the standard [COCO|DATASET] metrics including Average [Precision|METRIC] ([AP|METRIC]), APM for medium-sized persons and APL for large-sized persons.
+173	Following [CITE], we exclude the Small category persons during evaluation due to the lack of annotations in [COCO|DATASET].
+174	For attribute recognition, we also use [AP|METRIC] with Age-10 metric for evaluation, where the age estimation is considered correct if the prediction error is no larger than 10. For human mesh recovery, we evaluate pose [accuracy|METRIC] using [MPJPE|METRIC] ([Mean Per Joint Position Error|METRIC]) w.r.t. root relative poses and [PA-MPJPE|METRIC] (Procrustes-Aligned [MPJPE|METRIC]), which is [MPJPE|METRIC] calculated after rigid alignment of predicted pose with the ground truth.
+175	[OCHuman|DATASET] Dataset [CITE] is a large benchmark that focuses on heavily occluded humans.
+176	It contains no training samples and is intended solely for evaluation purposes.
+177	Following [CITE], we train models on the [COCO|DATASET] train set and evaluate models on [OCHuman|DATASET] val set (4731 images) and test set (8110 images).
+178	We compare our method to task-specific and multi-task [HCP|MODEL] models on the [COCO-UniHuman|DATASET] dataset in Table 2 and Table 3. Our models outperform multi-task [HCP|MODEL] models and achieves very competitive results against task-specific [HCP|MODEL] models.
+179	Details about the baselines can be found in Supplementary. "D", "S", "P", "C" mean model [training|STAGE] with Detection (Det.), Segmentation ([Seg.|METRIC]), [Pose|MODEL] and Classification (Cls.) task respectively.
+180	Comparison with task-specific [HCP|MODEL] models.
+181	For human detection, we compare three baseline approaches, [Faster-RCNN|MODEL] [CITE], [IterDETR|MODEL] [CITE] and [DINO|MODEL] [CITE].
+182	For human instance segmentation, we contrast [HQNet|MODEL] with state-of-the-art general and human-specific instance segmentation methods, including [Mask R-CNN|MODEL] [CITE], [PolarMask|MODEL] [CITE], [MEInst|MODEL] [CITE], [YOLACT|MODEL] [CITE], and [CondInst|MODEL] [CITE].
+183	For human pose estimation, we compare with several representative top-down methods ([SBL|MODEL] [CITE], [HRNet|MODEL] [CITE], [Swin|MODEL] [CITE], [ViTPose|MODEL] [CITE] and [PRTR|MODEL] [CITE]), bottom-up approaches ([HrHRNet|MODEL] [CITE], [DEKR|MODEL] [CITE], and [SWAHR|MODEL] [CITE]) and single-stage approaches ([FCPose|MODEL] [CITE], [InsPose|MODEL] [CITE], [PETR|MODEL] [CITE] and [CID|MODEL] [CITE]).
+184	For gender and age estimation, we establish baselines using [StrongBL|MODEL] [CITE] and [Mask R-CNN|MODEL] [CITE].
+185	For mesh, we compare with [HMR|MODEL] [CITE], [HMR+|MODEL] [CITE] and [ROMP|MODEL] [CITE].
+186	Our approach achieves very competitive performance compared to other task-specific [HCP|MODEL] models when using the [R-50|METRIC] backbone.
+187	Moreover, with stronger backbones such as Swin-L and [ViT-L|MODEL], we achieve SOTA among single-stage approaches.
+188	Comparison with multi-task [HCP|MODEL] methods.
+189	[Pose2Seg|MODEL] [CITE] is a two-stage human pose-based instance segmentation approach.
+190	It uses a standalone keypoint detector for pose estimation and employs human skeleton features for top-down instance segmentation guidance.
+191	[MultiPoseNet|MODEL] [CITE] and [PersonLab|MODEL] [CITE] follow bottom-up strategies.
+192	[CenterNet|MODEL] [CITE], [LSNet|MODEL] [CITE], and [UniHead|MODEL] [CITE] are single-stage alternatives.
+193	Our [R-50|METRIC] model achieves superior performance in multi-task [HCP|MODEL], without bells and whistles.
+194	Effect of multi-task co-learning.
+195	In Table 2, we also compare with different variants of [HQNet|MODEL] for various task composition ( D, S, P, C).
+196	We observed that co-learning with multiple human-centric tasks leads to improved overall performance.
+197	This enhancement can be attributed to the inter-task synergy that arises from jointly training different [HCP|MODEL] tasks.
+198	To verify the performance of [HQNet|MODEL] in challenging crowded scenarios, we compare it with recent works on [OCHuman|DATASET] dataset [CITE], which is a crowded scene benchmark for human detection, segmentation, and pose estimation in Table 4. We show that our model outperforms previous methods under the same [ResNet50|MODEL] backbone network by a large margin.
+199	For instance, it outperforms [SBL|MODEL] by [9.6|VALUE] [keypoint AP|METRIC] and [CondInst|MODEL] by [11.0|VALUE] [segmentation AP|METRIC] on test set.
+200	It even achieves superior performance than [HrHRNet|MODEL] ([40.3|VALUE] vs [40.0|VALUE]) and [LOGO-CAP|MODEL] ([40.3|VALUE] vs [39.0|VALUE]) even with a much smaller backbone ([ResNet-50|MODEL] vs. [HRNet-w32|MODEL]).
+201	With a stronger backbone, [ViT-L|MODEL], our [HQNet|MODEL] sets new state-of-the-art results on detection ([35.8|VALUE] [AP|METRIC]), segmentation ([38.8|VALUE] [AP|METRIC]), and pose estimation ([45.6|VALUE] [AP|METRIC]).
+202	[Finetuning|STAGE] evaluation.
+203	Similar to [linear probing|STAGE] in image classification, we freeze our backbone and transformer encoder (from Table 2) and [finetune|STAGE] other parts to evaluate the generalization ability of [HQNet|MODEL] on a new [HCP|MODEL] task, face detection.
+204	In Table 5, we compare our approach with [Faster R-CNN|MODEL] [CITE] and [ZoomNet|MODEL] [CITE].
+205	Our [HQNet|MODEL] can not only better exploit the inherent multi-level structure of the human body, but also preserve the efficiency of single-stage detection.
+206	It outperforms [Faster R-CNN|MODEL] ([68.4|VALUE] [AP|METRIC] vs [43.9|VALUE] [AP|METRIC]) and [ZoomNet|MODEL] ([68.4|VALUE] [AP|METRIC] vs [58.2|VALUE] [AP|METRIC]) by a large margin.
+207	Unseen-task generalization.
+208	We evaluate the generalization ability of our approach through an unseen task evaluation, specifically multiple object tracking (MOT) on the [PoseTrack21|DATASET] dataset [CITE].
+209	Our models are trained solely on the [COCO-UniHuman|DATASET] image-based dataset without explicit tuning for MOT.
+210	We hypothesize that our learned human query embeddings, which encode instance-specific features of diverse granularity, can serve as strong cues for distinguishing different objects.
+211	We utilized [DeepSORT|MODEL] [CITE] and used the learned Human Query as re-identification features for association.
+212	In Table 6, we compare our results with two state-of-the-art single-network MOT methods that were [pretrained|STAGE] on [COCO|DATASET] and [fine-tuned|STAGE] on [PoseTrack21|DATASET]. Despite not explicitly being [trained|STAGE] for MOT, our [HQNet (R-50)|MODEL] achieves highly competitive results ([64.6|VALUE] [IDF1|METRIC] and [51.1|VALUE] [MOTA|METRIC]).
+213	This demonstrates the generalization ability of our learned Human Query.
+214	[HQNet|MODEL] (D) and [HQNet|MODEL] (D+S) refers to [HQNet|MODEL] trained solely on the detection (D) and segmentation (S) tasks respectively, and we observed that co-[training|STAGE] on multiple [HCP|MODEL] tasks improved the quality of the query embeddings ([64.6|VALUE] [IDF1|METRIC] vs. [62.4|VALUE] [IDF1|METRIC]).
+215	Furthermore, by employing a stronger [ViT|MODEL] backbone, our approach achieves state-of-the-art performance.
+216	[HumanArt|MODEL] [CITE] contains images from both natural and artificial ( cartoon and painting) scenarios, which can be used for evaluating the robustness to domain shift.
+217	In Table 7, we conduct a system-level cross-domain evaluation by directly evaluating all models on Human-Art val set without any [finetuning|STAGE].
+218	We observe that all models, particularly two-stage models, experienced a decline in performance when a domain gap was present.
+219	However, our approach maintained competitive performance, showcasing its resilience to the domain gap.
+220	Computation cost analysis.
+221	In Fig 4, we report the number of parameters of our Res50-based [HQNet|MODEL] model variants of different task composition.
+222	In [HQNet|MODEL], multiple tasks share the computation cost of the backbone, transformer encoder and decoder.
+223	The overhead of each task-specific head is negligible, showing good scalability of [HQNet|MODEL] in terms of increasing the number of tasks.
+224	It is noteworthy that our model is efficient and its cost is comparable to the task-specific [HCP|MODEL] models ( [MaskDINO|MODEL] [CITE]).
+225	Effect of Gender-aided human Model Selection (GaMS) In Table 3, we analyze the effect of Gender-aided human Model Selection (GaMS).
+226	We find that incorporating the obtained gender information can assist in selecting proper 3D model of the human body, resulting in more accurate human mesh recovery.
+227	Effect of HQ-Ins Matching. "w/o HQ-Ins Matching" means using detection loss only for bipartite matching [CITE]. "w/ HQ-Ins Matching" means comprehensively using detection, pose, and segmentation loss for bipartite matching.
+228	As shown in Fig. 4, with detection only matching [CITE], there may be some erroneous cases when one person's pose is matched to another person.
+229	HQ-Ins Matching avoids such errors by comprehensively considering multiple tasks as a whole.
+230	More quantitative evaluation can be found in Supplementary.
+231	In this work, we present a unified solution towards single-stage multi-task human-centric perception, called [HQNet|MODEL].
+232	The core idea is to learn a unified query representation that encodes local and global appearance features, coarse and fine-grained localization features for each instance.
+233	To facilitate model training and evaluation, we introduce a large-scale benchmark, termed [COCO-UniHuman|DATASET] benchmark, to unify different representative [HCP|MODEL] tasks.
+234	We extensively compare our proposed method with several state-of-the-art task-specific and multi-task approaches, and show the effectiveness of our proposed method.
+235	Acknowledgement.
+236	This paper is partially supported by the National Key R&D Program of China No.2022ZD0161000 and the General Research Fund of Hong Kong No.17200622 and 17209324.

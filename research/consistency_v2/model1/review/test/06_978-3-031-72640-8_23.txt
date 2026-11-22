@@ -1,0 +1,212 @@
+# test paper 6: 978-3-031-72640-8_23 | Human Hair Reconstruction with Strand-Aligned 3D Gaussians
+0	We introduce a new hair modeling method that uses a dual representation of classical hair strands and 3D Gaussians to produce accurate and realistic strand-based reconstructions from multi-view data.
+1	In contrast to recent approaches that leverage unstructured Gaussians to model human avatars, our method reconstructs the hair using 3D polylines, or strands.
+2	This fundamental difference allows the use of the resulting hairstyles out-of-the-box in modern computer graphics engines for editing, rendering, and simulation.
+3	Our 3D lifting method relies on unstructured Gaussians to generate multi-view ground truth data to supervise the fitting of hair strands.
+4	The hairstyle itself is represented in the form of the so-called strand-aligned 3D Gaussians.
+5	This representation allows us to combine strand-based hair priors, which are essential for realistic modeling of the inner structure of hairstyles, with the differentiable rendering capabilities of 3D Gaussian Splatting.
+6	Our method, named [Gaussian Haircut|MODEL], is evaluated on synthetic and real scenes and demonstrates state-of-the-art performance in the task of strand-based hair reconstruction.
+7	For more results, please refer to our project page: [URL] .
+8	3D Reconstruction Digital Humans Hair Modeling
+9	In recent years, human avatars have attained unprecedented levels of photorealism [CITE].
+10	This advancement has been largely driven by neural modeling and rendering methods that are incompatible with existing graphics pipelines.
+11	However, many downstream applications require the resulting avatars to be deployable in physically simulated environments.
+12	In particular, the de facto "gold standard" representation of human hair for simulation and rendering is based on strands, i.e., 3D curves.
+13	Yet, strand-based reconstruction of hairstyles from real-world data, such as multi-view images, remains a challenging and heavily underconstrained problem, as a substantial part of hair geometry remains occluded in the image-based captures.
+14	To address this, we leverage latent strand and hairstyle priors introduced by Rosu et al. [CITE] and Sklyarova et al. [CITE] to produce strand-based reconstructions of hairstyles that have a realistic internal geometrical structure.
+15	Following previous approaches, we first obtain a line-based reconstruction of the visible part of the hairstyle, where the 3D line segments are used to approximate the hair strands locally.
+16	We then use this reconstruction to fit the strands with the aid of the [pre-trained|STAGE] priors.
+17	The classical approach for 3D hair modeling [CITE] uses oriented gradient-based filters, the so-called orientation maps, to approximate projected line directions of the hair strands from the RGB images.
+18	However, these maps are inherently noisy [CITE] and hard to use directly for strand fitting.
+19	Thus, we use 3D Gaussians to perform an initial 3D lifting and de-noising of these orientation maps and use the former to supervise the reconstruction of hair strands.
+20	To introduce extra details and fidelity into the reconstructions, we model a hairstyle using a dual representation of classical hair strands and 3D Gaussian primitives.
+21	The resulting method, called [Gaussian Haircut|MODEL], takes multi-view images as input and produces realistic 3D strands as output.
+22	Our approach is inspired by recent work on 3D Gaussian Splatting ([3DGS|MODEL]) [CITE], which is capable of reproducing high-fidelity details in novel-view renders of static scenes and objects.
+23	Here, we utilize the 3D Gaussians in a novel way to enable realistic and animatable hairstyle reconstruction.
+24	We emphasize that our goal differs significantly from the original task of [3DGS|MODEL], which reconstructs an unstructured set of 3D Gaussian primitives incompatible with physics-based hair simulation.
+25	These primitives cover only the visible hair surface, while we aim to reconstruct a hairstyle that includes the inner structure required to perform the simulation.
+26	Both [3DGS|MODEL] and follow-up work [CITE] show that the learned Gaussian primitives are often well-aligned with thin structures in a scene, such as hair strands, without extra supervision.
+27	We leverage this observation to compute a 3D orientation field of hair strands from the multi-view input images, which we refer to as 3D line lifting.
+28	To achieve that, we render the directions of the highest variance of the Gaussian covariance matrices to obtain 2D orientation maps and compare them with ground-truth maps produced using Gabor filters.
+29	Moreover, we introduce a camera refinement procedure into our Gaussian lifting approach designed to recover a more accurate 3D hair shape.
+30	Having obtained accurate outer hair 3D orientations, we optimize a corresponding strand-based hairstyle using a strand-based hairstyle prior.
+31	We employ a dual representation to represent a hairstyle during our coarse-to-fine optimization consisting of classical 3D hair strand polylines and 3D Gaussians.
+32	The coarse fitting relies on using a latent space to optimize the hair strands, while during fine fitting, we directly optimize the parameters of the decoded 3D polylines.
+33	During the coarse-to-fine optimization, we employ differentiable rasterization of the hair strands to achieve a high [accuracy|METRIC] in the reconstructed hairstyle.
+34	Specifically, we use 3D Gaussians attached to the line segments of the strand polylines and propagate the gradients from their rasterization directly into the latter.
+35	We supervise the reconstructions using both photometric and geometric constraints.
+36	To supervise the geometry, we employ the 2D projections of the 3D orientation field obtained during the line lifting stage.
+37	To help the reconstruction process, we also develop a hair upsampling technique that facilitates the effective use of the photometric constraints during the coarse optimization stage and a method for prior-based optimization of the strands in the domain of 3D polylines.
+38	Our method is illustrated in Fig. 1.
+39	We evaluate our approach on both real and synthetic scenes and achieve improvements in both reconstruction speed and quality compared to the state-of-the-art.
+40	Our contributions can be summarized as follows:
+41	we propose a new 3D line lifting scheme that uses a modified [3DGS|MODEL] reconstruction technique to lift 2D orientation maps into a 3D field while also providing refinement of the camera parameters; we introduce a dual representation of hair strand polylines and 3D Gaussians to achieve differentiable rasterization of hair strands and leverage photometric constraints for strand-based hair reconstruction; based on these components, we propose a coarse-to-fine optimization method for prior-guided hair reconstruction that leverages both latent and explicit representations of the hairstyle.
+42	3D meshes are the most widely used representation for head avatars [CITE].
+43	While a 3D mesh efficiently depicts surface-like areas such as faces, it struggles to represent complex geometries like hair accurately.
+44	To overcome this limitation, volumetric representations like a mixture of volumetric primitives or neural radiance fields have been combined with 3D meshes to better portray hair and beards [CITE].
+45	However, volume rendering typically demands substantial computational resources.
+46	Recently, there has been a shift towards using 3D Gaussian Splatting ([3DGS|MODEL]) as a base representation for avatars [CITE].
+47	This approach achieves both photo-realistic appearance and real-time performance.
+48	Despite these advancements, most studies [CITE] typically use 3D morphable face models such as [FLAME|MODEL] [CITE] and do not model hair as a separate layer.
+49	Instead, hair was treated as a mere component of the head, without any special consideration.
+50	This restricts the potential applications of head avatars, particularly in hair motion and stylization.
+51	Strands are the standard representation for high fidelity 3D hair modeling in academia [CITE] and industry [CITE].
+52	Strands have several advantages over volumes or meshes, being particularly effective for physics-based simulations of hair [CITE].
+53	Strands also enable intuitive geometric editing by directly manipulating the length and curvature of strands [CITE].
+54	However, due to the geometric complexity of human hair and the large number of strands required, realistic hair modeling is labor-intensive even for skilled 3D artists.
+55	To overcome this issue, image-based hair modeling methods have been developed to automate the 3D hair modeling process from captured photographs.
+56	A common approach for image-based hair modeling involves the use of 2D orientation maps [CITE].
+57	Strand-based hair models are optimized to align with these 2D orientation maps when projected onto screen space [CITE].
+58	A notable limitation of image-based hair modeling is the lack of information about the interior parts of the hair, which are invariably occluded in images.
+59	To overcome this challenge, [Neural Haircut|MODEL] [CITE] employs a [pretrained|STAGE] diffusion-based hairstyle prior to infer the interior geometry.
+60	Despite these efforts, previous work represents hair as 3D polylines, which do not account for thickness in the geometry or appearance modeling.
+61	These approaches typically have a separate stage to learn the appearance of 3D polylines from images [CITE].
+62	In contrast, our proposed dual hair strand representation utilizes a sequence of anisotropic 3D Gaussians attached to a hair strand polyline, thereby offering enhanced expressiveness for both geometry and appearance modeling.
+63	In the concurrent work of Luo et al. [CITE], 3D Gaussians are also used to reconstruct human hair strands from multi-view images.
+64	In contrast to this approach, which uses studio captures with uniform lighting, our method works with an unconstrained capture setup.
+65	To enable this, we introduce a new camera optimization approach for 3D Gaussians.
+66	Moreover, [CITE] uses 3D constraints to optimize the hair strands, similar to [Neural Haircut|MODEL] [CITE], while our method fully relies on our new differentiable rendering scheme.
+67	Our method reconstructs 3D strand-based hairstyles from multi-view images.
+68	We pre-process the data by calculating initial estimates for the cameras, segmentation masks, and image gradients, or the so-called orientation maps.
+69	The reconstruction is then performed in two stages, see Fig. 1.
+70	For the first 3D line lifting stage, we use a combination of 3D Gaussian Splatting [CITE] and [BARF|MODEL] [CITE] to optimize the parameters of the training cameras and perform 3D lifting of the scene, including orientation maps.
+71	The latter are directly embedded into the geometry of the resulting Gaussians.
+72	Our main idea is to use a covariance matrix to represent the 3D orientation field of hair strands.
+73	In our approach, the direction of maximum variance of each Gaussian corresponds to the direction of the hair strand, and the variance of the orthogonal directions gives us the natural measure of its uncertainty, which we account for during the rendering process.
+74	As a result, we obtain a scene representation that produces highly realistic renders for both color and orientation maps, as the resulting Gaussians are aligned with the hair strands.
+75	However, these primitives are unstructured, as they only lie on the outer hair surface, see Fig. 2 (a).
+76	We thus use them to generate the multi-view renders and reconstruct the geometry of the hair strands during the [second stage|STAGE] using structured primitives.
+77	In the hair strands fitting stage, we optimize the strand-based hairstyle in a coarse-to-fine manner.
+78	For the coarse optimization step, we parameterize hair as a latent texture map [CITE].
+79	We use the Gaussians obtained during the [first stage|STAGE] to create ground truth for photometric and geometric losses.
+80	After the coarse optimization, we decode the strands into an explicit hair map and optimize it directly in a fine-grained fitting step.
+81	During both of these steps, we follow [CITE] and regularize the hairstyle using a [pre-trained|STAGE] hairstyle diffusion model [CITE] to increase the realism of its internal structure.
+82	We also utilize the 3D Gaussian Splatting framework to incorporate differentiable rendering of the hair strands.
+83	We attach a Gaussian to each line segment on the strand to achieve that.
+84	The scale of these primitives has only one degree of freedom, which is proportional to the length of the line segment, while the other two are fixed to a small pre-defined value.
+85	This allows us to introduce fine-grained details into the visible part of the hair reconstruction.
+86	We rely on the 3D Gaussian Splatting approach to perform an initial scene reconstruction.
+87	We modify it to incorporate camera optimization, as off-the-shelf [SfM|MODEL] [CITE] methods do not achieve high [accuracy|METRIC] when localizing the cameras in the scenes centered around the hair [CITE].
+88	Therefore, we employ a learnable 6-DoF camera parameterization from [BARF|MODEL] [CITE] as a residual to the initial estimation produced by SfM and [train|STAGE] it alongside the 3D Gaussians using gradient-based optimization.
+89	Following [CITE], each reconstructed primitive is parameterized by a learnable mean μ, scaling coefficients s, rotation quaternion q, and opacity o.
+90	Their covariance matrix can then be expressed as = R S ST RT, where R is a matrix form of the quaternion q, and S = diag(s).
+91	Each Gaussian also has a set of learnable features, which include the spherical harmonic coefficients f for the view-dependent color, a hair segmentation label l, and confidence value τ for the 3D orientation of the Gaussian.
+92	The rendering proceeds by first projecting each Gaussian into the screen space, resulting in a mean μ' and a covariance matrix '.
+93	The Gaussians are then sorted according to their depth, and for each pixel p, their features ci are rendered using α-blending:
+94	As a result, we obtain rendered color, which is produced via the original Gaussian splatting approach, hair segmentation label lp, orientation confidence value τp, and a rendered silhouette of the Gaussians denoted as sp:
+95	In our approach, we use the covariance matrices to describe the local geometry of the hair strands in the 3D volume.
+96	To do that, we align the Gaussians with the hair strands via 3D lifting of the orientation maps.
+97	We represent the primary 3D orientation as the direction of the highest variance and use the variance of the orthogonal directions as a measure of uncertainty.
+98	Specifically, we obtain a rendered strand direction in pixel p, denoted as βp, as follows:
+99	where αpi and Tpi depend on the full covariance matrix, as per Eq. (1)-(2), and βi denotes a direction of the highest variance of the Gaussian.
+100	The Gaussians are [trained|STAGE] using a gradient-based optimization procedure from the original work [CITE].
+101	Our photometric constraints include Lrgb, which consists of L1 and [SSIM|MODEL] losses, Lseg that consists of an L1 loss that matches the rendered silhouette sp and hair segmentation lp to ground truth masks, and Ldir that supervises hair orientations.
+102	For the latter, we build upon an original formulation [CITE] and introduce a rendered confidence factor τp into the objective:
+103	where d denotes the absolute angular difference between the directions, and βp denotes a ground-truth direction in the pixel p.
+104	Our resulting training objective for the Gaussian-based hair reconstruction stage can be written as follows:
+105	After the [first stage|STAGE], we obtain Gaussians matching the hairstyle's visible structure, including the geometry and strand orientations, and the optimized camera parameters.
+106	This information is used for the 3D hair strands reconstruction.
+107	The strand-based hairstyle is represented as a hair map H corresponding to a scalp region of the 3D head model [CITE].
+108	This head model is fitted into the scene using a multiview optimization approach based on facial keypoints [CITE].
+109	Each texel of this map stores a 3D hair strand as a polyline: Sk = { plk }.
+110	Since hair maps have an increasingly high number of degrees of freedom, we regularize the optimization process [CITE] and introduce a latent hair map Z, which can be converted to and from H using [pre-trained|STAGE] strand decoder G and encoder E:
+111	During the coarse fitting step, we optimize the hair strands as a latent map Z, while for the fine step, we optimize an explicit hair map H, see Fig. 2 (c).
+112	Since latent hair map decoding operation is computationally expensive, in the coarse optimization step, this mapping can only be performed for a set of guiding strands per training batch, which we will denote as H', see Fig. 2 (b).
+113	Note, however, that the latent map Z can be decoded into an arbitrarily large number of hair strands for the fine-fitting step.
+114	The hair strands are optimized using two constraints: photometric losses, for which we differentiably rasterize the hair strands and latent diffusion-based regularization that follows [CITE] and ensures the realism of the internal part of the hairstyle.
+115	Importantly, we use the ground truth generated using the Gaussian-based reconstruction from the previous stage, substantially reducing the noise in this objective, especially for the orientation maps.
+116	During differentiable rasterization, we assign Gaussians to each line segment { plk, pl+1k } of the strand.
+117	The generated primitive has the first element of its scaling vector slk proportional to the length of the strand, and the other two fixed to a small value, i.e. slk = { 1 2 · pl+1k - plk 2 , ε , ε }.
+118	Additionally, its rotation quaternion is set to align the x-axis with the segment direction of the hair strand.
+119	We make all these Gaussians opaque, meaning olk = 1, have unit orientation confidence τlk, and assign each one a trainable set of spherical harmonic coefficients flk responsible for rendering the color.
+120	During the coarse fitting, these coefficients are predicted from the latent hair map using an appearance decoder Ga, which copies the architecture of a strand decoder G.
+121	However, while the strand decoder G is [pre-trained|STAGE] using a collection of synthetic hair strands and is frozen during the reconstruction process, following [CITE], the appearance decoder Ga is optimized from scratch for each scene.
+122	Thus, the trainable parameters during the coarse optimization step include Z and Ga, while for the fine step, we directly optimize H with associated coefficients flk.
+123	The rendering loss follows the Gaussians training objective Lgaussian from the [first stage|STAGE] (Eq. (6)) and includes a color loss Lrgb, a segmentation loss Lseg, and an orientations loss Ldir.
+124	Instead of using the covariance matrices to extract the orientations βi, we use the direction vectors vlk = pl+1k - plk.
+125	We can do that since, at this stage, we have access to the exact strand growth directions instead of undirected lines.
+126	However, during the coarse fitting stage, we can only decode a small set of guiding hair strands H' per training batch from the latent map Z because of memory constraints.
+127	Thus, the rendered geometry may have holes, making photometric training losses ineffective.
+128	To address this problem, we interpolate the guiding strands to produce a dense hair map H, which we then use for rasterization.
+129	The strand interpolation procedure follows [CITE] but is carried out in the domain of 3D coordinates instead of latent hair maps.
+130	Note that we do not need such interpolation during the fine optimization stage, as at each training step we have direct access to the dense hairstyle.
+131	We follow [CITE] and employ a diffusion-based score distillation sampling [CITE] loss Lsds to regularize the hair geometry.
+132	It is applied in the domain of the latent hair maps and uses a [pre-trained|STAGE] latent diffusion for guide strand generation [CITE].
+133	While it can be incorporated seamlessly into our coarse optimization step by simply applying it to a subsampled version Z' of the latent hair map Z, we also want to keep this regularization during the fine-grained strands optimization.
+134	To achieve that, at each step, we encode a random subset of the hair strands into their latent representations using a [pre-trained|STAGE] encoder E and interpolate them into texels with the same resolution as Z'.
+135	We then apply a diffusion-based penalty to this low-resolution latent hair map, similar to the coarse stage.
+136	For more details, please refer to the supplementary materials.
+137	for the hair strands fitting can be written as follows:
+138	As a result, we obtain a strand-based hair map that can be rendered statically using optimized spherical harmonics coefficients or dynamically via classical computer graphics engines [CITE].
+139	We preprocess real-world data using [COLMAP|MODEL] [CITE] to produce the initial point cloud and camera estimates.
+140	We use the default optimization hyperparameters from the base [3DGS|MODEL] approach [CITE] to [train|STAGE] the Gaussians, which results in 30,000 optimization steps during the 3D lifting stage.
+141	The camera parameters are optimized for the first [15,000|HPARAM_VALUE] [steps|HPARAM_NAME] and are frozen afterward.
+142	Their [learning rate|HPARAM_NAME] schedule follows the learning rates of Gaussian rotations and means.
+143	During the strand fitting stage, we use [pre-trained|STAGE] strand and hairstyle priors from [CITE].
+144	We use 1,000 guiding strands in the hair map H' during coarse optimization, which are interpolated to 10,000 at each training step before rasterization.
+145	For the fine fitting of the hairstyle, we decode a hair map H containing 30,000 strands.
+146	To generate a guiding latent hair map Z' that is used for regularization, we randomly select 1,000 strands at each training step.
+147	We encode them into the latent vectors and interpolate them into a latent map before calculating a score distillation sampling loss.
+148	We use 20,000 and 10,000 optimization steps for the coarse and fine fitting, respectively.
+149	The weights of the losses during both stages are set to λseg = [λdir|HPARAM_NAME] = [10|HPARAM_VALUE]-1, [λsds|HPARAM_NAME] = [10|HPARAM_VALUE]-2.
+150	Reconstructing a hairstyle using our method takes up to six hours on a single RTX 4090.
+151	For more details on implementation and training, please refer to the supplementary materials.
+152	We evaluate our approach using monocular video sequences captured under unconstrained lighting conditions.
+153	The main baseline we compare against is [Neural Haircut|MODEL] [CITE].
+154	This method reconstructs strand-based hair geometry in the same scenario as ours, i.e. using real-world multi-view image/monocular video data.
+155	It consists of two stages.
+156	During the [first stage|STAGE], it reconstructs coarse hair geometry using a layered neural signed distance function [CITE], where the layers correspond to the hair and bust geometries.
+157	The hair surface geometry also incorporates a 3D-lifted orientation field.
+158	During the [second stage|STAGE], the strands are parameterized as latent hair maps and optimized using the [Chamfer distance|METRIC] between the strands and the visible part of the hair surface.
+159	The authors also propose a differentiable hair rendering pipeline that relies on mesh-based rasterization to propagate photometric information into geometry.
+160	However, this loss does not propagate high-frequency details and only slightly improves strand geometry.
+161	In contrast to this method, we primarily rely on differentiable rendering of the hair strands to learn their geometry.
+162	Toward this end, we use a two-stage training approach that first does bundle adjustment and 3D lifting of orientation maps using unstructured Gaussians and then utilizes structured Gaussians to learn the hairstyle's shape via differentiable rasterization.
+163	Our approach achieves considerable quality improvements in the resulting hairstyles, as seen in the qualitative evaluation, Fig. 3.
+164	Another advantage of our method is the faster reconstruction timings.
+165	We achieve more than ten times speed-up compared to the base approach with improved reconstruction quality.
+166	The learned structured Gaussians can be used out-of-the-box for fast and photorealistic rendering of the reconstructed hairstyles.
+167	We showcase the rendering results in Fig. 4.
+168	These images can be generated in seconds, on par with the rendering time required to achieve similar visual quality with the classical rendering approaches, for example, using [CITE].
+169	They also have the upside of matching the lighting and the subject's hair color without requiring manual adjustment.
+170	Also, due to the dual nature of our reconstructions, we can leverage the explicit geometry of the reconstructed strands to conduct a generalizable physics simulation driven by the motion of the head.
+171	We showcase the simulation results in Fig. 5 and the supplementary materials.
+172	Note that achieving such high plausibility of simulated dynamics is only possible because our reconstructions are structured into strands, are connected to the parametric head mesh, and have realistic internal structures due to the use of hairstyle priors.
+173	We ablate the importance of our method's components on real and synthetic scenes.
+174	Following [CITE], for synthetic evaluation, we use two hair models of straight and curly hairstyles [CITE] that are widely used in the literature as benchmarks.
+175	First, we evaluate the efficiency of our 3D line lifting approach in producing the denoised orientation maps.
+176	A standard hair orientation map calculation approach relies on Gabor filter banks [CITE].
+177	Thus, we can utilize a rendering engine [CITE] to produce realistic renders of synthetic hairstyles, which can be used to run orientation map extraction via these filters.
+178	For quantitative evaluation, we also generate the ground-truth orientation maps directly from the underlying geometry using classical line rendering algorithm [CITE].
+179	Our method achieves the lowest average angular error of re-projections of 7°, followed by the error of 8° achieved by Gabor filters.
+180	These metrics are the average of 70 test views for two synthetic hairstyles.
+181	Thus, our 3D line lifting gives better estimates for hair orientation maps than Gabor filters.
+182	Moreover, we evaluate the effect of these synthesized orientation maps on the reconstructed hair geometry in real-world examples.
+183	The results are in Fig. 6, third column.
+184	Note that with synthesized orientation maps, our method can model the geometry more accurately in regions with poor illumination and highly entangled hair strands, such as the one shown in the first row.
+185	Please refer to the supplementary materials for more examples.
+186	Next, we evaluate the effectiveness of our strand-fitting approach.
+187	First, we showcase the results without the fine fitting step, Fig. 6, second column, and without synthetic renders of orientation maps, third column.
+188	We observe that our method fails to achieve high levels of [accuracy|METRIC] in the resulting hairstyles with only the coarse optimization step or without using our proposed 3D orientation maps lifting methods, especially in the areas with a high density of strands and poor illumination: see the first row.
+189	Then, we evaluate our proposed upsampling technique for hair rasterization, column fourth.
+190	We observe that without using strand upsampling during the coarse stage, the fine fitting cannot converge to an accurate hairstyle; see the first, third, and fourth rows.
+191	Finally, we evaluate the effectiveness of using orientation loss Ldir, see column fifth.
+192	The extended version of the ablation study with additional experiments is available in the supplementary materials.
+193	There, we also validate the diffusion-based prior's efficiency.
+194	We have presented a method for accurate strand-based hair reconstruction.
+195	To achieve that, we propose a new hair modeling method that consists of Gaussian-based 3D line lifting and a strand optimization approach that relies on our new dual representation called strand-aligned Gaussians.
+196	We also introduce a coarse-to-fine optimization method for hair strands that achieves state-of-the-art performance in multi-view hair reconstruction using 360° head capture with unconstrained lighting conditions.
+197	Our findings are validated via an extensive evaluation using real-world and synthetic data.
+198	The limitations of our method are in many aspects similar to the base Neural Haircut approach.
+199	For example, the strand-based hair prior struggles to model curly hairstyles, as seen in one of the examples in Fig. 3.
+200	Also, our method is unsuited for reconstructing hairstyles with complicated internal structures, such as braids.
+201	Thus, introducing support for more sophisticated hair geometries remains future work.
+202	Our method also achieves a substantial speed-up compared to the baseline approaches, outperforming the optimization speed of the previous state-of-the-art by more than ten times.
+203	We also showcase how the hairstyles produced by our method can be directly imported into computer graphics engines, such as Unreal Engine, for use in physically rendered and simulated environments.
+204	We believe that fast and accurate reconstruction of hairstyles from real-world data can open the way to exciting applications in telepresence, special effects, and gaming industries.
+205	We sincerely thank Joachim Tesch for his help with realistic hair simulations.
+206	The data presented in the work was provided by the MPI-IS Capture Team and the Samsung AI Center.
+207	We thank the MPI-IS Capture Team, especially Asuka Bertler, Tsvetelina Alexiadis, and Claudia Gallatz, for their help and assistance in capturing data.
+208	Egor Zakharov was funded by the "AI-PERCEIVE" 2021 ERC Consolidator Grant.
+209	Vanessa Sklyarova was supported by the Max Planck ETH Center for Learning Systems.
+210	Michael Black conflict of interest disclosure: [URL] .

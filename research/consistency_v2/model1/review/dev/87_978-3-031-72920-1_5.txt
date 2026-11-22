@@ -1,0 +1,202 @@
+# dev paper 87: 978-3-031-72920-1_5 | Adaptive Correspondence Scoring for Unsupervised Medical Image Registration
+0	We propose an adaptive training scheme for unsupervised medical image registration.
+1	Existing methods rely on image reconstruction as the primary supervision signal.
+2	However, nuisance variables (e.g. noise and covisibility), violation of the Lambertian assumption in physical waves (e.g. ultrasound), and inconsistent image acquisition can all cause a loss of correspondence between medical images.
+3	As the unsupervised learning scheme relies on intensity constancy between images to establish correspondence for reconstruction, this introduces spurious error residuals that are not modeled by the typical training objective.
+4	To mitigate this, we propose an adaptive framework that re-weights the error residuals with a correspondence scoring map during [training|STAGE], preventing the parametric displacement estimator from drifting away due to noisy gradients, which leads to performance degradation.
+5	To illustrate the versatility and effectiveness of our method, we tested our framework on three representative registration architectures across three medical image datasets along with other baselines.
+6	Our adaptive framework consistently outperforms other methods both quantitatively and qualitatively.
+7	Paired t-tests show that our improvements are statistically significant.
+8	Code available at: [URL] .
+9	Deformable medical image registration aims to accurately determine non-rigid correspondences through dense displacement vectors between source and target images.
+10	This process is a crucial step for medical image analysis, such as tracking disease progression for diagnosis and treatment [CITE].
+11	Due to the impracticality of obtaining ground truth displacement, it has been a long-standing problem and has been extensively studied in the past decades [CITE].
+12	Classical methods approach this challenge by solving an iterative pair-wise optimization problem between source and target images using elastic-type models [CITE], free-form deformations with b-splines [CITE], and topology-preserving diffeomorphic models [CITE].
+13	However, these approaches are computationally expensive and time-consuming, limiting their practical utility in large-scale real-world data.
+14	Recently, learning-based approaches have been widely adopted for their speed (GPU accelerated forward pass that is hundreds of times faster in [inference|STAGE] speed than classical methods) and state-of-the-art performance [CITE].
+15	Due to lack of ground truth displacement, these approaches leverage dense image or volumetric reconstruction in an unsupervised setting, or make use of segmentation masks in a weakly supervised setting.
+16	To [train|STAGE] these approaches via gradient-based optimization, a source image is warped by the estimated displacement to reconstruct a target image.
+17	The supervision signal comes from minimizing the reconstruction error between warped source and target as the data-fidelity term, along with a regularizer based on the assumption that the object imaged is locally smooth and connected.
+18	The feasibility in minimizing this objective relies on intensity constancy between the two images during imaging.
+19	However, assuming such intensity constancy uniformly across the entire image domain neglects the facts of motion ambiguity and non-uniform noise corruption in medical images.
+20	Assuming sufficiently exciting local regions, only a subset of pixels of one image can be uniquely matched or corresponded to another based on the image intensity profiles.
+21	As shown in Figure 1, despite a displacement estimator model predicting largely correct corresponding pixels between the two images, the error residuals between the warped source and target images are still non-zero.
+22	In fact, they are dominated by regions with no correspondence; when this phenomenon occurs during the training of a displacement estimator, it results in performance degradation (driven towards an undesirable minimum) in the subsequent optimization steps due to the noisy gradients.
+23	To address this issue, we propose an unsupervised correspondence scoring framework that identifies regions with high chance of establishing correspondence and adaptively reduces the influence of error residuals from nuisance variability during [training|STAGE].
+24	This prevents the displacement estimator from drifting away due to large residuals caused by the lack of correspondence between input image pairs.
+25	Our proposed scoring estimator is deployed during the unsupervised training of a displacement estimator and yields a soft scoring map.
+26	It is optimized alternatingly together with the displacement estimator to adaptively re-weight the data-fidelity term in order to mitigate the negative impact of nuisances when establishing correspondence.
+27	We introduce an unsupervised training objective for the scoring estimator to learn an accurate correspondence scoring map without additional annotation.
+28	Yet, there exists a trivial solution of predicting a score map of all zeros.
+29	Therefore, we additionally propose a regularizer for the scoring estimator to bias it away from the trivial solution, along with a [momentum|HPARAM_NAME]-guided adaptive total variation to encourage smoothness in the scoring map.
+30	To validate the effectiveness of our proposed method, we tested on three different datasets including: (1) [ACDC|DATASET] [CITE], a public 2D MRI dataset, (2) [CAMUS|MODEL] [CITE], a public 2D ultrasound dataset, and (3) a private 3D echocardiography dataset [CITE].
+31	To further show the versatility of our proposed method, we tested on three representative unsupervised image registration architectures including: (1) [Voxelmorph|MODEL] [CITE], (2) [Transmorph|MODEL] [CITE] and (3) [Diffusemorph|MODEL] [CITE] along with other baselines.
+32	Our proposed framework can be applied in a plug-and-play manner to consistently improve existing methods.
+33	Paired t-tests show that the improvements obtained by utilizing our approach are statistically significant.
+34	Our contributions are as follows:
+35	(1) We propose an adaptive framework that incorporates correspondence scoring for unsupervised deformable medical image registration.
+36	(2) We introduce an unsupervised correspondence scoring network to be used during the training of a displacement estimator.
+37	The scoring network learns to determine whether a given image allows for establishing correspondence by minimizing the typical image reconstruction loss with scoring and [momentum|HPARAM_NAME]-guided adaptive regularization.
+38	(3) Our proposed method consistently outperforms other baselines across three representative registration architectures over three medical image datasets with diverse modalities.
+39	The performance gain comes with no cost in memory or run time during [inference|STAGE], but only the deployment of our scoring estimation during [training|STAGE].
+40	Unsupervised medical image registration.
+41	[Balakrishnan|MODEL] [CITE] proposed an unsupervised learning framework using [U-Net|MODEL] as the displacement estimator.
+42	This framework imposes intensity constancy by minimizing the mean squared error between the warped source image and the target image to update the parametric displacement estimator via gradient-based optimization.
+43	A number of works have been developed upon this architecture including adding diffeomorphic regularization (Voxelmorph-diff) [CITE], jointly learning amortized hyperparameters (Hypermorph) [CITE] and learning contrast-invariant registration without acquired images (SynthMorph) [CITE].
+44	Recently, [Zhang|MODEL] [CITE] proposed an uncertainty estimation framework that extends the widely used homoscedastic assumption in objectives to heteroscedastic assumption.
+45	Inspired by the recent advances in vision transformers [CITE], [Chen|MODEL] [CITE] introduced [TransUNet|MODEL] [CITE], a hybrid Transformer-CNN architecture.
+46	This design replaces encoders with [Swin Transformer|MODEL] [CITE] to enhance the receptive field while preserving convolutional decoders to bolster the model's ability to capture long-range motion.
+47	A number of extensions to this architecture have been proposed, such as substituting convolutional decoders with transformer layers [CITE] and incorporating multi-scale pyramids [CITE].
+48	Additionally, score-based diffusion models such as [DDPM|MODEL] [CITE] have shown high-quality performance in generative modeling.
+49	To leverage the advantage of [DDPM|MODEL], [Kim|MODEL] [CITE] presents a diffusion-based architecture, composed of a diffusion network and a deformation network.
+50	Recent work built upon this architecture explores adding feature and score-wise diffusion [CITE].
+51	We demonstrate our proposed adaptive framework and compare it with with other related formulations as baselines on three representative architectures including: (1) [Voxelmorph|MODEL] [CITE], (2) [Transmorph|MODEL] [CITE] and (3) [Diffusemorph|MODEL] [CITE].
+52	We also tested our proposed framework on c-LapIRN [CITE] and deferred the results to the Supp.
+53	Mat. due to the page limit.
+54	Adaptive weighting schemes.
+55	A wide range of image processing problems involve optimizing an energy function that combines a data-fidelity term and a regularization term.
+56	The relative importance between the two terms is usually weighted by a scalar, which disregards the heteroscedastic nature of error residuals [CITE].
+57	To address this challenge, several adaptive weighting schemes are proposed in the spatial domain and over the course of optimization based on the local residual [CITE].
+58	[Wong|MODEL] [CITE] later provides a data-driven algorithm that deals with multiple frames [CITE].
+59	[Zhang|MODEL] [CITE] proposed a ...
+60	In this paper, we selected [AdaReg|MODEL] [CITE] and [AdaFrame|MODEL] [CITE] as our baselines for adaptive weighting.
+61	The aforementioned methods are not learning-based; whereas, we proposed a learning-based correspondence scoring in a collaborative framework.
+62	Aleatoric uncertainty estimation.
+63	Our proposed adaptive correspondence scoring is conceptually related to aleatoric uncertainty modeling in the Bayesian learning framework, which aims to estimate input-dependent noise inherent in the observations [CITE].
+64	This can be attributed to for example motion noise or sensor noise, resulting in uncertainty which cannot be reduced even if more data were to be collected.
+65	[Kendall|MODEL] [CITE] proposed a maximum likelihood estimation (MLE) formulation that minimizes the negative log-likelihood ([NLL|MODEL]) criterion using [stochastic gradient descent|OPTIMIZER].
+66	This approach re-weights the data-fidelity term using predictive variance estimates mediated by a regularization term after assuming noise distribution is heteroscedastic Gaussian.
+67	[Seitzer|MODEL] [CITE] later identifies that such formulation using inverse variance weighting will result in over-confident of variance estimates, leading to undesired undersampling.
+68	Thus, an exponentiated β term is proposed in the new loss formulation, termed β-[NLL|MODEL], to counteract the undersampling leading to undesired performance.
+69	In this paper, we selected [NLL|MODEL] [CITE] and β-[NLL|MODEL] [CITE] as baselines for aleatoric uncertainty estimation with a [U-Net|MODEL] based variance estimator that is jointly [trained|STAGE] with displacement estimator under each formulation.
+70	Let Is be the source image and It be the target image, where I : Ω [0,1] is the imaging function after normalization and Ω is the image space.
+71	Deformable image registration aims to estimate a dense displacement vector field that characterizes the correspondence between two images for each pixel u: Ω R2 (Ω R3 for 3D data).
+72	For ease of notation and terminology, we will use the terms images and pixels to refer to both 2D and 3D data.
+73	Due to the lack of ground truth, intensity constancy and the smoothness assumption are imposed to constrain the parametric model fθ(·) (e.g., a neural network) as displacement estimator u=fθ(It,Is) by minimizing the following objective to update the parameters θ in the model
+74	where x Ω denotes a coordinate and λ denotes the hyperparameter to modulate the trade-off between two terms.
+75	In this work, we explore three representative deep neural network architectures that serve as displacement estimators including (1) convolution-based ([Voxelmorph|MODEL] [CITE]), (2) transformer-based ([Transmorph|MODEL] [CITE]) and (3) diffusion-based ([Diffusemorph|MODEL] [CITE]).
+76	To [train|STAGE] these networks in an unsupervised fashion, one typically minimizes (1) with respect to the model parameters.
+77	However, the data term Ldata, which measures the intensity difference between two estimated correspondences, relies on intensity constancy and assumes that surfaces reflecting the physical waves (i.e., ultrasound) are largely [Lambertian|MODEL] [CITE] and the acquisition techniques are consistent – in which case, one can determine unique correspondences between two images, if they are covisible.
+78	In the case where the corresponding pixel is not covisible, the solution cannot be uniquely determined and one must rely on regularization, i.e., local smoothness modeled by a diffusion regularizer.
+79	Under realistic scenarios, the Lambertian assumption is often violated and the difficulty of establishing unique correspondences is further exacerbated by the presence of noise from the sensor.
+80	These conditions can introduce erroneous supervision signals when optimizing the parameters of the model.
+81	Suppose that one were to correctly identify the corresponding pixels between two images, the above nuisance factors would still cause the data-fidelity term of (1) to yield non-zero residuals, which induces gradients when backpropagating.
+82	Within the optimization of the weights θ, this update may translate to moving out of a local (possibly optimal) minima and result in performance degradations as shown in Figure 1.
+83	Thus, we propose an adaptive framework shown in Figure 2 that incorporates a predictive correspondence scoring map to prevent displacement estimation (de) from being dominated by error residuals due to nuisance variability.
+84	Our method is realized as an adaptive weighting term that can be generically integrated into the conventional loss function for unsupervised training:
+85	S : Ω [0, 1] is a dense predictive pixel-wise scoring map to model the confidence score of how well one can establish correspondence between the two images, where higher values indicate a lower degree of effect from the nuisance variables (i.e., covisibility, noise, etc.).
+86	Note that this is equivalent to treating S as the degree to which nuisance variables affect establishing correspondence between source and target images, and using its complement 1 - S to downweight pixels that lack correspondence.
+87	Floor symbol · denotes stop gradient operation.
+88	Unsupervised correspondence scoring.
+89	The scoring estimator gφ(·) predicts a soft map to show the degree of correspondence existence from the target image as S=gφ(It).
+90	During [training|STAGE], the scoring estimator is optimized alternatingly with the displacement estimator fθ(·) under the following unsupervised correspondence scoring (ucs) objective
+91	(3) encourages the estimator to assign a lower score to regions with higher error residuals computed using the displacement estimated by fθ(·).
+92	Note that u is detached by stop gradient operator · to avoid doubly traversing the computational graph.
+93	However, minimizing (3) alone will lead to a trivial solution where all scores are zeros.
+94	Thus, proper regularization is needed to prevent the estimator from learning such a solution.
+95	Scoring estimator regularization.
+96	Given the range of the correspondence scoring map is S(x)[0,1], we design an objective to regularize the scoring map to avoid the solution of all zeros:
+97	With the above regularizer alone, the scoring map will inevitably be non-smooth (e.g., flipping scores between pixels) around neighboring regions that the model identifies as low correspondence during [training|STAGE].
+98	This is not desirable since such irregularities in the scoring map will also result in irregular supervision signal for the displacement estimator (i.e., large discrepancies in the data term within a neighborhood).
+99	This creates artifacts and distortion in image warping, which will degrade resulting performance (Table 2).
+100	Thus, we impose a smoothness term in the predictive scoring map to preserve such characteristics.
+101	[Momentum|HPARAM_NAME] guided adaptive smoothness regularization.
+102	To impose smoothness regularization on the estimated correspondence scoring map, we introduce a [momentum|HPARAM_NAME]-guided adaptive weighting strategy that follows the training dynamics of the displacement estimator.
+103	In the early stages of training, the displacement and scoring estimators will be inaccurate.
+104	Having strong smoothness will impede the learning by constraining scores; thus, lower degree of regularization during this phase should be imposed to allow for exploration to find suitable hypotheses.
+105	In the later stage of training, we increase degree of regularization to allow for convergence when re-weighting error residuals.
+106	To accommodate this design, we utilize the [momentum|HPARAM_NAME] of error residuals as an indicator of the current training status, adjusting the degree of the smoothness constraint accordingly.
+107	The mean residuals at the training step T is given by
+108	[Recall|METRIC] that Is(x),It(x)[0,1] and uT denotes stopping gradient on estimated displacement.
+109	Note: the mean residuals are within range μT[0,1].
+110	We then apply a cosine function that is monotonically decreasing concavely as the activation
+111	To compute the [momentum|HPARAM_NAME] of residuals mT, we apply the exponential moving average across different time steps with decay factor [γ|HPARAM_NAME]=[0.99|HPARAM_VALUE] and [m0|HPARAM_NAME]=[0|HPARAM_VALUE] as
+112	We use the computed [momentum|HPARAM_NAME] mT [0,1] as the adaptive weight to reflect the training progress and use it to guide the diffusion regularizer:
+113	By utilizing the scoring estimator during [training|STAGE], we prevent the displacement estimator from escaping local minima by re-weighting the error residuals with a smooth pixel-wise correspondence scoring, leading to registration performance improvement (Table 1).
+114	The effectiveness of [momentum|HPARAM_NAME]-based weighting is shown in Table 5. To exploit the characteristics of the displacement estimator and scoring estimator, a proper optimization strategy needs to be designed to ensure the effectiveness of the proposed adaptive framework as detailed below.
+115	Our loss for the scoring estimator gφ(·) is a combination of (3), (4), (8)
+116	with hyperparameter α and β to modulate the trade-off between different terms.
+117	To optimize displacement estimator fθ(·) and scoring estimator gφ(·) in [training|STAGE], we propose a collaborative strategy summarized in ?.
+118	Since the parameter update of the displacement estimator and scoring estimator is correlated, as defined in (2) and (9), the noise in gradients tends to get exacerbated in the early stage of training when both estimators fail to provide each other an accurate prediction in order to properly optimize.
+119	To prevent this, we propose a [warm-up|HPARAM_NAME] stage that trains fθ(·) and gφ(·) individually for Nw epochs to reduce the error propagation in between.
+120	After the [warm-up|HPARAM_NAME] stage, we perform alternating optimization for both estimators.
+121	Training loop Source image Is and target image It Estimated displacement u Initialization, Nw: warm-up epochs, N: number of epochs
+122	epoch i to N i<Nw flag_disp = True, flag_score = False Nw≤ i< 2Nw
+123	flag_disp = False, flag_score = True flag_disp = True, flag_score = True flag_disp u = fθ(Is,It) flag_score S=gφ(Is) [S|HPARAM_NAME]=[1|HPARAM_VALUE] θ = θ - ηLde(Is(x+u),It,S) θ flag_score u=fθ(Is,It) S=gφ(Is) φ = φ - ηLse(Is(x+u), It, S) φ
+124	By [training|STAGE] our proposed adaptive framework using the above optimization strategy (?), we prevent the displacement estimator from drifting due to noisy gradients induced by nuisance variables such as covisibility and noise by re-weighting the error residuals using our adaptive correspondence scoring.
+126	We tested our proposed framework on three different cardiac datasets, including two 2D public datasets, containing two medical imaging modalities (MRI and ultrasound), and one private 3D dataset.
+127	To construct the image pair, we selected the end-diastole (ED) frame as the source image and the end-systole (ES) frame as the target image.
+128	ED to ES registration is considered long-range and most challenging in the cardiac sequence.
+129	The detailed steps of dataset preprocessing can be found in the Supp.
+132	The [ACDC|DATASET] dataset contains 2D human cardiac MRI from 150 patients with various cardiac conditions.
+133	We randomly selected 80 patients containing 751 image pairs for [training|STAGE], 20 patients containing 200 pairs for validation, and the remaining 50 patients containing 538 pairs for [testing|STAGE].
+135	The CAMUS dataset contains 2D human cardiac ultrasound images from 500 subjects.
+136	We randomly selected 600 image pairs for [training|STAGE], 200 pairs for validation, and another 200 pairs for [testing|STAGE].
+137	[Private 3D Echocardiography|MODEL] [CITE].
+138	To validate the effectiveness of our proposed method, we also tested on a private 3D echocardiography dataset and reported our results in the Supp.
+140	Evaluation metrics.
+141	We evaluate our results quantitatively by warping myocardium segmentation in the source image with our predicted displacement u and compute anatomical conformance in terms of (1) [Dice|METRIC] coefficient score ([DSC|METRIC]) (2) [Hausdorff|METRIC] distance ([HD|METRIC]) and (3) Average surface distance ([ASD|METRIC]) with ground truth segmentation in the target image.
+142	Definitions of metrics can be found in the Supp.
+144	Implementation details.
+145	All our experiments were implemented using Pytorch on NVIDIA V100/A5000 GPUs.
+146	The architecture of the scoring estimator is implemented on a [U-Net|MODEL] backbone.
+147	Code is provided to ensure reproducibility.
+148	To show the versatility of our proposed framework, we tested on three representative unsupervised registration architectures for each dataset: (1) [Voxelmorph|MODEL] [CITE], (2) [Transmorph|MODEL] [CITE] and (3) [Diffusemorph|MODEL] [CITE].
+149	We also tested on c-LapIRN architecture [CITE] and present the quantitative results in the Supp.
+150	Mat. due to the page limit.
+151	The descriptions of baselines are summarized below and remaining details (i.e., hyperparameters) can be found in the Supp.
+153	Adaptive weighting schemes.
+154	We present two baselines [AdaReg|MODEL] and [AdaFrame|MODEL] that, like us, utilize adaptive weighting schemes during [training|STAGE].
+156	We compute first the local error residual ρ=|It(x)-Is(x+u)| and the global residual [σ|HPARAM_NAME]=[11|HPARAM_VALUE]|Ω|xΩ|It(x)-Is(x+u)| using the displacement estimator prediction u.
+157	We then compute the adaptive regularization weighting as α(x)=(-cρσ), where c=50. We then optimize the displacement estimator using the loss LAdaReg=1|Ω|xΩ[It(x)-Is(x+u)]2+λ α(x)u2.
+158	[AdaFrame|MODEL] [CITE].
+159	We first compute the local error residual δ=|It(x)-Is(x+u)| and then normalize it with its mean μ and standard deviation σ as ρ=δ-μσ2+ε.
+160	We then compute the adaptive weight activated by a scaled and shifted sigmoid function as α(x)=1-11+(-(aρ-b)) where a=a0μ+ε and b=b0(1-πμ).
+161	We choose [a0|HPARAM_NAME]=[0.1|HPARAM_VALUE] and b0=10. We then optimize the displacement estimator using the loss LAdaFrame=1|Ω|xΩα(x)[It(x)-Is(x+u)]2+λ u2.
+162	Aleatoric uncertainty estimation.
+163	We present two baselines that utilize aleatoric uncertainty estimates in terms of predictive variance to weight the objective during [training|STAGE] adaptively.
+164	In order to obtain the predictive variance, we utilize a [U-Net|MODEL] as variance estimator h(·) that takes target image It and warped source Is(x+u) as input to predict the noise variance σI=h(It, Is(x+u)).
+165	The variance estimator is trained jointly with the displacement estimator.
+167	To jointly [train|STAGE] the displacement and variance estimators, we compute the loss as LNLL=1|Ω|xΩ1σI2(x)[It(x)-Is(x+u)]2+ σ2I(x)
+169	To jointly [train|STAGE] the displacement and variance estimators under β-[NLL|MODEL] objective, we compute the loss as Lβ-[NLL|MODEL]=1|Ω|xΩσI(x)2β(1σI2(x)[It(x)-Is(x+u)]2+ σ2I(x)) where [β|HPARAM_NAME]=[0.5|HPARAM_VALUE].
+170	Registration [accuracy|METRIC].
+171	We present our quantitative evaluation in Table 1, where our proposed method shows consistent improvement over other baselines.
+172	Surprisingly, we observe that incorporating baselines (adaptive weighting schemes and uncertainty estimation) tend to harm performance.
+173	Unlike them, our method improves over the base models.
+174	Compared to the base models ([Voxelmorph|MODEL] [CITE], [Transmorph|MODEL] [CITE], and [Diffusemorph|MODEL] [CITE]), which are the second-best methods in each architecture, our proposed method performs better especially in terms of [Dice|METRIC] score on each dataset.
+175	We additionally conducted a paired t-test of our proposed method to show that our consistent improvement is statistically significant as in Table 3.
+176	To quantitatively evaluate the registration performance, we plot the warped source image along with segmentation overlayed with ground truth shown in Figure 3. Our proposed framework is visually better across datasets with different modalities and frameworks.
+177	Both the quantitative and qualitative evaluations show that our proposed framework captures more accurate correspondence, validating the effectiveness of our proposed adaptive scoring.
+178	Table 1 shows that both uncertainty weighting strategies, [NLL|MODEL] [CITE] and β-[NLL|MODEL] [CITE], did not yield improvements over the baseline.
+179	This observation indicates that optimization of uncertainty estimation cannot be approached with a simple joint optimization alongside image registration.
+180	Furthermore, we observe that adaptive regularization techniques, exemplified by [AdaFrame|MODEL] [CITE] and [AdaReg|MODEL] [CITE], were ineffective in enhancing performance, which could be attributed to the computation of adaptive weights based on statistical assumptions of error residuals contrary to our proposed unsupervised learning approach.
+181	We note a discernible decline in performance when transitioning from [Voxelmorph|MODEL] [CITE], which utilizes ConvNets, to [Transmorph|MODEL] [CITE] and [Diffusemorph|MODEL] [CITE].
+182	This decline underscores the challenges faced by transformer and diffusion-based models when applied to datasets comprising smaller-scale medical images.
+183	We also present some failure cases in the Supp.
+184	Mat., where the myocardium (typically challenging due to irregular volumes) is considerably thin.
+185	Results of correspondence scoring map and adaptive weighting.
+186	To qualitatively evaluate the effectiveness of our proposed correspondence scoring during [training|STAGE], we present Figure 4 to show that our predicted scoring map accurately identifies the regions with low correspondence and prevents the displacement estimator fθ(·) from drifting away by re-weighting the error residuals.
+187	In Table 4, we illustrate the behavior of our proposed adaptive [momentum|HPARAM_NAME]-guided weight, denoted as mT ((7)).
+188	This weight dynamically adapts during [training|STAGE], responding to the evolving characteristics of error residuals ((5)).
+189	The observed evolution of our adaptive weight aligns with our design objective, progressively enhancing smoothness penalization as training toward convergence.
+190	The effectiveness of mT is also evidenced by our quantitative ablation analysis in Table 5, in which our proposed formulation generally achieves a better performance with the adaptive weight.
+191	Ablation study.
+192	We present Table 2 for ablation studies to show the effectiveness of each loss term.
+193	Without Lreg and Lsmooth, the predicted correspondence scoring map S will result in a degenerate solution of all zeros.
+194	By introducing regularization and smoothness constraints, the performance of our proposed framework steadily increases across various datasets and registration architectures.
+195	We also perform an ablation study comparing with robust losses including mutual information (MI) and normalized cross correlation (NCC) shown in Tab. 4 in the Supp.
+197	Our conclusions still hold as our method yields consistent performance improvements over the baselines.
+198	Training stability and sensitivity to hyperparameters.
+199	We first show the training stability by plotting the training curves of our proposed unsupervised scoring term Lucs in (3) and regularization term Lreg in (4) in the left figure of Figure 5, demonstrating both terms can be jointly minimized.
+200	We further conduct a sensitivity study on hyperparameters α and β in (9).
+201	While they are not very sensitive (change within ≈ [1%|VALUE] [Dice|METRIC] for various α, β), tuning more can indeed yield better results.
+202	Evaluation on smoothness and training time.
+203	We provide standard deviation and measure of smoothness (percentage of estimated displacement u with a negative Jacobian determinant, i.e., |Ju|≤ 0) in Table 6. All methods have <1%, implying physical plausibility and smoothness.
+204	Our method produces smoother deformations in Voxelmorph and Transmorph and achieves similarly smooth deformations in Diffusemorph, with <0.1%.
+205	In this paper, we propose an adaptive correspondence scoring framework for unsupervised image registration to prevent the displacement estimator from drifting away by noisy gradients caused by low correspondence due to the nuisance variables such as noise or covisibility during [training|STAGE].
+206	We introduce a unsupervised correspondence scoring estimation scheme with both scoring and [momentum|HPARAM_NAME]-guided adaptive regularizations to prevent the scoring estimator from a degenerate solution and ensure scoring map smoothness.
+207	We demonstrate the effectiveness of our proposed framework on three representative registration architectures and we show consistent improvement compared with other baselines across three medical image datasets with diverse modalities.
+208	Though our proposed framework is promising, the hyperparameters in the scoring estimator loss does need to be tuned for each architecture on each dataset.
+209	Nonetheless, performance is not too sensitive to hyperparameter tuning, so one does not need to tune meticulously.
+210	In the future, we aim to explore an amortized hyperparameter optimization scheme during [training|STAGE] to reduce the computation and validate our proposed framework on clinical datasets for further impact.
+211	This work is supported by NIH/NHLBI grant R01HL121226.

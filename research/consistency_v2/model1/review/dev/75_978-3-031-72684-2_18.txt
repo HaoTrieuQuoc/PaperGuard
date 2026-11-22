@@ -1,0 +1,220 @@
+# dev paper 75: 978-3-031-72684-2_18 | Local All-Pair Correspondence for Point Tracking
+0	We introduce [LocoTrack|MODEL], a highly accurate and efficient model designed for the task of tracking any point (TAP) across video sequences.
+1	Previous approaches in this task often rely on local 2D correlation maps to establish correspondences from a point in the query image to a local region in the target image, which often struggle with homogeneous regions or repetitive features, leading to matching ambiguities.
+2	[LocoTrack|MODEL] overcomes this challenge with a novel approach that utilizes all-pair correspondences across regions, , local 4D correlation, to establish precise correspondences, with bidirectional correspondence and matching smoothness significantly enhancing robustness against ambiguities.
+3	We also incorporate a lightweight correlation encoder to enhance computational efficiency, and a compact Transformer architecture to integrate long-term temporal information.
+4	[LocoTrack|MODEL] achieves unmatched [accuracy|METRIC] on all [TAP-Vid|DATASET] benchmarks and operates at a speed almost 6× faster than the current state-of-the-art.
+5	Finding corresponding points across different views of a scene, a process known as point correspondence [CITE], is one of fundamental problems in computer vision, which has a variety of applications such as 3D reconstruction [CITE], autonomous driving [CITE], and pose estimation [CITE].
+6	Recently, the emerging point tracking task [CITE] addresses the point correspondence across a video.
+7	Given an input video and a query point on a physical surface, the task aims to find the corresponding position of the query point for every target frame along with its visibility status.
+8	This task demands a sophisticated understanding of motion over time and a robust capability for matching points accurately.
+9	Recent methods in this task often rely on constructing a 2D local correlation map [CITE], comparing the deep features of a query point with a local region of the target frame to predict the corresponding positions.
+10	However, this approach encounters substantial difficulties in precisely identifying positions within homogeneous areas, regions with repetitive patterns, or differentiating among co-occurring objects [CITE].
+11	To resolve matching ambiguities that arise in these challenging scenarios, establishing effective correspondence between frames is crucial.
+12	Existing works attempt to resolve these ambiguities by considering the temporal context [CITE], however, in cases of severe occlusion or complex scenes, challenges often persist.
+13	In this work, we aim to alleviate the problem with better spatial context which is lacking in local 2D correlations.
+14	We revisit dense correspondence methods [CITE], as they demonstrate robustness against matching ambiguity by leveraging rich spatial context.
+15	Dense correspondence establishes a corresponding point for every point in an image.
+16	To achieve this, these methods often calculate similarities for every pair of points across two images, resulting in a 4D correlation volume [CITE].
+17	This high-dimensional tensor provides dense bidirectional correspondence, offering matching priors that 2D correlation does not, such as dense matching smoothness from one image to another and vice versa.
+18	For example, 4D correlation can provide the constraint that the correspondence of one point to another image is spatially coherent with the correspondences of its neighboring points [CITE].
+19	However, incorporating the advantages of dense correspondence, which stem from the use of 4D correlation, into point tracking poses significant challenges.
+20	Not only does it introduce a substantial computational burden but the high-dimensionality of the correlation also necessitates a dedicated design for proper processing [CITE].
+21	We solve the problem by formulating point tracking as a local all-pair correspondence problem, contrary to predominant point-to-region correspondence methods [CITE], as illustrated in Fig. 2. We construct a local 4D correlation that finds all-pair matches between the local region around a query point and a corresponding local region on the target frame.
+22	With this formulation, our framework gains the ability to resolve matching ambiguities, provided by 4D correlation, while maintaining efficiency due to a constrained search range.
+23	The local 4D correlation is then processed by a lightweight correlation encoder carefully designed to handle high-dimensional correlation volume.
+24	This encoder decomposes the processing into two branches of 2D convolution layers and produces a compact correlation embedding.
+25	We then use a Transformer [CITE] to integrate temporal context into the embeddings.
+26	The Transformer's global receptive field facilitates effective modeling of long-range dependencies despite its compact architecture.
+27	Our experiments demonstrate that stack of 3 Transformer layers is sufficient to significantly outperform state-of-the-arts [CITE].
+28	Additionally, we found that using relative position bias [CITE] allows the Transformer to process sequences of variable length.
+29	This enables our model to handle long videos without the need for a hand-designed chaining process [CITE].
+30	Our model, dubbed [LocoTrack|MODEL], outperforms the recent state-of-the-art model while maintaining an extremely lightweight architecture, as illustrated in Fig. 1. Specifically, our small model variant achieves a +[2.5|VALUE] [AJ|METRIC] increase in the [TAP-Vid-DAVIS|DATASET] dataset compared to [Cotracker|MODEL] [CITE] and offers 6× faster [inference|STAGE] speed.
+31	Additionally, it surpasses [TAPIR|MODEL] [CITE] by +[5.6|VALUE] [AJ|METRIC] with [3.5×|VALUE] faster [inference|STAGE] in the same dataset.
+32	Our larger variant, while still faster than competing state-of-the-art models [CITE], demonstrates even further performance gains.
+33	In summary, [LocoTrack|MODEL] is a highly efficient and accurate model for point tracking.
+34	Its core components include a novel local all-pair correspondence formulation, leveraging dense correspondence to improve robustness against matching ambiguity, a lightweight correlation encoder that ensures computational efficiency, and a Transformer for incorporating temporal information over variable context lengths.
+35	The aim of point correspondence, which is also known as sparse feature matching [CITE], is to identify corresponding points across images within a set of detected points.
+36	This is often achieved by matching a hand-designed descriptors [CITE] or, more recently, learnable deep features [CITE].
+37	They are also applicable to videos [CITE], as the task primarily targets image pairs with large baselines, which is similar to the case with video frames.
+38	These approaches filter out noisy correspondences using geometric constraints [CITE] or their learnable counterparts [CITE].
+39	However, they often struggle with objects that exhibit deformation [CITE].
+40	Also, they primarily target the correspondence of geometrically salient points (, detected points) rather than any arbitrary point.
+41	Recent methods [CITE] finds point correspondence in a video, aiming to find a track for a query point over a long sequence of video.
+42	They capture a long-range temporal context with [MLP-Mixer|MODEL] [CITE], 1D convolution [CITE], or Transformer [CITE].
+43	However, they either leverage a constrained length of sequence within a local temporal window and use sliding window [inference|STAGE] to process videos longer than the fixed window size [CITE], or they necessitate a series of convolution layers to expand the temporal receptive field [CITE].
+44	Recent Cotracker [CITE] leverage spatial context by aggregating supporting tracks with self-attention.
+45	However, this approach requires tracking additional query points, which introduces significant computational overhead.
+46	Notably, [Context-PIPs|MODEL] [CITE] constructs a correlation map across sparse points around the query and the target region.
+47	However, this sparsity may limit the model's ability to fully leverage the matching prior that all-pair correlation can provide, such as matching smoothness.
+48	Dense correspondence [CITE] aims to establish pixel-wise correspondence between a pair of images.
+49	Conventional methods [CITE] often leverage a 4-dimensional correlation volume, which computes pairwise cosine similarity between localized deep feature descriptors from two images, as the 4D correlation provides a mean for disambiguate the matching process.
+50	Traditionally, bidirectional matches from 4D correlation are filtered to remove spurious matches using techniques such as the second nearest neighbor ratio test [CITE] or the mutual nearest neighbor constraint.
+51	Recent methods instead learn patterns within the correlation map to disambiguate matches.
+52	[DGC-Net|MODEL] [CITE] and [GLU-Net|MODEL] [CITE] proposed a coarse-to-fine architecture leveraging global 4D correlation followed by local 2D correlation.
+53	[CATs|MODEL] [CITE] propose a transformer-based architecture to aggregate the global 4D correlation.
+54	[GoCor|MODEL] [CITE], [NCNet|MODEL] [CITE], and [RAFT|MODEL] [CITE] developed an efficient framework using local 4D correlation to learn spatial priors in both image pairs, addressing matching ambiguities.
+55	The use of 4D correlation extends beyond dense correspondence.
+56	It has been widely applied in fields such as video object segmentation [CITE], few-shot semantic segmentation [CITE], and few-shot classification [CITE].
+57	However, its application in point tracking remains underexplored.
+58	Instead, several attempts have been made to integrate the strengths of off-the-shelf dense correspondence model [CITE] into point tracking.
+59	These include chaining dense correspondences [CITE], which has limitations in recovering from occlusion, or directly finding correspondences with distant frames [CITE], which is computationally expensive.
+60	In this work, we integrate the effectiveness of a 4D correlation volume into our point tracking pipeline.
+61	Compared to the widely used 2D correlation [CITE], 4D correlation offers two distinct characteristics that provide valuable information for filtering out noisy correspondences, leading to more robust tracking: Bidirectional correspondence: 4D correlation provides bidirectional correspondences, which can be used to verify matches and reduce ambiguity [CITE].
+62	This prior is often leveraged by checking for mutual consensus [CITE] or by employing a ratio test [CITE].
+63	Smooth matching: A 4D correlation volume is constructed using dense all-pair correlations, which can be leveraged to enforce matching smoothness and improve matching consistency across neighboring points [CITE].
+64	We aim to leverage these benefits of the 4D correlation volume while maintaining efficient computation.
+65	We achieve this by restricting the search space to a local neighborhood when constructing the 4D correlation volume.
+66	Along with the use of local 4D correlation, we also propose a recipe to benefit from the global receptive field of Transformers for long-range temporal modeling.
+67	This enables our model to capture long-range context within a few (even only with 3) stacks of transformer layers, resulting in a compact architecture.
+68	Our method, dubbed [LocoTrack|MODEL], takes as input a query point q = (xq, yq, tq) R3 and a video V = { It }t=0t=T-1 , where T indicates the number of frames and It RH × W × 3 represents the t -th frame.
+69	We assume query point can be given in the arbitrary time step.
+70	Our goal is to produce a track T = { Tt }t=0t=T-1 , where Tt R2 , and associated occlusion probabilities O = { Ot }t=0t=T-1 , where [Ot|MODEL] [0, 1] .
+71	Following previous works [CITE], our method predicts the track in two stage approach: an initialization stage followed by a refinement stage, each detailed in the follows, as illustrated in Fig. 3.
+72	To estimate the initial track of a given query point, we conduct feature matching that constructs a global similarity map between features derived from the query point and the target frame's feature map, and choose the positions with the highest scores as the initial track.
+73	This similarity map, often referred to as a correlation map, provides a strong signal for accurately initializing the track's positions.
+74	We use a global correlation map for the initialization stage, which calculates the similarity for every pixel in each frame.
+75	Specifically, we use hierarchical feature maps derived from the feature backbone [CITE].
+76	Given a set of pyramidal feature maps {Ftl}T-1t = E(V), where E(·) represents the feature extractor and Flt indicates a level l {0, …, L - 1} feature map in frame t, we sample a query feature vector Fl(q) at position q from Fl using linear interpolation for each level l.
+77	The global correlation map is calculated as Clt=Ftl· Fl(q) Ftl 2 Fl(q) 2 RHl × Wl , where Hl and Wl denote the height and width of the feature map at the l-th level, respectively.
+78	The correlation maps obtained from multiple levels are resized to the largest feature map size and concatenated as Ct RH0 × W0 × L. The concatenated maps are processed as follows to generate the initial track and occlusion probabilities:
+79	where Conv2D: RH× W × L → RH× W is a single-layered 2D convolution layer, Softargmax: RH× W → R2 is a differentiable argmax function with a Gaussian kernel [CITE] that provides the 2D position of the maximum value, τ is a [temperature|HPARAM_NAME] parameter, [·] indicates concatenation, and Linear: R2L → R is a linear projection.
+80	Similar to [CBAM|MODEL] [CITE], we apply global max and average pooling followed by a linear projection to calculate initial occlusion probabilities.
+81	We found that the initial track T0 and O0 often exhibit severe jittering, arising from the matching ambiguity from the noisy correlation map.
+82	We iteratively refine the noise in the initial tracks T0 and O0. For each iteration, we estimate the residuals ΔTk and ΔOk, which are then applied to the tracks as Tk+1 := Tk + ΔTk and Ok+1 := Ok + ΔOk.
+83	During the refining process, the matching noise can be rectified in two ways: 1) by establishing locally dense correspondences with local 4D correlation, and 2) through temporal modeling with a Transformer [CITE].
+84	The 2D correlation Ct often exhibits limitations when dealing with repetitive patterns or homogeneous regions as exemplified in Fig. 4. Inspired by dense correspondence literatures, we utilize 4D correlation to provide richer information for refining tracks compared to 2D correlation.
+85	The 4D correlation C4D RH× W × H× W, which computes every pairwise similarity, can be formally defined as follows:
+86	where Ftq is the feature map from the frame in which the query point is located, and i and j specify the locations within the feature map.
+87	However, since a global 4D correlation volume with the shape of H × W × H × W becomes computationally intractable, we employ a local 4D correlation L Rhp × wp × hq × wq, where (hp, wp, hq, wq) denotes spatial resolution of local correlation.
+88	We define the correlation as follows:
+89	where rp and rq are the radii of the regions around points p and q, respectively, resulting in hp=wp=2rp+1 and hq=wq=2rq + 1. The correlation then serves as a cue for refining the track Tk.
+90	To achieve this, we calculate the set of local correlations around the intermediate predicted position, denoted as { Lt(Tkt) }t=0T-1 with abuse of notation.
+91	We then process the local 4D correlation volume to disambiguate matching ambiguities, leveraging the smoothness of both the query and target dimensions of correlations.
+92	Note that the obtained 4D correlation is a high-dimensional tensor, posing an additional challenge for its correct processing.
+93	In this regard, we introduce an efficient encoding strategy that decomposes the processing of the correlation.
+94	We process the 4D correlation in two symmetrical branches as shown in Fig. 5. One branch spatially processes the dimensions of the query, treating the flattened target dimensions as a channel dimension.
+95	The other branch, on the other hand, considers the query dimensions as channel.
+96	Each branch compresses the correlation into a single vector, which are then concatenated to form a correlation embedding Etk:
+97	where L(i, j) = LT(j, i) .
+98	The convolutional encoder EL: Rhp × wp × hq × wq → RCE consists of stacks of strided 2D convolutions, group normalization [CITE], and ReLU activations.
+99	These operations progressively reduce the correlation's spatial dimensions, followed by a final average pooling layer for a compact representation.
+100	We obtain the correlation embedding for all feature levels l, and concatenate them to form the final embedding.
+101	For more details on the local 4D correlation encoder, please refer to the supplementary material.
+102	The encoded correlation is then provided to the refinement model.
+103	The model refines the initial trajectory and predicts its error with respect to the ground truth, ΔT and ΔO, which requires an ability to leverage temporal context.
+104	For the temporal modelling, we explore three candidates widely used in the literature: 1D [Convolution|MODEL] [CITE], [MLP-Mixer|MODEL] [CITE], and Transformer [CITE].
+105	We consider two aspects to select the appropriate architecture: 1) Can the architecture handle arbitrary sequence lengths T at [test time|STAGE]? 2) Can the temporal receptive field, crucial for capturing long-range context, be sufficiently large with just a few layers stacked?
+106	Based on these criteria, we choose the Transformer as our architecture because it can handle arbitrary sequence lengths, a capability the MLP-Mixer lacks.
+107	This lack would necessitate an additional test-time strategy (, sliding window [inference|STAGE] [CITE]) to accommodate sequences longer than those used during [training|STAGE].
+108	Additionally, the Transformer can form a global receptive field with a single layer, unlike convolution, which requires multiple layers to achieve an expanded receptive field.
+109	Although the Transformer can process sequences of arbitrary length at [test time|STAGE], we found that sinusoidal position encoding [CITE] degrades performance for videos with sequence lengths that differ from those used during [training|STAGE].
+110	Instead, we use relative position bias [CITE], which disproportionately reduces the impact of distant tokens by adjusting the bias within the Transformer's attention map.
+111	However, relative position bias is based solely on the distance between tokens cannot distinguish their relative direction (, whether token A is before or after token B), which makes it only suitable for causal attention.
+112	To address this, we divide the attention head into two groups: one group encodes relative position only for tokens on the left, and the other for tokens on the right:
+113	where q and k denote the query and key, respectively, Nh is the [number of heads|HPARAM_NAME], and h {0,...,Nh-1 } is the index of the attention head.
+114	The bias term bleft adjusts the attention map to ensure that each query token attends only to key tokens located to its left or within the same position, as follows:
+115	where sh R+ is a scaling factor that controls the rate of bias decay as distance increases.
+116	We employ different scaling factors for each attention head, following Press et al. [CITE].
+117	The function bright(·) can be similarly defined.
+118	With this design choice, we found that the Transformer can generalize to videos of arbitrary length, eliminating the need for test-time hand-designed techniques such as sliding window [inference|STAGE] [CITE].
+119	We stack NS Transformer layers with the modified self-attention and feed the correlation embedding {Etk}t=0t=T-1, the encoded initialized track Tk, and occlusion status Ok to the Transformer ES to predict track updates.
+120	We found using position differences between adjacent frames improves training convergence compared to using the absolute positions.
+121	This is formally defined as:
+122	where σ(·) is a sinusoidal encoding [CITE], [·] denotes concatenation, and ΔTk and ΔOk are predicted updates.
+123	Sequentially, the predicted updates are applied to initial track as Tk+1:= Tk + ΔTk and Ok+1:= Ok + ΔOk.
+124	We perform K iterations, yielding the final refined track TK and OK.
+125	We use [JAX|MODEL] [CITE] for implementation.
+126	For [training|STAGE], we utilize the Panning MOVi-E dataset [CITE] generated with [Kubric|MODEL] [CITE].
+127	We employ the loss functions introduced in Doersch et al. [CITE], including the prediction of additional uncertainty estimation for both track initialization and a refinement model.
+128	We use the [AdamW|OPTIMIZER] [CITE] optimizer and use 1· 10-3 for both [learning rate|HPARAM_NAME] and [weight decay|HPARAM_NAME].
+129	We employ a [cosine|HPARAM_VALUE] [learning rate|HPARAM_NAME] scheduler with a 1000-step [warmup|HPARAM_NAME] stage [CITE].
+130	Following Sun et al. [CITE], we apply [gradient clipping|HPARAM_NAME] with a value of 1.0. The initialization stage is first [trained|STAGE] for [100K|HPARAM_VALUE] [steps|HPARAM_NAME], followed by track refinement model [training|STAGE] for an additional [300K|HPARAM_VALUE] [steps|HPARAM_NAME].
+131	This process takes approximately 4 days on 8 NVIDIA RTX 3090 GPUs with a [batch size|HPARAM_NAME] of [1|HPARAM_VALUE] per GPU.
+132	For each batch, we randomly sample 256 tracks.
+133	We use a 256×256 training resolution, following the standard protocol of [TAP-Vid|DATASET] benchmark.
+134	Our feature backbone is [ResNet18|MODEL] [CITE] with instance normalization [CITE] replacing batch normalization [CITE].
+135	We use three pyramidal feature maps ([L|HPARAM_NAME]=[3|HPARAM_VALUE]) from [ResNet|MODEL], each with a stride of 2, 4 and 8, respectively.
+136	The [temperature|HPARAM_NAME] value for softargmax is set to [σ|HPARAM_NAME]=[20.0|HPARAM_VALUE]. The radii of the local correlation window are rq=rp=3. We stack [NS|HPARAM_NAME]=[3|HPARAM_VALUE] Transformer layers for ES.
+137	The number of iterations (K) is set to 4. For the track refinement model, we propose two variants: a small model and a base model.
+138	All ablations are conducted using the base model.
+139	The [hidden dimension|HPARAM_NAME] of the Transformer is set to 256 for the small model and 384 for the base model.
+140	The [number of heads|HPARAM_NAME] is set to [4|HPARAM_VALUE] for the small model and 6 for the base model.
+141	For more details, please refer to supplementary materials.
+142	We evaluate the [precision|METRIC] of the predicted tracks using the [TAP-Vid|DATASET] benchmark [CITE] and the [RoboTAP|DATASET] dataset [CITE].
+143	For evaluation metrics, we use position [accuracy|METRIC] (<δxavg), occlusion [accuracy|METRIC] ([OA|METRIC]), and average Jaccard ([AJ|METRIC]). <δxavg calculates position [accuracy|METRIC] for the points visible in ground-truth.
+144	It calculates the percentage of correct points (PCK) [CITE], averaged over the error threshold values of 1, 2, 4, 8, and 16 pixels.
+145	[OA|METRIC] represents the average [accuracy|METRIC] of the binary classification results for occlusion.
+146	[AJ|METRIC] is a metric that evaluates both position [accuracy|METRIC] and occlusion [accuracy|METRIC].
+147	Following Doersch et al. [CITE], we evaluate the datasets in two modes: strided query mode and first query mode.
+148	Strided query mode samples the query point along the ground-truth track at fixed intervals, sampling every 5 frames, whereas first query mode samples the query point solely from the first visible point.
+149	We compare our method with recent state-of-the-art approaches [CITE] in both strided query mode, with scores shown in Table 1, and first query mode, with scores shown in Table 2. To ensure a fair comparison, we categorize models based on their input resolution sizes: 256× 256 and 384× 512. Along with performance, we also present the throughput of each model, which indicates the number of points a model can process within a second.
+150	Higher throughput implies more efficient computation.
+151	Our small variant, [LocoTrack-S|MODEL], already achieves state-of-the-art performance on [AJ|METRIC] and position [accuracy|METRIC] across all benchmarks, surpassing both [TAPIR|MODEL] and [CoTracker|MODEL] by a large margin.
+152	In the [DAVIS|DATASET] benchmark with strided query mode, we achieved a +[5.6|VALUE] [AJ|METRIC] improvement compared to [TAPIR|MODEL] and a +[2.5|VALUE] [AJ|METRIC] improvement compared to [CoTracker|MODEL].
+153	This small variant model is not only powerful but also extremely efficient compared to recent state-of-the-art methods.
+154	Our model demonstrates 3.5× higher throughput than [TAPIR|MODEL] and 6× higher than [CoTracker|MODEL].
+155	[LocoTrack-B|MODEL] model shows even better performance, achieving a +[0.9|VALUE] [AJ|METRIC] improvement over our small variant in [DAVIS|DATASET] strided query mode.
+156	However, our model often shows degradation on some datasets in 384× 512. We attribute this degradation to the diminished effective receptive field of local correlation when resolution is increased.
+157	The qualitative comparison is shown in Fig. 6. We visualize the results from the [DAVIS|DATASET] [CITE] dataset, with the input resized to 384× 512 resolution.
+158	Note that images at their original resolution are used for visualization.
+159	Overall, our method demonstrates superior smoothness compared to [TAPIR|MODEL].
+160	Our predictions are spatially coherent, even over long-range tracking sequences with occlusion.
+161	We compare efficiency to recent state of the arts [CITE] in Table 3. We measure [inference|STAGE] time, throughput, [FLOPs|METRIC], and the number of parameters for a [24|VALUE] frame video.
+162	We report [inference|STAGE] time for a varying number of query points, increasing exponentially from 100 to 105. To measure throughput, we calculate the average time required to add each query point.
+163	Also, we measure [FLOPs|METRIC] for both the feature backbone and the refinement model, focusing on the incremental [FLOPs|METRIC] per additional point.
+164	All variants of our model demonstrate superior efficiency across all metrics.
+165	Our small variant exhibits [4.7×|VALUE] lower [FLOPs|METRIC] per point compared to [TAPIR|MODEL] and [4.3×|VALUE] lower than [CoTracker|MODEL].
+166	Additionally, our model boasts a compact [parameter count|METRIC] of only [8.2M|VALUE], which is [5.5×|VALUE] lower than [CoTracker|MODEL].
+167	Remarkably, our model can process 104 points in approximately one second, implying real-time processing of 64× 64 near-dense query points for a 24 frame rate video.
+168	This underscores the practicality of our model, paving the way for real-time applications.
+169	In Table 4, we analyze the construction of our local correlation method, focusing on how we sample neighboring points around the query points rather than target points.
+170	(I) represents the performance of local 2D correlation, a common approach in the literature [CITE].
+171	The performance gap between (I) and (VI) demonstrates the superiority of our 4D correlation approach over 2D.
+172	(II) and (III) investigate the importance of calculating dense all-pair correlations within the local region.
+173	In (II), we use randomly sampled positions for the query point's neighbors, while (III) uses a horizontal line-shaped neighborhood.
+174	Their inferior performance compared to (IV), which samples the same number of points densely, emphasizes the value of our all-pair local 4D correlation.
+175	(IV) and (V) examine the effect of local region size.
+176	The gap between (IV) and (V), supports our choice of region size.
+177	(V) represents our final model.
+178	In Table 5, we ablate the effect of relative position bias.
+179	With sinusoidal encoding [CITE], we observe significant performance degradation during [inference|STAGE] (I) with variable length.
+180	In contrast, relative position bias demonstrates generalization to unseen sequence lengths at [inference|STAGE] time (II).
+181	This approach eliminates the need for hand-designed chaining processes (, sliding window [inference|STAGE] [CITE]) where window overlapping leads to computational inefficiency.
+182	We verify the advantages of using a Transformer architecture over a Convolution-based architecture in Table 6. Our comparison includes the architecture proposed in Doersch et al. [CITE], which replaces the token mixing layer of [MLP-Mixer|MODEL] [CITE] with depth-wise 1D convolution.
+183	We ensure a fair comparison by matching the number of parameters and layers between the models.
+184	Our Transformer-based model achieves superior performance.
+185	We believe this difference stems from their receptive fields: Transformers can achieve a global receptive field within a single layer, while convolutions require multiple stacked layers.
+186	Although convolutions can also achieve large receptive fields with lightweight designs [CITE], their exploration in long-range point tracking remains a promising area for future work.
+187	We show the performance and throughput of our model, varying the number of iterations, in Fig. 7. We compare our model with [TAPIR|MODEL] and [CoTracker|MODEL] at their respective resolutions.
+188	Surprisingly, our model surpasses [TAPIR|MODEL] even with a single iteration for both the small and base variants.
+189	With a single iteration, our small variant is about 9× faster than [TAPIR|MODEL].
+190	Compared to [CoTracker|MODEL], our model is about 9× faster at the same performance level.
+191	We introduce [LocoTrack|MODEL], an approach to the point tracking task, addressing the shortcomings of existing methods that rely solely on local 2D correlation.
+192	Our core innovation lies in a local all-pair correspondence formulation, combining the rich spatial context of 4D correlation with computational efficiency by limiting the search range.
+193	Further, a length-generalizable Transformer empowers the model to handle videos of varying lengths, eliminating the need for hand-designed processes.
+194	Our approach demonstrates superior performance and real-time [inference|STAGE] while requiring significantly less computation compared to state-of-the-art methods.
+195	This research was supported by the MSIT, Korea (IITP-2024-2020-0-01819, RS-2023-00227592), Culture, Sports, and Tourism R&D Program through the Korea Creative Content Agency grant funded by the Ministry of Culture, Sports and Tourism (Research on neural watermark technology for copyright protection of generative AI 3D content, RS-2024-00348469, RS-2024-00333068) and National Research Foundation of Korea (RS-2024-00346597).
+196	Local All-Pair Correspondence for Point Tracking [5pt] –Supplementary Material–
+197	For generating the Panning-MOVi-E dataset [CITE], we randomly add 10-20 static objects and 5-10 dynamic objects to each scene.
+198	The dataset comprises 10,000 videos, including a validation set of 250. For the sinusoidal position encoding function [CITE] σ(·), we use a channel size of 20 along with the original unnormalized coordinate.
+199	This results in a total of 21 channels.
+200	For all qualitative comparisons, we use [LocoTrack-B|MODEL] model with a resolution of 384×512.
+201	We evaluate the [precision|METRIC] of the predicted tracks using the [TAP-Vid|DATASET] benchmark [CITE].
+202	This benchmark comprises both real-world video datasets and synthetic video datasets.
+203	TAP-Vid-Kinetics includes 1,189 real-world videos from the [Kinetics|DATASET] [CITE] dataset.
+204	As the videos are collected from YouTube, they often contain edits such as scene cuts, text, fade-ins or -outs, or captions.
+205	TAP-Vid-DAVIS comprises real-world videos from the [DAVIS|DATASET] [CITE] dataset.
+206	This dataset includes 30 videos featuring various concepts of objects with deformations.
+207	TAP-Vid-RGB-Stacking consists of 50 synthetic videos [CITE].
+208	These videos feature a robot arm stacking geometric shapes against a monotonic background, with the camera remaining static.
+209	In addition to the [TAP-Vid|DATASET] benchmark, we also evaluate our model on the [RoboTAP|DATASET] dataset [CITE], which comprises 265 real-world videos of robot arm manipulation.
+210	We stack blocks of convolutional layers, where each block consists of a 2D convolution, group normalization [CITE], and ReLU activation.
+211	See Table 7 for details.
+212	For the small model, we use an intermediate channel size of (64, 128) for each block.
+213	For the base model, the intermediate channel sizes are (64, 128, 128) for each block.
+214	For every instance of group normalization, we set the group size to 16.
+215	For the correlation visualization in Fig. 3 of the main text, we [train|STAGE] a linear layer to project the correlation embedding Etk into a local 2D correlation with a shape of 7×7. This local 2D correlation then undergoes a softargmax operation to predict the error relative to the ground truth.
+216	We begin with the [pre-trained|STAGE] model and [train|STAGE] the linear layer for [20,000|HPARAM_VALUE] [iterations|HPARAM_NAME].
+217	For clarity, we bilinearly upsample the 7×7 correlation to 256×256.
+218	We provide more qualitative comparisons to recent state-of-the-art methods [CITE] in Fig. 8 and Fig. 9. Our model establishes accurate correspondences in homogeneous areas and on deforming objects, demonstrating robust occlusion handling even under severe occlusion conditions.

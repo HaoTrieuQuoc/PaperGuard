@@ -1,0 +1,195 @@
+# dev paper 7: 978-3-031-72627-9_11 | P2P-Bridge: Diffusion Bridges for 3D Point Cloud Denoising
+0	In this work, we tackle the task of point cloud denoising through a novel framework that adapts Diffusion Schrödinger bridges to points clouds.
+1	Unlike previous approaches that predict point-wise displacements from point features or learned noise distributions, our method learns an optimal transport plan between paired point clouds.
+2	Experiments on object datasets like [PU-Net|DATASET] and real-world datasets such as [ScanNet|DATASET]++ and ARKitScenes show that [P2P-Bridge|MODEL] achieves significant improvements over existing methods.
+3	While our approach demonstrates strong results using only point coordinates, we also show that incorporating additional features, such as color information or point-wise [DINOv2|MODEL] features, further enhances the performance.
+4	Code and [pretrained|STAGE] models are available at https://[p2p-bridge.github.io|MODEL] .
+5	Point Cloud Denoising, Diffusion Models, Schrödinger Bridges
+6	The use of point clouds to represent 3D objects and scenes [CITE] is widespread across various fields, including 3D vision, robotics [CITE], augmented/virtual reality, and autonomous driving [CITE].
+7	Recently, 3D scanning devices such as LIDAR sensors have gained popularity and have been incorporated into off-the-shelf consumer products.
+8	These handheld devices allow users to scan objects and spaces in a relatively short amount of time.
+9	However, the resulting point clouds often contain substantial noise due to hardware limitations, such as low scanner resolution, sensor noise, and limited range, or are affected by environmental factors like reflections, scattering, or occlusions.
+10	Such noise can negatively impact downstream tasks that rely on high-quality point clouds [CITE].
+11	To address this issue, point cloud denoising has emerged as a critical technique for reducing noise in scanned objects and enhancing geometric details.
+12	While significant advancements have been made in point cloud denoising research, cleaning up scans corrupted by real-world scanner noise remains challenging due to the need to accurately capture the underlying topology and nature of the clean surface, as well as the characteristics of the noise.
+13	Although conventional point cloud denoising methods [CITE] can perform well in specific circumstances, they often require extensive parameter [fine-tuning|STAGE] or additional point features such as normals, and typically struggle to generalize to complex noise patterns.
+14	Deep learning approaches [CITE] have demonstrated superior performance over traditional methods due to their data-driven nature.
+15	One class of deep learning approaches [CITE] tackles denoising by first resampling the point cloud to a coarse set of points, potentially eliminating high-frequency noise, and then recovering the underlying clean surface through upsampling and refinement.
+16	Other methods [CITE] aim to recover clean data via regression or point-wise displacement prediction, with [PointCleanNet|MODEL] [CITE] also incorporating outlier removal.
+17	Recently, score-based [CITE] and flow-based [CITE] models have shown promising results by learning the score or probability of the noise distribution directly.
+18	However, current models addressing noise in point clouds are typically trained under the assumption of synthetic noise, such as isotropic Gaussian noise.
+19	Our experiments indicate that this assumption often falls short when denoising real-world 3D scans obtained from off-the-shelf devices, as it overlooks effects such as clusters of outliers, ghost points, or edge flares [CITE].
+20	Moreover, previous methods are often trained to minimize [distance|METRIC] metrics that scale worse than linearly with the size of the input [CITE], hindering the scalability of model architectures—an essential factor in point-feature learning [CITE].
+21	Finally, recent models often focus on learning denoising tasks from point-based features like colors or normals only, which do not account for the high-level semantic properties of the underlying data [CITE].
+22	To address these limitations, we propose incorporating high-level learned features by using point-wise features extracted from [DINOv2|MODEL] [CITE].
+23	This work proposes a novel supervised approach for point cloud denoising based on diffusion models [CITE].
+24	We approach the denoising task by formulating it as a Schrödinger bridge problem [CITE], solving it by [training|STAGE] a network to find an optimum transport plan between the noisy and corresponding clean point cloud.
+25	This formulation allows to be [trained|STAGE] on various types of data, including indoor scenes (c.f.
+27	We incorporate RGB and [DINOV2|MODEL] [CITE] features to further enhance our method.
+28	Experiments show that our approach outperforms other state-of-the-art methods both in synthetic and real-world scenarios.
+29	In summary, our main contributions are:
+30	We propose [P2P-Bridge|MODEL] (Pointcloud-to-Pointcloud Bridge), a novel approach for point cloud denoising inspired by the Schrödinger bridge problem, which formulates point cloud denoising as a tractable data-to-data diffusion process.
+31	Furthermore, we advocate for semantically informed denoising by incorporating high-level features, such as DINOV2, to guide the denoising process.
+32	8pt Traditional denoising methods can be roughly categorized into filter-based and optimization-based approaches.
+33	The filter-based methods draw from image and signal processing, assuming that the clean point cloud is corrupted with high-frequency noise.
+34	[Bilateral|MODEL] filter approaches [CITE] are suitable for denoising object surfaces while preserving sharp edges.
+35	Guided filter-based approaches [CITE] attempt to fit a local linear model to a noisy point cloud aiming to preserve local details by using guidance from point coordinates or normals.
+36	Graph-based methods [CITE] model the point cloud as a graph to capture the underlying geometric structure and the relation of points with each other.
+37	Optimization-based methods range from sparse reconstruction [CITE] to non-local-based point cloud denoising methods [CITE].
+38	However, all these traditional methods rely on manually tuned hyper-parameters, which are tedious to obtain and typically do not generalize well. 8pt Deep-learning-based methods have recently shown promising results and improvement over traditional denoising methods.
+39	[PointCleanNet|MODEL] [CITE] first removes outliers and then predict point-wise displacement vectors to denoise the point clouds.
+40	[TotalDenoising|MODEL] [CITE] is an unsupervised method that applies total least squares [CITE] to unstructured data such as point clouds.
+41	[DMRDenoise|MODEL] [CITE] uses downsampling by differential pooling to estimate a manifold from which it resamples points to obtain a denoised point cloud.
+42	Score-matching-based methods [CITE] learn the score function of a tractable noise distribution and use ([momentum|HPARAM_NAME]) gradient ascent [CITE] to predict local displacements during [inference|STAGE].
+43	[PD-Flow|MODEL] [CITE] utilizes normalizing flows to estimate the noise probability density function directly by disentangling the noise from the clean point cloud in a latent space.
+44	[I-PFN|MODEL] [CITE] improves upon iterative denoising methods using separated iteration modules for each denoising iteration already during [training|STAGE].
+45	All mentioned methods except [PD-Flow|MODEL] are all trained under the assumption of Gaussian noise since it is easy to generate training pairs of clean and noisy point clouds.
+46	However, as we will show experimentally, this does not necessarily translate to complex noise in real-world indoor scenes.
+47	The main difference between our method and most previous works is that our method can be applied to any general data-to-data problem.
+48	By learning data-specific noise characteristics, our method better recovers the underlying clean data, removing outlier clusters and recovering fine details.
+49	Lastly, our method performs denoising using [DDPM|MODEL] sampling [CITE], making it more robust to the number of denoising steps as ablation studies show.
+50	Our method shows good results with as few as three function evaluations. 8pt 3D reconstruction involves creating a three-dimensional representation of real-world scenes using 2D images and additional data such as depth.
+51	It differs from 3D point cloud denoising, but can serve as the initial step in generating 3D point clouds from real-world scenes.
+52	As a result, we will be discussing some relevant works in this field. 3DMatch [CITE] is a data-driven approach for matching RGB-D reconstructions using learned volumetric features.
+53	[RoutedFusion|MODEL] [CITE] and [Map-Adapt|MODEL] [CITE] introduce machine learning-based approaches for real-time depth map fusion, and uses a neural network to predict non-linear updates for voxel-based fusion, addressing common errors and artifacts, especially for thin objects and edges.
+54	[NICE-SLAM|MODEL] [CITE] is a hierarchical grid-based SLAM method that uses RGB-D data for accurate environment reconstruction.
+55	It incorporates [pre-trained|STAGE] models to enhance spatial understanding, improving mapping and tracking efficiency.
+56	[NICER-SLAM|MODEL] [CITE] uses RGB input data to optimize an end-to-end joint mapping and tracking system, enabling it to predict colors, depths, and normals.
+57	Additional losses, such as warping and optical flow loss, further enhance the geometric consistency of NICER-SLAM.
+58	Let the distributions of noisy point sets be denoted as P = { xi} RN × D and clean point sets as P = { xi} RM × D, where D is the point feature dimension and N and M are the number of points in the noisy and clean point clouds, respectively.
+59	We aim to denoise the noisy point sets P by leveraging diffusion models [CITE], exploiting their ability to predict clean data from noisy priors.
+60	Diffusion models have been successfully applied in various image generation and translation tasks [CITE] and more recently in point cloud generation and completion [CITE].
+61	While most diffusion-based methods, as well as related works on point cloud denoising [CITE] use Gaussian priors, we argue that a data-to-data approach, rather than a data-to-noise approach, is more suitable for point cloud denoising, especially when dealing with specific sensor data.
+62	By using the distribution of noisy point sets P as the prior distribution, our method can learn data-dependent real-world noise characteristics.
+63	However, [training|STAGE] a diffusion model typically requires the process of diffusing a clean sample to a noisy sample to be tractable, as diffusion models are trained to learn step-wise noise removal.
+64	This process is generally unknown for real-world data.
+65	A method to simulate a diffusion process between clean and noisy samples is the Schrödinger bridge (SB) Schrödinger bridges have been increasingly utilized in generative models for tasks such as image-to-image translation [CITE], protein matching [CITE], and, more recently, text-to-speech [CITE].
+66	To our knowledge, we are the first to apply this approach to point cloud denoising.
+67	8pt Tractable diffusion bridges.
+68	We approach the point cloud denoising problem from the perspective of diffusion models [CITE].
+69	By generating a diffusion process over T timesteps {x1, …, xT} with xt RN × 3, a sample from clean data x0 ~ pdata is diffused into a noisy sample xT ~ pprior.
+70	In the context of point cloud denoising, the prior distribution corresponds to the distribution over noisy point sets P (c.f.
+72	Considering a reference path measure pref(x0:T) that describes this process, our objective is to find a process p*(x0:T) such that p*(x0) = pdata and p*(xT) = pprior minimizing the Kullback-Leibler divergence between pref and p*.
+73	This problem is also known as Schrödinger's bridge (SB) problem [CITE].
+74	It can be described using the forward and backward stochastic differential equations (SDEs) defined as follows:
+75	where wt is a Wiener process, f is a vector-valued function known as the drift and g is a scalar-valued term referred to as the diffusion coefficient.
+76	The terms t(xt) and t(xt) are additional nonlinear drift terms that solve the following coupled partial differential equations (PDEs):
+77	such that 00 = pdata, TT = pprior and pt=tt.
+78	Chen et al. [CITE] show that (1) is a generalization of score-based generative modeling (SGM) [CITE] to nonlinear processes.
+79	Directly solving the system of differential equations is not practicable and is computationally expensive.
+80	However, recent works [CITE] introduce simplified, tractable frameworks under the assumption that we are dealing with paired boundary data, i.e., p(x0, xT) = pdata(x0)pprior(xT x0).
+81	In the context of point clouds, this means that the distribution over noisy point clouds is modeled as a joint distribution of clean point sets ( pdata(x0)) and noise (pprior(xT x0)).
+82	When the boundary data is treated as a mixture of Diracs (δx0, δxT) with f:=0 and using a linear diffusion schedule g2(t), it can be shown [CITE] that the posterior of (1) has an analytic form given by:
+84	where = 0t g2(τ)dτ and = t1 g2(τ)dτ.
+85	This simplifies (2) and makes it fully tractable.
+86	We can parameterize a network εθ that predicts the noise added to x0 at timestep t resulting in the noisy sample xt using the noise-prediction loss:
+87	During [inference|STAGE], we can iteratively sample using [DDPM|MODEL] sampling [CITE]
+88	as this induces the same marginal density of SB paths as long as x0 is close to the actual x0 [CITE].
+89	However, sampling from μt describes an interpolation between two point clouds.
+90	This operation is straightforward for data with a fixed domain, such as image data, where pixels are attached to a static grid.
+91	It is, however, not well defined for unordered point clouds and depends on a proper metric [CITE].
+92	8pt Meaningful interpolation between unordered point sets.
+93	We use the shortest path interpolation method from [PointMixup|MODEL] [CITE] to describe the path of the posterior mean μt.
+94	Shortest path interpolation tries to find an optimum assignment φ* that minimizes the average [distance|METRIC] for each point in the point cloud xT to its nearest neighbor in x0. Assuming that the noisy and clean point sets both contain N points, the assignment problem is defined as:
+95	where = {{1, …, N} → {1, …, N}} is the set of possible bijective assignments between points in xT and x0. Using shortest-path-interpolation resembles finding an optimal transport plan between two point sets when the cost is a squared geodesic [distance|METRIC] [CITE].
+96	The resulting path from shortest-path-interpolation corresponds to the path taken by the posterior of (1) when the stochasticity of the bridge vanishes, i.e., g2(t) → 0 [CITE] which motivates the choice of nearest-path-interpolation over other possible interpolation methods.
+97	Diminishing the stochasticity of the bridge effectively reduces the bridge SDE to an optimal transport ordinary differential equation (OT-ODE) of the form:
+98	In practice, we have to calculate the optimal assignment for every data pair in our dataset only once.
+99	Subsequently, we can employ φ* to reorder the clean point clouds so that they are aligned with their corresponding noisy point clouds.
+100	During [training|STAGE], we can sample xt without solving the optimum assignment problem again, allowing fast and scalable training.
+101	Further discussion and experiments on shortest-path interpolation can be found in the appendix.
+102	8pt Model architecture.
+103	We follow previous works on point cloud diffusion models [CITE] and utilize a model architecture (c.f.
+104	Figure 3) based on PointVoxel-CNN (PVCNN) [CITE].
+105	PVCNN is a PointNet++ [CITE] inspired architecture that enhances the set abstraction (SA) and feature propagation (FP) blocks with global features extracted from a voxelized point cloud representation.
+106	Similar to [LION|MODEL] [CITE], we incorporate squeeze-excitation blocks [CITE] and a global feature extraction network.
+107	Additionally, we employ a feature embedding layer that maps the incoming features to a higher dimension using a 1 × 1 convolution.
+108	We follow recent advances in image diffusion models [CITE] and apply attention only at the lowest layer, utilizing multiple attention heads.
+109	The network is conditioned on timestep t using sinusoidal positional embeddings and point features.
+110	Global features are incorporated via adaptive group normalization.
+111	The input data is processed in patches, sampling points from dataset-dependent radius spheres to ensure spatial correspondence between noisy and clean data.
+112	8pt Input features.
+113	Additional RGB data is often available from mobile phone scans.
+114	We propose extracting point-wise features from the raw RGB data using [DINOV2|MODEL] [CITE].
+115	The pixel-wise DINOV2 features are projected onto the noisy point cloud using camera poses and intrinsics, resulting in point-wise features.
+116	For evaluation, we compare our [P2P-Bridge|MODEL] on well-established 3D object datasets depicting single objects and large-scale indoor scene datasets.
+117	For object-level denoising, we use the [PU-Net|DATASET] dataset [CITE], which consists of 40 objects for [training|STAGE] and 20 objects for evaluation.
+118	Additionally, we use the [PC-Net|MODEL] dataset [CITE] to provide another ten objects for evaluation only.
+119	For both object datasets, we follow the standard practice of simulating noise using isotropic Gaussian distributions.
+120	Unlike prior work, we also propose evaluating on scene-level point clouds, a setup that more closely reflects real-world usage scenarios.
+121	For evaluation on real-world datasets, we select the indoor scene datasets [ScanNet|DATASET]++ [CITE] and [ARKitScenes|MODEL] [CITE], as they provide paired clean and noisy point cloud data along with pose information.
+122	[ScanNet|DATASET]++ contains 330 indoor scenes, where each scene includes a series of noisy depth maps captured by a handheld LiDAR scanner and a clean scan obtained by a Faro laser scanner.
+123	We use the 3D reconstruction script provided by the authors of [ScanNet|DATASET]++ to construct the noisy point clouds, on which we then apply the denoising methods.
+124	Additionally, we evaluate performance when the reconstruction is refined using 3DMatch [CITE].
+125	ARKitScenes contains 5047 scans of various indoor venues, with noisy scans generated using Apple ARKit surface reconstruction and clean scans acquired by a Faro laser scanner.
+126	Further details can be found in the appendix.
+127	We use the Chamfer [distance|METRIC] (CD) and the Point-to-Mesh (P2M) [distance|METRIC] as quantitative evaluation metrics.
+128	The CD measures the similarity between the predicted point cloud P = {xi R3}i=1n and the corresponding clean point cloud P = {xj R3}j=1m, and is defined as:
+129	where NN is the nearest-neighbor function.
+130	The first term, CD, approximately describes the average [distance|METRIC] from noisy points to the ground truth surface, while the second term, CD, encourages uniform coverage.
+131	The Point-to-Mesh (P2M) [distance|METRIC] is defined as follows:
+132	where d(x, f) is a function that measures the [distance|METRIC] from point x to face f.
+133	The first term, therefore, represents the Face-to-Point [distance|METRIC] (F2P), while the second term corresponds to the Point-to-Face [distance|METRIC] (P2F).
+134	For calculating object-level metrics, we center and scale the prediction and ground truth to the unit sphere following the procedure in [ScoreDenoise|MODEL] [CITE].
+135	We [train|STAGE] our model on the [PU-Net|DATASET] dataset to denoise artificially noised objects with Gaussian noise, following previous works.
+136	For [ScanNet|DATASET]++ and ARKitScenes, we [train|STAGE] all deep-learning-based denoising methods, including ours, with a [batch size|HPARAM_NAME] of [32|HPARAM_VALUE] for up to [100,000|HPARAM_VALUE] [steps|HPARAM_NAME].
+137	We use the training parameters and model weights provided in the publicly available code bases for previous works [CITE].
+138	Additional experimental details are provided in the appendix.
+139	We quantitatively evaluate our method against traditional approaches such as [Bilateral|MODEL] [CITE] or [GLR|MODEL] [CITE], as well as deep-learning-based methods including [PC-Net|MODEL] [CITE], [DMR|MODEL] [CITE], [ScoreDenoise|MODEL] [CITE], [MAG|MODEL] [CITE] and [PD-Flow|MODEL] [CITE].
+140	For the evaluation, we use Gaussian noise levels ranging from 1% to 3% of the object's bounding box diagonal for both sparse (10k points) and dense (10k points) objects.
+141	Table 1 shows that our method outperforms previous optimization-based and deep-learning-based methods in most noise settings.
+142	In the 1% noise setting, our method performs second best to [PD-Flow|MODEL], while for higher noise levels, we observe a significant increase in [accuracy|METRIC] compared to previous methods.
+143	Our method also seems to adapt better to unseen objects, as indicated by the results on the [PC-Net|MODEL] dataset.
+144	Notably, these results are achieved with only three denoising steps.
+145	Figure 4 provides a qualitative comparison of our method with recent deep-learning-based methods on objects denoised from 3% isotropic Gaussian noise.
+146	Our method seems to produce less noisy and smoother results than previous approaches.
+147	Additional qualitative results, experiments with different noise types, and run-time analyses are provided in the supplementary materials.
+148	To further investigate the denoising capabilities of our method and previous works, we evaluate these methods on reconstructions of large-scale indoor scenes.
+149	This setting introduces additional challenges and noise sources, such as clusters of outliers and surface thickening effects [CITE], and highlights the methods' ability to scale to large inputs.
+150	On [ScanNet|DATASET]++, we evaluate all models on the noisy point cloud reconstructions provided by the authors.
+151	These reconstructions were obtained by filtering the depth maps based on their agreement with the Faro laser depths, followed by projection using globally optimized poses without applying additional fusion methods [CITE].
+152	Additionally, we evaluate all methods on reconstructions obtained by applying 3DMatch [CITE] on the pre-filtered depth maps, using the globally optimized poses.
+153	For ARKitScenes, we directly apply the methods to the ARKit reconstructions provided by the authors as part of the 3D object detection subset.
+154	For further details about these reconstructions, we refer to the corresponding paper [CITE].
+155	Table 2 shows that our method, utilizing RGB+[DINO|MODEL] features, generally achieves the best results, followed by our method using only RGB or coordinate features.
+156	We qualitatively compare the best-performing methods in Figure 5, including the noisy and Faro point clouds.
+157	We use a color gradient to represent the [distance|METRIC] between the predicted and ground truth points, ranging from green to red for low and high distances, respectively.
+158	[ScoreDenoise|MODEL] and other methods trained under the assumption of Gaussian noise exhibit pattern-like artifacts.
+159	Due to memory constraints, all deep-learning methods denoise large point clouds in patches.
+160	For methods trained under synthetic noise, this leads to a situation where points at the borders of each patch are treated as outliers, resulting in artificial borders around these patches.
+161	This effect is even more noticeable when Langevin sampling without stochasticity is used as in [ScoreDenoise|MODEL] and [MAG|MODEL], leading to a collapse of points [CITE].
+162	We hypothesize that our method is less susceptible to patch artifacts for two reasons.
+163	First, we do not train under the assumption of Gaussian noise, making our method more robust in distinguishing real object borders from those arising due to patch-based processing.
+164	Additionally, instead of simply accumulating predictions over patches, followed by farthest-point sampling, we average the predicted point coordinates for every point in the noisy cloud.
+165	Although [PD-Flow|MODEL] exhibits circular patch artifacts, it does not suffer from points collapsing on patch borders due to [training|STAGE] on real-world noise.
+166	Due to the lower level of detail in the noisy scans of ARKitScenes (c.f.
+167	Figure 5) compared to [ScanNet|DATASET]++, the denoising is generally less pronounced.
+168	Nonetheless, our method produces sharper object edges and smoother surfaces compared to other methods.
+169	There are also incomplete objects visible, which none of the methods can fully reconstruct.
+170	To address this, future work could incorporate strategies from point cloud completion [CITE] to further improve the results.
+171	8pt Diffusion Model Backbones.
+172	We evaluate various diffusion model backbones on a subset of the [ScanNet|DATASET]++ dataset.
+173	Specifically, we consider an architecture based on the Point-Voxel-Convolutional Neural Network (PVCNN) [CITE] (c.f.
+174	Figure 3), a transformer-based architecture from [GECCO|MODEL] [CITE], and a sparse-convolution-based architecture based on the Minkowski engine [CITE].
+175	Since the Minkowski Engine does not provide pre-defined skeletons for diffusion model architectures, we recreate the [DDPM|MODEL] [CITE] backbone architecture using only building blocks from Minkowski. ? presents the resulting performance, with the PVCNN architecture showing the best results. 8pt Bridge Settings.
+176	We evaluate the impact of nearest-neighbor interpolation and stochasticity on [PU-Net|DATASET]. ? shows that training without prior alignment of the unordered point cloud data significantly reduces the performance of our method.
+177	Indeed, without proper data alignment, the method fails to converge.
+178	Introducing stochasticity into the interpolation path during [training|STAGE], effectively [training|STAGE] an SDE instead of an OT-ODE, also degrades performance.
+179	We speculate that this is due to the strong prior information embedded in noisy scans.
+180	However, for tasks such as point cloud completion, stochasticity may be necessary [CITE].
+181	tableBridge settings comparison on the [PU-Net|DATASET] dataset.
+182	CD and P2M are both multiplied by 104. OT-ODE & Alignment & CD & P2M ✓ & ✗ & 49.33 & 44.22 ✗ & ✓ & 2.45 & 0.73 ✓ & ✓ & 2.11 & 0.65 tableDiffusion model backbones comparison on the [ScanNet|DATASET]++ dataset.
+183	CD and P2M are both multiplied by 104. Backbone & CD & [P2M Minkowksi|MODEL] [CITE] & 12.79 & 32.39 [SetTransformer|MODEL] [CITE] & 10.50 & 15.46 [PVCNN|MODEL] [CITE] & 9.76 & 14.33
+184	8pt Model Analysis.
+185	We investigate the importance of individual building blocks and their attributes in Table 3. The study indicates that increasing the number of blocks generally improves results, with a more pronounced difference in shallower blocks.
+186	Since the input is down-sampled after each SA-Block, shallower blocks can extract more fine-grained features, which may explain their larger impact, as the voxel convolutions and the global feature network already capture coarse features.
+187	Among additional feature layers, the feature embedding has the most significant impact.
+188	However, doubling the channels in each layer results in the greatest improvement in evaluation metrics.
+189	Table 4 illustrates the relative change in metrics with increasing [inference|STAGE] steps.
+190	Good results can be achieved with as few as five to ten [inference|STAGE] steps, after which the metrics tend to plateau.
+191	In this paper, we introduced [P2P-Bridge|MODEL], a point cloud denoising framework based on diffusion Schrödinger bridges.
+192	Our approach addresses the denoising task as a data-to-data diffusion problem by learning an optimal transport path between point sets.
+193	We emphasized the importance of data alignment when applying diffusion bridges to point clouds, drawing parallels between optimal transport plans and shortest-path point cloud interpolation, and empirically demonstrated the effectiveness of this approach.
+194	Our method was tested on both single object datasets and large-scale indoor point clouds, and extensive experiments showed that it outperforms previous methods in both contexts.
+195	Additionally, we demonstrated that incorporating image-based features, such as color information, and point-wise high-level features, such as [DINOv2|MODEL] features, further enhances the point cloud denoising performance.
+196	8pt Acknowledgements Francis Engelmann is partially supported by a postdoctoral research fellowship from the ETH AI Center and an ETHZ Career Seed Award.

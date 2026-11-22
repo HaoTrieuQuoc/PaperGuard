@@ -1,0 +1,183 @@
+# dev paper 131: 978-3-031-73337-6_5 | Uni3DL: Unified Model for 3D and Language Understanding
+0	In this work, we present [Uni3DL|MODEL], a unified model for 3D and Language understanding.
+1	Distinct from existing unified vision-language models in 3D which are limited in task variety and predominantly dependent on projected multi-view images, [Uni3DL|MODEL] operates directly on point clouds.
+2	This approach significantly expands the range of supported tasks in 3D, encompassing both vision and vision-language tasks in 3D.
+3	At the core of [Uni3DL|MODEL], a query transformer is designed to learn task-agnostic semantic and mask outputs by attending to 3D visual features, and a task router is employed to selectively generate task-specific outputs required for diverse tasks.
+4	With a unified architecture, our [Uni3DL|MODEL] model enjoys seamless task decomposition and substantial parameter sharing across tasks.
+5	[Uni3DL|MODEL] has been rigorously evaluated across diverse 3D vision-language understanding tasks, including semantic segmentation, object detection, instance segmentation, visual grounding, 3D captioning, and text-3D cross-modal retrieval.
+6	It demonstrates performance on par with or surpassing state-of-the-art (SOTA) task-specific models.
+7	We hope our benchmark and [Uni3DL|MODEL] model will serve as a solid step to ease future research in unified models in the realm of 3D and language understanding.
+8	Project page: [URL] .
+9	3D perception technology stands as a fundamental element in the automatic understanding and operation within the physical world.
+10	It enhances various applications, including robotic navigation, object manipulation, autonomous driving, and virtual reality, thus improving machine-world interactions. 3D perception encompasses a broad spectrum of vision and vision-language tasks, such as 3D instance segmentation [CITE], semantic segmentation [CITE], visual grounding [CITE], object detection [CITE], retrieval [CITE] and captioning [CITE], this technology has witnessed remarkable advancements.
+11	Despite these successes, task-specific models in 3D perception often lack generalizability, constraining their effectiveness across varied tasks.
+12	In contrast, the broader scientific community, as exemplified by the grand unified theory (GUT) in physics [CITE], has consistently emphasized the importance of unification.
+13	Similarly, there is a growing trend towards unified models that integrate vision and language tasks, a concept that has demonstrated significant success in 2D domains [CITE].
+14	For example, [CLIP|MODEL] [CITE] employs vision-language contrastive learning for zero-shot transfer across different classification tasks.
+15	[Mask2former|MODEL] [CITE] leverages a transformer-based architecture for unifying generic segmentation tasks.
+16	Moreover, [XDecoder|MODEL] [CITE] and [Uni-Perceiver v2|MODEL] [CITE] adopt functionality unification modeling [CITE], covering both vision-only and vision-language tasks.
+17	These unified models exhibit greater versatility, efficient data utilization, and adaptability compared to task-specific models, resulting in heightened efficiency and conservation of resources during development.
+18	Extending these successes of unified vision-language modeling for 2D tasks [CITE] to 3D tasks remains a formidable challenge.
+19	This difficulty primarily stems from the substantial architectural differences between 2D and 3D models, along with the limited availability of extensive 3D datasets for [pre-training|STAGE] purposes.
+20	Several studies, including [CITE], have explored adapting [CLIP|MODEL], originally [pre-trained|STAGE] with 2D images, for 3D vision-language modeling.
+21	They achieve this by using projected multi-view images of point clouds in either training or testing phases.
+22	However, these methods have been mainly developed for classification tasks. 3D-VisTA [CITE] constructed large-scale 3D scene-text pairs dataset, and performed a vision-language [pre-training|STAGE] for 3D without the need for 2D [pre-trained|STAGE] models.
+23	However, it still requires [fine-tuning|STAGE] for specific tasks, and the parameters of each task head are totally different.
+24	Current unified vision-language models in 3D are summarized in Table 1, the scope of tasks supported by current 3D vision-language models is comparatively limited, with dense prediction tasks such as semantic and instance segmentation receiving less attention.
+25	Furthermore, most existing models necessitate the use of multi-view images rather than direct [training|STAGE] on 3D point clouds.
+26	This approach, while performing well, often results in the loss of critical information (e.g., 3D geometry) and leads to increased model complexity and overhead (multiple projected views required).
+27	In response to these improvement opportunities, we introduce a unified model for 3D perception that leverages both point clouds and language.
+28	[Uni3DL|MODEL] designs a query transformer that enables latent and textural queries to softly attend to 3D visual features.
+29	The integration of these elements allows for the processing of point features, textual queries, and latent queries, and generates semantic features and mask features.
+30	Then we designed a task router with multiple functional heads, which takes semantic features or mask features to predict diverse outputs.
+31	By combining the outputs from these functional heads, we are able to obtain the final results for various tasks.
+32	Our contributions are summarized as: We present [Uni3DL|MODEL], a unified model tailored for 3D vision and language comprehension.
+33	Its versatile architecture allows for the processing of both point clouds and textual inputs, generating diverse outputs including masks, classes, and texts.
+34	The model can be directly applied to dense prediction tasks (e.g., instance segmentation), even without task-specific [finetuning|STAGE].
+35	With a carefully designed query transformer decoder and task router, our model supports a wide range of vision-only and vision-language tasks within a single, unified architecture, and enjoys seamless task decomposition and substantial parameter sharing across tasks.
+36	Our results demonstrate enhanced or comparable performance against other multi-task and specialized models across a range of 3D vision-only and vision-language tasks.
+37	The pursuit of unified architectures with shared parameters across tasks is a key goal in computer vision and machine learning.
+38	Models like [CLIP|MODEL] [CITE] and [ALIGN|MODEL] [CITE] have made significant progress in merging vision and language through contrastive [pre-training|STAGE] on extensive web-sourced image-text pairs, enabling natural language-based zero-shot transfer for various tasks.
+39	Yet, their use has predominantly been confined to classification, indicating room for broader application.
+40	To broaden the scope, modeling in this domain has branched into two main categories: I/O unification and functional unification [CITE].
+41	Inspired by sequence-to-sequence (seq2seq) modeling in [NLP|MODEL] [CITE], I/O unification employs decoders to generate homogenous token sequences that are further processed by task-specific decoders.
+42	Prominent models such as [Flamingo|MODEL] [CITE], [OFA|MODEL] [CITE], and [GIT|MODEL] [CITE] have primarily concentrated on image-level tasks like image captioning and visual question answering ([VQA|DATASET]).
+43	Models like [Pix2Seq v2|MODEL] [CITE], [Unitab|MODEL] [CITE], and Unified-IO have extended this approach by incorporating discrete coordinate tokens in seq2seq modeling for localization tasks, with [Vision-LLM|MODEL] [CITE] and [MiniGPT-2|MODEL] [CITE] enhancing this capability using [pre-trained|STAGE] large language models.
+44	In contrast, functional unification models, exemplified by [X-Decoder|MODEL] [CITE] and [Uni-Perceiver v2|MODEL] [CITE], predict heterogeneous outputs and utilize various routers or headers to deliver final outputs for diverse tasks.
+45	These models typically comprise a vision encoder, a text encoder, and a general decoder.
+46	Our work aligns with the functional unification approach, but with a novel focus on 3D vision-language tasks, diverging from the conventional 2D paradigm.
+47	Initial efforts in 3D vision-language modeling, such as those by [PointCLIP|MODEL] [CITE], PointCLIP v2. [CITE], [CLIP2Point|MODEL] [CITE], and [ULIP|MODEL] [CITE], focus on adapting the 2D-based [CLIP|MODEL] [CITE] model for 3D applications.
+48	These works contribute to enhancing classification tasks for point clouds but often require additional components, like [3DETR|MODEL] [CITE], for tasks such as object detection.
+49	Furthermore, rather than directly processing point clouds, they typically rely on projected multi-view images from point clouds during [training|STAGE] or testing.
+50	Building on these developments, [Point-LLM|MODEL] [CITE], evolving from [ULIP-2|MODEL] [CITE] and incorporating the [Vicuna|MODEL] [CITE] language model, engages in a dual-stage training process of feature alignment and [instruction tuning|STAGE].
+51	This approach equips [Point-LLM|MODEL] with proficiency in classification, captioning, and dialogue.
+52	[UniT3D|MODEL] [CITE] introduces a unified framework employing transformer technology for 3D dense captioning and visual grounding, signifying a leap in simplifying 3D vision-language tasks.
+53	Further, 3D-VisTA [CITE], a [pre-trained|STAGE] transformer adept in 3D vision and text Alignment, excels in various tasks including 3D visual grounding and question answering.
+54	A key innovation of 3D-VisTA is the Scanscribe dataset, a novel contribution to 3D-VL [pre-training|STAGE], which uniquely operates without the need for multi-view images.
+55	However, 3D-VisTA [CITE] still requires [fine-tuning|STAGE] of task-specific heads for different applications.
+56	In conclusion, current models face notable limitations.
+57	They only support limited tasks, and often require additional task-specific module design and [fine-tuning|STAGE], as summarized in Table 1. Furthermore, they generally depend on multi-view images.
+58	Our method, however, extensively extends the range of tasks it can handle, particularly emphasizing dense prediction tasks such as semantic segmentation, instance segmentation, and grounded segmentation, all within a unified architecture using shared parameters.
+59	A distinctive aspect of our approach is its direct operation on point clouds, thereby bypassing the need for multi-view images.
+60	The [Uni3DL|MODEL] is a versatile architecture tailored for diverse 3D vision-language tasks, including 3D object classification, text-to-3D retrieval, 3D captioning, 3D semantic and instance segmentation, and 3D visual grounding.
+61	This architecture encompasses four integral modules: a Text Encoder for textual feature extraction; a Point Encoder dedicated to point feature learning; a Query Transformer Module with a sequence of cross-attention and self-attention layers to learn relations among object and text queries and voxel features from the Point Encoder; and a Task Router, adaptable and comprising multiple functional heads, including a text generation head for generating text outputs, a class head for object classification, and a mask head for producing segmentation masks, a grounding head for text-to-object grounding, and a 3D-Text matching head for 3D-text cross modal matching .
+62	With the combination of these functional heads, the task router selectively combines functional heads for different tasks.
+63	For example, the instance segmentation task combines object classification and mask prediction.
+64	Given an input point cloud P, our [Uni3DL|MODEL] leverages a 3D [U-Net|MODEL] EI to extract hierarchy voxel features V, along with a text encoder ET to obtain textural features FT RLT × C. Voxel features, textural features, along with learnable latent queries FQ RQ × C are fed into a unified decoder network to predict mask and semantic outputs, formulated as:
+65	where Om and Os denote mask outputs and semantic outputs, <,> denotes feature concatenation.
+66	The architecture of our point feature extraction network employs a sparse 3D convolutional U-net structure based on the MinkowskiEngine framework [CITE], featuring both an encoder and a decoder network.
+67	A colored input point cloud, denoted as P RN0 × 6, undergoes quantization into N0 voxels represented as V0 RN0 × 3, with each voxel capturing the average RGB color from the points it contains as the initial voxel features.
+68	Several convolutional and downsampling layers are sequentially applied to extract high-level voxel features, followed by deconvolutional and upsampling layers to recover voxels to their original resolutions.
+69	Supposing the [U-Net|MODEL] has S stages of feature blocks, at each stage s [1,..,S], we can get voxel features Vs RNs × Cs, where Ns denotes the number of valid voxels at stage s, and Cs denotes the corresponding feature dimension.
+70	We then project all voxel features to the same dimension D, resulting in a set of feature maps {Vs RNs × C}s=1S.
+71	The last feature map (VS) is used as point embeddings to calculate per-point mask, while the remaining feature maps {Vs}s=1S-1 are fed into the transformer module to enhance latent and text queries.
+72	For text inputs, we use the [CLIP|MODEL] tokenizer [CITE] along with a transformer-based network for textural feature learning.
+73	We follow query-based transformer architecture [CITE] to design our decoder network.
+74	Given voxel features {Vs}s=1S-1, our transformer module refines latent queries FQ and text queries FT by a sequence of L decoder layers.
+75	At each layer l=[1...,L], we refine queries by cross-attending to voxel features {Vs}s=1S-1, formulated as:
+76	We repeat this process for each feature level s=[1,2,...,S-1].
+77	Masked Attention.
+78	To enhance object localization capability, we follow the attention block design in [Mask2Fomer|MODEL] [CITE] and use masked attention instead of vanilla cross-attention where each query only attends to masked voxels predicted by the previous layer.
+79	Voxel Sampling.
+80	[Point|MODEL] clouds in a batch usually have different numbers of points, leading to differing voxel quantities.
+81	Current transformer implementations generally require a fixed length of inputs in each batch entry.
+82	To enable efficient batch-wise training, for each feature level s, before feeding voxel features into the decoder network.
+83	The sampled voxel features are then utilized across all cross-attention layers following [CITE].
+84	We further enhance object and text queries through self-attention layers and feed-forward layers, formulated as:
+85	To support diverse 3D vision-language tasks, we design multiple functional heads thus different tasks can be achieved by compositions of heads.
+86	For example, the 3D instance segmentation task includes two heads, object classification, and mask prediction.
+87	Consequently, the [Uni3DL|MODEL] model harnesses a consistent set of parameters, while applying unique routing strategies for each specific task, ensuring efficient task decomposition and substantial parameter reuse across different tasks.
+88	We show the head composition of different tasks in Table 2.
+89	Object Classification Head.
+90	We select the first Q output semantic outputs for object classification.
+91	Given refined semantic queries Os RQ× C, and K semantic classes with additional background class.
+92	We first feed all K+1 class names to the text encoder to get class embeddings Cemb R(K+1) × C , and calculate classification probabilities as Oc = Os · CembT, where · denotes the dot product between matrixes.
+93	During [training|STAGE], we calculate cross-entropy loss between predicted classification probabilities Oc and ground truth (GT) class labels Cgt to formulate classification loss as:
+94	where CE denotes cross-entropy loss.
+96	Given mask output Om RQ× C, and full-resolution voxel features Vs RN0 × C, we calculate voxel mask as Om = Om · VsT.
+97	The output voxel mask Om RQ× N0, where each row denotes a mask for the corresponding latent query.
+98	During [training|STAGE], given ground truth object mask Mgt, we calculate mask loss as:
+99	where BCE and [DICE|METRIC] denote binary cross-entropy loss and dice loss respectively.
+100	Grounding Head.
+101	Visual grounding requires matching text descriptions to visual objects.
+102	We first generate textural embeddings Temb RNr × C by feeding all referring sentences to the text encoder.
+103	We select the first Q output semantic queries Os RQ × C as object embeddings.
+104	Then, we calculate object-text similarity by
+105	where St RNr × Q and η denotes a learnable scaling parameter.
+106	Softmax operation is applied on the last dimension.
+107	Following [DETR|MODEL] [CITE], we use Hungarian matching to get ground truth matching labels Tgt RNr.
+108	We modified the original mask matching module in [DETR|MODEL] to adapt it for voxel masks.
+109	We then calculate cross-entropy loss as:
+110	Following the common practice of 3D visual grounding practice [CITE], we design a lightweight classification that takes textural embeddings as inputs and predicts the existence of all K candidate object categories.
+111	Given input textural embeddings Temb RNr × C, we use a single-layer MLP network to calculate the probabilities matrix Tcls RNr × K over K candidate object categories and calculate multi-label classification loss as:
+112	where Tclsgt RNr× K denotes the ground truth labels of category existence.
+113	Additional grounding mask Lgmask is calculated similarly to the mask head.
+114	The overall grounding loss is calculated as:
+115	Text Generation Head.
+116	In the context of 3D captioning, our method begins by generating textural embeddings for each token within the vocabulary, which comprises V tokens, utilizing the text encoder.
+117	Subsequently, we use the last LT semantic outputs generated by the decoder network and calculate the dot product against the token embeddings, resulting in an affinity matrix Scap RLT × V. The cross-entropy loss is calculated as:
+118	where ycap is the ground truth token indices.
+119	During [training|STAGE], a causal masking strategy is adopted in all self-attention layers of the decoder network.
+120	During [inference|STAGE], our model predicts one token at each time and gets 3D captions in an autoregressive way.
+121	Text-3D Matching Head.
+122	Our [Uni3DL|MODEL] uses decoupled point and text encoder networks.
+123	To predict text-3D matching, the last output semantic token is used as the shape embedding with a dimension of [R1|METRIC] × C. Given a batch of B text-shape pairs, the retrieval head computes the similarities between 3D shape embeddings and corresponding text embeddings as Sret RB × B, and calculates retrieval loss as:
+124	where ycap [R1|METRIC]× B denotes the ground truth matching indices.
+125	CL denotes contrastive loss defined in [CLIP|MODEL] [CITE].
+126	Multi-Task Training.
+127	During [pretraining|STAGE], we simultaneously [train|STAGE] the whole network with both object classification head, mask head, grounding head, text generation head, and text-3D matching head.
+128	The overall loss is formulated as:
+129	We [pretrain|STAGE] our [Uni3DL|MODEL] on three datasets, including [ScanNet|DATASET] (v2) [CITE] for instance segmentation, [ScanRefer|MODEL] [CITE] for visual grounding, and [Cap3D Objaverse|DATASET] [CITE] dataset for 3D captioning and text-3D cross-modal retrieval.
+130	[ScanNet|DATASET] (v2) [CITE] captures RGB-D videos with 2.5 million views from more than 1,500 3D scans.
+131	Following the official benchmark, we use 1,201 scenes for [training|STAGE], 312 for validation, and 100 indoor scenes for online evaluation.
+132	There are in total 20 semantic labels, 18 of which are instance classes.
+133	[ScanRefer|DATASET] [CITE] dataset contains 51,583 referring descriptions of 11,046 objects from 800 [ScanNet|DATASET] scenes.
+134	We use 562 scenes for [training|STAGE] and 141 scenes for evaluation.
+135	[Cap3D Objaverse|DATASET] [CITE] dataset, is derived from [Objaverse|DATASET], one of the largest 3D datasets with around 800K objects.
+136	It features 660K 3D-text pairs, created using an automated captioning process.
+137	We randomly select 80% for [training|STAGE] and the remaining 20% for evaluation.
+138	For model evaluation, other than [ScanNet|DATASET] (v2), [ScanRefer|DATASET], [Cap3D|DATASET], we use additional [S3DIS|MODEL] [CITE] to evaluate both semantic and instance segmentation, [Text2Shape|MODEL] [CITE] to evaluate text-to-3D retrieval.
+139	S3DIS dataset contains 6 large-scale areas with 271 scenes, and 13 semantic categories are annotated.
+140	Following previous works, we use 68 scenes in Area 5 for validation and the others for model training.
+141	[Text2Shape|MODEL] [CITE] contains 8,447 table instances and 6,591 chair instances from the [ShapeNet|DATASET] dataset, along with 75,344 natural language descriptions.
+142	We use the same training/test split as [CITE].
+143	In this work, we employ 150 latent queries and an additional latent query for scene-level tasks.
+144	The point encoder-decoder network is based on [Minkowski Res16UNet34C|MODEL] [CITE] and pretraiend from [Mask3D|MODEL] [CITE], and we use 12 transformer layers for the language encoder.
+145	Our Query Transformer module consists of 15 ([L|HPARAM_NAME]=[15|HPARAM_VALUE]) transformer layers.
+146	The segmentation weights λcls, λbce, λdice are set 2.0, 5.0, 5.0, grounding classification weight to λgc to 0.4, captioning and retrieval weight λcap, λret are set to 2.0.
+147	During [pretraining|STAGE], the voxel size is set to 0.02m for 3D scans (e.g., [ScanNet|DATASET] (v2)) and 0.01 for normalized 3D shapes (e.g., [Cap3D Objaverse|DATASET]), with a [batch size|HPARAM_NAME] of [8|HPARAM_VALUE] for 3D scans and 12 for 3D-text pairs.
+148	Input scenes are augmented by random flips along the X and Y axes, and rotations along the X, Y, and Z axes.
+149	Color augmentations, including jittering, brightness, and contrast adjustments, are also applied.
+150	The training process spans [50|HPARAM_VALUE] [epochs|HPARAM_NAME] using the [AdamW|OPTIMIZER] optimizer [CITE], taking approximately 20 hours on four NVIDIA A100 GPUs.
+151	Details about pertaining and task-specific [finetuning|STAGE] can be found in Appendix A.
+152	During [inference|STAGE], the top 200 (for S3DIS) and 500 (for [ScanNet|DATASET] (v2)) instances with the highest classification scores are retained for the instance segmentation task.
+153	We compare 3D semantic segmentation, object detection, and instance segmentation performance with previous [STOA|MODEL] methods in Table 3. From the table, our [Uni3DL|MODEL] method achieves comparable or superior performance than previous [STOA|MODEL] methods on semantic/instance segmentation on S3DIS and [ScanNet|DATASET] (v2) datasets.
+154	Specifically, our method archives the best performance on [ScanNet (v2)|DATASET] semantic segmentation, with a [mIoU|METRIC] of [76.2|VALUE]. Figure 6 shows qualitative results of our method.
+155	Additional qualitative results are presented in the Appendix C.2.
+156	We compare the 3D grounded segmentation performance of our [Uni3DL|MODEL] with previous [STOA|MODEL] methods [TGNN|MODEL] (GRU) [CITE] and [TGNN|MODEL] ([BERT|MODEL]) [CITE] in Table 3. Our method achieves significantly better performance than previous SOTA methods as indicated by [instance-average IoU|METRIC], and [accuracy|METRIC] at the [IoU|MODEL] thresholds of [0.25|VALUE] and [0.5|VALUE]. Figure 3 shows qualitative results of our method.
+157	More qualitative results are presented in Appendix C.3. Grounded localization performance can be found in Appendix B.2.
+158	From Table 3, our [Uni3DL|MODEL] model outperforms existing methods in 3D captioning on the [Cap3D Objaverse|DATASET] dataset, as evidenced by its superior BLEU-1 (B-1) [CITE], [ROUGE-L|METRIC](R) [CITE], and [METEOR|METRIC] (M) [CITE] scores.
+159	Specifically, on the [BLEU-1|METRIC] and [ROUGE-L|METRIC] scores, our method beats precious [STOA|MODEL] methods by a large margin (more than [20%|VALUE]).
+160	Qualitative analyses, illustrated in Figure 5, demonstrate our caption predictions closely align with the ground truth.
+161	Additional qualitative results are presented in the Appendix C.1. We use this [finetuned|STAGE] model to evaluate zero-shot 3D classification performance on [ModelNet40|DATASET]/10 dataset and results are provided in B.1.
+162	We evaluate text-to-3D retrieval performance on the Text2Shape [ShapeNet|DATASET] subset.
+163	From Table 3, our [Uni3DL|MODEL] model achieves comparable text-to-3D retrieval performance with [STOA|MODEL] task-specific methods, including [FTST|MODEL] [CITE], [FMM|MODEL] [CITE], [Y2S|MODEL] [CITE], and [Parts2Words|MODEL] [CITE], as indicated by [recall|METRIC] scores [R@1|METRIC] and [R@5|METRIC]. For the [Parts2Words|MODEL] method, we primarily compare its performance without using part information for a fair comparison.
+164	Qualitative results are provided in Appendix C.4.
+165	Effect of [Pretraining|STAGE].
+166	We assess the impact of [pretraining|STAGE] on downstream tasks.
+167	Ablation experiments are conducted by training separate models from scratch for various tasks, including [ScanNet|DATASET] (v2) semantic segmentation, S3DIS instance segmentation, [ScanRefer|DATASET] grounded segmentation, and Text2Shape retrieval.
+168	As evidenced in Table 4, the [pretraining|STAGE] stage significantly enhances performance across all downstream tasks.
+169	We show the qualitative comparison of the baseline model [trained|STAGE] from scratch and our [finetuned|STAGE] model on S3DIS instance segmentation in Figure 6.
+170	Effect of pertaining tasks.
+171	We further investigate the effect of each pertaining task, including instance/grounded segmentation, 3D captioning, and text-to-3D retrieval.
+172	In Table 5, we keep grounded segmentation while evaluating the significance of remaining [pretraining|STAGE] tasks.
+173	From Table 5, we have the following findings: 1) Instance segmentation benefits both grounded segmentation and text-3D cross-modal retrieval.
+174	Without instance segmentation task, the grounded segmentation [Acc@0.25|METRIC] drops from [37.8%|VALUE] to [33.8%|VALUE].
+175	This is because the grounding task itself is based on instance identification.
+176	Instance segmentation also helps to better learn object-text alignment and benefits text-3D cross-modal retrieval. 2) Caption and retrieval benefit each other.
+177	Without pertaining on the captioning task, the text-3D cross-modal retrieval [accuracy|METRIC] drops from [8.0%|VALUE] 5o [3.5%|VALUE] in terms of shape-to-text [R@1|METRIC] on the [Cap3D|DATASET] retrieval task.
+178	Without pertaining on the retrieval task, the captioning performance drops from [18.6%|VALUE] to [15.8%|VALUE] in terms of [ROUGE|METRIC] scores on the [Cap3D|DATASET] captioning task.
+179	In this work, we introduce a unified model named [Uni3DL|MODEL] for generalized 3D vision and language understanding tasks.
+180	We design a query transformer module to attentively align 3D features with latent and textural queries.
+181	A task router module with multiple functional heads is faithfully designed to support diverse vision-language tasks, including 3D object classification, 3D semantic/instance segmentation, 3D object detection, 3D grounded segmentation, 3D captioning, and text-3D cross-modal retrieval.
+182	Experiments on multiple benchmark datasets show comparable or even superior performance of our [Uni3DL|MODEL] model compared to the previous [STOA|MODEL] method.

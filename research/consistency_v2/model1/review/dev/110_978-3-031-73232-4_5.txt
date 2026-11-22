@@ -1,0 +1,179 @@
+# dev paper 110: 978-3-031-73232-4_5 | ItTakesTwo: Leveraging Peer Representations for Semi-supervised LiDAR Semantic Segmentation
+0	The costly and time-consuming annotation process to produce large training sets for modelling semantic LiDAR segmentation methods has motivated the development of semi-supervised learning (SSL) methods.
+1	However, such SSL approaches often concentrate on employing consistency learning only for individual LiDAR representations.
+2	This narrow focus results in limited perturbations that generally fail to enable effective consistency learning.
+3	Additionally, these SSL approaches employ contrastive learning based on the sampling from a limited set of positive and negative embedding samples.
+4	This paper introduces a novel semi-supervised LiDAR semantic segmentation framework called [ItTakesTwo|MODEL] ([IT2|MODEL]).
+5	[IT2|MODEL] is designed to ensure consistent predictions from peer LiDAR representations, thereby improving the perturbation effectiveness in consistency learning.
+6	Furthermore, our contrastive learning employs informative samples drawn from a distribution of positive and negative embeddings learned from the entire training set.
+7	Results on public benchmarks show that our approach achieves remarkable improvements over the previous state-of-the-art (SOTA) methods in the field.
+8	The code is available at: [URL] .
+9	Semi-supervised Learning LiDAR Semantic Segmentation
+10	* denotes equal contribution.
+11	([regular]) Email: yuyuan.liu@adelaide.edu.au.Outdoor LiDAR semantic segmentation is emerging as an important area of research given its application to self-driving vehicles [CITE].
+12	Although LIDAR data has advantages relative to photometric camera data, it also presents unique challenges, such as data sparsity [CITE] and varying point density [CITE].
+13	Most existing works alleviate these issues by transforming the LiDAR point-clouds to other representations, including range-based image [CITE], voxel grids [CITE], or fusing them with other modalities [CITE] and views [CITE].
+14	Despite their success, those methods rely on supervised learning that requires large labelled training sets, which can be problematic given the costly and time-consuming labelling process [CITE].
+15	These issues have motivated semi-supervised learning (SSL) innovations for LiDAR semantic segmentation [CITE], which require a small labelled dataset used in conjunction with a large unlabelled dataset.
+16	Consistency Learning, one of the main strategies explored in SSL for image semantic segmentation, penalises inconsistent predictions from perturbed inputs, where these perturbations take various forms, including input augmentation [CITE], adversarial noise [CITE], network perturbations [CITE] and [dropout|HPARAM_NAME] [CITE].
+17	The incorporation of strong and varied perturbations is crucial for enhancing generalisation [CITE].
+18	Current research [CITE] applies such consistency learning in SSL for LiDAR points using many strategies, such as laser-beam augmentation [CITE] or Mean Teacher (MT) [CITE] framework.
+19	Despite their success, these approaches solely rely on a single LiDAR representation (e.g., voxel grid) for [training|STAGE], which could potentially limit the model's ability to generalize effectively due to the restricted perturbations.
+20	Such an issue can be mitigated with the use of multiple LiDAR representations for consistency learning that explores the fundamental Clustering assumption, where the results from different representations naturally indicate the same underlying semantic information from the 3D LiDAR points.
+21	For example, as illustrated in Fig. 1, the class Terrain () in the top-right pixels and bottom-right voxels should be "clustered" according to the (left) original 3D point data.
+22	Thus, the peer LiDAR representations can be regarded as a novel form similar to perturbation, but yet under-explored in the field.
+23	Other disadvantages of focusing on only one of the representations when using small labelled datasets are: the range view suffers from the information loss during the projection process, particularly for the tail categories, such as Pole (), which has a low [mIoU|METRIC] of [52.02|VALUE]; and the voxel grid tends to show lower [accuracy|METRIC] in dense areas that are far away from the LiDAR source, such as Sidewalk (), which has a low [mIoU|METRIC] of [69.50|VALUE]. Such limited pseudo label results will inevitably introduce confirmation bias (i.e., the problem of relying on and reinforcing wrong predictions during [training|STAGE]), reducing even further the efficacy of consistency learning based on single representation [CITE].
+24	Another effective technique for semi-supervised LiDAR segmentation is contrastive learning [CITE], which consists of attracting positive and repelling negative embedding pairs at instance [CITE] or category [CITE] levels, thereby enhancing the latent space point distribution.
+25	However, to generate these pairs, methods typically rely on a limited number of embeddings extracted from randomly selected training samples due to the high computational cost associated with dense contrastive learning tasks [CITE].
+26	Unfortunately, this limited sample size hinders a comprehensive understanding of the distribution across the entire embedding space [CITE], resulting in suboptimal convergence of LiDAR segmentation in SSL.
+27	This limitation becomes particularly pronounced when dealing with embeddings from different models in multiple views, where potential noisy data [CITE] or model bias [CITE] from one network can adversely affect others, thereby impeding the optimization process.
+28	In this work, we propose a novel semi-supervised LiDAR semantic segmentation framework, named [ItTakesTwo|MODEL] ([IT2|MODEL]).
+29	[IT2|MODEL] employs consistency learning based on peer-representations perturbation, which enforces the consistent predictions across two different representations.
+30	Such perturbation contributes with a more effective SSL generalisation and alleviates issues related to pseudo label qualities from a single representation.
+31	Furthermore, we propose cross-distribution contrastive learning, where instead of randomly selecting training samples in the embedding space, we learn informative embedding distributions (also known as prototype) via Gaussian Mixture Models from both representations.
+32	Then the embedding samples are drawn from such prototypical distributions to produce representative features that enhance the understanding of the latent space in peer representation scenarios.
+33	In addition, instead of applying a single type of data augmentation to both LiDAR representations [CITE], we empirically show that applying different augmentations to distinct representations provides better generalisation.
+34	To summarise, our work makes the following key contributions: A novel SSL LiDAR segmentation framework ([IT2|MODEL]) that leverages peer-representation perturbation in consistency learning, encouraging the same predictions for the points with the same semantic meaning in different LiDAR representations; A new contrastive learning where informative positive and negative pairs of embeddings are sampled from prototype distributions (modeled via Gaussian Mixture Models) of both representations; and An innovative representation-specific data augmentation that enables [IT2|MODEL] achieve better generalisation.
+35	Our [IT2|MODEL] has state-of-the-art (SOTA) performance on [nuScenes|DATASET] [CITE], [SemanticKitti|DATASET] [CITE] and [ScribbleKitti|DATASET] [CITE], and we also achieve best performance with different sampling strategies to form the labelled and unlabelled subsets.
+36	Notably, in [nuScenes|DATASET] [CITE] dataset, we outperform the previous SOTA [CITE] by around [4.6%|VALUE] in the limited labelled data situations.
+37	LiDAR Semantic Segmentation is an essential task for autonomous driving [CITE].
+38	To more effectively extract the feature information from the unordered LiDAR point data, current approaches [CITE] transform such point data into different representations.
+39	[Range|MODEL] representation methods [CITE] transfer the LiDAR points to the spherical coordinates [CITE] and project them to the image space [CITE].
+40	[Voxel|MODEL] representation methods [CITE] voxelise the LiDAR points and project them into different sub-types of geometry views to alleviate the sparse data challenges [CITE], encompassing cartesian [CITE], spherical [CITE] and cylindrical [CITE] coordinate systems.
+41	Furthermore, some methods [CITE] take inputs from a combination of LiDAR representations [CITE] or incorporate inputs from camera modalities [CITE], fusing them in the intermediate layer to enhance feature understanding.
+42	Although these supervised methods show promising results [CITE], there has been a longstanding interest in minimising the extensive labeling efforts, with approaches such as scribble annotation [CITE], box supervision [CITE], active learning [CITE], and [SSL|MODEL] [CITE].
+43	In this paper, we focus on SSL to alleviate such annotation costs.
+44	Semi-supervised LiDAR Semantic Segmentation leverages unlabelled data to enhance the model's generalisation beyond the small labelled dataset.
+45	The current literature on LiDAR SSL primarily focuses on indoor [CITE] or object [CITE] point cloud scenarios, which have uniformly distributed and high density points in the scan.
+46	Such scenario is markedly different from the representation of outdoor LiDAR points that pose unique challenges, such as complex structure [CITE] and low density points [CITE].
+47	Previous semi-supervised LiDAR segmentation methods [CITE] mainly rely on contrastive learning to improve the latent space understanding.
+48	For instance, [GPC|MODEL] [CITE] utilises confidence-threshold to constrain potentially noisy pseudo labels, and [Lim3D|MODEL] [CITE] uses a memory bank to save negative samples.
+49	To increase the variation of the LiDAR data, [LaserMix|MODEL] [CITE] proposes a novel augmentation that mixes laser beams in various spatial positions and holds the consistency learning under the Mean Teacher (MT) architecture [CITE].
+50	However, these methods use only single LiDAR representations which, as explained in 1, imposes many limitations, such as limited perturbation effectiveness and poor performance for specific categories.
+51	Our framework introduces a novel peer-representation perturbation that employs various LiDAR representations during [training|STAGE], resulting in improved generalisation.
+52	[Contrastive Learning|MODEL] [CITE] enforces latent embeddings to be closer to instances with the same semantic meaning (i.e. positive) and to be far away from instances with different semantic meanings (i.e. negative).
+53	This approach has been explored in LiDAR segmentation [CITE], but the reliance on actual training samples leads to sub-optimal training as only a subset of embedding pairs [CITE] can be selected for computing the contrastive loss.
+54	This becomes more challenging when working with embeddings obtained from different representations [CITE], as potentially noisy predictions [CITE] from each representation can result in confirmation bias during [training|STAGE] [CITE].
+55	Prototypical contrastive learning [CITE] explores the use of a set of representative embeddings for the contrastive learning via memory bank [CITE], optimal transport [CITE], or deep clustering [CITE].
+56	Nevertheless, such prototypes represent the modes of a more complex underlying distribution of prototypes that has not been explored before for SSL LiDAR segmentation.
+57	In our framework, we employ Gaussian Mixture Models (GMMs) to represent class-specific embedding distributions from both LiDAR representations and to generate informative embeddings for all classes, enhancing the effectiveness of the contrastive learning.
+58	[baseline=-222] [anchor=south,font=, inner ysep=1.5pt](x); [line width = .35mm, dotted,->](x.south west)–(x.south east); [2][->]
+59	[baseline=-222] [anchor=south,font=, inner ysep=1.5pt](x)#2; [line width = .35mm, dotted,#1](x.south west)–(x.south east);
+60	Our approach is based on a labelled point dataset PL={(xi, yi)}i=1|PL| consisting of |PL| scans and an unlabelled set PU={(xi}i=1|PU| with |PU| scans.
+61	Each scan xi P R3× C × N has 3 spatial coordinates, with C denoting the number of features (intensity, elongation, etc.), N representing the number of points, and yi Y {0, 1}Y× N represents the one-hot label with Y being the number of classes in the labelled set.
+62	This point cloud dataset is transformed into the range and voxel representations to build the two peer representation datasets that is required by our method.
+63	These transformations are defined by [CITE] as: p → v: P→ V is a point to voxel projection function that forms VL={(xvi,yvi) | (xi,yi) PL }i=1|PL| and VU={xvi | xi PU }i=1|PU|, with each volume xvi V RCv × H × W × L having size H × W × L and Cv features, and the projected label being yvi{0, 1}Y × H × W × L in one-hot format. p → r: P→ R is a function to project point to the range image.
+64	With this, we build RL={(xri,yri) | (xi,yi) PL }i=1|PL| and RU={xri | xi PU }i=1|PU|, with each range image xri R RCr × U × V having size U × V with Cr features, and the projected label being yri {0, 1}Y × U × V.
+65	The inverse of the transformations above are respectively denoted by v→ p and r→ p.
+66	Based on the transformed range and voxel representations from PL and PU, we define the labelled set DL = {(xvi,yvi), (xri,yri) | (xvi,yvi) VL, (xri,yri) RL, }i=1|DL| and the larger unlabelled set DU = { (xvi, xri) | xvi VU, xri RU }i=1|DU|
+67	where |DL| ≤ |DU|.
+68	These datasets are used to [train|STAGE] our [IT2|MODEL] methodology in 3.1, while 3.2 describes our Gaussian Mixture Models (GMMs) based prototypical contrastive learning.
+69	Lastly, we introduce the details of our augmentation method in 3.3.
+70	As illustrated in Figure 2, our approach enforces prediction consistency between two peer representations to explore a potentially more effective perturbation.
+71	Our method can use various LiDAR representations, but
+72	we follow [CITE] and employ range and voxel networks for a fair comparison in the benchmark.
+73	The range image network consists of an FCN Network (e.g., [ResNet|MODEL] [CITE]) that maps the input to a latent dense feature space with fφFCN : R → I, where I RU× V × Dr with Dr denoting feature dimensionality.
+74	Then a segmentation head will map I to the categorical segmentation map with fφSEG: I → RU× V × Y. Similarly, the voxel network extracts features with fθEXR : V → K, where K RH× W × L × Dv with Dv denoting the feature dimensionality, followed by a segmentation head fθSEG: K → RH× W × L × Y. The peer representation consistency training depends on the following categorical distributions for both views:
+75	where yr and yv are the categorical distributions for the range image (in ωr in the U × V lattice Ωr) and voxel (in ωv in the H × W × L lattice Ωv) representations, and softmax(ω)(.) computes the softmax activation at ω.
+76	Based on these outputs, we perform the following cross-view transformations:
+77	where yr and yv represent the transformed hard pseudo label maps, cr and cv denote the transformed confidence maps for range and voxel representations, respectively, v → r = p → r ° v → p, r → v = p → v ° r → p, and the superscript ω indicates that we only consider the output at ω.
+78	We use the cross-view pseudo labels from Eq. (2) to formulate the loss function to train [IT2|MODEL], as follows:
+79	where we formulate the loss for each view as:
+80	with the loss function (.) denoting the combination of cross-entropy loss and [Lovasz-softmax|MODEL] [CITE] loss, following [CITE].
+81	We model the cross distribution of the embedding space using a multi-layer perceptron to generate latent embeddings in parallel with the segmentation head.
+82	Specifically, we obtain the range image embedding space via frφPRJ: I → RU× V× Z with Z denoting the pixel-wise number of dimensions in the projected space.
+83	Similarly, the voxel embedding space is obtained via fvθPRJ: K → RH× W × L × Z, where I and K are intermediate feature spaces introduced in 3.1. We formulate the observed embedding results with:
+84	where zr and zv represent the latent point-wise embeddings of the range and voxel representations, respectively.
+85	As mentioned in Sec. 2, contrastive learning methods [CITE] only use a limited subset of actual training samples present in a mini batch, potentially leading to suboptimal convergence with confirmation bias.
+86	We propose a novel approach to represent the range and voxel embeddings with class-specific Gaussian Mixture Models (GMMs).
+87	Such approach enables the sampling of the most informative embeddings, fostering a comprehensive understanding of the distribution across the feature space of different representations.
+88	In practice, we concatenate the embeddings from both range and voxel based on their categories, where such embedding set is defined by Gy = { (z,c,y) | z = zir(ωr), c = cir(ωr), y = yir(ωr) } {(z,c,y) | z = ziv(ωv), c = civ(ωv), y = yiv(ωv)} for the unlabelled data indexed by i {1,...,|DU|}, with the related confidence (i.e., cr and cv) and pseudo labels (i.e., yr and yv) from Eq. (2) at positions ωr Ωr and ωv Ωv.
+89	The class-specific GMMs are defined for both representations by
+90	where πym=Py(m|y) denotes the prior probability for the m-th GMM component of class y {0,1}Y, μym RZ and ym RZ × Z represent the mean and covariance of the corresponding GMM component and we fix [M|HPARAM_NAME]=[5|HPARAM_VALUE] for all experiments.
+91	The GMM parameter optimisation in (6) relies on the [EM|MODEL] [CITE] algorithm using the training set Gy defined above with the following steps:
+92	where Gy represents the set of embedding samples that share the same label y.
+93	The posterior qn,my estimates the responsibility of the nth embedding z from class y in Gy being assigned to the m-th component.
+94	The confidence cn represents the potential correctness of the pseudo label from (2), which is used as a weighting factor to reduce the effect of low-confidence segmentation results [CITE] in the estimation of the GMM parameters.
+95	Note that we maintain a uniform weight of πmy=1/M for each component [CITE] to prevent one component from dominating others.
+96	GMM-based Prototypical Contrastive Learning.
+97	The class-specific GMMs from Eq. (7) are used to generate a set of highly representative embeddings for the contrastive learning process explained next.
+98	These representative class-specific embeddings is denoted by Sy = { s | s ~ Py(z|y) }, with Py(z|y) being the class-specific GMM defined in (6).
+99	Subsequently, these generated virtual prototypes are utilised to guide the contrastive learning for the incoming embedding features from both range and voxel representations [CITE], without joining the backpropagation computation graph.
+100	We define the set of incoming features with the anchor set A ={ (z,y) } that is formed similarly to how we form the set Gy without including the confidence value.
+101	The samples in A are selectively chosen for backpropagation [CITE], but the informative samples in Sy contribute to a comprehensive understanding of the cross-distribution for both representations.
+102	The contrastive learning relies on the minimisation of the following loss:
+103	where Sy is the set of virtual negative embeddings for class y.
+104	Following [CITE], we apply spatial data augmentations to the pseudo-labeling strategy in (2) to increase the robustness of our approach to complex scenes.
+105	After experimenting with classic data augmentation processes (e.g., [CutMix|MODEL] [CITE] and [LaserMix|MODEL] [CITE]), we notice that the application of distinct spatial augmentations to different viewpoints in our [IT2|MODEL] framework results in more effective generalization.
+106	We have empirically found the multi-boxes [CutMix|MODEL] [CITE] augmentation for the range image and single-inclination [LaserMix|MODEL] [CITE] augmentation for the voxel representation yield the most robust results.
+107	Although this representation-specific data augmentation is not our main contribution, it is shown empirically to produce relevant improvements.
+108	Please see details in supplementary Sec. 2 .
+109	The overall training of our [IT2|MODEL] minimises the following loss function:
+110	where the entire training pipeline is performed in an end-to-end manner, where in each iteration, we minimise the loss from [IT2|MODEL](.) and cross(.) simultaneously.
+111	We evaluate our approach on three benchmarks, including [nuScenes|DATASET] [CITE], [SemanticKITTI|DATASET] [CITE] and [ScribbleKITTI|DATASET] [CITE].
+112	The [nuScenes|DATASET] [CITE] dataset has 29,130 training scans and 6,019 validation scans.
+113	Each LiDAR scan contains 32 beams with [-30°, 10°] vertical field of views (FOV).
+114	The dataset has 23 categories, but following previous works [CITE], we merge them into 16 for [training|STAGE] and validation.
+115	The [SemanticKITTI|DATASET] [CITE] and its extension [ScribbleKITTI|DATASET] [CITE] are popular laser-based segmentation benchmarks, where the latter one is based on line-scribbles labelling to reduce the annotation effort.
+116	The [SemanticKITTI|DATASET] [CITE] dataset has 19 categories for semantic segmentation, where every LiDAR scan contains 64 beams with [3°, -25°] vertical FOV.
+117	There are 22 sequences of LiDAR scans in the dataset, where sequences 0 to 9 are used for [training|STAGE] and validation.
+118	Following [CITE], we use 19,130 scans (sequences 0 to 7 and sequence 9) for [training|STAGE] and 4,071 scans from sequence 8 for validation.
+119	Sampling strategies.
+120	Previous works [CITE] propose different sampling strategies to select the labelled data for the semi-supervised learning setting, including: 1) uniform [CITE] sampling of the labelled data across all the training sequences, 2) partial [CITE] sampling of the labelled data only from certain sequences, and 3) sampling of significant [CITE] labelled frames from the sequences.
+121	In the experiment, we examine our approach under all these sampling protocols.
+123	We measure performance with mean intersection over union ([mIoU|METRIC]).
+124	In each benchmark, we use the sampling strategies above to label n% of the training set, with the rest (100-n)% being unlabelled.
+125	Implementation details.
+126	In the range view, we use the FIDNet architecture [CITE] with [ResNet34|MODEL] [CITE] backbone.
+127	The input range image has size 32× 1920 for [nuScenes|DATASET] [CITE] and 64×2048 for [SemanticKITTI|DATASET] [CITE] and [ScirbbleKITTI|MODEL] [CITE], following [CITE].
+128	In the voxel representation, we use the [Cylinder3D|MODEL] architecture [CITE], where we fix the intermediate layer at 16 dimensions with smaller resolution as specified in [CITE] for the uniform sampling experiments to enable a fair comparison.
+129	For contrastive learning, we build a 3-layer projector [CITE].
+130	The projector outputs an embedding map with 64 channels, where we apply the [temperature|HPARAM_NAME] factor τ=.1 in Eq. (8).
+131	See supplementary Sec. 3 and Sec. 7 for more details.
+132	Uniform sampling results.
+133	We first compare our method using the uniform sampling benchmark [CITE] in Tab. 1, with the experimental setup from [CITE] (i.e., architecture, split ID and the resolution of input representations).
+134	Our framework outperforms the previous SOTA [Lasermix|MODEL] [CITE] by a large margin for almost all partition protocols.
+135	For example, we observe ≈ 3.4% and ≈ 2.0% improvements on average for range and voxel representations, respectively.
+136	Notably, we highlight that our approach yields significant improvements for the 1% partition protocol in the line-scribble dataset [CITE], providing [8.28%|VALUE] improvement in the range image and [3.66%|VALUE] in the voxel representation.
+137	Partial and significant sampling results.
+138	In Tab. 2, we compare our results with [GPC|MODEL] [CITE] and lim3D [CITE] in partial sampling (par.) and significant sampling (sig.), based on both original performance and test time augmentation ([TTA|MODEL]).
+139	In the partial sampling protocol , our approach yields superior results across all the labelled data situations for both with and without [TTA|MODEL].
+140	Notably, our results surpass [GPC|MODEL] [CITE] by [4.5%|VALUE] and [3.6%|VALUE] in the limited 5% labelled data condition, demonstrating its good generalisation capability.
+141	In the significant sampling results, our method also achieves better performance than lim3D [CITE] for all the partition protocols.
+142	For example, our results are better than the previous SOTA by about [2.2%|VALUE] and 1.6% in 10% and 20% labelled data with [TTA|MODEL], respectively.
+143	Improvements from our contributions.
+144	Table 3 presents our ablation study on the [nuScenes|DATASET] [CITE] and [ScribbleKITTI|DATASET] [CITE] datasets across various partition protocols.
+145	We investigate the roles of the [IT2|MODEL] architecture, cross-distribution contrastive learning (Ctrs.), and representation-related data augmentation (Aug.).
+146	The baseline utilises network perturbation through single representations [CITE] from [CITE].
+147	Our [IT2|MODEL] architecture results in improvements of approximately [4.1%|VALUE] and [2.5%|VALUE] for the voxel representation in 10% labelled data for [nuScenes|DATASET] [CITE] and [ScribbleKITTI|DATASET] [CITE], respectively.
+148	The Ctrs. further improves by ≈ 2.4% and ≈ 1.1% for range and voxel representations in both datasets in 10% labelled data.
+149	Such enhancements show the effectiveness of our cross-distribution prototypes and contrastive learning strategy.
+150	Furthermore, [Aug.|MODEL] results in improvements of [2.2%|VALUE] and [1.4%|VALUE] for range and voxel representations in the [ScribbleKITTI|DATASET] [CITE] dataset for 10% labelled data, demonstrating the better generalisation brought by the representation-specific data augmentation.
+151	Cross-distribution contrastive learning.
+152	We investigate the impact of the hyperparameter τ from Eq. (8) in Fig. 4 using the 10% labelled protocol on the [nuScenes|DATASET] [CITE] dataset.
+153	Our observations indicate that [τ|HPARAM_NAME]=[0.10|HPARAM_VALUE] yields the best results, so we fix this value for all experiments.
+154	In Tab. 5, we compare our approach with our re-implementation of the label-guided pixel-wise contrastive learning [CITE] based on our [IT2|MODEL] architecture with different ratio of labelled data, where our method shows ≈ 1% improvement for both representations, demonstrating the effectiveness of our proposed cross-distribution contrastive learning.
+155	[Representation-specific|MODEL] augmentation.
+156	In Fig. 12, we have demonstrated the augmentation results for each representation in the [ScribbleKITTI|DATASET][CITE] dataset, where 'multi' denotes multi-box [CITE], and '1-inc' represents single inclination setups [CITE].
+157	In our framework, one representation's results rely on the other's generalisation.
+158	For instance, '[(multi) CutMix|MODEL]' reaches [57.1%|VALUE] [mIoU|METRIC] with '(1-inc) [LaserMix|MODEL],' improving by [0.5%|VALUE] compared to the results with '[LaserMix|MODEL].' Meanwhile, '[(multi) CutMix|MODEL]' combined with '(1-inc) [LaserMix|MODEL]' improves by [1.3%|VALUE] in the range and 0.7% in voxel representations compared to [LaserMix|MODEL] [CITE], highlighting the improved generalisation benefits from our augmentation.
+159	Ablation study for other representations.
+160	In Tab. 7, we conduct ablation studies with an additional representation, the Bird's Eye View (BEV), on the [nuScenes|DATASET] [CITE] dataset, where all the results in the table are based on [PolarNet|MODEL] [CITE].
+161	We re-implement the supervised results and single representation supervision [CITE] in the first and second rows, respectively.
+162	We emphasize that employing peer representations can significantly enhance performance compared to the single-representation baseline [CITE].
+163	For instance, under the 10% labelled partition protocol, employing [BEV|MODEL] (based on [PolarNet|MODEL] [CITE]) with the range image (based on [FidNet|MODEL] [CITE]) and with the voxel grid (based on [Cylinder3D|MODEL] [CITE]) lead to improvements of [2.4%|VALUE] and [3.9%|VALUE] in [mIoU|METRIC], respectively.
+164	Visualisation of prediction error maps.
+165	We compare the error maps from predictions in Fig. 7, including [Mean Teacher|MODEL] [CITE] (2nd column), [LaserMix|MODEL] [CITE] (3rd column) and ours (last column).
+166	The visualisations show the bird's eye view's output in the first row, followed by the range view results in the second row.
+167	Notably, our method's prediction demonstrates a superior qualitative result, exhibiting fewer mistaken predictions (highlighted in red ) and more correct predictions (marked in green ) for both views.
+168	T-SNE visualisation of the latent features.
+169	Figure 11 displays the latent embedding distribution from the [nuScenes|DATASET] [CITE] dataset.
+170	Fig. 11 shows the results without contrastive learning, Fig. 11 displays the results based on the label-guided contrastive learning [CITE], and our prototypical contrastive learning is in Fig. 11. The samples denoted by [draw=democolor, color=white, fill=democolor, star,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; and [draw=democolor, color=white, fill=democolor, circle,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; indicate the latent embeddings from range and voxel models, respectively, where different colours represent the classes.
+171	Fig. 11 displays an unstructured latent representation due to the absence of contrastive learning, but Fig. 11 successfully clusters class embeddings from to the same modalities (e.g., {[draw=democolor, color=white, fill=democolor, star,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; , [draw=democolor, color=white, fill=democolor, star,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; } and {[draw=democolor, color=white, fill=democolor, circle,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; , [draw=democolor, color=white, fill=democolor, circle,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; }), yet it fails to capture the semantic relationships between different modalities within the same category.
+172	Our method, depicted in Fig. 11, successfully clusters embeddings from the same class and different modalities {[draw=democolor, color=white, fill=democolor, star,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; , [draw=democolor, color=white, fill=democolor, circle,minimum width=0.25cm,minimum height=0.25cm,inner sep=0pt, circular drop shadow, very thick] at (0,0) ; }, enabling a more effective distribution of embeddings for subsequent segmentation.
+173	In this study, we introduced the novel semi-supervised LiDAR semantic segmentation method [ItTakesTwo|MODEL] ([IT2|MODEL]).
+174	[IT2|MODEL] improves generalisation with consistent predictions from peer LiDAR representations, and it also introduces a more effective contrastive learning using informative embeddings sampled from a learned distribution of positives and negatives.
+175	Finally, through experimental studies, we identify an efficient way to apply data augmentation to each representation.
+176	Our approach achieves best results across various benchmarks under all partition protocols, demonstrating its effectiveness.
+177	The limitations of the current work are twofold: 1) it only explores two representations for consistency learning, potentially leaving out other valuable input modalities; and 2) it utilises single models for pseudo-label generation, overlooking the potential benefits of fusing results from different representations.
+178	Addressing these limitations might further enhance the generalisation in the limited labelled data situation, so we plan to work on this point in the future.

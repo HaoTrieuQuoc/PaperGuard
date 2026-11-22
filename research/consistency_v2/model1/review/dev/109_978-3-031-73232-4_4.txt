@@ -1,0 +1,212 @@
+# dev paper 109: 978-3-031-73232-4_4 | 4D Contrastive Superflows are Dense 3D Representation Learners
+0	In the realm of autonomous driving, accurate 3D perception is the foundation.
+1	However, developing such models relies on extensive human annotations – a process that is both costly and labor-intensive.
+2	To address this challenge from a data representation learning perspective, we introduce [SuperFlow|MODEL], a novel framework designed to harness consecutive LiDAR-camera pairs for establishing spatiotemporal [pretraining|STAGE] objectives.
+3	[SuperFlow|MODEL] stands out by integrating two key designs: 1) a dense-to-sparse consistency regularization, which promotes insensitivity to point cloud density variations during feature learning, and 2) a flow-based contrastive learning module, carefully crafted to extract meaningful temporal cues from readily available sensor calibrations.
+4	To further boost learning efficiency, we incorporate a plug-and-play view consistency module that enhances the alignment of the knowledge distilled from camera views.
+5	Extensive comparative and ablation studies across 11 heterogeneous [LiDAR|DATASET] datasets validate our effectiveness and superiority.
+6	Additionally, we observe several interesting emerging properties by scaling up the 2D and 3D backbones during [pretraining|STAGE], shedding light on the future research of 3D foundation models for LiDAR-based perception.
+7	Code is publicly available at [URL] .
+8	[LiDAR|DATASET] Segmentation 3D Data [Pretraining|STAGE] Autonomous Driving Image-to-LiDAR Contrastive Learning Semantic Superpixels
+9	Driving perception is one of the most crucial components of an autonomous vehicle system.
+10	Recent advancements in sensing technologies, such as light detection and ranging ([LiDAR|DATASET]) sensors and surrounding-view cameras, open up new possibilities for a holistic, accurate, and 3D-aware scene perception [CITE].
+11	[Training|STAGE] a 3D perception model that can perform well in real-world scenarios often requires large-scale datasets and sufficient computing power [CITE].
+12	Different from 2D, annotating 3D data is notably more expensive and labor-intensive, which hinders the scalability of existing 3D perception models [CITE].
+13	Data representation learning serves as a potential solution to mitigate such a problem [CITE].
+14	By designing suitable [pretraining|STAGE] objectives, the models are anticipated to extract useful concepts from raw data, where such concepts can help improve models' performance on downstream tasks with fewer annotations [CITE].
+15	Recently, [Sautier|MODEL] [CITE] proposed [SLidR|MODEL] to distill knowledge from surrounding camera views – using a [pretrained|STAGE] 2D backbone such as [MoCo|MODEL] [CITE] and [DINO|MODEL] [CITE] – to [LiDAR|DATASET] point clouds, exhibiting promising 3D representation learning properties.
+16	The key to its success is the superpixel-driven contrastive objectives between cameras and [LiDAR|DATASET] sensors.
+17	Subsequent works further extended this framework from various aspects, such as class balancing [CITE], hybrid-view distillation [CITE], semantic superpixels [CITE], and so on.
+18	While these methods showed improved performance over their baselines, there exist several issues that could undermine the data representation learning.
+19	The first concern revolves around the inherent temporal dynamics of [LiDAR|DATASET] data [CITE].
+20	[LiDAR|DATASET] point clouds are acquired sequentially, capturing the essence of motion within the scene.
+21	Traditional approaches [CITE] often overlook this temporal aspect, treating each snapshot as an isolated scan.
+22	However, this sequential nature holds a wealth of information that can significantly enrich the model's understanding of the 3D environment [CITE].
+23	Utilizing these temporal cues can lead to more robust and context-aware 3D perception models, which is crucial for dynamic environments encountered in autonomous driving.
+24	Moreover, the varying density of [LiDAR|DATASET] point clouds presents a unique challenge [CITE].
+25	Due to the nature of [LiDAR|DATASET] scanning and data acquisition, different areas within the same scene can have significantly different point densities, which can in turn affect the consistency of feature representation across the scene [CITE].
+26	Therefore, a model that can learn invariant features regardless of point cloud density tends to be effective for recognizing the structural and semantic information in the 3D space.
+27	In lieu of existing challenges, we propose a novel spatiotemporal contrastive learning dubbed [SuperFlow|MODEL] to encourage effective cross-sensor knowledge distillation.
+28	Our approach features three key components, all centered around the use of the off-the-shelf temporal cues inherent in the [LiDAR|DATASET] acquisition process: We first introduce a straightforward yet effective view consistency alignment that seamlessly generates semantic superpixels with language guidance, alleviating the "self-conflict" issues in existing works [CITE].
+29	As opposed to the previous pipeline, our method also aligns the semantics across camera views in consecutive scenes, paving the way for more sophisticated designs.
+30	To address the varying density of [LiDAR|DATASET] point clouds, we present a dense-to-sparse regularization module that encourages consistency between features of dense and sparse point clouds.
+31	Dense points are obtained by concatenating multi-sweep [LiDAR|DATASET] scans within a suitable time window and propagating the semantic superpixels from sparse to dense points.
+32	By leveraging dense point features to regularize sparse point features, the model promotes insensitivity to point cloud density variations.
+33	To capture useful temporal cues from consecutive scans across different timestamps, we design a flow-based contrastive learning module.
+34	This module takes multiple LiDAR-camera pairs as input and excites strong consistency between temporally shifted representations.
+35	Analogous to existing image-to-LiDAR representation learning methods [CITE], we also incorporate useful spatial contrastive objectives into our framework, setting a unified pipeline that emphasizes holistic representation learning from both the structural 3D layouts and the temporal 4D information.
+36	The strong spatiotemporal consistency regularization in [SuperFlow|MODEL] effectively forms a semantically rich landscape that enhances data representations.
+37	As illustrated in Figure 1, our approach achieves appealing performance gains over state-of-the-art 3D [pretraining|STAGE] methods across a diverse spectrum of downstream tasks.
+38	Meanwhile, we also target at scaling the capacity of both 2D and 3D backbones during [pretraining|STAGE], shedding light on the future development of more robust, unified, and ubiquitous 3D perception models.
+39	To summarize, this work incorporates key contributions listed as follows: We present [SuperFlow|MODEL], a novel framework aimed to harness consecutive LiDAR-camera pairs for establishing spatiotemporal [pretraining|STAGE] objectives.
+40	Our framework incorporates novel designs including view consistency alignment, dense-to-sparse regularization, and flow-based contrastive learning, which better encourages data representation learning effects between camera and [LiDAR|DATASET] sensors across consecutive scans.
+41	Our approach sets a new state-of-the-art performance across 11 [LiDAR|DATASET] datasets, exhibiting strong robustness and generalizability.
+42	We also reveal intriguing emergent properties as we scale up the 2D and 3D backbones, which could lay the foundation for scalable 3D perception.
+43	LiDAR-based 3D Perception.
+44	The [LiDAR|DATASET] sensor has been widely used in today's 3D perception systems, credited to its robust and structural sensing abilities [CITE].
+45	Due to the sparse and unordered nature of [LiDAR|DATASET] point clouds, suitable rasterization strategies are needed to convert them into structural inputs [CITE].
+46	Popular choices include sparse voxels [CITE], bird's eye view maps [CITE], range view images [CITE], and multi-view fusion [CITE].
+47	While witnessing record-breaking performances on standard benchmarks, existing approaches rely heavily on human annotations, which hinders scalability [CITE].
+48	In response to this challenge, we resort to newly appeared 3D representation learning, hoping to leverage the rich collections of unlabeled [LiDAR|DATASET] point clouds for more effective learning from [LiDAR|DATASET] data.
+49	This could further enrich the efficacy of LiDAR-based perception.
+50	Data-Efficient 3D Perception.
+51	To better save annotation budgets, previous efforts seek 3D perception in a data-efficient manner [CITE].
+52	One line of research resorts to weak supervision, e.g., seeding points [CITE], active prompts [CITE], and scribbles [CITE], for weakly-supervised [LiDAR|DATASET] semantic segmentation.
+53	Another line of research seeks semi-supervised learning approaches [CITE] to better tackle efficient 3D scene perception and achieve promising results.
+54	In this work, different from the prior pursuits, we tackle efficient 3D perception from the data representation learning perspective.
+55	We establish several LiDAR-based data representation learning settings that seamlessly combine [pretraining|STAGE] with weakly- and semi-supervised learning, further enhancing the scalability of 3D perception systems.
+56	3D Representation Learning.
+57	Analog to 2D representation learning strategies [CITE], prior works designed contrastive [CITE], masked modeling [CITE], and reconstruction [CITE] objectives for 3D [pretraining|STAGE].
+58	Most early 3D representation learning approaches use a single modality for [pretraining|STAGE], leaving room for further development.
+59	The off-the-shelf calibrations among different types of sensors provide a promising solution for building [pretraining|STAGE] objectives [CITE].
+60	Recently, [SLidR|MODEL] [CITE] has made the first contribution toward multi-modal 3D representation learning between camera and [LiDAR|DATASET] sensors.
+61	Subsequent works [CITE] extended this framework with more advanced designs.
+62	[Seal|MODEL] [CITE] leverages powerful vision foundation models [CITE] to better assist the contrastive learning across sensors.
+63	Puy et al. [CITE] conducted a comprehensive study on the distillation recipe for better [pretraining|STAGE] effects.
+64	While these approaches have exhibited better performance than their baselines, they overlooked the rich temporal cues across consecutive scans, which might lead to sub-opt [pretraining|STAGE] performance.
+65	In this work, we construct dense 3D representation learning objectives using calibrated [LiDAR|DATASET] sequences.
+66	Our approach encourages the consistency between features from sparse to dense inputs and features across timestamps, yielding superiority over existing endeavors.
+67	4D Representation Learning.
+68	Leveraging consecutive scans is promising in extracting temporal relations [CITE].
+69	For point cloud data [pretraining|STAGE], prior works [CITE] mainly focused on applying 4D cues on object- and human-centric point clouds, which are often small in scale.
+70	For large-scale automotive point clouds, [STRL|MODEL] [CITE] learns spatiotemporal data invariance with different spatial augmentations in the point cloud sequence.
+71	[TARL|MODEL] [CITE] and [STSSL|MODEL] [CITE] encourage similarities of point clusters in two consecutive frames, where such clusters are obtained by ground removal and clustering algorithms, i.e., [RANSAC|MODEL] [CITE], [Patchwork|MODEL] [CITE], and [HDBSCAN|MODEL] [CITE].
+72	[BEVContrast|MODEL] [CITE] shares a similar motivation but utilizes BEV maps for contrastive learning, which yields a more effective implementation.
+73	The "one-fits-all" clustering parameters, however, are often difficult to obtain, hindering existing works.
+74	Different from existing methods that use a single modality for 4D representation learning, we propose to leverage LiDAR-camera correspondences and semantic-rich superpixels to establish meaningful multi-modality 4D [pretraining|STAGE] objectives.
+75	In this section, we first revisit the common setups of the camera-to-LiDAR distillation baseline ( 3.1).
+76	We then elaborate on the technical details of [SuperFlow|MODEL], encompassing a straightforward yet effective view consistency alignment ( 3.2), a dense-to-sparse consistency regularization ( 3.3), and a flow-based spatiotemporal contrastive learning ( 3.4).
+77	The overall pipeline of the proposed [SuperFlow|MODEL] framework is depicted in Figure 7.
+78	Problem Definition.
+79	Given a point cloud Pt = {pit, fit | i=1,...,N} with N points captured by a [LiDAR|DATASET] sensor at time t, where pi R3 denotes the coordinate of the point and fi RC is the corresponding feature, we aim to transfer knowledge from M surrounding camera images It = {Iit | i=1,...,M} into the point cloud.
+80	Here, Ii RH × W × 3 represents an image with height H and width W. Prior works [CITE] generate a set of class-agnostic superpixels Xi = {Xij | j = 1,...,V} for each image via the unsupervised SLIC algorithm [CITE] or the more recent vision foundation models (VFMs) [CITE], where V denotes the total number of superpixels.
+81	Assuming that the point cloud Pt and images It are calibrated, the point cloud pi = (xi, yi, zi) can be then projected to the image plane (ui, vi) using the following sensor calibration parameters:
+82	where K denotes the camera intrinsic matrix and c ← l is the transformation matrix from [LiDAR|DATASET] sensors to surrounding-view cameras.
+83	We also obtain a set of superpoints Y = {Yj | j = 1,...,V} through this projection.
+84	Network Representations.
+85	Let Fθp: RN × (3+C) → RN × D be a 3D backbone with trainable parameters θp, which takes [LiDAR|DATASET] points as input and outputs D-dimensional point features.
+86	Let Gθi: RH × W × 3 → RHS × WS × E be an image backbone with [pretrained|STAGE] parameters θi that takes images as input and outputs E-dimensional image features with stride S. Let Hωp: RN × D → RN × L and Hωi: RHS × WS × E → RH × W × L be linear heads with trainable parameters ωp and ωi, which project backbone features to L-dimensional features with 2-normalization and upsample image features to H × W with bilinear interpolation.
+87	[Pretraining|STAGE] Objective.
+88	The overall objective of image-to-LiDAR representation learning [CITE] is to transfer knowledge from the trained image backbone Gθi to the 3D backbone Fθp.
+89	The superpixels Xi generated offline, serve as an intermediate to effectively guide the knowledge transfer process.
+91	The class-agnostic superpixels Xi used in prior works [CITE] are typically instance-level and do not consider their actual categories.
+92	As discussed in [CITE], instance-level superpixels can lead to "self-conflict" problems, which undermines the effectiveness of [pretraining|STAGE].
+93	Superpixel Comparisons.
+94	Figure 5 compares superpixels generated via the unsupervised [SLIC|MODEL] [CITE] and VFMs.
+95	[SLIC|MODEL] [CITE] tends to over-segment objects, causing semantic conflicts.
+96	VFMs generate superpixels through a panoptic segmentation head, which can still lead to "self-conflict" in three conditions (see Figure 5): when the same object appears in different camera views, leading to different parts of the same object being treated as negative samples; when objects of the same category within the same camera view are treated as negative samples; when objects across different camera views are treated as negative samples even if they share the same label.
+97	Semantic-Related Superpixels Generation.
+98	To address these issues, we propose generating semantic-related superpixels to ensure consistency across camera views.
+99	Contrastive Vision-Language [Pre-training|STAGE] ([CLIP|MODEL]) [CITE] has shown great generalization in few-shot learning.
+100	Building on existing [VFMs|MODEL] [CITE], we employ [CLIP's|MODEL] text encoder and [fine-tune|STAGE] the last layer of the segmentation head from VFMs with predefined text prompts.
+101	This allows the segmentation head to generate language-guided semantic categories for each pixel, which we leverage as superpixels.
+102	As shown in Figure 5, we unify superpixels across camera views based on semantic category, alleviating the "self-conflict" problem in prior image-to-LiDAR contrastive learning pipelines.
+104	[LiDAR|DATASET] points are sparse and often incomplete, significantly restricting the efficacy of the cross-sensor feature representation learning process.
+105	In this work, we propose to tackle this challenge by combining multiple [LiDAR|DATASET] scans within a suitable time window to create a dense point cloud, which is then used to encourage consistency with the sparse point cloud.
+106	Point Cloud Concatenation.
+107	Specifically, given a keyframe point cloud Pt captured at time t and a set of sweep point clouds {Ps | s = 1,...,T} captured at previous times s, we first transform the coordinate (xs, ys, zs) of the sweep point cloud Ps to the coordinate systems of Pt, as they share different systems due to the vehicle's movement:
+108	where t ← s denotes the transformation matrix from the sweep point cloud at time s to the keyframe point cloud at time t.
+109	We then concatenate the transformed sweep points {Ps|s = 1,...T} with Pt to obtain a dense point cloud Pd.
+110	As shown in Figure 6, Pd fuses temporal information from consecutive point clouds, resulting in a dense and semantically rich representation for feature learning.
+111	Dense Superpoints.
+112	Meanwhile, we generate sets of superpoints Yd and Yt for Pd and Pt, respectively, using superpixels Xt.
+113	Both Pt and Pd are fed into the weight-shared 3D network Fθp and Hωp for feature extraction.
+114	The output features are grouped via average pooling based on the superpoint indices to obtain superpoint features Qd and Qt, where Qd RV × L and Qd RV × L. We expect Qd and Qt to share similar features, leading to the following D2S loss:
+115	where <·, ·> denotes the scalar product to measure the similarity of features.
+117	[LiDAR|DATASET] point clouds are acquired sequentially, embedding rich dynamic scene information across consecutive timestamps.
+118	Prior works [CITE] primarily focused on single [LiDAR|DATASET] scans, overlooking the consistency of moving objects across scenes.
+119	To address these limitations, we propose flow-based contrastive learning (FCL) across sequential [LiDAR|DATASET] scenes to encourage spatiotemporal consistency.
+120	Spatial Contrastive Learning.
+121	Our framework, depicted in Figure 7, takes three LiDAR-camera pairs from different timestamps within a suitable time window as input, , {(Pt, It), (Pt + [Δ t|HPARAM_NAME], It + [Δ t|HPARAM_NAME]), (Pt - [Δ t|HPARAM_NAME], It - [Δ t|HPARAM_NAME])}, where timestamp t denotes the current scene and [Δ t|HPARAM_NAME] is the timespan.
+122	Following previous works [CITE], we first distill knowledge from the 2D network into the 3D network for each scene separately.
+123	Taking (Pt, It) as an example, Pt and It are fed into the 3D and 2D networks to extract per-point and image features.
+124	The output features are then grouped via average pooling based on superpoints Yt and superpixels Xt to obtain superpoint features Qt and superpixel features Kt.
+125	A spatial contrastive loss is formulated to constrain 3D representation via [pretrained|STAGE] 2D prior knowledge.
+126	This process is formulated as follows:
+127	where τ > 0 is a [temperature|HPARAM_NAME] that controls the smoothness of distillation.
+128	Flow-Based Contrastive Learning.
+129	The spatial contrastive learning objective between images and point clouds, as depicted in (4), fails to ensure that moving objects share similar attributes across different scenes.
+130	To maintain consistency across scenes, a temporal consistency loss is introduced among superpoint features across different scenes.
+131	For the point clouds Pt and Pt + [Δ t|HPARAM_NAME], the corresponding superpoint features Qt and Qt + [Δ t|HPARAM_NAME] are obtained via their superpoints.
+132	The temporal contrastive loss operates on Qt and Qt + [Δ t|HPARAM_NAME]:
+133	The same function is also applied between Qt and Qt - [Δ t|HPARAM_NAME].
+134	This approach enables point features at time t to extract more context-aware information across scenes.
+136	We follow the seminar works [SLidR|MODEL] [CITE] and [Seal|MODEL] [CITE] when preparing the datasets.
+137	A total of eleven datasets are used in our experiments, including 1nuScenes [CITE], 2SemanticKITTI [CITE], 3Waymo [Open|MODEL] [CITE], 4ScribbleKITTI [CITE], 5RELLIS-3D [CITE], 6SemanticPOSS [CITE], 7SemanticSTF [CITE], 8SynLiDAR [CITE], 9DAPS-3D [CITE], 10Synth4D [CITE], and 11Robo3D [CITE].
+138	Due to space limits, kindly refer to the Appendix and [CITE] for additional details about these datasets.
+139	Implementation Details.
+140	[SuperFlow|MODEL] is implemented using the [MMDetection3D|MODEL] [CITE] and [OpenPCSeg|MODEL] [CITE] codebases.
+141	Consistent with prior works [CITE], we employ [MinkUNet|MODEL] [CITE] as the 3D backbone and [DINOv2|MODEL] [CITE] (with [ViT|MODEL] backbones [CITE]) as the 2D backbone, distilling from three variants: small (S), base (B), and large (L).
+142	Following [Seal|MODEL] [CITE], [OpenSeeD|MODEL] [CITE] is used to generate semantic superpixels.
+143	The framework is [pretrained|STAGE] end-to-end on 600 scenes from [nuScenes|DATASET] [CITE], then linear probed and [fine-tuned|STAGE] on [nuScenes|DATASET] [CITE] according to the data splits in [SLidR|MODEL] [CITE].
+144	The domain generalization study adheres to the same configurations as [Seal|MODEL] [CITE] for the other ten datasets.
+145	Both the baselines and [SuperFlow|MODEL] are [pretrained|STAGE] using eight GPUs for [50|HPARAM_VALUE] [epochs|HPARAM_NAME], while [linear probing|STAGE] and downstream [fine-tuning|STAGE] experiments use four GPUs for [100|HPARAM_VALUE] [epochs|HPARAM_NAME], all utilizing the [AdamW|OPTIMIZER] optimizer [CITE] and OneCycle scheduler [CITE].
+146	Due to space limits, kindly refer to the Appendix for additional implementation details.
+147	Evaluation Protocols.
+148	Following conventions, we report the Intersection-over-Union ([IoU|MODEL]) on each semantic class and mean [IoU|MODEL] ([mIoU|METRIC]) over all classes for downstream tasks.
+149	For 3D robustness evaluations, we follow [Robo3D|MODEL] [CITE] and report the mean Corruption Error (mCE) and mean Resilience Rate ([mRR|METRIC]).
+150	[Linear Probing|STAGE].
+151	We start by investigating the [pretraining|STAGE] quality via [linear probing|STAGE].
+152	For this setup, we initialize the 3D backbone Fθp with [pretrained|STAGE] parameters and [fine-tune|STAGE] only the added-on segmentation head.
+153	As shown in Table 1, [SuperFlow|MODEL] consistently outperforms state-of-the-art methods under diverse configurations.
+154	We attribute this to the use of temporal consistency learning, which captures the structurally rich temporal cues across consecutive scenes and enhances the semantic representation learning of the 3D backbone.
+155	We also observe improved performance with larger 2D networks (, from [ViT-S|MODEL] to [ViT-L|MODEL]), revealing a promising direction of achieving higher quality 3D [pretraining|STAGE].
+156	Downstream [Fine-Tuning|STAGE].
+157	It is known that data representation learning can mitigate the need for large-scale human annotations.
+158	Our study systematically compares [SuperFlow|MODEL] with prior works on three popular datasets, including [nuScenes|DATASET] [CITE], [SemanticKITTI|DATASET] [CITE], and [Waymo|DATASET] Open [CITE], under limited annotations for few-shot [fine-tuning|STAGE].
+159	From Table 1, we observe that [SuperFlow|MODEL] achieves promising performance gains among three datasets across all [fine-tuning|STAGE] tasks.
+160	We also use the [pretrained|STAGE] 3D backbone as initialization for the fully-supervised learning study on [nuScenes|DATASET] [CITE].
+161	As can be seen from Table 1, models [pretrained|STAGE] via representation learning consistently outperform the random initialization counterparts, highlighting the efficacy of conducting data [pretraining|STAGE].
+162	We also find that distillations from larger 2D networks show consistent improvements.
+163	Cross-Domain Generalization.
+164	To verify the strong generalizability of [SuperFlow|MODEL], we conduct a comprehensive study using seven diverse [LiDAR|DATASET] datasets and show results in Table 2. It is worth noting that these datasets are collected under different acquisition and annotation conditions, including adverse weather, weak annotations, synthetic collection, and dynamic objects.
+165	For all fourteen domain generalization [fine-tuning|STAGE] tasks, [SuperFlow|MODEL] exhibits superior performance over the prior arts [CITE].
+166	This study strongly verifies the effectiveness of the proposed flow-based contrastive learning for image-to-LiDAR data representation.
+167	Out-of-Distribution Robustness.
+168	The robustness of 3D perception models against unprecedented conditions directly correlates with the model's applicability to real-world applications [CITE].
+169	We compare our [SuperFlow|MODEL] with prior models in the [nuScenes-C|DATASET] dataset from the Robo3D benchmark [CITE] and show results in Table 3. We observe that models [pretrained|STAGE] using [SuperFlow|MODEL] exhibit improved robustness over the random initialization counterparts.
+170	Besides, we find that 3D networks with different capacities often pose diverse robustness.
+171	Quantitative Assessments.
+172	We visualize the prediction results [fine-tuned|STAGE] on [nuScenes|DATASET] [CITE], [SemanticKITTI|DATASET] [CITE] and [Waymo|DATASET] Open [CITE], compared with random initialization, [SLiDR|MODEL] [CITE], and [Seal|MODEL] [CITE].
+173	As shown in Figure 8, [Superflow|MODEL] performs well, especially on backgrounds, , "road" and "sidewalk" in complex scenarios.
+174	In this section, we are tailored to understand the efficacy of each design in our [SuperFlow|MODEL] framework.
+175	Unless otherwise specified, we adopt [MinkUNet-34|MODEL] [CITE] and [ViT-B|MODEL] [CITE] as the 3D and 2D backbones, respectively, throughout this study.
+176	3D Network Capacity.
+177	Existing 3D backbones are relatively small in scale compared to their 2D counterparts.
+178	We study the scale of the 3D network and the results are shown in Table 5. We observe improved performance as the network capacity scales up, except for [MinkUNet-101|MODEL] [CITE].
+179	We conjecture that this is due to the fact that models with limited parameters are less effective in capturing patterns during representation learning, and, conversely, models with a large set of trainable parameters tend to be difficult to converge.
+180	Representation Density.
+181	The consistency regularization between sparse and dense point clouds encourages useful representation learning.
+182	To analyze the degree of regularization, we investigate various point cloud densities and show the results in Table 4. We observe that a suitable point cloud density can improve the model's ability to feature representation.
+183	When the density of point clouds is too dense, the motion of objects is obvious in the scene.
+184	However, we generate superpoints of the dense points based on superpixels captured at the time of sparse points.
+185	The displacement difference of dynamic objects makes the projection misalignment.
+186	A trade-off selection would be two or three sweeps.
+187	Temporal Consistency.
+188	The ability to capture semantically coherent temporal cues is crucial in our [SuperFlow|MODEL] framework.
+189	In (5), we operate temporal contrastive learning on superpoints features across scenes.
+190	As shown in Table 7, we observe that temporal contrastive learning achieves better results compared to single-frame methods.
+191	We also compare the impact of frames used to capture temporal cues.
+192	When we use 3 frames, it acquires more context-aware information than 2 frames and achieves better results.
+193	Finally, we study the impact of the timespan between frames.
+194	The performance will drop with a longer timespan.
+195	We conjecture that scenes with short timespans have more consistency, while long timespans tend to have more uncertain factors.
+196	Component Analysis.
+197	In Table 6, we analyze each component in the [SuperFlow|MODEL] framework, including view consistency, dense-to-sparse regularization, and flow-based contrastive learning.
+198	The baseline is [SLiDR|MODEL] [CITE] with VFMs-based superpixels.
+199	View consistency brings slight improvements among the popular datasets with a few annotations.
+200	[D2S|MODEL] distills dense features into sparse features and it brings about [1%|VALUE] [mIoU|METRIC] gains.
+201	[FCL|MODEL] extracts temporal cues via temporal contrastive learning and it significantly leads to about [2.0%|VALUE] [mIoU|METRIC] gains.
+202	Visual Inspections.
+203	Similarity maps presented in Figure 21 denote the segmentation ability of our [pretrained|STAGE] model.
+204	The query points include "car", "manmade", "sidewalk", "vegetation", "driveable surface", and "terrain".
+205	[SuperFlows|MODEL] shows strong semantic discriminative ability without [fine-tuning|STAGE].
+206	We conjecture that it comes from three aspects: 1) View consistent superpixels enable the network to learn semantic representation; 2) Dense-to-sparse regularization enhances the network to learn varying density features; 3) Temporal contrastive learning extracts semantic cues across scenes.
+207	In this work, we presented [SuperFlow|MODEL] to tackle the challenging 3D data representation learning.
+208	Motivated by the sequential nature of [LiDAR|DATASET] acquisitions, we proposed three novel designs to better encourage spatiotemporal consistency, encompassing view consistency alignment, dense-to-sparse regularization, and flow-based contrastive learning.
+209	Extensive experiments across 11 diverse [LiDAR|DATASET] datasets showed that [SuperFlow|MODEL] consistently outperforms prior approaches in [linear probing|STAGE], downstream [fine-tuning|STAGE], and robustness probing.
+210	Our study on scaling up 2D and 3D network capacities reveals insightful findings.
+211	We hope this work could shed light on future designs of powerful 3D foundation models.
+212	Acknowledgements.
+213	This work was supported by the Scientific and Technological Innovation 2030 - "New Generation Artificial Intelligence" Major Project (No. 2021ZD0112200), the Joint Funds of the National Natural Science Foundation of China (No. U21B2044), the Key Research and Development Program of Jiangsu Province (No. BE2023016-3), and the Talent Research Start-up Foundation of Nanjing University of Posts and Telecommunications (No. NY223172).
+214	This work was also supported by the Ministry of Education, Singapore, under its MOE AcRF Tier 2 (MOET2EP20221- 0012), NTU NAP, and under the RIE2020 Industry Alignment Fund – Industry Collaboration Projects (IAF-ICP) Funding Initiative, as well as cash and in-kind contribution from the industry partner(s).
