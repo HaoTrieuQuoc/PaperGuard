@@ -6,6 +6,7 @@ import Overview from '../components/Overview'
 import FormatTab from '../components/FormatTab'
 import ConsistencyTab from '../components/ConsistencyTab'
 import ReferencesTab from '../components/ReferencesTab'
+import { AlertIcon } from '../components/ui/icons'
 
 export default function JobView({ id, tab, focus }: { id: string; tab: string; focus?: string }) {
   const [job, setJob] = useState<Job | null>(null)
@@ -200,7 +201,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
         {/* Diagnostic Notice for Wrong Template / Rejection */}
         {rejected && (
           <div className="rejection-banner">
-            <span className="rej-icon">⚠️</span>
+            <span className="rej-icon"><AlertIcon /></span>
             <div>
               <b>Chẩn đoán sai mẫu: Bài không đúng mẫu chuẩn Springer LNCS</b>
               <p>

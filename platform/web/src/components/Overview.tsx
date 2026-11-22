@@ -4,6 +4,7 @@ import type { ConsReport, JobResult, RefCounts, RefReport } from '../types'
 import { LABEL_COLORS, LABEL_DESC, LABEL_ORDER, STAGE_VI } from '../labels'
 import { buildIssues } from '../issues'
 import overviewCss from '../styles/overview.css?inline'   // mounted with the component only
+import { AlertIcon } from './ui/icons'
 
 const SEV_TEXT = { error: 'Bắt buộc sửa', warning: 'Nên sửa', info: 'Gợi ý' } as const
 const sec = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} giây`
@@ -554,7 +555,7 @@ function RefSummary({ rep, onGo }: { rep: RefReport | null; onGo: () => void }) 
           <div className="ref-audit-notes">
             {c.uncited > 0 && (
               <span className="ref-audit-item">
-                ⚠️ <b>{c.uncited}</b> tài liệu chưa được trích dẫn trong bài
+                <AlertIcon /> <b>{c.uncited}</b> tài liệu chưa được trích dẫn trong bài
               </span>
             )}
             {unresolved > 0 && (

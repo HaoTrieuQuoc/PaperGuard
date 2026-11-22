@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { api } from '../api'
 import type { RefEntry, RefReport, RefStatus } from '../types'
+import { AlertIcon, ErrorIcon, InfoIcon } from './ui/icons'
 
 const STATUS_META: Record<RefStatus, { label: string; short: string; hint: string }> = {
   VERIFIED: {
@@ -238,7 +239,7 @@ export default function ReferencesTab({ id }: { id: string }) {
   if (err) {
     return (
       <div className="card pad refs-empty">
-        <div className="refs-empty-icon">⚠️</div>
+        <div className="refs-empty-icon"><AlertIcon /></div>
         <h2>Chưa thể tải kết quả đối chiếu tài liệu tham khảo</h2>
         {err.includes('không đúng mẫu') ? (
           <p className="muted">{err}</p>
@@ -363,9 +364,9 @@ export default function ReferencesTab({ id }: { id: string }) {
               {uncitedCount === 0 ? (
                 <span className="badge-micro ok">100% tài liệu được trích dẫn</span>
               ) : (
-                <span className="badge-micro warn">⚠️ {uncitedCount} tài liệu chưa nhắc tới</span>
+                <span className="badge-micro warn"><AlertIcon /> {uncitedCount} tài liệu chưa nhắc tới</span>
               )}
-              {problems > 0 && <span className="badge-micro err">❌ {problems} trích dẫn thiếu mục</span>}
+              {problems > 0 && <span className="badge-micro err"><ErrorIcon /> {problems} trích dẫn thiếu mục</span>}
             </div>
           </div>
 
@@ -443,7 +444,7 @@ export default function ReferencesTab({ id }: { id: string }) {
         <section className="refs-callouts-grid">
           {problems > 0 && (
             <div className="ref-callout err">
-              <div className="ref-callout-icon">❌</div>
+              <div className="ref-callout-icon"><ErrorIcon /></div>
               <div className="ref-callout-content">
                 <div className="ref-callout-title">
                   <b>{problems} vị trí trích dẫn mồ côi (không có trong danh mục References)</b>
@@ -461,7 +462,7 @@ export default function ReferencesTab({ id }: { id: string }) {
 
           {rep.quality.duplicates.length > 0 && (
             <div className="ref-callout warn">
-              <div className="ref-callout-icon">⚠️</div>
+              <div className="ref-callout-icon"><AlertIcon /></div>
               <div className="ref-callout-content">
                 <div className="ref-callout-title">
                   <b>{rep.quality.duplicates.length} cặp tài liệu trùng lặp</b>: {rep.quality.duplicates.map(g => `[${g.join('] và [')}]`).join('; ')}
@@ -623,7 +624,7 @@ export default function ReferencesTab({ id }: { id: string }) {
                           {year && <span className="ref-meta-tag year">{year}</span>}
 
                           {isUncited ? (
-                            <span className="ref-meta-tag uncited">⚠️ Chưa trích dẫn</span>
+                            <span className="ref-meta-tag uncited"><AlertIcon /> Chưa trích dẫn</span>
                           ) : (
                             <span className="ref-meta-tag cited" title={`Trang: ${e.cited_at.map(c => c.page).join(', ')}`}>
                               📍 {e.cited_at.length} lần dẫn (Trang {e.cited_at.map(c => c.page).slice(0, 3).join(', ')}
@@ -879,7 +880,7 @@ function DetailPanel({ id, e }: { id: string; e: RefEntry }) {
             {e.flags.map((f, i) => (
               <li key={i} className={`rd-flag-item lvl-${f.level}`}>
                 <div className="flag-icon">
-                  {f.level === 'error' ? '❌' : f.level === 'warning' ? '⚠️' : 'ℹ️'}
+                  {f.level === 'error' ? <ErrorIcon /> : f.level === 'warning' ? <AlertIcon /> : <InfoIcon />}
                 </div>
                 <div className="flag-body">
                   <div className="flag-msg">{f.message}</div>
@@ -942,7 +943,7 @@ function DetailPanel({ id, e }: { id: string; e: RefEntry }) {
           </>
         ) : (
           <div className="rd-uncited-warning">
-            <b>⚠️ Tài liệu mồ côi: Không được trích dẫn trong thân bài</b>
+            <b><AlertIcon /> Tài liệu mồ côi: Không được trích dẫn trong thân bài</b>
             <p>
               Tài liệu số [{e.number}] xuất hiện trong danh mục References nhưng không tìm thấy vị trí trích dẫn tương ứng trong
               toàn bộ các trang thân bài. Giảng viên nên nhắc sinh viên kiểm tra lại việc trích dẫn hoặc loại bỏ tài liệu này.
