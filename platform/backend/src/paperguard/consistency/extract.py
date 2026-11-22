@@ -1,8 +1,7 @@
 """Rule-based fact extraction (source "rules"): numeric claims from sentences and table cells, each with the
 metric / model / dataset / split it is about and the evidence (page + box) of every part.
 
-This is the fallback used while FactTagger (LUKE NER + RE) is not installed, and the table reader also complements
-FactTagger. Every claim says how sure the extraction is (`conf`) and why (`caveats`); the checker only lets
+This is the fact source of the rule-based number check; the table reader reads the cells. Every claim says how sure the extraction is (`conf`) and why (`caveats`); the checker only lets
 well-founded claims raise a "contradiction", the rest can at most ask for a review.
 """
 from __future__ import annotations

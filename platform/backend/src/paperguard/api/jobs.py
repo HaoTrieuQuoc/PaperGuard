@@ -40,9 +40,6 @@ class JobManager:
         self.refs_cfg = refs_cfg or {}
         self.ref_q: queue.Queue = queue.Queue()       # online verification: network-bound, its own worker
         self.ref_locks: dict[str, threading.Lock] = {}
-        self.ft_q: queue.Queue = queue.Queue()        # FactTagger: GPU-bound, after the job, one paper at a time
-        self.ft_pending: set[str] = set()
-        threading.Thread(target=self._ft_worker, daemon=True, name="facttagger").start()
         for d in sorted(self.root.iterdir()):
             f = d / "job.json"
             if f.exists():
@@ -204,59 +201,10 @@ class JobManager:
         s = rep.get("summary") or {}
         return {"source": rep.get("source"), "contradiction": s.get("n_contradiction", 0),
                 "needs_review": s.get("n_needs_review", 0), "supported": s.get("n_supported", 0),
-                "error": rep.get("error")}
+                "fields": len((rep.get("fields") or {}).get("findings") or []), "error": rep.get("error")}
 
     def _save_consistency(self, jid: str, rep: dict):
         (self.root / jid / "consistency.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
-
-    def _ft_background(self) -> bool:
-        ft = self.cons_cfg.get("facttagger") or {}
-        return bool(self.cons_cfg.get("enabled", True) and ft.get("enabled") and ft.get("background", True))
-
-    def queue_facttagger(self, jid: str, rep: dict):
-        """Mark the rule-based report as waiting for FactTagger and queue the paper."""
-        rep["facttagger"] = {"status": "queued"}
-        self._save_consistency(jid, rep)
-        with self.lock:
-            if jid in self.ft_pending:
-                return
-            self.ft_pending.add(jid)
-        self.ft_q.put(jid)
-
-    def _ft_worker(self):
-        from ..pipeline import run_consistency
-
-        if self._ft_background():
-            try:                                       # load the two LUKE models now, not on the first paper
-                from ..consistency.facttagger_engine import get_engine
-                get_engine(self.cons_cfg)
-            except Exception:
-                traceback.print_exc()
-        while True:
-            jid = self.ft_q.get()
-            try:
-                res = self.result(jid)
-                f = self.root / jid / "consistency.json"
-                if not res or not f.exists():
-                    continue
-                cur = json.loads(f.read_text(encoding="utf-8"))
-                cur["facttagger"] = {"status": "running"}
-                self._save_consistency(jid, cur)
-                t = time.perf_counter()
-                rep = run_consistency(res["paper"], self.pdf_path(jid), None, self.root / jid, self.cons_cfg)
-                ok = str(rep.get("source", "")).startswith("facttagger")
-                rep["facttagger"] = {"status": "done" if ok else "failed",
-                                     "ms": round((time.perf_counter() - t) * 1000, 1)}
-                self._save_consistency(jid, rep)
-                job = self.jobs.get(jid)
-                if job:
-                    job["consistency"] = self._cons_summary(rep)
-                    self._save(job)
-            except Exception:
-                traceback.print_exc()
-            finally:
-                with self.lock:
-                    self.ft_pending.discard(jid)
 
     def consistency(self, jid: str, rerun: bool = False) -> dict | None:
         """consistency.json; computed on demand for jobs checked before the module existed (no LayoutNet rerun)."""
@@ -267,9 +215,6 @@ class JobManager:
         if f.exists() and not rerun:
             rep = json.loads(f.read_text(encoding="utf-8"))
             if rep.get("schema") == SCHEMA and not rep.get("error"):
-                st = (rep.get("facttagger") or {}).get("status")
-                if st in ("queued", "running") and jid not in self.ft_pending:
-                    self.queue_facttagger(jid, rep)        # queued before a server restart
                 return rep
         res = self.result(jid)
         if not res or (res.get("format") or {}).get("rejected"):
@@ -355,8 +300,6 @@ class JobManager:
                 job["references"] = self._ref_summary(refs) if refs else {"status": "skipped"}
                 self._save(job)
                 self.verify_references(jid)           # online part runs on its own worker; Format is already shown
-                if cons is not None and not cons.get("error") and self._ft_background():
-                    self.queue_facttagger(jid, cons)    # FactTagger refines Consistency after the job is shown
             except Exception as e:
                 job.update(status="failed", error=f"{type(e).__name__}: {e}", trace=traceback.format_exc(limit=5))
             job["finished_at"] = _now()

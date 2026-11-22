@@ -23,12 +23,6 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
 
   const load = () => api.consistency(id).then(r => { setRep(r); setErr(null) }).catch(e => setErr(String(e.message ?? e)))
   useEffect(() => { load() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const ftBusy = rep?.facttagger?.status === 'queued' || rep?.facttagger?.status === 'running'
-  useEffect(() => {
-    if (!ftBusy) return
-    const t = window.setInterval(load, 3000)
-    return () => window.clearInterval(t)
-  }, [ftBusy, id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     try { setReviews(JSON.parse(localStorage.getItem(`pg-cons-review-${id}`) || '{}')) } catch { setReviews({}) }
   }, [id])
@@ -59,8 +53,6 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
       return n })
   }
   const rerun = async () => { setBusy(true); await api.rerunConsistency(id).catch(() => {}); await load(); setBusy(false) }
-  const upload = async (file?: File) => { if (!file) return; setBusy(true)
-    await api.uploadFactTagger(id, file).catch(e => alert(e.message)); await load(); setBusy(false) }
 
   return (
     <div className="ws">
@@ -83,9 +75,8 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
           </div>
         </header>
         <div className="side-body">
-          <p className="side-note">Nguồn fact: <b>{rep.source !== 'rules' ? (rep.source === 'facttagger' ? 'FactTagger' : 'FactTagger + luật') : 'bộ trích xuất theo luật'}</b>.
+          <p className="side-note">Nguồn fact: <b>bộ trích xuất theo luật</b>.
             PaperGuard chỉ so các số cùng mô hình, metric, dataset; không kết luận “sai”, giảng viên quyết định.
-            {ftBusy && <span><br />FactTagger đang phân tích bài này, kết quả sẽ tự cập nhật…</span>}
             {rep.warnings.map((w, i) => <span key={i}><br />⚠ {w}</span>)}</p>
           {view === 'issues' && findings.length === 0 && (
             <div className="empty-state"><span className="big">✓</span><b>Không thấy số liệu nào lệch nhau</b>
@@ -131,12 +122,9 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
               <span className="muted small"><br />{r.text.location_label} ↔ {r.cell.location_label}</span></button></li>))}</ul>}
           {view === 'tables' && <TableGrid tables={rep.tables} onPage={setPage} focus={focus} />}
           <details className="cons-more">
-            <summary>Chi tiết kỹ thuật & FactTagger</summary>
+            <summary>Chi tiết kỹ thuật</summary>
             <p className="muted small">Bảng đọc được: {rep.tables.map(t => `${t.label} (${t.cells_used} ô)`).join(', ') || 'không có'}.
               Bỏ qua: {Object.entries({ ...s.skipped, ...s.unresolved }).map(([k, v]) => `${k}: ${v}`).join(' · ') || '—'}</p>
-            <p className="small"><a href={api.factTaggerInputUrl(id)}>Tải bảng từ (word table) làm đầu vào FactTagger</a></p>
-            <label className="small">Nạp output FactTagger (<code>*_fact.json</code>): <input type="file" accept=".json" disabled={busy}
-              onChange={e => upload(e.target.files?.[0])} /></label>
             <p><button className="b2 ghost" disabled={busy} onClick={rerun}>{busy ? 'Đang chạy…' : 'Chạy lại đối chiếu'}</button></p>
           </details>
         </div>

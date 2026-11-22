@@ -1,0 +1,288 @@
+"""Consistency v2: AI Field Tagger (Model 1) + Field Compatibility Checker (Model 2).
+
+Ported from research/consistency_v2 (pipeline.py, model1/hybrid.py, model2/build_pairs.py).
+
+  sentences --Model 1--> field spans (DATASET, MODEL, METRIC, STAGE, OPTIMIZER, HPARAM_NAME, HPARAM_VALUE, VALUE)
+            --linking--> field pairs inside one sentence (METRIC-VALUE, HPARAM, OPTIMIZER-HPARAM, DATASET-METRIC)
+            --Model 2--> COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN per pair
+  -> a field card per paper (absent field = NOT_MENTIONED) and findings (UNUSUAL / INCOMPATIBLE) with PDF evidence.
+
+Models (git-ignored): backend/models/field_tagger and backend/models/field_compat, or the env variables
+PAPERGUARD_FIELD_TAGGER_DIR / PAPERGUARD_FIELD_COMPAT_DIR. Without torch or the models, check_fields() returns
+an "unavailable" report and the rest of the consistency module is unaffected.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from . import knowledge as K
+from . import rules as R
+
+SCHEMA = "pg-fieldcheck-1.0"
+FIELDS = ("MODEL", "DATASET", "METRIC", "OPTIMIZER", "STAGE", "HPARAM_NAME", "HPARAM_VALUE", "VALUE")
+FLAG = ("INCOMPATIBLE", "UNUSUAL")
+SKIP_SECTIONS = ("references", "back")
+_ROOT = Path(__file__).resolve().parents[4]          # platform/backend
+
+
+def _dir(env: str, name: str, cfg_file: str) -> Path | None:
+    d = os.environ.get(env)
+    p = Path(d) if d else _ROOT / "models" / name
+    return p if (p / cfg_file).exists() else None
+
+
+# ------------------------------------------------------------------ Model 1
+def _combine(model_spans, rule_spans, cfg):
+    """Per label: "model" keeps the model's spans, "rule" uses the regex spans instead, "union" adds regex spans
+    that overlap no model span, "override" lets regex spans win (model/hybrid.py)."""
+    ov = lambda a, b: a["s"] < b["e"] and b["s"] < a["e"]
+    out = list(model_spans)
+    for lab, st in cfg.items():
+        rs = [r for r in rule_spans if r["label"] == lab]
+        if st == "model" or not rs and st != "rule":
+            continue
+        if st == "rule":
+            out = [m for m in out if m["label"] != lab]
+            out += [r for r in rs if not any(ov(r, m) for m in out)]
+        elif st == "union":
+            out += [r for r in rs if not any(ov(r, m) for m in out)]
+        elif st == "override":
+            out = [m for m in out if not any(ov(m, r) for r in rs)] + rs
+    return sorted(out, key=lambda x: (x["s"], x["e"]))
+
+
+class FieldTagger:
+    def __init__(self, model_dir: str | Path, device: str | None = None):
+        import torch
+        from transformers import AutoModelForTokenClassification, AutoTokenizer
+        self.torch = torch
+        d = Path(model_dir)
+        cfg = json.loads((d / "fieldtagger_config.json").read_text(encoding="utf-8"))
+        self.labels, self.max_len = cfg["labels"], int(cfg["max_len"])
+        self.tok = AutoTokenizer.from_pretrained(d)
+        self.model = AutoModelForTokenClassification.from_pretrained(d).eval()
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.model.to(self.device)
+        h = d / "hybrid_config.json"
+        self.hybrid = json.loads(h.read_text(encoding="utf-8"))["config"] if h.exists() else {}
+
+    def __call__(self, texts: list[str], bs: int = 32) -> list[list[dict]]:
+        out = []
+        for i in range(0, len(texts), bs):
+            chunk = texts[i:i + bs]
+            enc = self.tok(chunk, truncation=True, max_length=self.max_len, padding=True,
+                           return_offsets_mapping=True, return_tensors="pt")
+            offs = enc.pop("offset_mapping").tolist()
+            with self.torch.no_grad():
+                pred = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits.argmax(-1).cpu().tolist()
+            for text, o, p in zip(chunk, offs, pred):
+                spans, cur = [], None
+                for (a, b), q in zip(o, p):
+                    lab = self.labels[q]
+                    if a == b or lab == "O":
+                        cur = None
+                        continue
+                    pre, t = lab.split("-", 1)
+                    if pre == "B" or cur is None or cur["label"] != t:
+                        cur = {"s": a, "e": b, "label": t}
+                        spans.append(cur)
+                    else:
+                        cur["e"] = b
+                if self.hybrid:
+                    rule = [{"s": s, "e": e, "label": l} for s, e, l in R.find(text) if l in self.hybrid]
+                    spans = _combine(spans, rule, self.hybrid)
+                out.append(spans)
+        return out
+
+
+# ------------------------------------------------------------------ linking (model2/build_pairs.py)
+RESPECTIVELY = re.compile(r"(?i)\brespectively\b")
+
+
+def links(text: str, spans: list[dict]) -> list[tuple[str, dict, dict]]:
+    sp = sorted(spans, key=lambda x: x["s"])
+    by = defaultdict(list)
+    for x in sp:
+        by[x["label"]].append(x)
+    out = []
+    for v in by["VALUE"]:                    # METRIC -> VALUE: nearest metric left of the value, within 80 chars
+        left = [m for m in by["METRIC"] if m["e"] <= v["s"] and v["s"] - m["e"] <= 80]
+        if left:
+            out.append(("METRIC-VALUE", left[-1], v))
+    names = by["HPARAM_NAME"]
+    for v in by["HPARAM_VALUE"]:             # first value after the name, or "300 epochs"
+        before = [n for n in names if n["e"] <= v["s"] and v["s"] - n["e"] <= 40]
+        after = [n for n in names if n["s"] >= v["e"] and n["s"] - v["e"] <= 2]
+        if after:
+            out.append(("HPARAM", after[0], v))
+        elif before:
+            n = before[-1]
+            if not any(n["e"] <= m["s"] < v["s"] for m in names if m is not n):
+                out.append(("HPARAM", n, v))
+    for o in by["OPTIMIZER"]:
+        for n in names:
+            if K.judge_optimizer(text[o["s"]:o["e"]], text[n["s"]:n["e"]]) is not None:
+                out.append(("OPTIMIZER-HPARAM", o, n))
+    for d in by["DATASET"]:
+        for m in by["METRIC"]:
+            out.append(("DATASET-METRIC", d, m))
+    resp = bool(RESPECTIVELY.search(text))
+    # "A and B are set to x and y, respectively": nearest-left linking is wrong, keep only adjacent pairs
+    return [(t, a, b) for t, a, b in out
+            if not (resp and t in ("HPARAM", "METRIC-VALUE") and a["e"] <= b["s"] and b["s"] - a["e"] > 8)]
+
+
+def mark(text: str, a: tuple, b: tuple) -> str:
+    (s1, e1, t1), (s2, e2, t2) = sorted([(a[0], a[1], "a"), (b[0], b[1], "b")])
+    return (text[:s1] + f"<{t1}> " + text[s1:e1] + f" </{t1}>" + text[e1:s2] + f"<{t2}> " + text[s2:e2] + f" </{t2}>"
+            + text[e2:])
+
+
+# ------------------------------------------------------------------ Model 2
+class CompatChecker:
+    """Rules (knowledge.py) for HPARAM / OPTIMIZER-HPARAM; the SciBERT pair classifier for METRIC-VALUE;
+    DATASET-METRIC from the dataset's task: dev knowledge (seen_datasets.json) plus the metrics the same paper
+    reports with that dataset in other sentences (unseen dataset without such evidence -> UNKNOWN)."""
+
+    def __init__(self, model_dir: str | Path, device: str | None = None, min_support: int = 1):
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        self.torch = torch
+        d = Path(model_dir)
+        cfg = json.loads((d / "fieldcompat_config.json").read_text(encoding="utf-8"))
+        self.labels, self.max_len = cfg["labels"], int(cfg["max_len"])
+        self.tok = AutoTokenizer.from_pretrained(d)
+        self.model = AutoModelForSequenceClassification.from_pretrained(d).eval()
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.model.to(self.device)
+        s = d / "seen_datasets.json"
+        self.seen = {k: set(v) for k, v in json.loads(s.read_text(encoding="utf-8")).items()} if s.exists() else {}
+        self.min_support = min_support
+
+    @staticmethod
+    def _window(text: str, n: int = 600) -> str:
+        i, j = text.find("<"), text.rfind(">")
+        s = max(0, min(i - 200, len(text) - n))
+        return text[s:max(j + 200, s + n)]
+
+    def _classify(self, pairs: list[dict], bs: int = 32) -> list[str]:
+        res = []
+        for i in range(0, len(pairs), bs):
+            chunk = pairs[i:i + bs]
+            enc = self.tok([p["type"] + " : " + p["a"] + " | " + p["b"] for p in chunk],
+                           [self._window(p["marked"]) for p in chunk], truncation="only_second",
+                           max_length=self.max_len, padding=True, return_tensors="pt")
+            with self.torch.no_grad():
+                logits = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits
+            res += [self.labels[q] for q in logits.argmax(-1).cpu().tolist()]
+        return res
+
+    def __call__(self, pairs: list[dict]) -> list[dict]:
+        ctx = defaultdict(list)                       # dataset -> [(sentence, coarse metric group)] in this paper
+        for p in pairs:
+            if p["type"] == "DATASET-METRIC":
+                fam, _ = K.metric_family(p["b"])
+                if fam and fam != "cost":
+                    ctx[p["a"].lower()].append((p["sid"], K.TASK.get(fam, fam)))
+        need = []
+        for i, p in enumerate(pairs):
+            lab, by = None, "rule"
+            if p["type"] == "HPARAM":
+                lab = K.judge_hparam(p["a"], p["b"]) or "UNKNOWN"
+            elif p["type"] == "OPTIMIZER-HPARAM":
+                lab = K.judge_optimizer(p["a"], p["b"]) or "UNKNOWN"
+            elif p["type"] == "DATASET-METRIC":
+                fam, _ = K.metric_family(p["b"])
+                if fam == "cost":
+                    lab = "COMPATIBLE"
+                elif not fam:
+                    lab = "UNKNOWN"
+                else:
+                    other = [(k, g) for k, g in ctx.get(p["a"].lower(), []) if k != p["sid"]]
+                    groups = {g for _, g in other} | self.seen.get(p["a"], set())
+                    support = len({k for k, _ in other}) + (self.min_support if p["a"] in self.seen else 0)
+                    if support < self.min_support or not groups:
+                        lab, by = "UNKNOWN", "paper"
+                    else:
+                        lab = "COMPATIBLE" if K.TASK.get(fam, fam) in groups else "UNUSUAL"
+                        by = "paper" if other else "rule"
+            else:
+                need.append(i)
+                continue
+            p["label"], p["by"] = lab, by
+        for i, lab in zip(need, self._classify([pairs[i] for i in need]) if need else []):
+            pairs[i]["label"], pairs[i]["by"] = lab, "model"
+        return pairs
+
+
+# ------------------------------------------------------------------ engine
+_ENGINE: dict = {}
+
+
+def get_engine():
+    """(FieldTagger, CompatChecker) when both models are installed, else None (loaded once per process)."""
+    if "e" not in _ENGINE:
+        t = _dir("PAPERGUARD_FIELD_TAGGER_DIR", "field_tagger", "fieldtagger_config.json")
+        c = _dir("PAPERGUARD_FIELD_COMPAT_DIR", "field_compat", "fieldcompat_config.json")
+        try:
+            _ENGINE["e"] = (FieldTagger(t), CompatChecker(c)) if t and c else None
+            _ENGINE["why"] = None if t and c else "models not installed (backend/models/field_tagger, field_compat)"
+        except Exception as e:                        # no torch / broken model: the rest of the module still runs
+            _ENGINE["e"], _ENGINE["why"] = None, f"{type(e).__name__}: {e}"
+    return _ENGINE["e"]
+
+
+def _message(p: dict) -> str:
+    a, b = p["a"], p["b"]
+    if p["type"] == "METRIC-VALUE":
+        return f"Giá trị {b} không hợp lệ cho metric {a}." if p["label"] == "INCOMPATIBLE" else \
+            f"Giá trị {b} bất thường cho metric {a}."
+    if p["type"] == "HPARAM":
+        return f"Giá trị {b} không hợp lệ cho siêu tham số {a}." if p["label"] == "INCOMPATIBLE" else \
+            f"Giá trị {b} bất thường cho siêu tham số {a}."
+    if p["type"] == "OPTIMIZER-HPARAM":
+        return f"{a} không có siêu tham số {b}." if p["label"] == "INCOMPATIBLE" else \
+            f"Siêu tham số {b} ít gặp với {a}."
+    return f"Metric {b} không thuộc loại bài toán mà bài báo dùng {a} ở những chỗ khác."
+
+
+def check_fields(sents: list, engine=None) -> dict:
+    """Run Model 1 + Model 2 on the paper's sentences (consistency.document.Sentence). Never raises."""
+    t0 = time.perf_counter()
+    eng = engine or get_engine()
+    if eng is None:
+        return {"schema": SCHEMA, "available": False, "reason": _ENGINE.get("why"), "card": None, "findings": []}
+    tagger, checker = eng
+    use = [s for s in sents if s.section_kind not in SKIP_SECTIONS and len(s.text.strip()) >= 15]
+    spans = tagger([s.text for s in use])
+    card = defaultdict(Counter)
+    pairs = []
+    for sid, (s, sp) in enumerate(zip(use, spans)):
+        for x in sp:
+            card[x["label"]][s.text[x["s"]:x["e"]]] += 1
+        for typ, a, b in links(s.text, sp):
+            pairs.append({"sid": sid, "type": typ, "a": s.text[a["s"]:a["e"]], "b": s.text[b["s"]:b["e"]],
+                          "a_span": (a["s"], a["e"]), "b_span": (b["s"], b["e"]),
+                          "marked": mark(s.text, (a["s"], a["e"]), (b["s"], b["e"]))})
+    checker(pairs)
+    findings = []
+    for p in pairs:
+        if p["label"] not in FLAG:
+            continue
+        s = use[p["sid"]]
+        lo, hi = min(p["a_span"][0], p["b_span"][0]), max(p["a_span"][1], p["b_span"][1])
+        findings.append({"id": f"F2-{len(findings) + 1:03d}", "type": p["type"], "label": p["label"], "by": p["by"],
+                         "a": p["a"], "b": p["b"], "message": _message(p), "sentence": s.text,
+                         "page": s.page, "section": s.section_title or s.section_kind,
+                         "boxes": [[pg, bb] for pg, bb in s.boxes(lo, hi)]})
+    return {"schema": SCHEMA, "available": True,
+            "card": {L: [n for n, _ in card[L].most_common(30)] if card[L] else "NOT_MENTIONED" for L in FIELDS},
+            "n_sentences": len(use), "n_pairs": len(pairs), "labels": dict(Counter(p["label"] for p in pairs)),
+            "by_type": {t: dict(Counter(p["label"] for p in pairs if p["type"] == t))
+                        for t in ("METRIC-VALUE", "HPARAM", "OPTIMIZER-HPARAM", "DATASET-METRIC")},
+            "findings": findings, "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1)}

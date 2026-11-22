@@ -219,12 +219,12 @@ def run_mode(pid: str, mode: str, use_ttg: bool = True, words: dict | None = Non
     word_patch = {"words_from_pdf": (lambda _p: words)} if words is not None else {}
     if mode == "pdf":
         with patched(**word_patch), contextlib.redirect_stdout(io.StringIO()):
-            return C.check_paper(paper, pdf_path=pdf, use_ttg=use_ttg)
+            return C.check_paper(paper, pdf_path=pdf, use_fields=False)
     if mode == "latex":
         sents, tabs = latex_sentences(doc), latex_tables(doc)
         with patched(sentences=lambda p, b: sents, build_tables=lambda *a, **k: tabs,
                      _section_lookup=latex_section_of(doc)), contextlib.redirect_stdout(io.StringIO()):
-            return C.check_paper({**paper, "blocks": [], "sections": []}, pages=[], use_ttg=use_ttg)
+            return C.check_paper({**paper, "blocks": [], "sections": []}, pages=[], use_fields=False)
     if mode == "fused":
         orig = C.build_tables
         info = {}
@@ -234,7 +234,7 @@ def run_mode(pid: str, mode: str, use_ttg: bool = True, words: dict | None = Non
             info.update(n)
             return tabs
         with patched(build_tables=fused_build, **word_patch), contextlib.redirect_stdout(io.StringIO()):
-            rep = C.check_paper(paper, pdf_path=pdf, use_ttg=use_ttg)
+            rep = C.check_paper(paper, pdf_path=pdf, use_fields=False)
         rep["fusion"] = info
         return rep
     raise ValueError(mode)

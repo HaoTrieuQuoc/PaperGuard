@@ -316,7 +316,7 @@ function Progress({ job }: { job: Job }) {
 function ComingSoon({ name, result }: { name: string; result: JobResult }) {
   const p = result.paper
   const info: Record<string, string> = {
-    Consistency: `Mô hình PG-FactTagger và PG-ClaimMatcher sẽ tự động đối chiếu số liệu và phát hiện bất nhất giữa Abstract, Methodology, Results, Discussion và bảng số liệu. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục và ${p.captions.filter(c => c.kind === 'table').length} bảng để sẵn sàng phân tích.`,
+    Consistency: `PaperGuard đối chiếu số liệu giữa Abstract, thân bài và bảng, và Model 1 + Model 2 kiểm tra các trường (dataset, metric, giá trị, siêu tham số) có hợp nhau không. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục và ${p.captions.filter(c => c.kind === 'table').length} bảng để sẵn sàng phân tích.`,
     References: `Đối chiếu mọi trích dẫn trong thân bài với ${p.references.entries.length} mục tài liệu tham khảo, đồng thời tra cứu tự động trên Crossref, OpenAlex và Semantic Scholar để phát hiện tài liệu ảo hoặc sai lệch số trang.`,
     Memory: `Hệ thống sẽ phân đoạn bài báo theo đề mục, tạo semantic embedding và đối chiếu với kho bài đã chấm (pgvector/Qdrant) để phát hiện bài đã đăng trên arXiv, bài từng xuất bản tại hội nghị khác, hoặc tỷ lệ tự trích dẫn bất thường.`,
   }

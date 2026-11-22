@@ -32,15 +32,8 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
     let stop = false
     setConsReport(null); setConsFailed(false)
     if (format.rejected) return
-    let timer: number | undefined
-    const load = () => api.consistency(id).then(r => {
-      if (stop) return
-      setConsReport(r)
-      const st = r.facttagger?.status
-      if (st === 'queued' || st === 'running') timer = window.setTimeout(load, 3000)
-    }).catch(() => { if (!stop) setConsFailed(true) })
-    load()
-    return () => { stop = true; window.clearTimeout(timer) }
+    api.consistency(id).then(r => { if (!stop) setConsReport(r) }).catch(() => { if (!stop) setConsFailed(true) })
+    return () => { stop = true }
   }, [id, format.rejected])
 
   // Unified navigation helper supporting both onGo and onSelectTab/onSelectIssue
@@ -777,7 +770,7 @@ function ConsSummary({ rep, failed, onGo }: { rep: ConsReport | null; failed: bo
     return <div className="ref-box"><p className="muted small">Đang đối chiếu số liệu giữa Abstract, thân bài và bảng…</p></div>
   }
   const s = rep.summary
-  const src = rep.source === 'rules' ? 'luật trích xuất' : rep.source === 'facttagger' ? 'FactTagger' : 'FactTagger + luật'
+  const src = 'luật trích xuất'
   if (s.n_claims_checked === 0 && !rep.findings.length) {
     return (
       <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
@@ -791,7 +784,7 @@ function ConsSummary({ rep, failed, onGo }: { rep: ConsReport | null; failed: bo
         <li><i style={{ background: 'var(--error)' }} /><b>{s.n_contradiction}</b> mâu thuẫn số liệu</li>
         <li><i style={{ background: 'var(--warning)' }} /><b>{s.n_needs_review}</b> cần giảng viên xem lại</li>
         <li><i style={{ background: 'var(--ok)' }} /><b>{s.n_supported}</b>/{s.n_claims_checked} số trong câu khớp với bảng</li>
-        <li className="muted small">Nguồn: {src}{rep.facttagger?.status === 'queued' || rep.facttagger?.status === 'running' ? ' · FactTagger đang phân tích…' : ''}</li>
+        <li className="muted small">Nguồn: {src}</li>
       </ul>
     </div>
   )

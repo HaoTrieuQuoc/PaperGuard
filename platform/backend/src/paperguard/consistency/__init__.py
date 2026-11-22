@@ -1,26 +1,26 @@
 """Module ② Consistency: do the numbers of a paper agree with each other?
 
-    report = check_paper(paper_json, pdf_path=..., pages=doc.pages, facttagger_dir=...)
+    report = check_paper(paper_json, pdf_path=..., pages=doc.pages)
 
-Facts come from FactTagger (LUKE NER + RE, `fact.json`) when its output is available for the paper, otherwise from
-the built-in rule-based extractor (`extract.py`). Tables are always read from the PDF by `tables.py`, because the
-rule-based table reader gives the row/column/caption context FactTagger's output does not carry.
-The comparison itself (Model 3, `checker.py`) is deterministic and the same for both sources.
+Two parts:
+  * number consistency (rules): facts from the rule-based extractor (`extract.py`), tables read from the PDF by
+    `tables.py`, compared by the deterministic checker (`checker.py`, `arith.py`, `relchange.py`, `crosstext.py`)
+  * consistency v2 (`fields/`): Model 1 field tagger + Model 2 field compatibility checker -> report["fields"]
 Output: consistency.json, schema `pg-model3-consistency-1.0` (see docs/platform/consistency.md).
 """
 from __future__ import annotations
 
+import json
 import time
 from collections import Counter
 from pathlib import Path
 
-from . import checker, extract, facttagger
+from . import checker, extract
 from .document import attach_labels, sentences, words_from_pages, words_from_pdf
 from .tables import build_tables
 
-__all__ = ["check_paper", "SCHEMA", "export_facttagger_input"]
+__all__ = ["check_paper", "SCHEMA"]
 SCHEMA = checker.SCHEMA
-export_facttagger_input = facttagger.export_word_table
 
 
 def _section_lookup(paper: dict):
@@ -41,8 +41,7 @@ def _section_lookup(paper: dict):
 
 
 def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | None = None,
-                facttagger_dir: str | Path | None = None, source: str = "auto", use_linker: bool = True,
-                use_ttg: bool = True) -> dict:
+                use_fields: bool = True, fields_cache: str | Path | None = None) -> dict:
     """Run the whole module on one paper. `paper` is result.json["paper"] (PaperIR JSON)."""
     t0 = time.perf_counter()
     warnings = []
@@ -63,45 +62,8 @@ def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | N
     extract.learn_text_names(sents, vocab, front)
     section_of = _section_lookup(paper)
     cells, skipped_t = extract.table_claims(tables, vocab, section_of)
-    m2 = facttagger.load(facttagger_dir) if facttagger_dir and source in ("auto", "facttagger") else None
-    if source == "facttagger" and m2 is None:
-        warnings.append("Chưa có output FactTagger cho bài này: dùng bộ trích xuất theo luật.")
     text, settings, skipped_x, n_values = extract.text_claims(sents, vocab)
     used = "rules"
-    if m2 is not None:
-        # hybrid: rule claims are the base; FactTagger adds complete facts at places the rules did not cover.
-        # (FactTagger often leaves MODEL/DATASET empty -> "incomplete": those are not comparable on their own.)
-        m_text, m_set, m_skip, m_vals = facttagger.to_claims(m2, paper, words, by_block, vocab)
-        warnings += m2.get("warnings", [])
-
-        def near(a, b):
-            return a["page"] == b["page"] and a.get("bbox") and b.get("bbox") and \
-                abs(a["bbox"][0] - b["bbox"][0]) < 6 and abs(a["bbox"][1] - b["bbox"][1]) < 6
-        # Where both found the same value, the rule claim stays the base but borrows the slots it lacks from
-        # FactTagger (dataset/model/split), e.g. "... on CIFAR-10" said in another clause the rules did not link.
-        n_filled = 0
-        for r in text:
-            m = next((c for c in m_text if near(c, r)), None)
-            if m is None:
-                continue
-            for slot in ("dataset", "model", "split"):
-                if not r.get(slot) and m.get(slot) and (slot != "model" or not m["model"].get("ours")):
-                    r[slot] = dict(m[slot], how="facttagger")
-                    r["caveats"] = list(r.get("caveats") or []) + [f"{slot} lấy từ FactTagger"]
-                    r["conf"] = min(r.get("conf", 1.0), 0.7)        # borrowed slot: Tier A only with a confident pair
-                    n_filled += 1
-        skipped_x["facttagger:slots_filled"] = n_filled
-        added = [c for c in m_text if not any(near(c, r) for r in text)]
-        text += added
-        settings += [c for c in m_set if not any(near(c, r) for r in settings)]
-        skipped_x = skipped_x + Counter({k: v for k, v in m_skip.items()})
-        skipped_x["facttagger:facts_added"] = len(added)
-        n_m2 = sum(1 for f in m2["facts"] if isinstance(f, dict))
-        n_ok = sum(1 for f in m2["facts"] if isinstance(f, dict) and str(f.get("status", "")).startswith("complete"))
-        if n_m2 and not n_ok:
-            warnings.append(f"FactTagger trả {n_m2} fact, không fact nào đủ MODEL/DATASET/METRIC: fact có giá trị + metric "
-                            "vẫn được dùng (mô hình tìm trong câu), nhưng chỉ ở mức “cần xem lại”.")
-        used = "facttagger+rules"
     # table-anchored claims (anchor.py): the paper's own table rows/columns are the vocabulary. Where they pin a
     # number to a cell, they replace the rule claim at that place.
     from . import anchor
@@ -111,27 +73,6 @@ def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | N
     cells = cells + a_cells
     skipped_x = skipped_x + a_skip
     skipped_x["anchor:claims"] = len(a_text)
-    # learned claim <-> cell linker (linker.py), when a model is installed: values the anchored rules did not pin
-    from . import linker as L
-    lk = L.get_linker() if use_linker else None
-    if lk is not None:
-        l_text, l_cells, l_skip = L.linker_claims(tables, sents, anchor.num_agree, lk, at)
-        lt = {(c["block"], tuple(c["evidence_span"])) for c in l_text}
-        text = [c for c in text if (c.get("block"), tuple(c.get("evidence_span") or ())) not in lt] + l_text
-        cells = cells + l_cells
-        skipped_x = skipped_x + l_skip
-        skipped_x["linker:claims"] = len(l_text)
-        at |= lt
-    # TTG cell ranker + context re-ranking (ttg_linker.py), when installed: the values neither of the above pinned
-    from . import ttg_linker as TL
-    rk = TL.get_ranker() if use_ttg else None
-    if rk is not None:
-        g_text, g_cells, g_skip = TL.ttg_claims(tables, sents, anchor.num_agree, rk, at, vocab.proposed)
-        gt = {(c["block"], tuple(c["evidence_span"])) for c in g_text}
-        text = [c for c in text if (c.get("block"), tuple(c.get("evidence_span") or ())) not in gt] + g_text
-        cells = cells + g_cells
-        skipped_x = skipped_x + g_skip
-        skipped_x["ttg:claims"] = len(g_text)
     # Phase 3: sentences with several related numbers -> claim frames; observations aligned to one cell each
     from . import claim_frames as CF
     pinned_now = {(c["block"], tuple(c["evidence_span"])) for c in text if c.get("_pinned") is not None
@@ -178,20 +119,41 @@ def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | N
         "schema": SCHEMA,
         "producer": checker.PRODUCER,
         "source": used,
-        "inputs": {"facts": used, "facttagger_schema": (m2 or {}).get("schema"), "facttagger_producer": (m2 or {}).get("producer"),
-                   "facttagger_dir": str(facttagger_dir) if m2 is not None else None,
-                   "word_table": "pages" if pages is not None else "pdf"},
+        "inputs": {"facts": used, "word_table": "pages" if pages is not None else "pdf"},
         "warnings": warnings,
         "vocab": {"proposed": vocab.proposed, "ours": sorted(vocab.ours)[:20],
                   "datasets_found": sorted({c["dataset"]["text"] for c in text + cells if c.get("dataset")})[:30],
                   "metrics_paper": sorted({k for k in vocab.metric_forms})[:30]},
         "tables": tables_out,
         **rep,
+        "fields": _fields(sents, fields_cache) if use_fields else None,
         "cross_text": {"pairs": x_out[:200],
                        "summary": dict(Counter(o["outcome"] for o in x_out))},
         "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
     }
     return out
+
+
+def _fields(sents, cache) -> dict:
+    """Consistency v2 (fields/): Model 1 field tagger + Model 2 compatibility checker. The result depends only on
+    the sentences, so it is cached in the job folder (FactTagger reruns do not recompute it)."""
+    from . import fields
+    c = Path(cache) if cache else None
+    if c and c.exists():
+        try:
+            rep = json.loads(c.read_text(encoding="utf-8"))
+            if rep.get("schema") == fields.SCHEMA and rep.get("available"):
+                return rep
+        except Exception:
+            pass
+    try:
+        rep = fields.check_fields(sents)
+    except Exception as e:                        # never break the consistency report
+        return {"schema": fields.SCHEMA, "available": False, "reason": f"{type(e).__name__}: {e}", "findings": []}
+    if c and rep.get("available"):
+        c.parent.mkdir(parents=True, exist_ok=True)
+        c.write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+    return rep
 
 
 def _fv(f):

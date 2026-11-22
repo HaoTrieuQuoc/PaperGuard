@@ -185,8 +185,7 @@ export interface ConsFinding {
   claims: ConsClaim[]; reasons: string[]; page: number
 }
 export interface ConsReport {
-  source: 'rules' | 'facttagger' | 'facttagger+rules'; error?: string; warnings: string[]
-  facttagger?: { status: 'queued' | 'running' | 'done' | 'failed'; ms?: number }
+  source: 'rules'; error?: string; warnings: string[]
   summary: { n_claims_checked: number; n_table_cells: number; n_supported: number; n_contradiction: number
              n_needs_review: number; unresolved: Record<string, number>; skipped: Record<string, number> } | null
   findings: ConsFinding[]

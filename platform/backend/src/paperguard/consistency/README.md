@@ -2,8 +2,8 @@
 
 Model 3 kiểm tra xem **số liệu trong bài có khớp nhau không**: giữa Abstract, thân bài, Conclusion và bảng. Nó còn tự **tính lại** các số suy ra được từ bảng (tỉ lệ trên từng hàng, số tổng hợp có trọng số).
 Model 3 không phải mạng nơ-ron. Đây là lớp so sánh có kiểm soát (deterministic), chạy trên fact lấy từ:
-- **bộ trích xuất theo luật** (luôn chạy), và
-- **FactTagger (LUKE NER + RE)**, nếu có.
+- **bộ trích xuất theo luật** (`extract.py`) và các bảng đọc từ PDF (`tables.py`).
+Ngoài ra, phần **Consistency v2** (`fields/`, cuối file) chạy Model 1 + Model 2 trên cùng các câu.
 
 Kết quả là mỗi cặp số không khớp có **bằng chứng** (trang, mục, vùng khoanh trên PDF). Model 3 **không kết luận "sai"**: giảng viên là người quyết định.
 
@@ -22,8 +22,6 @@ platform/backend/src/paperguard/consistency/
 ├── extract.py         # trích fact theo luật từ câu và ô bảng
 ├── checker.py         # so sánh, gom cụm, phân Tier A/B, xuất finding
 ├── arith.py           # tính lại số học: C-ARITH-01 (tỉ lệ hàng), C-ARITH-02 (tổng hợp có trọng số)
-├── facttagger.py          # cầu nối FactTagger: xuất word table, đọc fact.json/ner.json
-└── facttagger_engine.py   # nạp FactTagger một lần trong server, chạy cho từng bài
 ```
 
 ### Bắt buộc – các file tích hợp đã sửa (nếu team dùng app PaperGuard)
@@ -41,35 +39,17 @@ platform/backend/src/paperguard/consistency/
 | `platform/web/dist/` | bản web đã build (hoặc tự `npm run build`) |
 | `docs/platform/consistency.md` | mô tả thiết kế |
 
-### Tùy chọn – FactTagger (chỉ khi muốn chạy kèm FactTagger)
-```
-research/facttagger/outputs/kaggle_runs/v2.2_luke-large/   (~1,7 GB, KHÔNG đưa vào git)
-├── ner/  (model.safetensors, config, tokenizer, head_config.json)
-│   └── tok_hf4/   # tokenizer đã chuyển cho transformers 4.x – BẮT BUỘC nếu dùng .venv chung với LayoutNet
-├── re/   (model.safetensors, config, tokenizer, head_config.json)
-├── dic/  code/pg_m2/  pipeline_config.json  MODEL2_CONTRACT.md
-```
-Không cần upload: `data/jobs/` (bài đã chạy), `node_modules/`, `.venv/`.
-
----
-
 ## 2. Cài đặt
 
 Yêu cầu giống PaperGuard: Python 3.11–3.12, `pip install -r platform/backend/requirements.txt` (PyMuPDF, numpy, scipy, PyYAML…).
-Model 3 không cần thêm thư viện. FactTagger cần thêm `torch` và `transformers>=4.40`; bản 4.51 trong `.venv` của LayoutNet dùng được, kèm `ner/tok_hf4`.
+Phần theo luật không cần thêm thư viện. Consistency v2 cần `torch` và `transformers>=4.51` (đã có trong requirements).
 
 Cấu hình trong `platform/backend/configs/platform.yaml`:
 ```yaml
 consistency:
   enabled: true
-  source: auto                 # auto (luật + FactTagger nếu có) | rules (chỉ luật) | facttagger
-  export_facttagger_input: true    # ghi word table cho FactTagger: data/jobs/<id>/facttagger/input/
-  facttagger:
-    enabled: true              # false nếu không có FactTagger hoặc máy yếu
-    model_dir: ../../research/facttagger/outputs/kaggle_runs/v2.2_luke-large   # tính từ platform/backend/
-    device: auto               # auto | cuda | cpu  (GPU 4 GB thiếu bộ nhớ thì đặt cpu)
-  facttagger_command: null         # cách khác: gọi FactTagger bằng lệnh ngoài
-  facttagger_timeout_s: 600
+  fields:
+    enabled: true              # Consistency v2 (Model 1 + Model 2); false để tắt
 ```
 
 ---
@@ -86,7 +66,7 @@ python platform/backend/run.py        # http://127.0.0.1:8000
    - **Không khớp:** mỗi thẻ là một nhóm số mâu thuẫn. Bấm vào thẻ để xem từng vị trí, câu chứa số (được tô vàng) và vùng khoanh trên trang (xanh = nhóm chính, cam = giá trị lệch).
    - **Đã khớp:** các số trong câu đã đối chiếu được với ô bảng.
    - Nút **Đúng là lỗi / Báo nhầm / Chưa chắc**: lưu vào Memory, dùng để đo precision.
-   - **Chi tiết kỹ thuật & FactTagger:** bảng đọc được, lý do bỏ qua, tải word table, nạp `*_fact.json` chạy ở nơi khác (Kaggle), **Chạy lại đối chiếu**.
+   - **Chi tiết kỹ thuật:** bảng đọc được, lý do bỏ qua, **Chạy lại đối chiếu**.
 3. Job cũ (chạy trước khi có module) được tính khi mở tab, không cần chạy lại LayoutNet.
 
 ### 3.2 Gọi trực tiếp bằng Python (không cần server)
@@ -95,9 +75,7 @@ import json
 from paperguard.consistency import check_paper      # PYTHONPATH=platform/backend/src
 
 res = json.load(open("data/jobs/<id>/result.json", encoding="utf-8"))
-rep = check_paper(res["paper"], pdf_path="data/jobs/<id>/input.pdf",
-                  facttagger_dir="data/jobs/<id>/facttagger/output",   # bỏ nếu không có FactTagger
-                  source="auto")
+rep = check_paper(res["paper"], pdf_path="data/jobs/<id>/input.pdf")   # rep["fields"]: Consistency v2
 for f in rep["findings"]:
     print(f["verdict"], f["severity"], f["title"])
 ```
@@ -107,9 +85,8 @@ for f in rep["findings"]:
 | Method | Đường dẫn | Việc |
 |---|---|---|
 | GET | `/api/jobs/{id}/consistency` | báo cáo `consistency.json` (tự tính nếu chưa có) |
-| POST | `/api/jobs/{id}/consistency/rerun` | chạy lại (dùng FactTagger output mới nếu có) |
-| POST | `/api/jobs/{id}/consistency/facttagger` | upload `fact` (+ `ner`) JSON của FactTagger, rồi chạy lại |
-| GET | `/api/jobs/{id}/facttagger/input.csv` | word table làm đầu vào FactTagger |
+| POST | `/api/jobs/{id}/consistency/rerun` | chạy lại |
+| GET | `/api/jobs/{id}/fields` | Consistency v2: field card + phát hiện của Model 1/Model 2 |
 
 ---
 
@@ -118,7 +95,7 @@ for f in rep["findings"]:
 | Mã | Kiểm tra | Kết luận |
 |---|---|---|
 | C-NUM-01 | Số trong câu ≠ ô bảng tương ứng duy nhất, hoặc 2 câu cùng (mô hình, metric, dataset, split) ghi khác nhau; cả hai bên tường minh, tin cậy ≥ 0.6 | **Mâu thuẫn**: mức cao nếu một bên ở Abstract/Intro/Conclusion và bên kia ở kết quả/bảng, còn lại mức trung bình |
-| C-NUM-02 | Như trên nhưng thiếu thông tin (dataset suy ra, mô hình lấy từ câu trước, số xấp xỉ, mean±std, fact FactTagger chưa đủ slot), hoặc số gần giống một ô (lệch ≤3 đơn vị chữ số cuối, đảo 2 chữ số) | **Cần xem lại** (thấp) |
+| C-NUM-02 | Như trên nhưng thiếu thông tin (dataset suy ra, mô hình lấy từ câu trước, số xấp xỉ, mean±std), hoặc số gần giống một ô (lệch ≤3 đơn vị chữ số cuối, đảo 2 chữ số) | **Cần xem lại** (thấp) |
 | C-SET-01 | Tham số huấn luyện (epochs, learning rate, batch size…) ghi 2 giá trị khác nhau | Cần xem lại |
 | C-ARITH-01 | Cột % trong bảng không bằng cột đếm/cột đếm ở một hàng (vd. Accuracy ≠ Correct/Total) | Mâu thuẫn |
 | C-ARITH-02 | Số tổng hợp ghi trong bài ≠ giá trị tính lại từ bảng đếm + bảng trọng số (Σw·num/N ÷ Σw·den/N); báo thêm nếu bài lỡ dùng Σw·tỉ lệ | Mâu thuẫn |
@@ -138,7 +115,7 @@ for f in rep["findings"]:
 
 ## 5. Output `consistency.json` (schema `pg-model3-consistency-1.0`)
 ```
-{paper_id, schema, producer, source: rules | facttagger | facttagger+rules, warnings[],
+{paper_id, schema, producer, source: rules, warnings[],
  summary{n_claims_checked, n_table_cells, n_supported, n_contradiction, n_needs_review,
          by_severity{high,medium,low}, unresolved{…}, skipped{…}},
  findings[{finding_id, rule_id, verdict: contradiction|needs_review, severity, confidence, tier A|B,
@@ -150,12 +127,6 @@ for f in rep["findings"]:
 `fingerprint` dùng chung với Memory, nên đánh giá của giảng viên được giữ khi so các phiên bản của cùng một bài.
 
 ---
-
-## 6. FactTagger trong Model 3 (hiện trạng – đọc trước khi demo)
-- Chế độ `auto` là **kết hợp**: luật làm nền, FactTagger bổ sung số mà luật bỏ sót.
-- Fact `incomplete` của FactTagger vẫn được dùng nếu có giá trị + metric. Mô hình được tìm trong câu, nhưng chỉ ở mức "cần xem lại".
-- Trên các bài thử, FactTagger gần như **không gắn được MODEL/DATASET** (FACT end-to-end F1 ≈ 0,13 theo `METRICS.md`). Vì vậy mọi phát hiện hiện tại đều đến từ luật. Báo cáo cần nói rõ điều này. Nên so ablation "chỉ luật" (`source: rules`) với "luật + FactTagger".
-- FactTagger được lưu bằng transformers 5. App dùng transformers 4.51 (do LayoutNet), nên đọc tokenizer từ `ner/tok_hf4`.
 
 ## 7. Kiểm tra
 ```bash
@@ -172,3 +143,32 @@ Kết quả đã thấy:
 - Câu không nêu dataset trong bài có nhiều dataset thì không so (đếm trong `unresolved`).
 - Ngưỡng Tier A = 0,6 và các ngưỡng lỗi gõ đang là mặc định, chưa chỉnh trên tập dev.
 - Quy tắc tính lại chỉ hỗ trợ tỉ lệ hàng và tổng hợp có trọng số. Chưa có F1 từ P/R, tổng các phần, v.v.
+
+---
+
+## Consistency v2: Field Tagger + Field Compatibility Checker (`fields/`)
+
+Chạy cùng Model 3, kết quả nằm trong `consistency.json["fields"]` và API `GET /api/jobs/{jid}/fields`.
+
+1. **Model 1 – AI Field Tagger** (SciBERT, gán nhãn từng token): DATASET, MODEL, METRIC, STAGE, OPTIMIZER,
+   HPARAM_NAME, HPARAM_VALUE, VALUE. STAGE và HPARAM_VALUE lấy từ regex (`fields/rules.py`, cấu hình `hybrid_config.json`).
+2. **Ghép cặp** trong cùng câu: METRIC–VALUE, HPARAM (tên–giá trị), OPTIMIZER–HPARAM, DATASET–METRIC.
+3. **Model 2 – Field Compatibility Checker**: COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN.
+   Luật (`fields/knowledge.py`) cho HPARAM và OPTIMIZER; SciBERT phân loại cặp cho METRIC–VALUE; DATASET–METRIC dựa
+   vào loại bài toán của dataset (dataset đã gặp + các metric mà chính bài báo dùng với dataset đó ở câu khác;
+   dataset lạ không có bằng chứng → UNKNOWN, không đoán).
+
+Đầu ra: `card` (mỗi trường: danh sách tên hoặc `NOT_MENTIONED`) và `findings` (UNUSUAL/INCOMPATIBLE, kèm câu, trang,
+vùng khoanh `boxes`). Kết quả được cache trong `<job>/fields.json`.
+
+Model (không đưa vào git, copy từ `research/consistency_v2`):
+```
+platform/backend/models/field_tagger/   model1/runs/v1/fieldtagger/model/* + model1/runs/v1/hybrid_config.json
+platform/backend/models/field_compat/   model2/runs/v2/fieldcompat/model/{config.json, model.safetensors, fieldcompat_config.json}
+                                        + tokenizer lưu lại bằng transformers 4.51 + seen_datasets.json (từ pairs_dev)
+```
+Hoặc đặt `PAPERGUARD_FIELD_TAGGER_DIR` / `PAPERGUARD_FIELD_COMPAT_DIR`. Thiếu model → `fields.available = false`,
+phần còn lại vẫn chạy. Tắt bằng `consistency.fields.enabled: false` trong `configs/platform.yaml`.
+
+Kết quả test một lần (40 bài): Model 1 exact F1 0.751; Model 2 macro F1 0.945 (cặp); pipeline 0.28 cảnh báo nhầm/bài,
+bắt lỗi chèn vào: HPARAM 0.83, METRIC–VALUE 0.63, DATASET–METRIC 0.45. Test: `tests/test_fields.py`.

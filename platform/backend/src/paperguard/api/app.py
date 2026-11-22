@@ -360,6 +360,18 @@ def get_consistency(jid: str):
     return JSONResponse(rep, headers={"Cache-Control": "no-store"})
 
 
+@app.get("/api/jobs/{jid}/fields")
+def get_fields(jid: str):
+    """Consistency v2: field card + field-compatibility findings (Model 1 + Model 2)."""
+    _cons_done_or_409(jid)
+    rep = STATE["jobs"].consistency(jid)
+    if rep is None:
+        raise HTTPException(404, "Bài không đúng mẫu LNCS nên không kiểm tra nhất quán.")
+    if not (rep.get("fields") or {}).get("available"):     # job checked before v2 existed: compute it now
+        rep = STATE["jobs"].consistency(jid, rerun=True) or rep
+    return JSONResponse(rep.get("fields") or {"available": False}, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/jobs/{jid}/consistency/rerun")
 def rerun_consistency(jid: str):
     _cons_done_or_409(jid)
@@ -367,42 +379,6 @@ def rerun_consistency(jid: str):
     if rep is None:
         raise HTTPException(404, "Không chạy được.")
     return rep.get("summary") or {}
-
-
-@app.post("/api/jobs/{jid}/consistency/facttagger")
-async def upload_facttagger(jid: str, fact: UploadFile = File(...), ner: UploadFile | None = File(None)):
-    """FactTagger output for this paper (run elsewhere, e.g. Kaggle): <pid>_fact.json (+ _ner.json), then re-check."""
-    import json as _json
-
-    _cons_done_or_409(jid)
-    out = STATE["jobs"].root / jid / "facttagger" / "output"
-    out.mkdir(parents=True, exist_ok=True)
-    for up, suffix in ((fact, "_fact.json"), (ner, "_ner.json")):
-        if up is None:
-            continue
-        data = await up.read()
-        try:
-            _json.loads(data)
-        except ValueError:
-            raise HTTPException(400, f"{up.filename} không phải JSON.")
-        (out / f"facttagger{suffix}").write_bytes(data)
-    rep = STATE["jobs"].consistency(jid, rerun=True)
-    return {"source": (rep or {}).get("source"), "summary": (rep or {}).get("summary"),
-            "warnings": (rep or {}).get("warnings")}
-
-
-@app.get("/api/jobs/{jid}/facttagger/input.csv")
-def facttagger_input(jid: str):
-    """Word table to feed FactTagger for this paper (also written to data/jobs/<id>/facttagger/input/)."""
-    _cons_done_or_409(jid)
-    d = STATE["jobs"].root / jid / "facttagger" / "input"
-    files = sorted(d.glob("*_words.csv")) if d.exists() else []
-    if not files:
-        STATE["jobs"].consistency(jid, rerun=True)
-        files = sorted(d.glob("*_words.csv")) if d.exists() else []
-    if not files:
-        raise HTTPException(404, "Chưa tạo được bảng từ.")
-    return FileResponse(files[0], media_type="text/csv", filename=files[0].name)
 
 
 @app.post("/v1/layout")

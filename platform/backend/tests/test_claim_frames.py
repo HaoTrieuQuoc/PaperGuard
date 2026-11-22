@@ -192,7 +192,7 @@ PDF = ROOT / "research" / "datasets" / "LNCS_Springer" / f"{PID}.pdf"
 def test_real_plain_det_paragraph():
     import paperguard.consistency as C
     ir = json.load(open(IR, encoding="utf-8"))
-    rep = C.check_paper(ir, pdf_path=str(PDF), source="rules", use_linker=False)
+    rep = C.check_paper(ir, pdf_path=str(PDF))
     sup = [(s["text"]["value_text"], s["cell"]["value_text"]) for s in rep["supported"]
            if "improved from 37.2" in (s["text"].get("evidence") or "")]
     assert sorted(sup) == [("37.2%", "37.2"), ("46.0%", "46.0"), ("51.8%", "51.8"), ("51.9%", "51.9")]

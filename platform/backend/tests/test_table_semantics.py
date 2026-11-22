@@ -241,6 +241,6 @@ def test_real_plain_det_table():
         {"L": 37.2, "L+C": 46.0, "L+C+O": 51.8, "L+C+O+D": 51.9}
     assert all(o.context["metric"].value == "AP" for o in coco)
     assert rec.columns[4].role == "aggregate_metric"
-    rep = C.check_paper(ir, pdf_path=str(PDF), source="rules", use_linker=False)
+    rep = C.check_paper(ir, pdf_path=str(PDF))
     assert not any("45.6" in json.dumps(f, ensure_ascii=False) and "51.9" in json.dumps(f, ensure_ascii=False)
                    for f in rep["findings"])

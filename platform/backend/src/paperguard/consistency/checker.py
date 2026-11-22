@@ -1,6 +1,6 @@
 """Model 3: controlled comparison of numeric claims (consistency.json, schema pg-model3-consistency-1.0).
 
-Claims come from the rule-based extractor or from FactTagger's fact.json; the logic is the same:
+Claims come from the rule-based extractor and the table readers:
 
 1. Normalise: metric scale (fraction <-> %), rounding interval of each number, model/dataset/split keys.
 2. A sentence claim is first looked up in the tables (value-anchored): same metric, same model, compatible

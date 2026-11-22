@@ -42,7 +42,4 @@ export const api = {
   pdfUrl: (id: string) => `/api/jobs/${id}/pdf`,
   consistency: (id: string) => fetch(`/api/jobs/${id}/consistency`, { cache: 'no-store' }).then(json<ConsReport>),
   rerunConsistency: (id: string) => fetch(`/api/jobs/${id}/consistency/rerun`, { method: 'POST' }).then(json<unknown>),
-  uploadFactTagger: (id: string, fact: File) => { const fd = new FormData(); fd.append('fact', fact)
-    return fetch(`/api/jobs/${id}/consistency/facttagger`, { method: 'POST', body: fd }).then(json<unknown>) },
-  factTaggerInputUrl: (id: string) => `/api/jobs/${id}/facttagger/input.csv`,
 }
