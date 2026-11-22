@@ -1,4 +1,10 @@
-"""Platform settings: configs/platform.yaml, overridable with PAPERGUARD_* environment variables."""
+"""Platform settings, in order of precedence (highest first):
+
+1. real environment variables PAPERGUARD_* (see .env.example)
+2. platform/backend/.env               (git-ignored, KEY=VALUE lines; never overrides a real variable)
+3. configs/secrets.yaml                (git-ignored, older way to keep API keys; still read)
+4. configs/platform.yaml               (committed defaults, no secrets)
+"""
 import os
 from pathlib import Path
 
@@ -6,31 +12,54 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]          # the platform/backend/ folder
 
+# env variable -> (section or None for top level, key)
+ENV = {
+    "PAPERGUARD_DATA_DIR": (None, "data_dir"),
+    "PAPERGUARD_HOST": ("server", "host"),
+    "PAPERGUARD_PORT": ("server", "port"),
+    "PAPERGUARD_LAYOUT_BACKEND": ("layout", "backend"),
+    "PAPERGUARD_LAYOUT_URL": ("layout", "remote_url"),
+    "PAPERGUARD_CHECKPOINT": ("layout", "checkpoint"),
+    "PAPERGUARD_DEVICE": ("layout", "device"),
+    "PAPERGUARD_REFS_ONLINE": ("references", "online"),
+    "PAPERGUARD_CONTACT_EMAIL": ("references", "contact_email"),
+    "PAPERGUARD_OPENALEX_KEY": ("references", "openalex_api_key"),
+    "PAPERGUARD_S2_KEY": ("references", "semantic_scholar_api_key"),
+}
+
+
+def load_dotenv(path: Path = ROOT / ".env") -> None:
+    """KEY=VALUE lines into os.environ (comments with #, optional quotes). Real variables win."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
+
 
 def load_settings(path: str | Path | None = None) -> dict:
-    path = Path(path or os.environ.get("PAPERGUARD_CONFIG", ROOT / "configs" / "platform.yaml"))
+    load_dotenv()
+    path = Path(path or os.environ.get("PAPERGUARD_CONFIG") or ROOT / "configs" / "platform.yaml")
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
-    secrets = ROOT / "configs" / "secrets.yaml"         # local only (git-ignored): API keys, contact e-mail
+    secrets = ROOT / "configs" / "secrets.yaml"
     if secrets.exists():
         for section, values in (yaml.safe_load(secrets.read_text(encoding="utf-8")) or {}).items():
             cfg.setdefault(section, {}).update(values or {})
-    lay = cfg.setdefault("layout", {})
-    for key, env in (("backend", "PAPERGUARD_LAYOUT_BACKEND"), ("remote_url", "PAPERGUARD_LAYOUT_URL"),
-                     ("checkpoint", "PAPERGUARD_CHECKPOINT"), ("device", "PAPERGUARD_DEVICE")):
-        if os.environ.get(env):
-            lay[key] = os.environ[env]
+    for env, (section, key) in ENV.items():
+        v = os.environ.get(env)
+        if v:
+            (cfg.setdefault(section, {}) if section else cfg)[key] = v
+    srv, lay, refs = cfg.setdefault("server", {}), cfg.setdefault("layout", {}), cfg.setdefault("references", {})
+    srv["port"] = int(srv.get("port", 8000))
+    if isinstance(refs.get("online", True), str):
+        refs["online"] = refs["online"].lower() in ("1", "true", "yes")
+    refs.setdefault("online", True)
     for key in ("data_dir", "templates_dir"):
         cfg[key] = str((ROOT / cfg[key]).resolve()) if not Path(cfg[key]).is_absolute() else cfg[key]
     if lay.get("checkpoint") and not Path(lay["checkpoint"]).is_absolute():
         lay["checkpoint"] = str((ROOT / lay["checkpoint"]).resolve())
-    refs = cfg.setdefault("references", {})
-    refs.setdefault("online", True)
-    if os.environ.get("PAPERGUARD_REFS_ONLINE"):
-        refs["online"] = os.environ["PAPERGUARD_REFS_ONLINE"].lower() in ("1", "true", "yes")
-    if os.environ.get("PAPERGUARD_CONTACT_EMAIL"):
-        refs["contact_email"] = os.environ["PAPERGUARD_CONTACT_EMAIL"]
-    if os.environ.get("PAPERGUARD_OPENALEX_KEY"):           # keeps the key out of the committed config file
-        refs["openalex_api_key"] = os.environ["PAPERGUARD_OPENALEX_KEY"]
     refs["cache_dir"] = str((ROOT / refs.get("cache_dir", "data/refcache")).resolve())
     return cfg

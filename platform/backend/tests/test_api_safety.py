@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from paperguard.api import app as A
-from paperguard.api.jobs import JobManager
+from paperguard.services.jobs import JobManager
 
 
 class _Engine:

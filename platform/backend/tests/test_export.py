@@ -4,7 +4,7 @@ import zipfile
 
 import pytest
 
-from paperguard.api import export
+from paperguard.services import export
 from paperguard.ir.builder import Block, author_names
 
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -222,19 +223,28 @@ class CompatChecker:
 
 # ------------------------------------------------------------------ engine
 _ENGINE: dict = {}
+_LOCK = threading.Lock()
 
 
 def get_engine():
     """(FieldTagger, CompatChecker) when both models are installed, else None (loaded once per process)."""
-    if "e" not in _ENGINE:
-        t = _dir("PAPERGUARD_FIELD_TAGGER_DIR", "field_tagger", "fieldtagger_config.json")
-        c = _dir("PAPERGUARD_FIELD_COMPAT_DIR", "field_compat", "fieldcompat_config.json")
-        try:
-            _ENGINE["e"] = (FieldTagger(t), CompatChecker(c)) if t and c else None
-            _ENGINE["why"] = None if t and c else "models not installed (backend/models/field_tagger, field_compat)"
-        except Exception as e:                        # no torch / broken model: the rest of the module still runs
-            _ENGINE["e"], _ENGINE["why"] = None, f"{type(e).__name__}: {e}"
+    with _LOCK:                                       # the job worker and an API request may ask at the same time
+        if "e" not in _ENGINE:
+            t = _dir("PAPERGUARD_FIELD_TAGGER_DIR", "field_tagger", "fieldtagger_config.json")
+            c = _dir("PAPERGUARD_FIELD_COMPAT_DIR", "field_compat", "fieldcompat_config.json")
+            try:
+                _ENGINE["e"] = (FieldTagger(t), CompatChecker(c)) if t and c else None
+                _ENGINE["why"] = None if t and c else "models not installed (backend/models/field_tagger, field_compat)"
+            except Exception as e:                    # no torch / broken model: the rest of the module still runs
+                _ENGINE["e"], _ENGINE["why"] = None, f"{type(e).__name__}: {e}"
     return _ENGINE["e"]
+
+
+def engine_status() -> str:
+    """For /api/health, without loading anything: "not loaded", "ready" or why the models are unavailable."""
+    if "e" not in _ENGINE:
+        return "not loaded"
+    return "ready" if _ENGINE["e"] else _ENGINE["why"]
 
 
 def _message(p: dict) -> str:
