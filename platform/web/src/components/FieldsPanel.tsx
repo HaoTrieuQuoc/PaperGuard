@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { FieldFinding, FieldName, FieldReport, PairType, Severity } from '../types'
 
-/** Consistency v2: the paper's field card (Model 1) and field pairs that do not fit together (Model 2). */
+/** Consistency: Model 2 findings and the paper's field card (Model 1). A field name jumps to its mentions. */
 export const FIELD_VI: Record<FieldName, string> = {
   MODEL: 'Mô hình', DATASET: 'Dataset', METRIC: 'Metric', OPTIMIZER: 'Optimizer', STAGE: 'Giai đoạn',
   HPARAM_NAME: 'Siêu tham số', HPARAM_VALUE: 'Giá trị siêu tham số', VALUE: 'Giá trị kết quả',
@@ -10,26 +10,20 @@ const PAIR_VI: Record<PairType, string> = {
   'METRIC-VALUE': 'Metric – giá trị', HPARAM: 'Siêu tham số – giá trị', 'OPTIMIZER-HPARAM': 'Optimizer – siêu tham số',
   'DATASET-METRIC': 'Dataset – metric',
 }
-const BY_VI = { rule: 'luật kiến thức', model: 'Model 2', paper: 'suy từ chính bài báo' } as const
 export const fieldSeverity = (f: FieldFinding): Severity => (f.label === 'INCOMPATIBLE' ? 'error' : 'warning')
+export interface Spot { field: FieldName; name: string; k: number }
 
-export default function FieldsPanel({ rep, sel, onSelect }: {
+export default function FieldsPanel({ rep, sel, onSelect, spot, onSpot }: {
   rep: FieldReport | null; sel: number; onSelect: (i: number) => void
+  spot: Spot | null; onSpot: (field: FieldName, name: string) => void
 }) {
   if (!rep) return <p className="muted small">Đang chạy Model 1 và Model 2…</p>
-  if (!rep.available) {
-    return <div className="alert">Chưa chạy được phần kiểm tra trường: {rep.reason || 'chưa cài model'}.</div>
-  }
+  if (!rep.available) return <div className="alert">Chưa chạy được mô hình: {rep.reason || 'chưa cài model'}.</div>
   const card = rep.card
-  const pairTypes = Object.entries(rep.by_type ?? {}) as [PairType, Record<string, number>][]
   return (
     <div className="fields">
-      <p className="side-note">Model 1 nhận diện các trường trong từng câu; Model 2 kiểm tra từng cặp trường trong cùng câu có hợp
-        nhau không. Đã xét {rep.n_pairs ?? 0} cặp trong {rep.n_sentences ?? 0} câu. Giảng viên là người quyết định.</p>
-
       {rep.findings.length === 0 && (
-        <div className="empty-state"><span className="big">✓</span><b>Không thấy cặp trường nào bất thường</b>
-          <span className="muted small">Các giá trị, siêu tham số và metric đều nằm trong khoảng hợp lệ.</span></div>)}
+        <div className="empty-state"><span className="big">✓</span><b>Không có cặp trường bất thường</b></div>)}
       {rep.findings.map((f, i) => {
         const open = i === sel
         const sev = fieldSeverity(f)
@@ -46,7 +40,6 @@ export default function FieldsPanel({ rep, sel, onSelect }: {
               <div className="ibody">
                 <p className="msg">{f.message}</p>
                 <p className="muted small">{marked(f.sentence, f.a, f.b)}</p>
-                <p className="hint">{f.section ? `Mục: ${f.section} · ` : ''}Kết luận bởi {BY_VI[f.by]}</p>
               </div>)}
           </article>)
       })}
@@ -58,15 +51,18 @@ export default function FieldsPanel({ rep, sel, onSelect }: {
             <dt>{FIELD_VI[k]}</dt>
             <dd>{card[k] === 'NOT_MENTIONED'
               ? <span className="muted small">Không nhắc tới</span>
-              : (card[k] as string[]).slice(0, 12).map(n => <i key={n} className="chip">{n}</i>)}</dd>
+              : (card[k] as string[]).slice(0, 12).map(n => {
+                const locs = rep.locations?.[k]?.[n] ?? []
+                const on = spot?.field === k && spot.name === n
+                return (
+                  <button key={n} className={`chip field-chip ${on ? 'on' : ''}`} disabled={!locs.length}
+                          title={locs.length ? `${locs.length} lần trong bài${on ? ` · đang xem lần ${spot!.k + 1}` : ''}` : undefined}
+                          onClick={() => onSpot(k, n)}>
+                    {n}{locs.length > 1 && <em>{on ? `${spot!.k + 1}/${locs.length}` : locs.length}</em>}
+                  </button>)
+              })}</dd>
           </div>))}
       </dl>}
-
-      {pairTypes.length > 0 && <details className="cons-more">
-        <summary>Thống kê các cặp đã kiểm tra</summary>
-        <ul className="muted small">{pairTypes.map(([t, c]) => (
-          <li key={t}>{PAIR_VI[t]}: {Object.entries(c).map(([l, n]) => `${l.toLowerCase()} ${n}`).join(' · ') || '—'}</li>))}</ul>
-      </details>}
     </div>
   )
 }

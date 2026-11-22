@@ -23,7 +23,7 @@ from pathlib import Path
 from . import knowledge as K
 from . import rules as R
 
-SCHEMA = "pg-fieldcheck-1.0"
+SCHEMA = "pg-fieldcheck-1.1"
 FIELDS = ("MODEL", "DATASET", "METRIC", "OPTIMIZER", "STAGE", "HPARAM_NAME", "HPARAM_VALUE", "VALUE")
 FLAG = ("INCOMPATIBLE", "UNUSUAL")
 SKIP_SECTIONS = ("references", "back")
@@ -261,10 +261,15 @@ def check_fields(sents: list, engine=None) -> dict:
     use = [s for s in sents if s.section_kind not in SKIP_SECTIONS and len(s.text.strip()) >= 15]
     spans = tagger([s.text for s in use])
     card = defaultdict(Counter)
+    where = defaultdict(lambda: defaultdict(list))   # label -> name -> [[page, bbox], ...] (one per mention)
     pairs = []
     for sid, (s, sp) in enumerate(zip(use, spans)):
         for x in sp:
-            card[x["label"]][s.text[x["s"]:x["e"]]] += 1
+            name = s.text[x["s"]:x["e"]]
+            card[x["label"]][name] += 1
+            boxes = s.boxes(x["s"], x["e"])
+            if boxes and len(where[x["label"]][name]) < 20:
+                where[x["label"]][name].append([boxes[0][0], boxes[0][1]])
         for typ, a, b in links(s.text, sp):
             pairs.append({"sid": sid, "type": typ, "a": s.text[a["s"]:a["e"]], "b": s.text[b["s"]:b["e"]],
                           "a_span": (a["s"], a["e"]), "b_span": (b["s"], b["e"]),
@@ -282,6 +287,7 @@ def check_fields(sents: list, engine=None) -> dict:
                          "boxes": [[pg, bb] for pg, bb in s.boxes(lo, hi)]})
     return {"schema": SCHEMA, "available": True,
             "card": {L: [n for n, _ in card[L].most_common(30)] if card[L] else "NOT_MENTIONED" for L in FIELDS},
+            "locations": {L: {n: where[L][n] for n, _ in card[L].most_common(30) if where[L][n]} for L in FIELDS},
             "n_sentences": len(use), "n_pairs": len(pairs), "labels": dict(Counter(p["label"] for p in pairs)),
             "by_type": {t: dict(Counter(p["label"] for p in pairs if p["type"] == t))
                         for t in ("METRIC-VALUE", "HPARAM", "OPTIMIZER-HPARAM", "DATASET-METRIC")},

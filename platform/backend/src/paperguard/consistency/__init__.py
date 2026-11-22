@@ -5,7 +5,7 @@
 The paper's sentences (LayoutNet blocks -> `document.sentences`) go through `fields.check_fields`: Model 1 tags
 DATASET / MODEL / METRIC / STAGE / OPTIMIZER / HPARAM_NAME / HPARAM_VALUE / VALUE, field pairs in one sentence are
 linked, Model 2 labels each pair COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN. Output: consistency.json with the
-field card and the findings (UNUSUAL / INCOMPATIBLE) with page and PDF boxes, schema `pg-consistency-2.0`.
+field card and the findings (UNUSUAL / INCOMPATIBLE) with page and PDF boxes, schema `pg-consistency-2.1`.
 
 The other modules of this package (tables, claim frames, anchors, ...) are a library for research/consistency_v2
 (silver labels); the app does not run the old number check any more.
@@ -19,7 +19,7 @@ from pathlib import Path
 from .document import attach_labels, sentences, words_from_pages, words_from_pdf
 
 __all__ = ["check_paper", "SCHEMA"]
-SCHEMA = "pg-consistency-2.0"
+SCHEMA = "pg-consistency-2.1"
 
 
 def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | None = None,

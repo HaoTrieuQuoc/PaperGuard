@@ -183,6 +183,7 @@ export interface FieldReport {
   card: Record<FieldName, string[] | 'NOT_MENTIONED'> | null
   n_sentences?: number; n_pairs?: number; labels?: Partial<Record<CompatLabel, number>>
   by_type?: Record<PairType, Partial<Record<CompatLabel, number>>>
+  locations?: Partial<Record<FieldName, Record<string, [number, [number, number, number, number]][]>>>
   findings: FieldFinding[]; elapsed_ms?: number
 }
 export type ConsReport = FieldReport & { paper_id?: string; error?: string | null }

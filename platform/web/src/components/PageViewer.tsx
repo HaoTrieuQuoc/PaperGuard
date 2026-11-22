@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import type { Paper, Severity } from '../types'
 import { LABEL_COLORS, LABEL_DESC } from '../labels'
@@ -6,7 +6,8 @@ import { LABEL_COLORS, LABEL_DESC } from '../labels'
 const SEV_COLOR: Record<Severity, string> = { error: '#dc2626', warning: '#d97706', info: '#2563eb' }
 
 export interface Pin {
-  no: number
+  no: number | string
+  page?: number                 // page of the pin (defaults to the current page)
   severity: Severity
   bbox: [number, number, number, number] | null
   active: boolean
@@ -25,27 +26,53 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
   const [layout, setLayout] = useState(false)
   const [zoom, setZoom] = useState(1)
   const [hover, setHover] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const pageEls = useRef<(HTMLDivElement | null)[]>([])
+  const fromScroll = useRef(false)          // the page changed because the user scrolled: do not jump
+  const quietUntil = useRef(0)              // ignore scroll events while we scroll programmatically
   const pg = paper.pages[page - 1]
-  const blocks = paper.blocks.filter(b => b.page === page)
   const n = paper.n_pages
+  const pinPage = (p: Pin) => p.page ?? page
   const active = pins.find(p => p.active)
+  const blocksByPage = useMemo(() => {
+    const m: Record<number, Paper['blocks']> = {}
+    paper.blocks.forEach(b => { (m[b.page] ??= []).push(b) })
+    return m
+  }, [paper.blocks])
+
+  const scrollBox = (top: number) => {
+    if (!box.current) return
+    quietUntil.current = Date.now() + 700
+    box.current.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+  }
 
   useEffect(() => {
-    setLoaded(false)
     document.querySelector('.rthumb.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [page])
+    if (fromScroll.current) { fromScroll.current = false; return }
+    if (active?.bbox && pinPage(active) === page) return       // the active pin effect scrolls to it
+    const el = pageEls.current[page - 1]
+    if (el) scrollBox(el.offsetTop - 12)
+  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const activeKey = active?.bbox ? `${pinPage(active)}:${active.bbox.join(',')}` : ''
   useEffect(() => {
-    // Bring the selected region into view with offset
-    if (active?.bbox && box.current && pg) {
-      const inner = box.current.firstElementChild as HTMLElement | null
-      const h = inner?.offsetHeight ?? box.current.scrollHeight
-      const y = (active.bbox[1] / pg.height) * h
-      box.current.scrollTo({ top: Math.max(0, y - box.current.clientHeight / 3), behavior: 'smooth' })
-    }
-  }, [active?.bbox, page, pg, zoom])
+    // bring the selected region into view: its page offset + its position on the page
+    if (!active?.bbox) return
+    const p = pinPage(active)
+    const el = pageEls.current[p - 1]
+    const pp = paper.pages[p - 1]
+    if (!el || !box.current || !pp) return
+    const y = el.offsetTop + (active.bbox[1] / pp.height) * el.offsetHeight
+    scrollBox(y - box.current.clientHeight / 3)
+  }, [activeKey, zoom]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onScroll = () => {
+    if (!box.current || Date.now() < quietUntil.current) return
+    const mid = box.current.scrollTop + box.current.clientHeight / 3
+    let cur = 1
+    pageEls.current.forEach((el, i) => { if (el && el.offsetTop <= mid) cur = i + 1 })
+    if (cur !== page) { fromScroll.current = true; setPage(cur) }
+  }
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -59,9 +86,8 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
 
   if (!pg) return null
 
-  const hovered = blocks.find(b => b.id === hover)
+  const hovered = hover ? paper.blocks.find(b => b.id === hover) : undefined
   const ordered = [...pins].sort((a, b) => Number(a.active) - Number(b.active))
-  const pageLevel = pins.filter(p => !p.bbox)
 
   const resetZoom = () => setZoom(1)
   const zoomIn = () => setZoom(z => Math.min(2.4, +(z + 0.15).toFixed(2)))
@@ -125,96 +151,65 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
           })}
         </nav>
 
-        <div className="page-box" ref={box}>
-          <div
-            className="page"
-            style={{
-              aspectRatio: `${pg.width} / ${pg.height}`,
-              width: `${zoom * 100}%`,
-              maxWidth: `${780 * zoom}px`,
-            }}
-          >
-            <img
-              src={api.pageUrl(id, page, zoom > 1.2 ? 2.4 : 1.6)}
-              alt={`Trang ${page}`}
-              onLoad={() => setLoaded(true)}
-              className={loaded ? '' : 'loading'}
-            />
-
-            <svg viewBox={`0 0 ${pg.width} ${pg.height}`} preserveAspectRatio="none">
-              {layout &&
-                blocks.map(b => (
-                  <rect
-                    key={b.id}
-                    x={b.bbox[0] - 1}
-                    y={b.bbox[1] - 1}
-                    width={b.bbox[2] - b.bbox[0] + 2}
-                    height={b.bbox[3] - b.bbox[1] + 2}
-                    className="lblock"
-                    style={{ stroke: LABEL_COLORS[b.label], fill: LABEL_COLORS[b.label] }}
-                    onMouseEnter={() => setHover(b.id)}
-                    onMouseLeave={() => setHover(null)}
-                  />
-                ))}
-
-              {ordered
-                .filter(p => p.bbox)
-                .map((p, i) => {
-                  const [x0, y0, x1, y1] = p.bbox!
-                  const c = SEV_COLOR[p.severity]
-                  const radius = p.active ? 9.5 : 7.5
-                  const cx = Math.max(radius + 2, x0 - 2)
-                  const cy = Math.max(radius + 2, y0 - 2)
-                  return (
-                    <g
-                      key={i}
-                      className={`pin ${p.active ? 'active' : ''} ${p.dim ? 'dim' : ''}`}
-                      onClick={p.onClick}
-                    >
-                      {p.active && (
-                        <rect
-                          className="pin-pulse"
-                          x={x0 - 5}
-                          y={y0 - 5}
-                          width={x1 - x0 + 10}
-                          height={y1 - y0 + 10}
-                          style={{ stroke: c }}
-                          rx={3}
-                        />
-                      )}
+        <div className="page-box" ref={box} onScroll={onScroll}>
+          {paper.pages.map(pp => {
+            const here = ordered.filter(p => pinPage(p) === pp.page)
+            const pageLevel = here.filter(p => !p.bbox)
+            return (
+              <div
+                key={pp.page}
+                ref={el => { pageEls.current[pp.page - 1] = el }}
+                className="page"
+                data-page={pp.page}
+                style={{ aspectRatio: `${pp.width} / ${pp.height}`, width: `${zoom * 100}%`, maxWidth: `${780 * zoom}px` }}
+              >
+                <img src={api.pageUrl(id, pp.page, zoom > 1.2 ? 2.4 : 1.6)} alt={`Trang ${pp.page}`} loading="lazy" />
+                <svg viewBox={`0 0 ${pp.width} ${pp.height}`} preserveAspectRatio="none">
+                  {layout &&
+                    (blocksByPage[pp.page] ?? []).map(b => (
                       <rect
-                        className="hit"
-                        x={x0 - 2}
-                        y={y0 - 2}
-                        width={x1 - x0 + 4}
-                        height={y1 - y0 + 4}
-                        style={{ stroke: c, fill: c }}
-                        rx={2}
+                        key={b.id}
+                        x={b.bbox[0] - 1}
+                        y={b.bbox[1] - 1}
+                        width={b.bbox[2] - b.bbox[0] + 2}
+                        height={b.bbox[3] - b.bbox[1] + 2}
+                        className="lblock"
+                        style={{ stroke: LABEL_COLORS[b.label], fill: LABEL_COLORS[b.label] }}
+                        onMouseEnter={() => setHover(b.id)}
+                        onMouseLeave={() => setHover(null)}
                       />
-                      <circle cx={cx} cy={cy} r={radius} style={{ fill: c }} />
-                      <text x={cx} y={cy + 3.2} textAnchor="middle">
-                        {p.no}
-                      </text>
-                    </g>
-                  )
-                })}
-            </svg>
-
-            {pageLevel.length > 0 && (
-              <div className="page-flags" aria-label="Vấn đề toàn trang">
-                {pageLevel.map((p, i) => (
-                  <button
-                    key={i}
-                    className={`flag ${p.severity} ${p.active ? 'active' : ''}`}
-                    onClick={p.onClick}
-                    title={`Vấn đề toàn trang #${p.no}`}
-                  >
-                    #{p.no}
-                  </button>
-                ))}
+                    ))}
+                  {here.filter(p => p.bbox).map((p, i) => {
+                    const [x0, y0, x1, y1] = p.bbox!
+                    const c = SEV_COLOR[p.severity]
+                    const radius = p.active ? 9.5 : 7.5
+                    const cx = Math.max(radius + 2, x0 - 2)
+                    const cy = Math.max(radius + 2, y0 - 2)
+                    return (
+                      <g key={i} className={`pin ${p.active ? 'active' : ''} ${p.dim ? 'dim' : ''}`} onClick={p.onClick}>
+                        {p.active && (
+                          <rect className="pin-pulse" x={x0 - 5} y={y0 - 5} width={x1 - x0 + 10} height={y1 - y0 + 10}
+                                style={{ stroke: c }} rx={3} />
+                        )}
+                        <rect className="hit" x={x0 - 2} y={y0 - 2} width={x1 - x0 + 4} height={y1 - y0 + 4}
+                              style={{ stroke: c, fill: c }} rx={2} />
+                        <circle cx={cx} cy={cy} r={radius} style={{ fill: c }} />
+                        <text x={cx} y={cy + 3.2} textAnchor="middle">{p.no}</text>
+                      </g>
+                    )
+                  })}
+                </svg>
+                {pageLevel.length > 0 && (
+                  <div className="page-flags" aria-label="Vấn đề toàn trang">
+                    {pageLevel.map((p, i) => (
+                      <button key={i} className={`flag ${p.severity} ${p.active ? 'active' : ''}`} onClick={p.onClick}
+                              title={`Vấn đề toàn trang #${p.no}`}>#{p.no}</button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            )
+          })}
         </div>
       </div>
 

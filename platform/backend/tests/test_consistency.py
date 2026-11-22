@@ -83,7 +83,7 @@ def test_check_paper_runs_only_the_two_models():
     paper, pdf = _paper("Our method achieves an accuracy of 134.2% on CIFAR-10.",
                         "We propose PG-Net, a network for images.", "PG-Net reaches 92.3% accuracy on CIFAR-10.", ROWS)
     rep = check_paper(paper, pdf_path=pdf)
-    assert rep["schema"] == "pg-consistency-2.0"
+    assert rep["schema"] == "pg-consistency-2.1"
     assert "summary" not in rep and "supported" not in rep            # the old number check is gone
     if rep["available"]:
         assert set(rep["card"]) >= {"MODEL", "DATASET", "METRIC"}

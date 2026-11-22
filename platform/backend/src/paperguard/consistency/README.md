@@ -17,7 +17,7 @@ Web: tab **Consistency** (danh sách phát hiện + thẻ trường + vùng khoa
 
 ## Chi tiết
 
-Kết quả là `consistency.json` (schema `pg-consistency-2.0`), API `GET /api/jobs/{jid}/consistency`.
+Kết quả là `consistency.json` (schema `pg-consistency-2.1`), API `GET /api/jobs/{jid}/consistency`.
 
 1. **Model 1 – AI Field Tagger** (SciBERT, gán nhãn từng token): DATASET, MODEL, METRIC, STAGE, OPTIMIZER,
    HPARAM_NAME, HPARAM_VALUE, VALUE. STAGE và HPARAM_VALUE lấy từ regex (`fields/rules.py`, cấu hình `hybrid_config.json`).

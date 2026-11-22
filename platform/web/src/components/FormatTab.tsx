@@ -149,14 +149,16 @@ export default function FormatTab({ id, result, focus }: { id: string; result: J
   list.forEach(i =>
     i.findings.forEach((f, k) =>
       f.evidence.forEach(e => {
-        const same = e.page === page && !e.bbox ? pins.find(p => !p.bbox && p.no === i.no) : undefined
+        // all pages: the viewer scrolls through the whole paper
+        const same = !e.bbox ? pins.find(p => !p.bbox && p.no === i.no && p.page === e.page) : undefined
         if (same) {
           same.active ||= i.key === selKey && k === occ
           return
         }
-        if (e.page === page) {
+        if (e.page) {
           pins.push({
             no: i.no,
+            page: e.page,
             severity: i.severity,
             bbox: e.bbox,
             active: i.key === selKey && k === occ,

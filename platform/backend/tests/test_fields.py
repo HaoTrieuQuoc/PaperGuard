@@ -108,6 +108,7 @@ def test_check_fields_finds_injected_errors():
     assert ("METRIC-VALUE", "1.42") in flagged
     assert ("HPARAM", "0.5") in flagged
     assert all(f["boxes"] for f in rep["findings"])
+    assert rep["locations"]["MODEL"]                    # every card name can be shown on the PDF
 
 
 @needs_models
