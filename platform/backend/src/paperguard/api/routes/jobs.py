@@ -22,6 +22,7 @@ def _options(template, max_pages, anonymous, strict):
         overrides["F-PAGE-07"] = {"max_pages": int(max_pages), "force": True}   # asked for, so checked and scored
     if anonymous:
         overrides["F-FRONT-04"] = {"enabled": False}
+        overrides["N-FRONT-24"] = {"force": True}             # check that nothing gives the authors away
     if strict:
         overrides["_mode"] = "strict"
     return template, overrides

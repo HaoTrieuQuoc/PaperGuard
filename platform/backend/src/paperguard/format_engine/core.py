@@ -22,6 +22,7 @@ CATEGORIES = {
     "equations": "Công thức",
     "typography": "Kiểu chữ & font",
     "references": "Tài liệu tham khảo",
+    "writing": "Cách viết",
 }
 
 
@@ -117,6 +118,9 @@ def run_rules(ir: dict, template: dict) -> dict:
     off = set() if strict else set(template.get("disabled") or [])
     # checked by another module (e.g. duplicate references by References): never run twice, not even in strict mode
     elsewhere = template.get("elsewhere") or {}
+    merged = template.get("merged") or {}                    # old rule id -> the rule that now checks it
+    system = set(template.get("system") or [])               # preconditions: a banner, never scored
+    warnings = []
     results, findings = [], []
     t0 = time.time()
     reject_on = [r for r in (template.get("reject_on") or []) if r in RULES]
@@ -143,6 +147,14 @@ def run_rules(ir: dict, template: dict) -> dict:
             res["status"], res["reason"], res["owner"] = "disabled", f"Đã kiểm tra ở module {elsewhere[rid]}", elsewhere[rid]
             results.append(res)
             continue
+        if rid in merged:
+            res["status"], res["reason"], res["merged_into"] = "disabled", f"Đã gộp vào rule {merged[rid]}", merged[rid]
+            results.append(res)
+            continue
+        if rid in system:
+            tier = res["tier"] = "advisory"             # shown as a suggestion; the banner says why it matters
+            severity = res["severity"] = "info"
+            res["system"] = True
         if cfg.get("enabled", True) is False or (rid in off and not forced):
             res["status"] = "disabled"
             res["reason"] = "Chỉ kiểm tra ở chế độ nghiêm ngặt" if rid in off else "Đã tắt cho bài này"
@@ -160,6 +172,9 @@ def run_rules(ir: dict, template: dict) -> dict:
             res["status"], res["reason"] = "not_applicable", out.na
         elif out.findings:
             res["status"] = "fail"
+            if rid in system:
+                warnings.append({"rule_id": rid, "title": spec.title, "message": out.findings[0].message,
+                                 "count": len(out.findings)})
             if tier == "core" and all(f.severity == "info" for f in out.findings):
                 # a required rule that only found a style hint (e.g. "Abstract—" instead of "Abstract.") is a
                 # suggestion for this paper: shown, not scored
@@ -197,6 +212,7 @@ def run_rules(ir: dict, template: dict) -> dict:
         "template": {k: template.get(k) for k in ("template_id", "name", "version", "description")},
         "mode": "strict" if strict else "standard",
         "rejected": rejected,               # set when the paper does not follow the template at all
+        "warnings": warnings,               # a precondition failed (e.g. scanned pages): results may be incomplete
         "score": round(100.0 * pass_w / total_w, 1) if total_w else None,
         "summary": {"rules": len(results), "pass": sum(r["status"] == "pass" for r in results),
                     "fail": sum(r["status"] == "fail" for r in results),

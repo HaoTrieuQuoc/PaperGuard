@@ -82,6 +82,7 @@ export interface Rejected { rule_id: string; title: string; message: string }
 export interface FormatReport {
   template: { template_id: string; name: string; version: string; description: string }
   rejected?: Rejected | null
+  warnings?: (Rejected & { count: number })[]       // a precondition failed (scanned pages): results may be incomplete
   summary: {
     rules: number; pass: number; fail: number; not_applicable: number; disabled: number; error: number
     findings: number; by_severity: Record<Severity, number>

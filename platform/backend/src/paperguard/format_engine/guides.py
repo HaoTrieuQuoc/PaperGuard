@@ -164,6 +164,16 @@ GUIDES = {
                  "fix": ["Không đổi cỡ chữ quanh \\bibliography."]},
     "F-REF-08": {"why": "DOI sai định dạng không mở được liên kết.",
                  "fix": ["Ghi DOI dạng 10.xxxx/yyyy trong trường doi của .bib, không dán URL bị ngắt dòng."]},
+    'F-TYPO-08': {'why': 'Abstract, chú thích hình/bảng và danh mục tài liệu của LNCS đều nhỏ hơn thân bài một cỡ (9 pt).', 'fix': ['Dùng môi trường abstract, \\caption và \\bibliography của llncs.cls, không tự đổi cỡ chữ.', 'Nếu dùng Word: áp đúng style Abstract, Caption, Reference của mẫu LNCS.'], 'latex': '% xoá \\small, \\footnotesize, \\large tự thêm quanh abstract, caption, bibliography', 'word': 'Dùng style có sẵn của mẫu Word LNCS.'},
+    'N-WRITE-01': {'why': 'Bài tiếng Anh dùng dấu chấm cho số thập phân; “0,85” sẽ bị đọc thành hai số 0 và 85.', 'fix': ['Đổi mọi số thập phân sang dấu chấm: 0,85 → 0.85, 12,5% → 12.5%.', 'Kiểm tra cả bảng và hình xuất từ Excel đặt vùng Việt Nam (Excel tự dùng dấu phẩy).'], 'word': 'Excel/Word: File → Options → Advanced → bỏ “Use system separators”, đặt Decimal separator là dấu chấm.'},
+    'N-WRITE-02': {'why': 'Bài LNCS viết bằng tiếng Anh; một câu, nhãn bảng hay caption tiếng Việt cho thấy bài chưa được rà soát.', 'fix': ['Dịch phần được khoanh sang tiếng Anh.', 'Kiểm tra cả nhãn cột của bảng và chú thích hình.']},
+    'N-WRITE-03': {'why': 'Người đọc không biết chữ viết tắt nghĩa là gì nếu nó không được viết đầy đủ ở lần đầu.', 'fix': ['Ở lần dùng đầu tiên, viết đủ rồi đặt chữ viết tắt trong ngoặc: “Long Short-Term Memory (LSTM)”.', 'Sau đó chỉ dùng chữ viết tắt.']},
+    'N-FRONT-23': {'why': 'Abstract được đăng riêng ở các trang chỉ mục, nơi không có danh mục tài liệu để tra [n].', 'fix': ['Bỏ trích dẫn khỏi Abstract.', 'Nếu cần, nêu tên phương pháp thay vì số tài liệu.']},
+    'N-FRONT-24': {'why': 'Hội nghị bình duyệt ẩn danh sẽ loại bài nếu người chấm biết được tác giả.', 'fix': ['Thay tên tác giả, đơn vị, email bằng “Anonymous”.', 'Viết tự trích ở ngôi thứ ba: “Smith et al. [3] showed…” thay vì “our previous work [3]”.', 'Bỏ lời cảm ơn và thông tin tài trợ khỏi bản bình duyệt.'], 'latex': '\\author{Anonymous Author(s)}\n\\institute{Anonymous Institution}'},
+    'N-CAP-14': {'why': 'LNCS viết tắt “Fig.” giữa câu nhưng viết đủ “Figure” khi đứng đầu câu.', 'fix': ['Đầu câu: “Figure 2 shows…”.', 'Giữa câu: “…as shown in Fig. 2.”']},
+    'N-REF-13': {'why': 'Thiếu khoảng trắng trước [n] làm câu khó đọc và trông như lỗi gõ.', 'fix': ['Thêm một khoảng trắng trước mỗi trích dẫn: “method [3]”.'], 'latex': 'method~\\cite{key}   % ~ là khoảng trắng không ngắt dòng'},
+    'N-REF-14': {'why': 'URL dài làm vỡ dòng và dễ hỏng khi in; LNCS đặt URL ở chú thích cuối trang hoặc danh mục tài liệu.', 'fix': ['Chuyển URL vào chú thích cuối trang, hoặc thêm thành một mục tài liệu và trích dẫn [n].'], 'latex': '...our code\\footnote{\\url{https://github.com/...}}.', 'word': 'Insert → Footnote, dán URL vào chú thích.'},
+    'N-REF-15': {'why': 'Bài có quá ít tài liệu tham khảo thường thiếu phần so sánh với nghiên cứu liên quan.', 'fix': ['Bổ sung các nghiên cứu liên quan trực tiếp, nhất là bài gần đây ở cùng hội nghị/tạp chí.']},
 }
 
 # Short problem-phrased titles shown on a failing rule's card ("what is wrong"), next to the
@@ -247,6 +257,16 @@ ISSUES = {
     "N-FRONT-22": "Đơn vị chỉ ghi chữ viết tắt",
     "N-REF-12": "Trộn trích dẫn tác giả–năm với trích dẫn số",
     "N-TYPO-07": "Dấu nháy kép chưa đúng",
+    'F-TYPO-08': 'Chữ phụ sai cỡ (Abstract, caption, tài liệu)',
+    'N-WRITE-01': 'Số thập phân viết bằng dấu phẩy',
+    'N-WRITE-02': 'Còn tiếng Việt trong bài',
+    'N-WRITE-03': 'Có chữ viết tắt chưa được định nghĩa',
+    'N-FRONT-23': 'Abstract có trích dẫn',
+    'N-FRONT-24': 'Bài ẩn danh còn lộ tác giả',
+    'N-CAP-14': 'Cách gọi hình chưa đúng quy ước',
+    'N-REF-13': 'Trích dẫn dính vào chữ trước',
+    'N-REF-14': 'Có đường dẫn web nằm trong câu',
+    'N-REF-15': 'Danh mục tài liệu quá ít',
 }
 for _rid, _issue in ISSUES.items():
     GUIDES.setdefault(_rid, {})["issue"] = _issue

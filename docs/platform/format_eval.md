@@ -1,21 +1,21 @@
 # Check Format: đánh giá trên 80 bài LNCS đã xuất bản (split `test`)
 
-Sinh bởi `scripts/evaluate_format.py` ngày 2026-11-08. Engine: NVIDIA GeForce RTX 3050 4GB Laptop GPU, fp16=True, fast_attention=True.
+Sinh bởi `scripts/evaluate_format.py` ngày 2026-11-22. Engine: NVIDIA GeForce RTX 3050 4GB Laptop GPU, fp16=True, fast_attention=True.
 
 ## Tốc độ
 
 | Chỉ số | Giá trị |
 |---|---|
 | Số bài · số trang | 80 · 1404 |
-| Thời gian trung bình / bài | 2.17 s |
-| Thời gian trung bình / trang | 124 ms |
-| Đọc PDF / trang | 50 ms |
-| LayoutNet v2 / trang | 57 ms |
-| Dựng PaperIR / trang | 13 ms |
-| Chạy 78 rule / trang | 0.5 ms |
-| Thông lượng | 8.1 trang/s |
+| Thời gian trung bình / bài | 4.14 s |
+| Thời gian trung bình / trang | 236 ms |
+| Đọc PDF / trang | 26 ms |
+| LayoutNet v2 / trang | 51 ms |
+| Dựng PaperIR / trang | 5 ms |
+| Chạy 88 rule / trang | 0.9 ms |
+| Thông lượng | 4.2 trang/s |
 
-Điểm tuân thủ trung bình: **93.5** (thấp nhất 0.0, cao nhất 98.8).
+Điểm tuân thủ trung bình: **93.0** (thấp nhất 0.0, cao nhất 98.8).
 
 ## Tỉ lệ rule báo lỗi trên bài đã xuất bản
 
@@ -28,21 +28,21 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 | F-PAGE-03 | Bố cục một cột | error | 79 | 1 | 0 | 1/0/0 |
 | F-PAGE-04 | Chiều rộng vùng chữ 12,2 cm | error | 79 | 0 | 1 | 0/0/0 |
 | F-PAGE-05 | Chiều cao vùng chữ 19,3 cm | warning | 77 | 2 | 1 | 0/2/0 |
-| F-PAGE-06 | Không tràn lề ngang | warning | 55 | 24 | 1 | 0/10/36 |
+| F-PAGE-06 | Không tràn lề ngang | warning | 34 | 45 | 1 | 0/10/107 |
 | F-PAGE-07 | Số trang trong giới hạn | warning | 0 | 0 | 80 | 0/0/0 |
 | F-PAGE-08 | Mọi trang có lớp chữ | error | 79 | 0 | 1 | 0/0/0 |
 | N-PAGE-09 | Có dòng đầu trang (running head) | info | 79 | 0 | 1 | 0/0/0 |
 | N-PAGE-10 | Không có trang trống | info | 79 | 0 | 1 | 0/0/0 |
 | N-PAGE-11 | Không còn dấu nháp, watermark | error | 79 | 0 | 1 | 0/0/0 |
-| N-PAGE-14 | Hình/bảng không vượt lề | info | 44 | 34 | 2 | 0/0/71 |
+| N-PAGE-14 | Hình/bảng không vượt lề | info | 0 | 0 | 1 | 0/0/0 |
 | N-PAGE-15 | PDF không bị khoá | error | 79 | 0 | 1 | 0/0/0 |
 | F-FRONT-01 | Có tên bài ở trang 1 | error | 79 | 0 | 1 | 0/0/0 |
 | F-FRONT-02 | Tên bài cỡ 14 pt, in đậm | warning | 79 | 0 | 1 | 0/0/0 |
-| F-FRONT-03 | Tên bài viết hoa kiểu Title Case | info | 70 | 9 | 1 | 0/9/0 |
+| F-FRONT-03 | Tên bài viết hoa kiểu Title Case | info | 70 | 9 | 1 | 0/0/9 |
 | F-FRONT-04 | Có khối tác giả và đơn vị | error | 79 | 0 | 1 | 0/0/0 |
 | F-FRONT-05 | Có Abstract, mở đầu bằng “Abstract.” | error | 79 | 0 | 1 | 0/0/0 |
 | F-FRONT-06 | Abstract dài 150–250 từ | warning | 51 | 28 | 1 | 0/2/26 |
-| F-FRONT-07 | Abstract cỡ chữ 9 pt | warning | 79 | 0 | 1 | 0/0/0 |
+| F-FRONT-07 | Abstract cỡ chữ 9 pt | warning | 0 | 0 | 1 | 0/0/0 |
 | F-FRONT-08 | Có Keywords, mở đầu bằng “Keywords:” | warning | 66 | 13 | 1 | 0/12/1 |
 | F-FRONT-09 | Số từ khoá và dấu phân cách | info | 59 | 8 | 13 | 0/0/8 |
 | F-FRONT-10 | Thứ tự phần đầu bài | warning | 79 | 0 | 1 | 0/0/0 |
@@ -53,6 +53,8 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 | N-FRONT-20 | Tên tác giả không có tiền tố thứ tự | warning | 79 | 0 | 1 | 0/0/0 |
 | N-FRONT-21 | Có email liên hệ | info | 67 | 12 | 1 | 0/0/12 |
 | N-FRONT-22 | Đơn vị không chỉ là chữ viết tắt | info | 79 | 0 | 1 | 0/0/0 |
+| N-FRONT-23 | Abstract không có trích dẫn | info | 79 | 0 | 1 | 0/0/0 |
+| N-FRONT-24 | Bài ẩn danh không lộ tác giả | error | 0 | 0 | 80 | 0/0/0 |
 | F-SEC-01 | Có đủ các mục bắt buộc | error | 77 | 2 | 1 | 2/0/0 |
 | F-SEC-02 | Thứ tự các mục chuẩn | warning | 79 | 0 | 1 | 0/0/0 |
 | F-SEC-03 | Đề mục cấp 1 đánh số liên tục | error | 78 | 0 | 2 | 0/0/0 |
@@ -75,13 +77,14 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 | F-CAP-04 | Bảng đánh số liên tục | error | 64 | 2 | 14 | 3/0/0 |
 | F-CAP-05 | Caption bảng nằm trên bảng | warning | 60 | 5 | 15 | 0/16/0 |
 | F-CAP-06 | Caption hình nằm dưới hình | warning | 68 | 3 | 9 | 0/3/0 |
-| F-CAP-07 | Caption cỡ chữ 9 pt | warning | 60 | 15 | 5 | 0/92/0 |
+| F-CAP-07 | Caption cỡ chữ 9 pt | warning | 0 | 0 | 1 | 0/0/0 |
 | F-CAP-08 | Nhãn caption in đậm | info | 57 | 10 | 13 | 0/0/10 |
 | F-CAP-09 | Mọi hình/bảng được nhắc tới trong bài | warning | 62 | 13 | 5 | 0/21/0 |
 | F-CAP-10 | Không nhắc tới hình/bảng không tồn tại | warning | 77 | 2 | 1 | 0/10/0 |
 | F-CAP-11 | Hình/bảng đặt sau lần nhắc đầu tiên | info | 62 | 13 | 5 | 0/6/9 |
 | F-CAP-12 | Hình/bảng phải có caption | warning | 66 | 9 | 5 | 0/9/0 |
 | N-CAP-13 | Chú thích không quá dài | info | 44 | 31 | 5 | 0/0/51 |
+| N-CAP-14 | “Figure” ở đầu câu | info | 59 | 20 | 1 | 0/0/20 |
 | F-EQ-01 | Công thức đánh số liên tục | warning | 51 | 6 | 23 | 0/13/0 |
 | F-EQ-02 | Không nhắc tới công thức không tồn tại | warning | 29 | 2 | 49 | 0/2/0 |
 | F-TYPO-01 | Thân bài cỡ chữ 10 pt | error | 78 | 1 | 1 | 1/0/0 |
@@ -91,16 +94,23 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 | F-TYPO-05 | Không dùng font Type 3 | info | 42 | 37 | 1 | 0/0/37 |
 | F-TYPO-06 | Chữ trong hình/bảng không quá nhỏ | info | 20 | 51 | 9 | 0/0/140 |
 | N-TYPO-07 | Dùng dấu nháy cong | info | 69 | 10 | 1 | 0/0/15 |
+| F-TYPO-08 | Chữ phụ cỡ 9 pt (Abstract, caption, tài liệu) | warning | 63 | 16 | 1 | 0/94/0 |
 | F-REF-01 | Có mục “References” không đánh số | warning | 77 | 2 | 1 | 0/0/2 |
 | F-REF-02 | Tài liệu đánh số liên tục từ 1 | error | 76 | 2 | 2 | 2/0/0 |
 | F-REF-03 | Kiểu đánh số thống nhất | warning | 77 | 1 | 2 | 0/0/1 |
 | F-REF-04 | Mỗi tài liệu có năm xuất bản | warning | 70 | 8 | 2 | 0/18/0 |
 | F-REF-05 | Tác giả theo kiểu LNCS “Họ, T.” | info | 71 | 7 | 2 | 0/0/7 |
 | F-REF-06 | Không trùng lặp tài liệu | warning | 0 | 0 | 1 | 0/0/0 |
-| F-REF-07 | Danh mục cỡ chữ 9 pt | warning | 76 | 2 | 2 | 0/2/0 |
+| F-REF-07 | Danh mục cỡ chữ 9 pt | warning | 0 | 0 | 1 | 0/0/0 |
 | F-REF-08 | DOI đúng định dạng | info | 0 | 0 | 1 | 0/0/0 |
-| N-REF-11 | Trích dẫn dạng số | info | 78 | 1 | 1 | 0/0/1 |
-| N-REF-12 | Không trộn kiểu trích dẫn | warning | 78 | 0 | 2 | 0/0/0 |
+| N-REF-11 | Trích dẫn dạng số | info | 0 | 0 | 1 | 0/0/0 |
+| N-REF-12 | Không trộn kiểu trích dẫn | warning | 78 | 1 | 1 | 0/0/1 |
+| N-REF-13 | Có khoảng trắng trước trích dẫn | info | 77 | 2 | 1 | 0/0/2 |
+| N-REF-14 | Không có URL trần trong thân bài | info | 71 | 8 | 1 | 0/0/10 |
+| N-REF-15 | Danh mục đủ số tài liệu tối thiểu | info | 78 | 0 | 2 | 0/0/0 |
+| N-WRITE-01 | Dấu thập phân là dấu chấm | warning | 78 | 1 | 1 | 0/1/0 |
+| N-WRITE-02 | Không lẫn tiếng Việt trong bài | warning | 79 | 0 | 1 | 0/0/0 |
+| N-WRITE-03 | Chữ viết tắt được định nghĩa ở lần dùng đầu | info | 7 | 72 | 1 | 0/0/218 |
 
 ## Ví dụ phát hiện
 
@@ -114,12 +124,7 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 **F-PAGE-06**
 - 978-3-031-26390-3_27: Trang 8: khối body_text tràn lề phải 15.9 pt.
 - 978-3-031-26390-3_30: Trang 9: khối body_text tràn lề phải 7.3 pt (dòng tràn nhẹ, overfull hbox).
-- 978-3-031-26390-3_40: Trang 4: khối section_heading tràn lề trái 6.2 pt (dòng tràn nhẹ, overfull hbox).
-
-**N-PAGE-14**
 - 978-3-031-26390-3_37: Trang 10: bảng rộng quá vùng chữ 62 pt.
-- 978-3-031-26390-3_37: Trang 11: bảng rộng quá vùng chữ 12 pt.
-- 978-3-031-26409-2_27: Trang 3: hình rộng quá vùng chữ 77 pt.
 
 **F-FRONT-03**
 - 978-3-031-43412-9_23: Tên bài có 1 từ chưa viết hoa chữ cái đầu: using.
@@ -224,11 +229,6 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 - 978-3-031-65627-9_21: Caption “Fig. 1. Linear benchmarks.” nằm trên hình (LNCS: caption hình ở dưới).
 - 978-3-031-65633-0_9: Caption “Fig. 13. FSTs implementing some rigid transformati” nằm trên hình (LNCS: caption hình ở dưới).
 
-**F-CAP-07**
-- 978-3-031-26390-3_27: Caption “Table 2: Micro- F 1 -Scores for PPI.” cỡ 10.0 pt.
-- 978-3-031-26390-3_27: Caption “Table 1: Properties of datasets used for evaluatio” cỡ 10.0 pt.
-- 978-3-031-26390-3_27: Caption “Table 3: Time and epochs needed until PPRGNN surpa” cỡ 10.0 pt.
-
 **F-CAP-08**
 - 978-3-031-26390-3_27: 5 caption có nhãn không in đậm (ví dụ “Table 2: Micro- F 1 -Scores for PPI.”).
 - 978-3-031-26409-2_27: 13 caption có nhãn không in đậm (ví dụ “Fig. 1: Comparing AP for small objects (”).
@@ -258,6 +258,11 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 - 978-3-031-04083-2_6: Caption hình 5 dài 86 từ.
 - 978-3-031-04083-2_6: Caption hình 6 dài 104 từ.
 - 978-3-031-26390-3_37: Caption bảng 1 dài 97 từ.
+
+**N-CAP-14**
+- 978-3-031-26390-3_30: 2 câu mở đầu bằng “Fig.1”; đầu câu viết đủ “Figure”.
+- 978-3-031-26409-2_27: 4 câu mở đầu bằng “Fig. 3”; đầu câu viết đủ “Figure”.
+- 978-3-031-26419-1_9: 2 câu mở đầu bằng “Fig. 4”; đầu câu viết đủ “Figure”.
 
 **F-EQ-01**
 - 978-3-031-26419-1_9: Công thức (4) bị đánh số trùng.
@@ -301,6 +306,11 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 - 978-3-031-43412-9_23: Trích dẫn "crack" dùng dấu nháy thẳng.
 - 978-3-031-43412-9_41: Trích dẫn "blessing" dùng dấu nháy thẳng.
 
+**F-TYPO-08**
+- 978-3-031-26390-3_27: Caption “Table 2: Micro- F 1 -Scores for PPI.” cỡ 10.0 pt.
+- 978-3-031-26390-3_27: Caption “Table 1: Properties of datasets used for evaluatio” cỡ 10.0 pt.
+- 978-3-031-26390-3_27: Caption “Table 3: Time and epochs needed until PPRGNN surpa” cỡ 10.0 pt.
+
 **F-REF-01**
 - 978-3-031-43412-9_41: Đề mục là “Bibliography”, LNCS dùng “References”.
 - 978-3-032-32589-1_21: Đề mục là “Reference”, LNCS dùng “References”.
@@ -322,9 +332,22 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 - 978-3-031-44900-0_7: 3 mục không theo kiểu tác giả “Họ, T.” (ví dụ “Arbeitskreis Bildungsstandards SII: Bildungsstandards Inform”).
 - 978-3-031-70344-7_2: 5 mục không theo kiểu tác giả “Họ, T.” (ví dụ “Isu , E., Gama, F., Shuman, D.I., Segarra, S.: Graph lters f”).
 
-**F-REF-07**
-- 978-3-031-26390-3_37: Danh mục tài liệu cỡ 10.0 pt.
-- 978-3-031-26419-1_9: Danh mục tài liệu cỡ 10.0 pt.
-
-**N-REF-11**
+**N-REF-12**
 - 978-3-031-43412-9_41: Bài trích dẫn kiểu tác giả–năm (ví dụ “(Govaert and Nadif, 2010)”) thay vì số [n].
+
+**N-REF-13**
+- 978-3-031-43412-9_5: 2 trích dẫn viết dính vào chữ trước (ví dụ “GCN[18]”).
+- 978-3-031-70378-2_11: 2 trích dẫn viết dính vào chữ trước (ví dụ “studies[22, 20]”).
+
+**N-REF-14**
+- 978-3-031-26409-2_27: Trang 3: URL “https://github.com/LabSAINT/SPD-Conv” nằm trong câu.
+- 978-3-031-43418-1_25: Trang 15: URL “http://creative” nằm trong câu.
+- 978-3-031-43418-1_25: Trang 15: URL “https://github.com/blitzprecision/FICLE.” nằm trong câu.
+
+**N-WRITE-01**
+- 978-3-031-65633-0_25: Trang 9: số thập phân viết bằng dấu phẩy (0,1).
+
+**N-WRITE-03**
+- 978-3-031-04083-2_6: “KU” dùng 3 lần nhưng chưa thấy viết đầy đủ “… (KU)”.
+- 978-3-031-26390-3_27: “SSE” dùng 3 lần nhưng chưa thấy viết đầy đủ “… (SSE)”.
+- 978-3-031-26390-3_37: “OSCAR” dùng 4 lần nhưng chưa thấy viết đầy đủ “… (OSCAR)”.

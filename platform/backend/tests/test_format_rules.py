@@ -95,6 +95,8 @@ def statuses(ir, template):
 
 
 def test_good_paper_has_no_errors(good_ir, template):
+    template = copy.deepcopy(template)
+    template["rules"]["N-REF-15"] = {"min_refs": 5}            # the fixture paper cites 5 works
     st, rep = statuses(good_ir, template)
     assert rep["summary"]["error"] == 0, [r for r in rep["rules"] if r["status"] == "error"]
     failing = {k: v["measured"] for k, v in st.items() if v["status"] == "fail"}
@@ -117,7 +119,7 @@ MUTATIONS = [
     ("F-CAP-03", lambda ir: ir["captions"][0].update(number=2)),
     ("F-CAP-05", lambda ir: ir["captions"][1].update(object_side="above")),             # caption under the table
     ("F-CAP-06", lambda ir: ir["captions"][0].update(object_side="below")),             # caption over the figure
-    ("F-CAP-07", lambda ir: ir["captions"][0].update(font_size=10.0)),
+    ("F-TYPO-08", lambda ir: ir["captions"][0].update(font_size=10.0)),                 # caption 10 pt (was F-CAP-07)
     ("F-CAP-09", lambda ir: ir["mentions"].pop(0)),                                      # Fig. 1 never cited
     ("F-CAP-10", lambda ir: ir["mentions"].append({**ir["mentions"][0], "number": 7})),
     ("F-FRONT-01", lambda ir: ir["front"].update(title=None)),
@@ -146,6 +148,23 @@ MUTATIONS = [
                                                      'Drivers report "knowing what is going on" in every scene.'))),
     ("F-CAP-12", lambda ir: ir["objects"].append({"id": "p1-o9", "page": 1, "bbox": [134.8, 600, 480, 700],
                                                   "kind": "figure", "area_frac": 0.1, "caption": None})),
+    # rule review 2026-11-22
+    ("F-PAGE-06", lambda ir: ir["objects"].append({"id": "p2-o9", "page": 2, "bbox": [100, 300, 520, 400],
+                                                   "kind": "table", "area_frac": 0.1, "caption": None})),   # was N-PAGE-14
+    ("N-WRITE-01", lambda ir: ir["blocks"].append(blk("p2-d", 2, [134.8, 700, 480, 712], "body_text",
+                                                      "Our model reaches an F1 of 0,85 on the test set."))),
+    ("N-WRITE-02", lambda ir: ir["blocks"].append(blk("p2-v", 2, [134.8, 700, 480, 712], "body_text",
+                                                      "Kết quả cho thấy mô hình đạt độ chính xác cao trên tập kiểm thử."))),
+    ("N-WRITE-03", lambda ir: ir["blocks"].append(blk("p2-a", 2, [134.8, 700, 480, 712], "body_text",
+                                                      "The QZX layer feeds QZX features to a second QZX block."))),
+    ("N-FRONT-23", lambda ir: ir["front"]["abstract"].update(text=ir["front"]["abstract"]["text"] + " As shown in [3].")),
+    ("N-CAP-14", lambda ir: ir["blocks"].append(blk("p2-f", 2, [134.8, 700, 480, 712], "body_text",
+                                                    "Training is slow. Fig. 1 shows the pipeline."))),
+    ("N-REF-13", lambda ir: ir["blocks"].append(blk("p2-c", 2, [134.8, 700, 480, 712], "body_text",
+                                                    "We follow the method[2] for training."))),
+    ("N-REF-14", lambda ir: ir["blocks"].append(blk("p2-u", 2, [134.8, 700, 480, 712], "body_text",
+                                                    "Code is at https://github.com/x/y for everyone."))),
+    ("N-REF-15", lambda ir: None),                                       # the fixture cites 5 works (< 10)
 ]
 
 
@@ -198,7 +217,7 @@ def test_page1_teaser_figure_is_a_suggestion(good_ir, standard_template):
     r = {x["rule_id"]: x for x in run_rules(ir, standard_template)["rules"]}["F-CAP-11"]
     assert r["status"] == "fail" and r["tier"] == "advisory"
     t = copy.deepcopy(standard_template)
-    t["rules"]["F-CAP-11"]["page1"] = "error"
+    t["rules"]["F-CAP-11"].update(page1="error", force=True)     # a profile that scores placement
     r = {x["rule_id"]: x for x in run_rules(ir, t)["rules"]}["F-CAP-11"]
     assert r["status"] == "fail" and r["tier"] == "core"
 
@@ -234,7 +253,8 @@ def test_rules_running_in_standard_mode_have_plain_guides(standard_template):
     from paperguard.format_engine.core import RULES
     from paperguard.format_engine.guides_plain import PLAIN
 
-    running = set(RULES) - set(standard_template["disabled"]) - set(standard_template.get("elsewhere") or {})
+    running = set(RULES) - set(standard_template["disabled"]) - set(standard_template.get("elsewhere") or {}) \
+        - set(standard_template.get("merged") or {})
     assert running <= set(PLAIN)
 
 
@@ -279,3 +299,34 @@ def test_missing_figure_number_is_reported_once(good_ir, template):
         by.setdefault(f["rule_id"], []).append(f["message"])
     assert by["F-CAP-03"] == ["Hình đầu tiên mang số 2, đáng lẽ bắt đầu từ 1."]
     assert "F-CAP-10" not in by
+
+
+def test_anonymous_option_checks_for_author_leaks(good_ir, standard_template):
+    """N-FRONT-24 runs only when the uploader ticks "anonymous"; then an author block is an error."""
+    st = {r["rule_id"]: r for r in run_rules(good_ir, standard_template)["rules"]}
+    assert st["N-FRONT-24"]["status"] == "disabled"
+    t = copy.deepcopy(standard_template)
+    t["rules"]["N-FRONT-24"] = {"force": True}
+    t["rules"]["F-FRONT-04"] = {"enabled": False}
+    rep = run_rules(good_ir, t)
+    st = {r["rule_id"]: r for r in rep["rules"]}
+    assert st["N-FRONT-24"]["status"] == "fail" and st["N-FRONT-24"]["tier"] == "core"
+    strict = {r["rule_id"]: r for r in run_rules(good_ir, {**standard_template, "mode": "strict"})["rules"]}
+    assert strict["N-FRONT-24"]["status"] == "not_applicable"     # never flags a normal paper, even in strict mode
+
+
+def test_scanned_page_is_a_banner_not_a_score(good_ir, standard_template):
+    base = run_rules(good_ir, standard_template)
+    ir = copy.deepcopy(good_ir)
+    ir["blocks"] = good_ir["blocks"]
+    ir["pages"][1].update(n_words=0, image_cover=1.0)
+    rep = run_rules(ir, standard_template)
+    assert [w["rule_id"] for w in rep["warnings"]] == ["F-PAGE-08"]
+    assert rep["score"] == base["score"]
+
+
+def test_merged_rules_never_run(good_ir, template):
+    st = {r["rule_id"]: r for r in run_rules(good_ir, template)["rules"]}       # strict mode
+    for old, new in template["merged"].items():
+        if old in st:
+            assert st[old]["status"] == "disabled" and st[old]["merged_into"] == new

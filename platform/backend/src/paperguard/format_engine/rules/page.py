@@ -134,7 +134,7 @@ def text_height(ctx):
 
 
 @rule("F-PAGE-06", "page", "Không tràn lề ngang",
-      "Dòng chữ, công thức, caption không được vượt ra ngoài vùng chữ (overfull hbox).",
+      "Dòng chữ, công thức, caption, hình và bảng không được vượt ra ngoài vùng chữ (overfull hbox, hình quá rộng).",
       "Springer LNCS: text area 12.2 cm", "warning")
 def overflow(ctx):
     body = ctx.ir["body"]
@@ -144,7 +144,7 @@ def overflow(ctx):
     bounds = body.get("text_bounds", {})
     lr = lambda page: bounds.get(str(page), [body["text_left"], body["text_right"]])
     out = []
-    for b in ctx.blocks("body_text", "caption", "equation", "references_block", "section_heading"):   # figures: N-PAGE-14
+    for b in ctx.blocks("body_text", "caption", "equation", "references_block", "section_heading"):
         left, right = lr(b.page)
         over = max(left - b.bbox[0], b.bbox[2] - right)
         if over > tol:
@@ -155,6 +155,17 @@ def overflow(ctx):
                                expected=f"trong [{left:.0f}, {right:.0f}] pt", actual=f"[{b.bbox[0]:.0f}, {b.bbox[2]:.0f}] pt",
                                severity=None if major else "info",
                                confidence=0.8 if b.label in ("figure", "table") else 0.9))
+    # figures and tables (was N-PAGE-14): the detected box is looser than a text line (34 of 80 published papers
+    # had one past the margin), so they are shown as hints and never cost points
+    otol = ctx.p("F-PAGE-06").get("object_tolerance_pt", 8)
+    for o in (o for o in ctx.ir["objects"] if o["area_frac"] > 0.01):
+        left, right = lr(o["page"])
+        over = max(left - o["bbox"][0], o["bbox"][2] - right)
+        if over > otol:
+            out.append(Finding(f"Trang {o['page']}: {('bảng' if o['kind'] == 'table' else 'hình')} rộng quá vùng chữ "
+                               f"{over:.0f} pt.", [Evidence(o["page"], o["bbox"])],
+                               expected=f"trong [{left:.0f}, {right:.0f}] pt", actual=f"[{o['bbox'][0]:.0f}, {o['bbox'][2]:.0f}] pt",
+                               severity="info", confidence=0.75))
     return Outcome(out[:15], f"{len(out)} khối vượt lề (dung sai {tol} pt, vùng chữ đo theo từng trang)")
 
 

@@ -358,3 +358,51 @@ def affiliation_spelled_out(ctx):
         return Outcome(measured=f"{len(lines)} dòng tác giả/đơn vị")
     return Outcome([Finding(f"Đơn vị chỉ ghi chữ viết tắt “{acr}”.", [ev(b, acr)], expected="tên đơn vị đầy đủ",
                             actual=acr, confidence=0.7) for b, acr in bad[:5]])
+
+
+@rule("N-FRONT-23", "front", "Abstract không có trích dẫn",
+      "Abstract đứng độc lập (được đăng riêng trên các trang chỉ mục), nên không trích dẫn [n] hay (Tác giả, năm).",
+      "Springer LNCS Author Guidelines (abstract)", "info")
+def abstract_no_citations(ctx):
+    from .references import AUTHOR_YEAR_RE, NUMERIC_CITE_RE
+    a = ctx.ir["front"]["abstract"]
+    if not a:
+        return Outcome(na="Không có Abstract.")
+    hits = NUMERIC_CITE_RE.findall(a["text"]) + [m.group(0) for m in AUTHOR_YEAR_RE.finditer(a["text"])]
+    if not hits:
+        return Outcome(measured="không có trích dẫn")
+    return Outcome([Finding(f"Abstract có trích dẫn {', '.join(hits[:3])}.", [_first_ev(ctx, a)], expected="không trích dẫn",
+                            actual=hits[0], suggestion="Bỏ trích dẫn khỏi Abstract; nêu tên phương pháp nếu cần.")],
+                   f"{len(hits)} trích dẫn")
+
+
+SELF_CITE_RE = re.compile(r"\b(?:our|my)\s+(?:previous|prior|earlier|recent|preliminary)\s+(?:work|paper|study|studies|"
+                          r"publication|version|results?)s?\b|\bin\s+our\s+(?:previous|prior|earlier)\b|"
+                          r"\bwe\s+(?:have\s+)?previously\s+(?:proposed|presented|introduced|showed|shown)\b", re.I)
+
+
+@rule("N-FRONT-24", "front", "Bài ẩn danh không lộ tác giả",
+      "Bản nộp bình duyệt ẩn danh (double-blind) không có tên tác giả, đơn vị, email, và không tự trích kiểu "
+      "“our previous work [3]”. Chỉ chạy khi chọn “Ẩn danh” lúc tải bài.",
+      "Springer LNCS: anonymised submissions (theo call for papers)", "error")
+def anonymous(ctx):
+    if not ctx.p("N-FRONT-24").get("force"):
+        return Outcome(na="Chỉ kiểm tra khi chọn “Ẩn danh” lúc tải bài.")
+    out = []
+    a = ctx.ir["front"]["authors"]
+    if a:
+        out.append(Finding("Bài ẩn danh nhưng còn khối tác giả/đơn vị ở trang 1.", [_first_ev(ctx, a)],
+                           expected="không có tác giả", actual=a["text"][:60],
+                           suggestion="Thay bằng \\author{Anonymous} \\institute{Anonymous} khi nộp bản bình duyệt."))
+    page1 = [b for b in ctx.ir["blocks"] if b.page == 1]
+    mail = next(((b, m.group(0)) for b in page1 for m in [EMAIL_RE.search(b.text)] if m), None)
+    if mail:
+        out.append(Finding(f"Trang 1 còn email “{mail[1].strip()}”.", [ev(mail[0], mail[1])], expected="không có email",
+                           actual=mail[1].strip()))
+    for b in ctx.blocks("body_text", "abstract_block"):
+        m = SELF_CITE_RE.search(b.text)
+        if m:
+            out.append(Finding(f"Trang {b.page}: câu tự trích “{m.group(0)}” làm lộ tác giả.", [ev(b, m.group(0))],
+                               severity="warning", expected="trích ở ngôi thứ ba", actual=m.group(0),
+                               suggestion="Viết “Smith et al. [3] showed…” thay vì “our previous work [3]”."))
+    return Outcome(out[:10], "đã ẩn danh" if not out else f"{len(out)} chỗ lộ tác giả")

@@ -284,3 +284,19 @@ def caption_length(ctx):
     return Outcome([Finding(f"Caption {KIND_VI[c['kind']].lower()} {c['number']} dài {len(c['text'].split())} từ.", [ev(c)],
                             expected=f"≤ {limit} từ", actual=f"{len(c['text'].split())} từ") for c in bad[:8]],
                    f"{len(bad)} caption quá dài")
+
+
+FIG_AT_START_RE = re.compile(r"(?:^|[.!?]\s+)(Fig\.\s*\d+)")
+
+
+@rule("N-CAP-14", "captions", "“Figure” ở đầu câu",
+      "LNCS viết tắt “Fig. 1” giữa câu, nhưng câu mở đầu bằng hình thì viết đủ “Figure 1”.",
+      "Springer LNCS Author Guidelines (abbreviation of Figure)", "info")
+def figure_word(ctx):
+    # "Figure 3" mid-sentence is common in published LNCS papers (21 of 80), so only the sentence start is checked
+    start = [(b, m.group(1)) for b in ctx.blocks("body_text") for m in FIG_AT_START_RE.finditer(b.text)]
+    if not start:
+        return Outcome(measured="không có câu mở đầu bằng “Fig.”")
+    return Outcome([Finding(f"{len(start)} câu mở đầu bằng “{start[0][1]}”; đầu câu viết đủ “Figure”.",
+                            [ev(b, t) for b, t in start[:3]], expected="Figure 1 …", actual=start[0][1])],
+                   f"{len(start)} câu mở đầu bằng Fig.")

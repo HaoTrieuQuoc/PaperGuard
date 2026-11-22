@@ -281,6 +281,11 @@ export default function FormatTab({ id, result, focus }: { id: string; result: J
               không được kiểm tra tiếp để tránh kết quả dây chuyền.
             </div>
           )}
+          {format.warnings?.map(w => (
+            <div key={w.rule_id} className="side-note warn">
+              <b>{w.message}</b> Phần chữ trên trang này không đọc được nên kết quả có thể thiếu.
+            </div>
+          ))}
 
           {view !== 'passed' && ordered.length === 0 && (
             <div className="empty-state">

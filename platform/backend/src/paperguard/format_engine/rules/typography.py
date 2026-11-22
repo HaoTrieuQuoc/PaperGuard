@@ -141,3 +141,18 @@ def curly_quotes(ctx):
     return Outcome([Finding(f"Trích dẫn {t[:40]} dùng {why}.", [ev(b, t[:60])], expected="“…”", actual=t[:40],
                             suggestion="Trong LaTeX gõ ``…'' (hai dấu huyền mở, hai dấu nháy đơn đóng).")
                     for b, t, why in bad[:8]], f"{len(bad)} chỗ dùng dấu nháy sai")
+
+
+@rule("F-TYPO-08", "typography", "Chữ phụ cỡ 9 pt (Abstract, caption, tài liệu)",
+      "Abstract, caption hình/bảng và danh mục tài liệu LNCS in cỡ \\small = 9 pt (gộp F-FRONT-07, F-CAP-07, F-REF-07).",
+      "llncs.cls \\small cho abstract, caption, thebibliography", "warning")
+def small_parts(ctx):
+    from .captions import caption_size
+    from .front import abstract_size
+    from .references import refs_size
+    parts = [("Abstract", abstract_size(ctx)), ("caption", caption_size(ctx)), ("tài liệu", refs_size(ctx))]
+    done = [(n, o) for n, o in parts if not o.na]
+    if not done:
+        return Outcome(na="Không có Abstract, caption hay danh mục tài liệu.")
+    findings = [f for _, o in done for f in o.findings]
+    return Outcome(findings[:12], "; ".join(f"{n}: {o.measured}" for n, o in done if o.measured))

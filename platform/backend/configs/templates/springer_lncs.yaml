@@ -10,64 +10,87 @@ version: 1.0
 description: Lecture Notes in Computer Science (llncs.cls, splncs04) — bản nộp và bản xuất bản.
 
 # ---- Chế độ tiêu chuẩn (mặc định)
-# Danh sách rule do nhóm chọn từ rubric 100 rule (docs/platform/rubric_100.html, bản chọn ngày 2026-11-01):
+# Danh sách rule do nhóm chọn từ rubric 100 rule (docs/platform/rubric_100.html, bản chọn ngày 2026-11-01, chọn lại ngày 2026-11-22):
 #   core      "Chấm điểm": bắt buộc, tính điểm.
 #   disabled  "Bỏ": không chạy ở chế độ tiêu chuẩn (chế độ nghiêm ngặt vẫn chạy).
+#   merged    rule đã gộp vào rule khác. system: điều kiện kiểm tra, hiện thành cảnh báo, không chấm.
 #   elsewhere đã do module khác kiểm tra, Format không chấm lại để một lỗi không bị báo hai lần.
 #   Rule không nằm trong ba danh sách trên là "Gợi ý": vẫn hiện nhưng không trừ điểm.
 # Tỉ lệ báo lỗi của từng rule trên 80 bài LNCS đã xuất bản: docs/format_eval.md.
 core:
+  # ---- Trang & bố cục
   - F-PAGE-01   # khổ trang hợp lệ
   - F-PAGE-02   # khổ trang thống nhất
   - F-PAGE-03   # bố cục một cột
+  - F-PAGE-04   # chiều rộng vùng chữ 12,2 cm (sửa lề để nhét chữ)
+  - F-PAGE-06   # không tràn lề (chữ, công thức, hình, bảng; gộp N-PAGE-14)
   - N-PAGE-11   # không còn dấu nháp, watermark
   - N-PAGE-15   # PDF không bị khoá
+  # ---- Phần đầu bài
   - F-FRONT-01  # có tên bài
-  - F-FRONT-03  # tên bài Title Case
   - F-FRONT-04  # có tác giả, đơn vị
   - F-FRONT-05  # có Abstract
+  - F-FRONT-08  # có Keywords
+  - F-FRONT-10  # thứ tự phần đầu bài
+  - N-FRONT-20  # tên tác giả không có tiền tố 1st, 2nd (mẫu IEEE)
+  # ---- Đề mục
   - F-SEC-01    # có Introduction và References
   - F-SEC-02    # thứ tự các mục chuẩn
   - F-SEC-03    # mục cấp 1 đánh số liên tục
   - F-SEC-04    # mục cấp 2 đánh số liên tục trong mục cha
   - F-SEC-06    # chỉ References, Acknowledgments, Appendix được không đánh số
   - N-SEC-12    # có Conclusion
+  - N-SEC-16    # không có đề mục rỗng
+  # ---- Hình, bảng & công thức
   - F-CAP-03    # hình đánh số liên tục
   - F-CAP-04    # bảng đánh số liên tục
+  - F-CAP-05    # caption bảng nằm trên bảng
+  - F-CAP-06    # caption hình nằm dưới hình
+  - F-CAP-09    # mọi hình/bảng được nhắc tới
   - F-CAP-10    # không nhắc tới hình/bảng không tồn tại
-  - F-CAP-11    # hình/bảng đặt sau lần nhắc đầu tiên
   - F-CAP-12    # hình/bảng có caption
+  - F-EQ-02     # không nhắc tới công thức không tồn tại
+  # ---- Kiểu chữ
+  - F-TYPO-01   # thân bài 10 pt
+  - F-TYPO-03   # font thân bài có chân, thống nhất
+  # ---- Tài liệu tham khảo
   - F-REF-01    # có mục References
   - F-REF-02    # tài liệu đánh số 1..N
   - F-REF-03    # kiểu đánh số thống nhất
-  - N-FRONT-20  # tên tác giả không có tiền tố 1st, 2nd (mẫu IEEE)
-  - N-REF-12    # không trộn trích dẫn tác giả–năm vào bài trích dẫn số
+  - N-REF-12    # trích dẫn số, không trộn tác giả–năm (gộp N-REF-11: bài chỉ dùng tác giả–năm chỉ là gợi ý)
+  # ---- Cách viết
+  - N-WRITE-01  # dấu thập phân là dấu chấm
+  - N-WRITE-02  # không lẫn tiếng Việt
 reject_on:      # lỗi khiến cả bài bị coi là sai mẫu: không kiểm tra tiếp, mọi phần đều tính là sai
   - F-PAGE-03   # dàn hai cột (mẫu IEEE/ACM): thứ tự đọc, đề mục, tài liệu đều sai theo
+system:         # điều kiện để kiểm tra được: báo thành dải cảnh báo trên đầu, không tính điểm
+  - F-PAGE-08   # trang chỉ là ảnh scan
 elsewhere:      # rule id: module đã kiểm tra việc này
   F-REF-06: References   # trùng tài liệu: References đối chiếu từng mục và gắn cờ "trùng"
   F-REF-08: References   # DOI: References tra DOI trên Crossref, biết cả DOI sai lẫn DOI không tồn tại
   N-REF-09: References   # tài liệu không được trích dẫn: tab References, mục "Không được trích dẫn"
   N-REF-10: References   # trích dẫn không có trong danh mục: tab References, mục "Trích dẫn không tồn tại"
+merged:         # rule cũ: rule mới kiểm tra thay (không chạy cả ở chế độ nghiêm ngặt, tránh báo hai lần)
+  F-FRONT-07: F-TYPO-08  # abstract 9 pt
+  F-CAP-07: F-TYPO-08    # caption 9 pt
+  F-REF-07: F-TYPO-08    # danh mục 9 pt
+  N-PAGE-14: F-PAGE-06   # hình/bảng vượt lề
+  N-REF-11: N-REF-12     # trích dẫn dạng số
 disabled:   # ("off" là từ khoá boolean của YAML nên không dùng làm tên khoá)
-  - F-PAGE-04   # chiều rộng vùng chữ
-  - F-PAGE-05   # chiều cao vùng chữ
   - F-PAGE-07   # số trang (vẫn chạy và chấm khi người dùng nhập giới hạn số trang lúc tải bài)
-  - F-FRONT-06  # abstract 150–250 từ
-  - F-FRONT-07  # abstract 9 pt
-  - F-FRONT-09  # số từ khoá, dấu phân cách
-  - F-SEC-05    # kiểu số đề mục
-  - F-SEC-07    # kiểu chữ đề mục
-  - F-SEC-09    # tối đa 2 cấp đánh số
-  - F-CAP-07    # caption 9 pt
   - F-CAP-08    # nhãn caption in đậm
-  - F-TYPO-01   # thân bài 10 pt
-  - F-TYPO-02   # chữ thân bài bị thu nhỏ cục bộ
-  - F-TYPO-05   # font Type 3
-  - F-TYPO-06   # chữ trong hình quá nhỏ
-  - F-REF-05    # kiểu tên tác giả trong tài liệu
-  - F-REF-07    # danh mục 9 pt
+  - F-TYPO-05   # font Type 3: yêu cầu của nhà in, không phải của giảng viên
+  - F-TYPO-06   # chữ trong hình quá nhỏ: phạm vi chỉ xét caption của hình
   - N-FRONT-13  # ORCID: PaperGuard giúp giảng viên thấy lỗi của bài, không soát mã định danh tác giả
+  - N-FRONT-16  # tên bài rút gọn: chỉ ảnh hưởng running head, N-PAGE-09 đã báo
+  - N-FRONT-22  # đơn vị viết tắt: dễ báo sai
+  - N-SEC-14    # Disclosure of Interests: bài sinh viên gần như không có
+  - N-FRONT-24  # bài ẩn danh (vẫn chạy và chấm khi chọn "Ẩn danh" lúc tải bài)
+  - N-WRITE-03  # chữ viết tắt chưa định nghĩa: báo trên 72/80 bài đã xuất bản (tên dataset/model như CIFAR, CLIP)
+
+# Rule không nằm trong các danh sách trên là "Gợi ý": vẫn hiện nhưng không trừ điểm, gồm
+# F-PAGE-05, N-PAGE-09/10, F-FRONT-02/03/06/09, N-FRONT-11/15/21/23, F-SEC-05/07/08/09/10, N-SEC-11/13/17,
+# F-CAP-01/02/11, N-CAP-13/14, F-EQ-01, F-TYPO-02/04/08, N-TYPO-07, F-REF-04/05, N-REF-13/14/15.
 
 rules:
   # ---- Trang & bố cục
@@ -80,12 +103,11 @@ rules:
   F-PAGE-03: {min_pages: 2}
   F-PAGE-04: {width_mm: 122, tolerance_frac: 0.02}
   F-PAGE-05: {height_mm: 193, tolerance_pt: 12}
-  F-PAGE-06: {tolerance_pt: 4}
+  F-PAGE-06: {tolerance_pt: 4, object_tolerance_pt: 8}
   F-PAGE-07: {max_pages: null, exclude_references: true}  # page limit of the venue, e.g. 16; null = not checked
   N-PAGE-14: {tolerance_pt: 8}
   # ---- Phần đầu bài
   F-FRONT-02: {size_pt: 14, tolerance_pt: 0.6}
-  F-FRONT-03: {severity: warning}                          # chosen as scored: a slip costs points, not just a hint
   F-FRONT-04: {enabled: true}                              # false for double-blind submissions
   F-FRONT-06: {min_words: 150, max_words: 250}
   F-FRONT-07: {size_pt: 9, tolerance_pt: 0.5}
@@ -116,3 +138,4 @@ rules:
   F-REF-03: {expected_style: "n."}
   F-REF-05: {min_share: 0.9}
   F-REF-07: {size_pt: 9, tolerance_pt: 0.5}
+  N-REF-15: {min_refs: 10}

@@ -190,7 +190,8 @@ NARRATIVE_AY_RE = re.compile(r"\b[A-Z][\w'’\-]+(?:\s+et\s+al\.?|\s+(?:and|&)\s
 
 
 @rule("N-REF-12", "references", "Không trộn kiểu trích dẫn",
-      "Bài đã trích dẫn bằng số [n] thì không có trích dẫn kiểu tác giả–năm “(Smith et al., 2020)” lẫn vào.",
+      "Trích dẫn bằng số [n]; không có trích dẫn kiểu tác giả–năm “(Smith et al., 2020)” lẫn vào "
+      "(bài chỉ dùng tác giả–năm được nhắc như gợi ý).",
       "splncs04.bst · Springer LNCS Author Guidelines", "warning")
 def mixed_citations(ctx):
     num, hits = 0, []
@@ -199,11 +200,66 @@ def mixed_citations(ctx):
         # a person's name with "et al.", "and" or a comma: "(SV-COMP 2023)" names a competition, not a citation
         hits += [(b, m.group(0)) for rx in (AUTHOR_YEAR_RE, NARRATIVE_AY_RE) for m in rx.finditer(b.text)
                  if re.search(r"et\s+al|\sand\s|&|,", m.group(0))]
-    if num == 0:
-        return Outcome(na="Bài không trích dẫn bằng số (N-REF-11 kiểm tra kiểu trích dẫn).")
     measured = f"{num} trích dẫn dạng số, {len(hits)} dạng tác giả–năm"
-    if not hits or len(hits) > num:                 # mostly author-year: one style, N-REF-11 reports it
+    if len(hits) > num:                             # mostly author-year (was N-REF-11): a style hint, not scored
+        if len(hits) <= 3:
+            return Outcome(measured=measured) if num else Outcome(na="Không thấy trích dẫn trong thân bài.")
+        b, t = hits[0]
+        return Outcome([Finding(f"Bài trích dẫn kiểu tác giả–năm (ví dụ “{t.strip()}”) thay vì số [n].", [ev(b, t.strip())],
+                                expected="[1], [2–4]", actual="(Tác giả, năm)", severity="info",
+                                suggestion="Dùng \\bibliographystyle{splncs04} và \\cite{…} để có trích dẫn dạng số.")],
+                       measured)
+    if num == 0:
+        return Outcome(na="Không thấy trích dẫn trong thân bài.")
+    if not hits:
         return Outcome(measured=measured)
     return Outcome([Finding(f"Trích dẫn kiểu tác giả–năm “{t.strip()}” lẫn trong bài trích dẫn bằng số.", [ev(b, t.strip())],
                             expected="[n]", actual=t.strip(), suggestion="Thay bằng \cite{…} để ra số [n].")
                     for b, t in hits[:8]], measured)
+
+
+NO_SPACE_CITE_RE = re.compile(r"[A-Za-z]{3,}\[\s*\d{1,3}(?:\s*[,–\-]\s*\d{1,3})*\s*\]")
+
+
+@rule("N-REF-13", "references", "Có khoảng trắng trước trích dẫn",
+      "Trích dẫn cách chữ đứng trước một khoảng trắng (không ngắt dòng): “method [3]”, không viết dính “method[3]”.",
+      "Springer LNCS Author Guidelines · LaTeX: method~\\cite{…}", "info")
+def cite_spacing(ctx):
+    hits = [(b, m.group(0)) for b in ctx.blocks("body_text", "caption") for m in NO_SPACE_CITE_RE.finditer(b.text)]
+    if not hits:
+        return Outcome(measured="trích dẫn đều có khoảng trắng phía trước")
+    return Outcome([Finding(f"{len(hits)} trích dẫn viết dính vào chữ trước (ví dụ “{hits[0][1]}”).",
+                            [ev(b, t) for b, t in hits[:4]], expected="chữ [n]", actual=hits[0][1],
+                            suggestion="Trong LaTeX gõ method~\\cite{key} (dấu ~ là khoảng trắng không ngắt dòng).")],
+                   f"{len(hits)} trích dẫn dính chữ")
+
+
+URL_RE = re.compile(r"\b(?:https?://|www\.)\S+", re.I)
+
+
+@rule("N-REF-14", "references", "Không có URL trần trong thân bài",
+      "Đường dẫn web đặt ở chú thích cuối trang (footnote) hoặc danh mục tài liệu, không dán thẳng vào câu.",
+      "Springer LNCS Author Guidelines (URLs in footnotes or references)", "info")
+def bare_urls(ctx):
+    size = ctx.ir["body"].get("font_size") or 10
+    hits = [(b, m.group(0)) for b in ctx.blocks("body_text") if b.size >= size - 0.8     # footnotes are smaller
+            for m in URL_RE.finditer(b.text)]
+    if not hits:
+        return Outcome(measured="không có URL trong câu")
+    return Outcome([Finding(f"Trang {b.page}: URL “{u[:50]}” nằm trong câu.", [ev(b, u)], expected="footnote hoặc tài liệu",
+                            actual=u[:60], suggestion="Chuyển URL vào \\footnote{\\url{…}} hoặc thành một mục tài liệu.")
+                    for b, u in hits[:8]], f"{len(hits)} URL trong thân bài")
+
+
+@rule("N-REF-15", "references", "Danh mục đủ số tài liệu tối thiểu",
+      "Bài nghiên cứu cần đủ tài liệu tham khảo để đặt kết quả vào bối cảnh (mặc định ít nhất 10, chỉnh trong template).",
+      "Thông lệ bình duyệt hội nghị LNCS", "info")
+def refs_count(ctx):
+    n = len(_entries(ctx))
+    if not n:
+        return Outcome(na="Không có danh mục tài liệu.")
+    lo = ctx.p("N-REF-15").get("min_refs", 10)
+    if n >= lo:
+        return Outcome(measured=f"{n} tài liệu")
+    return Outcome([Finding(f"Danh mục chỉ có {n} tài liệu (tối thiểu {lo}).", [ev(_entries(ctx)[0])],
+                            expected=f"≥ {lo}", actual=str(n))], f"{n} tài liệu")
