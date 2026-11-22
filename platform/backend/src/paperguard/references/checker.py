@@ -161,7 +161,8 @@ def offline_check(ir: dict) -> dict:
 
 def needs_attention(e: dict) -> bool:
     """Same rule as the References tab's "Cần xem lại": everything except entries that fully pass (found,
-    correct and cited). Web pages and failed lookups are listed too, so the lecturer can check them by hand."""
+    correct and cited). Web pages and failed lookups are listed too, so the lecturer can check them by hand.
+    Mirrored by needsAttention() in web/src/components/ReferencesTab.tsx: change both together."""
     if e["status"] == "PENDING" and e.get("cited_at") and not any(f["level"] != "info" for f in e["flags"]):
         return False                                 # still being looked up, nothing found offline
     return outcome(e) != "ok" or not e.get("cited_at")

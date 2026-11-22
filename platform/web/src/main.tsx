@@ -1,8 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import './review.css'
-import './refs.css'
+import './styles/tokens.css'
+import './styles/app.css'
+import './styles/review.css'
+import './styles/refs.css'
 import App from './App.tsx'
 
 // Suppress any third-party browser extension injected scroll buttons or floating widgets

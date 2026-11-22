@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import type { Paper, Severity } from '../types'
 import { LABEL_COLORS, LABEL_DESC } from '../labels'
+import { SEV_HEX } from '../issues'
 
-const SEV_COLOR: Record<Severity, string> = { error: '#dc2626', warning: '#d97706', info: '#2563eb' }
 
 export interface Pin {
   no: number | string
@@ -181,7 +181,7 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
                     ))}
                   {here.filter(p => p.bbox).map((p, i) => {
                     const [x0, y0, x1, y1] = p.bbox!
-                    const c = SEV_COLOR[p.severity]
+                    const c = '#' + SEV_HEX[p.severity]   // same colors as the server-drawn evidence crops
                     const radius = p.active ? 9.5 : 7.5
                     const cx = Math.max(radius + 2, x0 - 2)
                     const cy = Math.max(radius + 2, y0 - 2)

@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { Job, JobResult } from '../types'
-import { STAGE_VI, fmtMs } from '../labels'
+import { JOB_TABS as TABS, STAGE_VI, fmtMs } from '../labels'
 import Overview from '../components/Overview'
 import FormatTab from '../components/FormatTab'
 import ConsistencyTab from '../components/ConsistencyTab'
 import ReferencesTab from '../components/ReferencesTab'
-
-const TABS = [
-  { id: 'overview', label: 'Tổng quan', ready: true },
-  { id: 'format', label: 'Format', ready: true },
-  { id: 'references', label: 'References', ready: true },
-  { id: 'consistency', label: 'Consistency', ready: true },
-  { id: 'memory', label: 'Memory', ready: false },
-]
 
 export default function JobView({ id, tab, focus }: { id: string; tab: string; focus?: string }) {
   const [job, setJob] = useState<Job | null>(null)

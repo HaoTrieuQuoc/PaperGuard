@@ -35,3 +35,12 @@ export const SECTION_VI: Record<string, string> = {
 
 export const fmtMs = (ms: number | undefined | null) =>
   ms == null ? '–' : ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms)} ms`
+
+/** Tabs of one job (JobView tab bar, sidebar, breadcrumbs). */
+export const JOB_TABS = [
+  { id: 'overview', label: 'Tổng quan', ready: true },
+  { id: 'format', label: 'Format', ready: true },
+  { id: 'references', label: 'References', ready: true },
+  { id: 'consistency', label: 'Consistency', ready: true },
+  { id: 'memory', label: 'Memory', ready: false },
+]

@@ -163,6 +163,7 @@ export interface JobResult {
 }
 
 export interface Health {
+  consistency_models?: string
   status: string
   engine: { backend: string; device?: string; device_name?: string; fp16?: boolean; url?: string } | null
   templates: string[]

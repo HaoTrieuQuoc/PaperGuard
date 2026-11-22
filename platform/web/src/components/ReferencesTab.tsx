@@ -39,6 +39,8 @@ type FilterType = 'all' | 'attention' | 'verified' | 'flagged' | 'missing_info' 
 
 const isWeb = (e: RefEntry) => e.flags.some(f => f.kind === 'web_resource' || f.kind?.includes('web'))
 
+// Same rule as needs_attention() in backend/src/paperguard/references/checker.py; change both together.
+// Kept here because it must follow the live entries while online verification is still running.
 function needsAttention(e: RefEntry): boolean {
   if (e.status === 'PENDING' && e.cited_at.length && !e.flags.some(f => f.level !== 'info')) return false
   return e.status !== 'VERIFIED' || e.flags.some(f => f.level !== 'info') || e.cited_at.length === 0
