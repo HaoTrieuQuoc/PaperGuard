@@ -1,0 +1,45 @@
+diff --git a/research/facttagger/pg_m2/predict.py b/research/facttagger/pg_m2/predict.py
+index b929bd0..1b0381c 100644
+--- a/research/facttagger/pg_m2/predict.py
++++ b/research/facttagger/pg_m2/predict.py
+@@ -320,7 +320,7 @@ def assemble(paper, ent_recs, links, re_res, cfg, thresholds, dic):
+                 review = True
+                 flags.append("low_confidence_complete")
+         kind = {"absolute_result": "absolute", "relative_change": "relative"}.get(role)
+-        split = slots["SPLIT"]["canonical"] if slots.get("SPLIT") else "unspecified"
++        split = "unspecified"                       # SPLIT is no longer predicted (v4)
+         sec = int(W["section"][paper_word_index(paper, vrec)])
+         sec_title = paper["sections"][sec][1] if sec >= 0 else ""
+         sec_kind = paper["sections"][sec][2] if sec >= 0 else "none"
+@@ -328,7 +328,7 @@ def assemble(paper, ent_recs, links, re_res, cfg, thresholds, dic):
+         def nk(t):
+             return norm_key(slots[t]["canonical"]) if slots.get(t) else ""
+         key_loose = "|".join([nk("MODEL"), nk("DATASET"), nk("METRIC"), kind or ""]) if status.startswith("complete") else ""
+-        key_strict = key_loose + f"|{norm_key(split) or 'unspecified'}|" if key_loose else ""
++        key_strict = key_loose
+         facts.append({
+             "fact_id": f"{pid}::F{len(facts):05d}", "value_id": vid, "value_text": vrec["text"],
+             "page": vrec["page"], "bbox": vrec["bbox"], "bbox_pdf": vrec["bbox_pdf"], "status": status,
+@@ -397,7 +397,7 @@ def write_outputs(out_dir, paper, ent_recs, relations, facts, groups, meta):
+     for f in facts:
+         st[f["status"]] += 1
+     fact_js = head | {"definition": "one fact = one reported VALUE whose role is a result + MODEL, DATASET, METRIC "
+-                                    "(required), SPLIT (optional); every slot has source and confidence",
++                                    "(required); every slot has source and confidence",
+                       "stats": {"n_values": len(facts), "by_status": dict(st),
+                                 "n_facts": st["complete"] + st["complete_inherited"],
+                                 "n_needs_review": sum(f["needs_review"] for f in facts),
+diff --git a/research/facttagger/pg_m2/text_utils.py b/research/facttagger/pg_m2/text_utils.py
+index 0fb174a..23b4a9a 100644
+--- a/research/facttagger/pg_m2/text_utils.py
++++ b/research/facttagger/pg_m2/text_utils.py
+@@ -4,7 +4,8 @@ import re
+ import unicodedata
+ 
+ ENT_TYPES = ["MODEL", "DATASET", "METRIC", "VALUE", "SPLIT", "CITATION"]
+-HEAD_TYPES = ["MODEL", "DATASET", "METRIC", "SPLIT"]           # slots of a VALUE
++HEAD_TYPES = ["MODEL", "DATASET", "METRIC"]                    # slots of a VALUE (SPLIT dropped: v4; SPLIT stays a NER
++# entity and a token-type context tag, but is no longer a slot / part of the fact key)
+ CORE_RELS = {t: f"{t}_VALUE" for t in HEAD_TYPES}
+ ROLES = ["absolute_result", "relative_change", "hyperparameter", "definition", "pagination", "other"]
+ 
