@@ -216,13 +216,14 @@ class JobManager:
     def consistency(self, jid: str, rerun: bool = False) -> dict | None:
         """consistency.json; computed on demand for jobs checked before the module existed (no LayoutNet rerun)."""
         from ..consistency import SCHEMA
+        from ..consistency.fields.explain import add_explanations
         from ..pipeline import run_consistency
 
         f = self.root / jid / "consistency.json"
         if f.exists() and not rerun:
             rep = json.loads(f.read_text(encoding="utf-8"))
             if rep.get("schema") == SCHEMA and not rep.get("error"):
-                return rep
+                return add_explanations(rep)          # reports saved before why/fix existed
         res = self.result(jid)
         if not res or (res.get("format") or {}).get("rejected"):
             return None

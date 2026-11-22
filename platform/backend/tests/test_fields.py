@@ -128,3 +128,37 @@ def test_tagger_matches_research_predictions():
     same = sum({(s["s"], s["e"], s["label"]) for s in g} == {(s["s"], s["e"], s["label"]) for s in r}
                for g, r in zip(got, ref))
     assert same / len(rows) > 0.99
+
+
+# ------------------------------------------------------------------ explanations (why / fix)
+def test_explain_metric_out_of_range():
+    from paperguard.consistency.fields.explain import explain
+    s = "Despite its compact design, SpaceJAM attains a PCK@0.1 score of 160.8 on the Cats dataset."
+    e = explain({"type": "METRIC-VALUE", "label": "INCOMPATIBLE", "by": "model", "a": "PCK@0.1", "b": "160.8",
+                 "sentence": s})
+    assert "0 đến 100" in e["why"] and "160.8 vượt quá 100" in e["why"]
+    assert "lỗi gõ" in e["fix"]
+
+
+def test_explain_optimizer_hparam_and_lr():
+    from paperguard.consistency.fields.explain import explain
+    e = explain({"type": "OPTIMIZER-HPARAM", "label": "INCOMPATIBLE", "a": "SGD", "b": "β2"})
+    assert "họ Adam" in e["why"] and "SGD không có" in e["why"]
+    e = explain({"type": "HPARAM", "label": "INCOMPATIBLE", "a": "learning rate", "b": "-0.01"})
+    assert "phải là số dương" in e["why"] and "1e-7–1" in e["fix"]
+    e = explain({"type": "HPARAM", "label": "INCOMPATIBLE", "a": "batch size", "b": "2.5"})
+    assert "số nguyên dương" in e["why"]
+
+
+def test_explain_dataset_metric_names_both_groups():
+    from paperguard.consistency.fields.explain import explain
+    e = explain({"type": "DATASET-METRIC", "label": "UNUSUAL", "a": "ImageNet", "b": "PSNR", "groups": ["recognition"]})
+    assert "chất lượng ảnh" in e["why"] and "nhận dạng" in e["why"]
+
+
+def test_add_explanations_fills_old_reports_only():
+    from paperguard.consistency.fields.explain import add_explanations
+    rep = {"findings": [{"type": "METRIC-VALUE", "label": "INCOMPATIBLE", "a": "SSIM", "b": "1.4"},
+                        {"type": "HPARAM", "label": "UNUSUAL", "a": "x", "b": "1", "why": "kept", "fix": "kept"}]}
+    add_explanations(rep)
+    assert "0 đến 1" in rep["findings"][0]["why"] and rep["findings"][1]["why"] == "kept"

@@ -10,6 +10,8 @@ const PAIR_VI: Record<PairType, string> = {
   'METRIC-VALUE': 'Metric – giá trị', HPARAM: 'Siêu tham số – giá trị', 'OPTIMIZER-HPARAM': 'Optimizer – siêu tham số',
   'DATASET-METRIC': 'Dataset – metric',
 }
+const BY_VI: Record<FieldFinding['by'], string> = { rule: 'Theo luật kiến thức', model: 'Theo Model 2 (SciBERT)', paper: 'Theo ngữ cảnh trong bài' }
+
 export const fieldSeverity = (f: FieldFinding): Severity => (f.label === 'INCOMPATIBLE' ? 'error' : 'warning')
 export interface Spot { field: FieldName; name: string; k: number }
 
@@ -39,6 +41,19 @@ export default function FieldsPanel({ rep, sel, onSelect, spot, onSpot }: {
             {open && (
               <div className="ibody">
                 <p className="msg">{f.message}</p>
+                {f.why && (
+                  <div className="guide-box">
+                    <div className="guide-head">
+                      <span>Giải thích</span>
+                      <span className="guide-ref">{BY_VI[f.by]}</span>
+                    </div>
+                    <span className="guide-subhead">Vì sao</span>
+                    <p className="guide-why">{f.why}</p>
+                    {f.fix && <>
+                      <span className="guide-subhead">Thế nào thì hợp lý</span>
+                      <p className="guide-why">{f.fix}</p>
+                    </>}
+                  </div>)}
                 <p className="muted small">{marked(f.sentence, f.a, f.b)}</p>
               </div>)}
           </article>)

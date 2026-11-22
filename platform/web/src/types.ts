@@ -177,6 +177,7 @@ export type CompatLabel = 'COMPATIBLE' | 'UNUSUAL' | 'INCOMPATIBLE' | 'UNKNOWN'
 export interface FieldFinding {
   id: string; type: PairType; label: 'UNUSUAL' | 'INCOMPATIBLE'; by: 'rule' | 'model' | 'paper'
   a: string; b: string; message: string; sentence: string; page: number; section: string
+  why?: string; fix?: string       // why it was flagged, what a plausible value / wording looks like
   boxes: [number, [number, number, number, number]][]
 }
 export interface FieldReport {

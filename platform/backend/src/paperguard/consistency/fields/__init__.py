@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import knowledge as K
 from . import rules as R
+from .explain import explain
 
 SCHEMA = "pg-fieldcheck-1.1"
 FIELDS = ("MODEL", "DATASET", "METRIC", "OPTIMIZER", "STAGE", "HPARAM_NAME", "HPARAM_VALUE", "VALUE")
@@ -212,6 +213,7 @@ class CompatChecker:
                     else:
                         lab = "COMPATIBLE" if K.TASK.get(fam, fam) in groups else "UNUSUAL"
                         by = "paper" if other else "rule"
+                        p["groups"] = sorted(groups)          # for the explanation of a finding
             else:
                 need.append(i)
                 continue
@@ -292,8 +294,8 @@ def check_fields(sents: list, engine=None) -> dict:
         s = use[p["sid"]]
         lo, hi = min(p["a_span"][0], p["b_span"][0]), max(p["a_span"][1], p["b_span"][1])
         findings.append({"id": f"F2-{len(findings) + 1:03d}", "type": p["type"], "label": p["label"], "by": p["by"],
-                         "a": p["a"], "b": p["b"], "message": _message(p), "sentence": s.text,
-                         "page": s.page, "section": s.section_title or s.section_kind,
+                         "a": p["a"], "b": p["b"], "message": _message(p), **explain({**p, "sentence": s.text}),
+                         "sentence": s.text, "page": s.page, "section": s.section_title or s.section_kind,
                          "boxes": [[pg, bb] for pg, bb in s.boxes(lo, hi)]})
     return {"schema": SCHEMA, "available": True,
             "card": {L: [n for n, _ in card[L].most_common(30)] if card[L] else "NOT_MENTIONED" for L in FIELDS},
