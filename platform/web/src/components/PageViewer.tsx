@@ -179,25 +179,37 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
                         onMouseLeave={() => setHover(null)}
                       />
                     ))}
-                  {here.filter(p => p.bbox).map((p, i) => {
-                    const [x0, y0, x1, y1] = p.bbox!
-                    const c = '#' + SEV_HEX[p.severity]   // same colors as the server-drawn evidence crops
-                    const radius = p.active ? 9.5 : 7.5
-                    const cx = Math.max(radius + 2, x0 - 2)
-                    const cy = Math.max(radius + 2, y0 - 2)
-                    return (
-                      <g key={i} className={`pin ${p.active ? 'active' : ''} ${p.dim ? 'dim' : ''}`} onClick={p.onClick}>
-                        {p.active && (
-                          <rect className="pin-pulse" x={x0 - 5} y={y0 - 5} width={x1 - x0 + 10} height={y1 - y0 + 10}
-                                style={{ stroke: c }} rx={3} />
-                        )}
-                        <rect className="hit" x={x0 - 2} y={y0 - 2} width={x1 - x0 + 4} height={y1 - y0 + 4}
-                              style={{ stroke: c, fill: c }} rx={2} />
-                        <circle cx={cx} cy={cy} r={radius} style={{ fill: c }} />
-                        <text x={cx} y={cy + 3.2} textAnchor="middle">{p.no}</text>
-                      </g>
-                    )
-                  })}
+                  {(() => {
+                    // numbered badges sit in the left margin, level with their line; a short lead runs to the edge of
+                    // the text block only, so nothing is drawn over the words besides the light evidence box
+                    const textLeft = Math.min(...(blocksByPage[pp.page] ?? []).map(b => b.bbox[0]))
+                    const placed: number[] = []
+                    return here.filter(p => p.bbox).map((p, i) => {
+                      const [x0, y0, x1, y1] = p.bbox!
+                      const c = '#' + SEV_HEX[p.severity]   // same colors as the server-drawn evidence crops
+                      const r = p.active ? 8 : 6.5
+                      const cy = Math.max(r + 2, (y0 + y1) / 2)
+                      const col = placed.filter(y => Math.abs(y - cy) < 2 * r + 1).length   // badges on the same line
+                      placed.push(cy)
+                      const edge = Number.isFinite(textLeft) ? Math.min(x0, textLeft) : x0
+                      const cx = Math.max(r + 2, edge - 10 - r - col * (2 * r + 3))
+                      return (
+                        <g key={i} className={`pin ${p.active ? 'active' : ''} ${p.dim ? 'dim' : ''}`} onClick={p.onClick}>
+                          {p.active && (
+                            <rect className="pin-pulse" x={x0 - 3.5} y={y0 - 3.5} width={x1 - x0 + 7} height={y1 - y0 + 7}
+                                  style={{ stroke: c }} rx={3} />
+                          )}
+                          {edge - 3 > cx + r && (
+                            <line className="pin-lead" x1={cx + r} y1={cy} x2={edge - 3} y2={cy} style={{ stroke: c }} />
+                          )}
+                          <rect className="hit" x={x0 - 2} y={y0 - 2} width={x1 - x0 + 4} height={y1 - y0 + 4}
+                                style={{ stroke: c, fill: c }} rx={2} />
+                          <circle cx={cx} cy={cy} r={r} style={{ fill: c }} />
+                          <text x={cx} y={cy + 3} textAnchor="middle">{p.no}</text>
+                        </g>
+                      )
+                    })
+                  })()}
                 </svg>
                 {pageLevel.length > 0 && (
                   <div className="page-flags" aria-label="Vấn đề toàn trang">
