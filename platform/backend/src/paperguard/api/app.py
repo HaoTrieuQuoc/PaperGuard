@@ -24,6 +24,7 @@ Endpoints (all JSON unless noted):
 from __future__ import annotations
 
 import os
+import re
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -306,6 +307,10 @@ def crop_png(jid: str, page: int, x0: float, y0: float, x1: float, y1: float, co
     from PIL import Image, ImageDraw
 
     _job_or_404(jid)
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", color):       # goes into the cache file name: hex only
+        raise HTTPException(400, "Màu không hợp lệ.")
+    scale = min(max(scale, 0.3), 4.0)
+    margin = min(max(margin, 0), 200)
     key = f"crop_{page}_{x0:.0f}_{y0:.0f}_{x1:.0f}_{y1:.0f}_{color}.png"
     cache = STATE["jobs"].root / jid / "pages" / key
     if not cache.exists():

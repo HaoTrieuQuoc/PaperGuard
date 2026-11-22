@@ -169,31 +169,37 @@ class JobManager:
     def _ref_loop(self):
         while True:
             jid = self.ref_q.get()
-            if jid not in self.jobs:
-                continue
-            rep = self.references(jid)
-            if not rep or rep.get("online", {}).get("status") == "done":
-                continue
-            cfg = self.refs_cfg
-            client = Client(cfg.get("cache_dir", str(self.root.parent / "refcache")), cfg.get("contact_email"),
-                            float(cfg.get("timeout_s", 12)), cfg.get("openalex_api_key"),
-                            bool(cfg.get("semantic_scholar")), cfg.get("semantic_scholar_api_key"))
-            last = [0.0]
-
-            def progress(r):                         # write at most ~3 times a second, always the last state
-                now = time.monotonic()
-                if now - last[0] > 0.3 or r["online"]["status"] != "running" or r["online"]["done"] == r["online"]["total"]:
-                    last[0] = now
-                    self._save_refs(jid, r, attempts=3)      # a skipped progress write is fine; the final one retries
             try:
-                verify_online(rep, client, int(cfg.get("workers", 6)), progress)
-            except Exception as e:                    # never let one paper stop the worker
-                rep["online"].update(status="offline", error=f"{type(e).__name__}: {e}")
-            self._save_refs(jid, rep)
-            job = self.jobs.get(jid)
-            if job:
-                job["references"] = self._ref_summary(rep)
-                self._save(job)
+                self._verify_one(jid)
+            except Exception:                         # e.g. the job folder was deleted mid-run: keep the worker alive
+                traceback.print_exc()
+
+    def _verify_one(self, jid: str):
+        if jid not in self.jobs:
+            return
+        rep = self.references(jid)
+        if not rep or rep.get("online", {}).get("status") == "done":
+            return
+        cfg = self.refs_cfg
+        client = Client(cfg.get("cache_dir", str(self.root.parent / "refcache")), cfg.get("contact_email"),
+                        float(cfg.get("timeout_s", 12)), cfg.get("openalex_api_key"),
+                        bool(cfg.get("semantic_scholar")), cfg.get("semantic_scholar_api_key"))
+        last = [0.0]
+
+        def progress(r):                             # write at most ~3 times a second, always the last state
+            now = time.monotonic()
+            if now - last[0] > 0.3 or r["online"]["status"] != "running" or r["online"]["done"] == r["online"]["total"]:
+                last[0] = now
+                self._save_refs(jid, r, attempts=3)      # a skipped progress write is fine; the final one retries
+        try:
+            verify_online(rep, client, int(cfg.get("workers", 6)), progress)
+        except Exception as e:                        # never let one paper stop the worker
+            rep["online"].update(status="offline", error=f"{type(e).__name__}: {e}")
+        self._save_refs(jid, rep)
+        job = self.jobs.get(jid)
+        if job:
+            job["references"] = self._ref_summary(rep)
+            self._save(job)
 
     # ------------------------------------------------------------------ consistency (module 2)
     @staticmethod
@@ -234,9 +240,12 @@ class JobManager:
     def pdf_path(self, jid: str) -> Path:
         return self.root / jid / "input.pdf"
 
+    def _verifying(self, jid: str) -> bool:
+        return (self.references(jid) or {}).get("online", {}).get("status") == "running"
+
     def delete(self, jid: str) -> bool:
         job = self.jobs.get(jid)
-        if not job or job["status"] == "running":
+        if not job or job["status"] == "running" or self._verifying(jid):
             return False
         with self.lock:
             self.jobs.pop(jid, None)
@@ -247,8 +256,7 @@ class JobManager:
         """Remove every finished or failed job; running/queued ones are kept so the worker is not disturbed."""
         removed, kept = [], []
         for jid, job in list(self.jobs.items()):
-            busy = job["status"] in ("queued", "running") or \
-                (self.references(jid) or {}).get("online", {}).get("status") == "running"
+            busy = job["status"] in ("queued", "running") or self._verifying(jid)
             if busy:
                 kept.append(jid)
             elif self.delete(jid):
