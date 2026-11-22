@@ -27,7 +27,7 @@ from .schema import CellRecord, ColumnInfo, Field, RowInfo, Source, TableRecord
 REFINE = True      # row roles: a published method (citation / venue) or "Method + modifier" is not a configuration
 IDENTITY = True    # experiment identity of rows: variant descriptors, additive "+ X" rows, dataset blocks
 VENUE_RE = re.compile(r"\[\d[\d,\s–-]*\]|\((?:[A-Z][\w’']*\s*’?\d{2}|\d{4})\)")
-CITE = re.compile(r"\s*\[[\d,\s–-]*\]?|\s*\((?:[A-Z][\w’']*\s*’?\d{2}|\d{4})\)")       # "[19]", "(ICCV’23)"
+CITE = re.compile(r"\s*\[(?:CITE\]|[\d,\s–-]*\]?)|\s*\((?:[A-Z][\w’']*\s*’?\d{2}|\d{4})\)")   # "[19]", "[CITE]" (LaTeX), "(ICCV’23)"
 ARROWS = re.compile(r"[↑↓⇑⇓]")
 UNIT_IN = re.compile(r"\s*[\(\[]\s*(%|ms|s|m|mm|cm|dB|G|M|K|GB|MB)\s*[\)\]]\s*")
 MARKERS = "◦•∗*†‡§¶#⋆✓✗○●▲△□■♣♠♦♥"

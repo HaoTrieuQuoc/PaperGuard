@@ -28,6 +28,8 @@ class Cell:
     words: list
     number: Number | None = None
     missing: bool = False
+    pair: int = -1                         # 0 / 1: left / right half of a "80.9/77.7" cell
+    joined: str = ""                       # on the left half: the cell as printed
 
     @property
     def xc(self):
@@ -74,6 +76,7 @@ def _union(boxes):
 def _is_number_cell(text: str) -> Number | None:
     t = re.sub(r"(\d)\s*\.\s+(\d)|(\d)\s+\.\s*(\d)", lambda m: (m.group(1) or m.group(3)) + "." +
                (m.group(2) or m.group(4)), text.strip()).replace("−", "-")
+    t = re.sub(r"\s+([)\]])", r"\1", re.sub(r"([(\[])\s+", r"\1", t))   # "( +9.27 )" glued from three words
     if not t or not CELL_NUM_RE.match(t) or not re.search(r"\d", t) or t.startswith("["):
         return None                                       # "[12]" is a citation, not a value
     n = parse_number(t.rstrip(MARKS))
@@ -268,17 +271,128 @@ def _rows(words: list[Word]) -> list[list[Word]]:
 
 
 def _numlike(t: str) -> bool:
-    return _is_number_cell(t) is not None or bool(MISSING_RE.match(t.strip()))
+    return _is_number_cell(t) is not None or bool(MISSING_RE.match(t.strip())) or _pair_like(t)
+
+
+def _pair_like(t: str) -> bool:
+    m = PAIR_RE.match(re.sub(r"\s+", " ", t.replace("−", "-")).strip())
+    return bool(m) and any("." in g or "%" in g for g in m.groups())
+
+
+PAIR_RE = re.compile(r"^([-+]?\d*\.?\d+%?[*†‡§¶⋆∗]*)\s?/\s?([-+]?\d*\.?\d+%?[*†‡§¶⋆∗]*)$")
+
+
+def _split_pair(c: Cell) -> list[Cell]:
+    """"80.9/77.7" (MNLI m/mm, Acc/F1) holds two values: two cells, each over its own part of the box. Pairs of
+    integers ("96/96", "4/935", "0/100") are settings or counts and stay one label cell as before."""
+    t = re.sub(r"\s+", " ", c.text.replace("−", "-")).strip()
+    m = PAIR_RE.match(t)
+    if not m or not any("." in g or "%" in g for g in m.groups()):
+        return [c]
+    out: list[Cell] = []
+    x0, x1 = c.bbox[0], c.bbox[2]
+    cut = (t.index("/") + 0.5) / len(t)
+    for k, (g, a, b) in enumerate(((m.group(1), 0.0, cut), (m.group(2), cut, 1.0))):
+        n = _is_number_cell(g)
+        if n is None:
+            return [c]
+        h = Cell(g, [x0 + a * (x1 - x0), c.bbox[1], x0 + b * (x1 - x0), c.bbox[3]], c.words, n, pair=k,
+                 joined=t if k == 0 else "")
+        out.append(h)
+    return out
+
+
+def _pair_partners(cols: list[list[Cell]]) -> dict[int, int]:
+    """Column k holds left halves of "a/b" cells and column k+1 their right halves: {k: k+1, k+1: k}."""
+    def side(g):                                          # most cells are halves, all on the same side
+        vals = [c for c in g if c.number is not None]
+        ps = {c.pair for c in vals if c.pair >= 0}
+        n = sum(1 for c in vals if c.pair >= 0)
+        return ps.pop() if len(ps) == 1 and n >= 0.5 * len(vals) else -1
+    out = {}
+    for k in range(len(cols) - 1):
+        if side(cols[k]) == 0 and side(cols[k + 1]) == 1:
+            out[k], out[k + 1] = k + 1, k
+    return out
+
+
+def _split_pair_headers(cols: list[list[Cell]], col_header: list[list[str]]) -> None:
+    """The two halves of "80.9/77.7" share the header over them: "MNLI-m/mm" -> "MNLI-m" and "MNLI-mm",
+    "Acc/F1" -> "Acc" and "F1". A header without one "a/b" word stays shared."""
+    for k, j in _pair_partners(cols).items():
+        if j != k + 1 or not col_header[k] or col_header[k] != col_header[k + 1]:
+            continue
+        toks = col_header[k][-1].split()
+        hit = [i for i, w in enumerate(toks) if w.count("/") == 1 and all(w.split("/"))
+               and re.search(r"[A-Za-z]", w)]
+        if len(hit) != 1:
+            continue
+        i = hit[0]
+        w = toks[i]
+        lo, hi = w[:len(w) - len(w.lstrip("(["))], w[len(w.rstrip(")]")):]        # "(f1/acc)" -> "(f1)", "(acc)"
+        a, b = w[len(lo):len(w) - len(hi)].split("/")
+        if "-" in a and "-" not in b:                     # "MNLI-m/mm": the right half keeps the prefix
+            b = a.rsplit("-", 1)[0] + "-" + b
+        col_header[k] = col_header[k][:-1] + [" ".join(toks[:i] + [lo + a + hi] + toks[i + 1:])]
+        col_header[k + 1] = col_header[k + 1][:-1] + [" ".join(toks[:i] + [lo + b + hi] + toks[i + 1:])]
+
+
+def _subscript(w: Word, prev: Word, g: float) -> bool:
+    """"S", "2", "-DHCN" / "L", "2", "-SP": a small digit touching a word is part of that name (S2-DHCN), not a cell."""
+    hw, hp = w.bbox[3] - w.bbox[1], prev.bbox[3] - prev.bbox[1]
+    return g <= 1.0 and bool(re.fullmatch(r"\d{1,2}", w.text)) and prev.text[-1:].isalpha() and hw < 0.8 * hp
+
+
+def _key_columns(cols: list[list[Cell]], data_rows: list[list[Cell]], first_num_x: float) -> set[int]:
+    """Leftmost columns that key the rows: every value a distinct integer (no %), at least 3 rows, no label text
+    left of them in most rows, and at least one later column of decimals (the data)."""
+    if len(cols) < 2 or not data_rows:
+        return set()
+    with_label = sum(1 for cs in data_rows if any(c.number is None and not c.missing and c.text.strip()
+                                                  and (c.bbox[0] + c.bbox[2]) / 2 < first_num_x for c in cs))
+    if with_label > 0.3 * len(data_rows):
+        return set()
+    def keyish(g):
+        vals = [c.number for c in g if c.number is not None]
+        return (len(vals) >= 3 and len(vals) >= 0.8 * len(data_rows)
+                and all(v.decimals == 0 and "%" not in (v.unit or "") and v.std is None for v in vals)
+                and len({v.value for v in vals}) >= 0.7 * len(vals))
+    out = set()
+    for k, g in enumerate(cols):
+        if not keyish(g):
+            break
+        out.add(k)
+    rest = [g for k, g in enumerate(cols) if k not in out]
+    if not out or not any(c.number is not None and c.number.decimals > 0 for g in rest for c in g):
+        return set()
+    return out
 
 
 def _cells(row: list[Word], gap: float, cuts: tuple = ()) -> list[Cell]:
     cells: list[list[Word]] = []
+    glued: set[int] = set()
     for w in row:
         if cells:
             prev = cells[-1][-1]
             g = w.bbox[0] - prev.bbox[2]
+            if _subscript(w, prev, g) or (id(prev) in glued and g <= 1.0 and not _numlike(w.text)):
+                glued.add(id(w))                          # subscript, and the rest of the name right after it
+                cells[-1].append(w)
+                continue
             if g > 0.8 and any(abs(w.bbox[0] - x) <= 2.5 for x in cuts):
                 cells.append([w])                         # a column every row starts at: split even on a small gap
+                continue
+            # "Count [6]" written as "[", "6", "]" with no gap: a citation inside the label, not a number cell
+            # (a number in parentheses, "( +9.27 )", stays a cell of its own as before)
+            if g <= 1.5 and (prev.text.endswith("[") or w.text.startswith("]")
+                             or (prev.text.endswith("(") and not _numlike(w.text))
+                             or (w.text.startswith(")") and not _numlike(prev.text))):
+                cells[-1].append(w)
+                continue
+            # "86.7", "/35.5" or "53.60/", "0.77803": one "a/b" cell the PDF wrote in two words
+            if g <= 1.5 * gap and ((w.text.startswith("/") and _numlike(prev.text) and _numlike(w.text[1:]))
+                                   or (prev.text.endswith("/") and _numlike(prev.text[:-1]) and _numlike(w.text))):
+                cells[-1].append(w)
                 continue
             dash_in_label = (w.text in ("-", "–") and prev.text[-1:].isalpha()) or                 (prev.text in ("-", "–") and len(cells[-1]) > 1 and w.text[:1].isalpha())
             if dash_in_label and g <= 2 * gap:            # "Silhouette Score - Rows": one label, not a missing cell
@@ -301,7 +415,7 @@ def _cells(row: list[Word], gap: float, cuts: tuple = ()) -> list[Cell]:
         c = Cell(text, _union([w.bbox for w in ws]), ws)
         c.number = _is_number_cell(text)
         c.missing = c.number is None and bool(MISSING_RE.match(text.strip()))
-        out.append(c)
+        out.extend(_split_pair(c) if c.number is None and not c.missing and "/" in text else [c])
     return out
 
 
@@ -309,14 +423,15 @@ def _cluster_x(cells: list[Cell], tol: float) -> list[list[Cell]]:
     cs = sorted(cells, key=lambda c: c.xc)
     groups: list[list[Cell]] = []
     for c in cs:
-        if groups and c.xc - groups[-1][-1].xc <= tol:
+        other = c.pair >= 0 and groups and any(x.pair == 1 - c.pair for x in groups[-1])
+        if groups and c.xc - groups[-1][-1].xc <= tol and not other:   # the halves of "80.9/77.7" are two columns
             groups[-1].append(c)
         else:
             groups.append([c])
     return groups
 
 
-STD_RE = re.compile(r"^\(\s*[-+]?\d*\.?\d+\s*\)$")
+STD_RE = re.compile(r"^\(\s*\d*\.?\d+\s*\)$")   # a signed "(+9.27)" is a gain, not a spread
 
 
 def _drop_std_cols(cols: list[list[Cell]]) -> list[list[Cell]]:
@@ -432,6 +547,18 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
         col_span = [(min(c.bbox[0] for c in g), max(c.bbox[2] for c in g)) for g in cols]
         col_of = {id(c): k for k, g in enumerate(cols) for c in g}
         first_num_x = min(s[0] for s in col_span)
+    # a leftmost column of distinct integers ("K", "n", "#", "Memory Size": 1 2 3 ...) with no label column beside
+    # it keys the rows: it is the row label, not data
+    key_k = _key_columns(cols, [grid[i] for i in data_idx if is_data(grid[i])], first_num_x)
+    if key_k:
+        for k in key_k:
+            for c in cols[k]:
+                c.number = None
+        num_cells = [c for i in data_idx for c in grid[i] if c.number is not None or c.missing]
+        cols = [g for k, g in enumerate(cols) if k not in key_k]
+        col_span = [(min(c.bbox[0] for c in g), max(c.bbox[2] for c in g)) for g in cols]
+        col_of = {id(c): k for k, g in enumerate(cols) for c in g}
+        first_num_x = min(s[0] for s in col_span)
     label_right = max([c.bbox[2] for i in data_idx for c in grid[i] if c.number is None and not c.missing
                        and (c.bbox[0] + c.bbox[2]) / 2 < first_num_x] or [first_num_x - 4])
 
@@ -439,6 +566,7 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
     # headers shared by all the columns they cover; words left of the numbers name the label columns
     col_header: list[list[str]] = [[] for _ in cols]
     label_hdr_cells: list[Cell] = []
+    partner = _pair_partners(cols)                        # "f1/acc" printed over both halves of "80.9/77.7"
     for h_i, hr in enumerate(header_rows):
         row_parts: dict[int, list[str]] = {}
         direct: dict[int, str] = {}
@@ -458,14 +586,16 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
                 if k == "L":
                     label_hdr_cells.append(Cell(text, _union([w.bbox for w in ws]), ws))
                 elif k is not None:
-                    row_parts.setdefault(k, []).append(text)
-                    direct[k] = text
+                    for j in (k, partner[k]) if k in partner else (k,):
+                        row_parts.setdefault(j, []).append(text)
+                        direct[j] = text
                 else:                                     # between columns: spanning header, or the nearest column
                     x0, x1 = min(w.bbox[0] for w in ws), max(w.bbox[2] for w in ws)
                     over = [j for j, (a0, a1) in enumerate(col_span) if _overlap(a0 - 6, a1 + 6, x0, x1) > 0]
                     if not over:
                         xc = (x0 + x1) / 2
                         over = [min(range(len(col_span)), key=lambda j: abs((col_span[j][0] + col_span[j][1]) / 2 - xc))]
+                    over = sorted(set(over) | {partner[j] for j in over if j in partner})
                     for j in over:
                         row_parts.setdefault(j, []).append(text)
         # "Cora" centred over "2C 6C 12C" lands on the middle column only: a group label of an upper header row
@@ -485,6 +615,7 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
                         row_parts[j] = [direct[ks[i]]]
         for k, parts in row_parts.items():
             col_header[k].append(" ".join(parts))
+    _split_pair_headers(cols, col_header)
 
     label_cells = [(i, c) for i in data_idx for c in grid[i] if c.number is None and not c.missing
                    and (c.bbox[0] + c.bbox[2]) / 2 < first_num_x]
@@ -592,7 +723,7 @@ def build_table(region: dict, words: list[Word], pdf_page=None) -> Table | None:
                 parts.append((-1, "components", ("with " + ", ".join(on) if on else "")
                               + ("; " if on and off else "") + ("without " + ", ".join(off) if off else "")))
         label = " ".join(p[2] for p in parts).strip()
-        row_text = " ".join(c.text for c in grid[r["i"]])
+        row_text = " ".join(c.joined or c.text for c in grid[r["i"]] if c.pair != 1)
         lab_hdr = " / ".join(dict.fromkeys(h for k, h in enumerate(lheader) if h and k != group_col))
         for c in r["nums"]:
             if c.number is None:

@@ -89,3 +89,74 @@ def test_ttg_zscore_and_extremes():
     cell = lambda r, v: SimpleNamespace(row=r, col=0, value=parse_number(v))
     t = SimpleNamespace(table_id="t1", cells=[cell(1, "1.0"), cell(2, "5.0"), cell(3, "3.0")])
     assert TL.column_extremes([t]) == {("t1", 1, 0), ("t1", 2, 0)}
+
+
+# ---------------------------------------------------------------- table parsing fixes (tables.py)
+from paperguard.consistency import tables as T  # noqa: E402
+from paperguard.consistency.document import Word  # noqa: E402
+
+
+def _w(text, x0, x1, y0=100.0, y1=109.0):
+    return Word(text=text, bbox=[x0, y0, x1, y1], page=1, block=0, line=0, order=0, label="table")
+
+
+def test_split_citation_stays_in_the_label():
+    row = [_w("Count", 175, 200), _w("[", 203, 206), _w("6", 206, 210), _w("]", 210, 213), _w("0.7724", 238, 264)]
+    cells = T._cells(row, 3.2)
+    assert [c.text for c in cells] == ["Count [ 6 ]", "0.7724"]
+    assert cells[0].number is None and cells[1].number.value == 0.7724
+
+
+def test_number_in_parentheses_stays_a_cell():
+    row = [_w("86.89", 211, 232), _w("(", 235.7, 239.3), _w("+9.27", 239.3, 263.3), _w(")", 264.5, 268.1)]
+    texts = [c.text for c in T._cells(row, 3.2)]
+    assert "86.89" in texts and any("9.27" in t for t in texts)
+    assert T._is_number_cell("( +9.27 )").value == 9.27
+    assert T.STD_RE.match("(0.12)") and not T.STD_RE.match("(+9.27)")
+
+
+def test_subscript_digit_is_part_of_the_name():
+    row = [_w("S", 147.3, 152.4, 246.1, 255.1), _w("2", 152.4, 156.1, 244.3, 250.3),
+           _w("-DHCN(AAAI'21)", 156.6, 230.1, 246.1, 255.1), _w("31.42", 253.2, 274.2, 246.1, 255.1)]
+    cells = T._cells(row, 3.2)
+    assert [c.text for c in cells] == ["S 2 -DHCN(AAAI'21)", "31.42"]
+
+
+def test_integer_key_column_becomes_the_row_label():
+    def cell(text, x):
+        c = T.Cell(text, [x, 0, x + 10, 9], [])
+        c.number = T._is_number_cell(text)
+        return c
+    rows = [[cell(k, 150), cell(v, 200), cell(w, 250)] for k, v, w in
+            (("3", "31.63", ".9389"), ("4", "32.99", ".9552"), ("5", "33.68", ".9595"))]
+    cols = [[r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows]]
+    assert T._key_columns(cols, rows, 150) == {0}
+    rows[0].insert(0, cell("CLIP", 100)); rows[1].insert(0, cell("BLIP", 100)); rows[2].insert(0, cell("Ours", 100))
+    assert T._key_columns(cols, rows, 150) == set()          # a label column already names the rows
+
+
+def test_slash_pair_is_two_values():
+    cells = T._cells([_w("BERT", 100, 120), _w("80.9/77.7", 200, 236), _w("68.59", 250, 270)], 3.2)
+    assert [c.text for c in cells] == ["BERT", "80.9", "77.7", "68.59"]
+    left, right = cells[1], cells[2]
+    assert (left.pair, right.pair) == (0, 1) and left.joined == "80.9/77.7"
+    assert left.number.value == 80.9 and right.number.value == 77.7 and left.bbox[2] <= right.bbox[0]
+    assert [c.text for c in T._cells([_w("86.7", 200, 216), _w("/35.5", 216.5, 236)], 3.2)] == ["86.7", "35.5"]
+
+
+def test_integer_pairs_stay_labels():
+    for t in ("96/96", "4/935", "0/100"):
+        c = T._cells([_w(t, 100, 130)], 3.2)
+        assert len(c) == 1 and c[0].number is None
+
+
+def test_pair_headers_split():
+    def half(v, k):
+        return T.Cell(v, [0, 0, 1, 1], [], T._is_number_cell(v), pair=k)
+    cols = [[half("80.9", 0), half("83.4", 0)], [half("77.7", 1), half("76.2", 1)]]
+    hdr = [["MRPC", "(f1/acc)"], ["MRPC", "(f1/acc)"]]
+    T._split_pair_headers(cols, hdr)
+    assert hdr == [["MRPC", "(f1)"], ["MRPC", "(acc)"]]
+    hdr = [["MNLI-m/mm"], ["MNLI-m/mm"]]
+    T._split_pair_headers(cols, hdr)
+    assert hdr == [["MNLI-m"], ["MNLI-mm"]]

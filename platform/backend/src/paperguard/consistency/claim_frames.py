@@ -44,7 +44,7 @@ VARIANTS = True         # Phase 4: rows matched by experiment identity (method +
 
 OURS = "__ours__"
 REF_BEFORE = re.compile(r"(?:Table|Tab\.|Fig\.|Figure|Eq\.|Section|Sec\.|§|Theorem|Lemma|\[)\s*$", re.I)
-CITE = re.compile(r"\[[\d,\s–-]+\]")
+CITE = re.compile(r"\[(?:[\d,\s–-]+|CITE)\]")
 NAME = r"[A-Za-z0-9][\w.+/-]*(?:[ -][A-Z0-9][\w.+/-]*){0,2}"
 # patterns, applied on the sentence with the numbers replaced by placeholders "⟨k⟩"
 RANGE_RE = re.compile(r"\b(?:rang\w*\s+(?:from\s+)?|between\s+)⟨(\d+)⟩\s*(?:%\s*)?(?:to|and|-|–)\s*⟨(\d+)⟩")

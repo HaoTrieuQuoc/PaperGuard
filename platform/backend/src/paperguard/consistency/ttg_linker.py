@@ -139,6 +139,32 @@ def mentions(sents, covered: set, tables) -> list:
     return out
 
 
+def table_like(text: str) -> bool:
+    """A table row leaked into the prose (a LaTeX row "A & 2.2 & 0.78", a PDF line of numbers)."""
+    toks = text.split()
+    return text.count("&") >= 2 or len(toks) < 6 or         sum(bool(re.fullmatch(r"[\d.,%±()\-–−&]+", w)) for w in toks) > 0.3 * len(toks)
+
+
+def value_first_mentions(sents, covered: set, tables) -> list:
+    """The value-first stage reads every decimal or % value of the prose that no earlier stage pinned (no setting or
+    dense-sentence filter: a value must then find its cell by value and slots, which settings rarely do)."""
+    from .claim_frames import sentence_values
+    from .linker import in_table_area
+    out, prev = [], ""
+    for st in sents:
+        if st.section_kind in SKIP_SECTIONS or table_like(st.text):
+            prev = st.text
+            continue
+        for s, e, n in sentence_values(st.text):
+            if not (n.decimals > 0 or unit_of(n) == "%") or n.bound or n.std:
+                continue
+            if (st.block, (s, e)) in covered or in_table_area(st, s, e, tables):
+                continue
+            out.append((st, s, e, n, prev))
+        prev = st.text
+    return out
+
+
 # ------------------------------------------------------------------ model
 class Ranker:
     """Lazy wrapper around the fine-tuned cross-encoder: scores(query, [cell texts]) -> [logit]."""
@@ -289,12 +315,38 @@ def ttg_claims(tables, sents, agree, rk: "Ranker", covered: set, proposed: list)
     ext = column_extremes(tables)
     w = [float(rk.weights.get(f, 0.0)) for f in ("page", "ours", "colext", "rowlex", "collex")]
     found = []
-    for st, s, e, n, prev in mentions(sents, covered, tables):
+    if VALUE_FIRST:
+        from . import value_first as VF
+        from .anchor import abbreviations
+        from .cell_facts import sentence_words
+        vcells = VF.Cells(keys, facts, src)
+        abbr = abbreviations(sents)
+        from .numframe import get_numframe
+        nf = get_numframe() if USE_NUMFRAME else None
+        labeled = [vcells.labeled[k] for k in keys]
+    for st, s, e, n, prev in (value_first_mentions(sents, covered, tables) if VALUE_FIRST
+                              else mentions(sents, covered, tables)):
         masked = mask(st.text, s, e, n)
         logits = rk.scores(query(masked, prev), [ctext[k] for k in keys])
         fv = features(masked, prev, st.page, keys, facts, table_page, ext)
         sc = [z + sum(a * b for a, b in zip(w, f)) for z, f in zip(zscore(logits), fv)]
         ranked = sorted(zip(keys, sc), key=lambda x: -x[1])
+        if VALUE_FIRST:
+            rank = [0] * len(keys)
+            for r, i in enumerate(sorted(range(len(keys)), key=lambda i: -sc[i])):
+                rank[i] = r
+            words = sentence_words(st.text, abbr) | (sentence_words(prev, abbr) if prev else set())
+            frame = nf.predict(prev, st.text, s, e) if nf is not None else None
+            slot, nslot = vcells.slots(words, st.text, prev, frame)
+            ag, ty = vcells.masks(n, VF.is_gain(st.text, s, e), agree)
+            d, i = VF.decide(n, sc, rank, slot, nslot, ag, ty, labeled, rk.k, rk.max_rank, rk.max_margin)
+            key = keys[i] if i is not None else None
+            why = typo_reason(n, num[key], *factor(n, num[key])) if d == "CONTRADICTION" else ""
+            d = d or "UNLINKED"
+            skipped[f"ttg:vf_{d.lower()}"] += 1
+            if d != "UNLINKED":
+                found.append((st, s, e, n, key, d, why))
+            continue
         d, key, why = decide(n, ranked, num, agree, rk)
         if d == "CONTRADICTION":
             d = elsewhere(n, d, key, num, agree, "paper" if STRICT_ELSEWHERE else rk.elsewhere)
@@ -348,6 +400,8 @@ def ttg_claims(tables, sents, agree, rk: "Ranker", covered: set, proposed: list)
 STRICT_ELSEWHERE = True   # drop a flag whenever the sentence's value is printed in any cell ("paper" mode), not
                           # only in the same table: a value printed elsewhere is too weak for a report finding
 REQUIRE_LABELS = True     # a flag needs a cell with a row label or a column header (unlabeled cells are guesses)
+VALUE_FIRST = False       # value_first.py decision (research/latex_fusion phase 1); off until validated
+USE_NUMFRAME = True       # with VALUE_FIRST: the NumFrame tagger (numframe.py) judges the fields, when installed
 TRACE: list | None = None       # set to a list to record every decision
 _RANKER: dict = {}
 

@@ -228,7 +228,7 @@ TIME_WORDS = {"time", "times", "runtime", "latency", "overhead", "s", "sec", "se
 
 SPLIT_AFTER = re.compile(r"(?:for|in|of)\s+(?:the\s+)?(?:training|validation|testing|test|train|val|dev)\b|"
                          r"\b(?:training|validation|test)\s+(?:set|split|samples?|images?)\b", re.I)
-CITE_BRACKETS = re.compile(r"\[[\d,\s–-]+\]")
+CITE_BRACKETS = re.compile(r"\[(?:[\d,\s–-]+|CITE)\]")          # "[12]" (PDF) or "[CITE]" (LaTeX parse)
 
 
 ABBR = [(re.compile(r"\brecall@"), "r@"), (re.compile(r"\bprecision@"), "p@"), (re.compile(r"\bndcg@"), "n@"),
