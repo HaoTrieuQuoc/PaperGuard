@@ -19,7 +19,7 @@ Repo **không** chứa các file lớn và khoá bí mật. Xin trưởng nhóm:
 | Nhận gì | Bắt buộc? | Đặt vào đâu |
 |---|---|---|
 | Thư mục checkpoint `final/` của PGLayoutNet (~515 MB, 6 file: `config.json`, `model.safetensors`, `processor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `training_args.bin`) | **Bắt buộc** | `research/layoutnet/outputs/kaggle_runs/v1_pg-p2-pglayoutnet/p2_pglayoutnet/final/` |
-| OpenAlex API key | Nên có | `platform/backend/configs/secrets.yaml` (bước 5) |
+| OpenAlex API key | Nên có | `platform/backend/.env` (bước 5) |
 | Dữ liệu nghiên cứu (`research/datasets/`, `research/layoutnet/outputs/data_v2/`) | Chỉ khi làm model hoặc chạy đánh giá | đúng các đường dẫn đó |
 
 ## 3. Clone repo
@@ -71,28 +71,28 @@ Sau đó cài phần còn lại:
 pip install -r platform/backend/requirements.txt
 ```
 
-## 5. Tạo file khoá `secrets.yaml`
+## 5. Tạo file khoá `.env`
 
 Copy file mẫu:
 
 ```bash
-cp platform/backend/configs/secrets.example.yaml platform/backend/configs/secrets.yaml
+cp platform/backend/.env.example platform/backend/.env
 ```
 
-(Windows PowerShell: `Copy-Item platform\backend\configs\secrets.example.yaml platform\backend\configs\secrets.yaml`)
+(Windows PowerShell: `Copy-Item platform\backend\.env.example platform\backend\.env`)
 
-Mở `secrets.yaml` và điền:
+Mở `.env` và điền ít nhất:
 
-```yaml
-references:
-  openalex_api_key: <key nhận từ trưởng nhóm hoặc tự đăng ký miễn phí ở openalex.org>
-  contact_email: <email của bạn>        # không bắt buộc, giúp Crossref trả lời nhanh hơn
+```
+PAPERGUARD_OPENALEX_KEY=<key nhận từ trưởng nhóm hoặc tự đăng ký miễn phí ở openalex.org>
+PAPERGUARD_CONTACT_EMAIL=<email của bạn, không bắt buộc, giúp Crossref trả lời nhanh hơn>
 ```
 
 File này đã nằm trong `.gitignore`, **không bao giờ commit nó**. Không có key app vẫn chạy, nhưng module
-References chỉ tra được rất ít tài liệu mỗi ngày.
+References chỉ tra được rất ít tài liệu mỗi ngày. Các biến khác (cổng, thiết bị, thư mục model) có giải thích
+ngay trong `.env.example`.
 
-Thay cho file, có thể dùng biến môi trường `PAPERGUARD_OPENALEX_KEY` và `PAPERGUARD_CONTACT_EMAIL`.
+Máy đã có `configs/secrets.yaml` từ trước vẫn chạy bình thường; biến môi trường và `.env` được ưu tiên hơn nó.
 
 ## 6. Build giao diện web
 
@@ -139,7 +139,7 @@ Cấu trúc thư mục: xem [README.md](README.md).
 | `checkpoint ... not found` / server không khởi động | kiểm tra đúng đường dẫn ở bước 2, thư mục `final/` phải chứa trực tiếp `model.safetensors` |
 | Trang trắng ở http://127.0.0.1:8000 | chưa build web: làm lại bước 6 |
 | `Activate.ps1 cannot be loaded` (Windows) | chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần |
-| Cổng 8000 đang bị dùng | đổi `server.port` trong `platform/backend/configs/platform.yaml` |
+| Cổng 8000 đang bị dùng | đặt `PAPERGUARD_PORT=8001` trong `.env` (hoặc `server.port` trong `platform.yaml`) |
 | Chạy chậm dù có GPU | `python -c "import torch; print(torch.cuda.is_available())"` phải in `True`; nếu `False`, cài lại torch bản CUDA |
 | Thiếu bộ nhớ GPU | đặt `layout.batch_size: 4` hoặc `layout.device: cpu` trong `platform.yaml` |
-| References báo "offline" | kiểm tra mạng và key trong `secrets.yaml` |
+| References báo "offline" | kiểm tra mạng và key trong `.env` |

@@ -175,3 +175,47 @@ xoay key hay viết lại lịch sử.
 4. Phase 3: design system (UI UX Pro Max) → `styles/tokens.css`.
 5. Frontend: gom token, xoá CSS trùng (#6), tách App/Home (#5), `attention` từ backend (#7), `main.tsx` (#8).
 6. Phase 5 unslop các trang chính; Phase 6 kiểm chứng + README/docs.
+
+---
+
+## Phase 3–6: Kết quả (branch `Factory`)
+
+### Đã làm
+
+| Phase | Commit | Nội dung |
+|---|---|---|
+| 4 | `fix(api)` | #1 chặn path traversal ở `/crop.png` (màu phải là 6 chữ số hex, kẹp `scale`/`margin`); #2 luồng References không chết khi một job lỗi, không xoá được bài đang tra cứu. 4 test mới |
+| 4 | `refactor(backend)` | `api/app.py` → `api/routes/{system,jobs,reports,media}.py` + `api/deps.py`; `services/{jobs,render,export}.py`; model Consistency nạp sẵn ở nền, có khoá, `/api/health.consistency_models`; `config.py` đọc `.env`, bảng biến `PAPERGUARD_*` (thêm host, port, data dir, S2 key); `.env.example`; `PORT` |
+| 3 | `refactor(web)` | design system `platform/web/DESIGN.md` (UI UX Pro Max, giữ Inter + Source Serif 4 vì Atkinson không có tiếng Việt); `styles/tokens.css` là nơi duy nhất định nghĩa token |
+| 4 | `refactor(web)` | 1.400 dòng `<style>` inline → `styles/home.css`, `overview.css` (nạp `?inline`, vẫn chỉ áp dụng khi component hiển thị); `App.tsx` → `hooks/useRoute`, `hooks/useTheme`, `layout/Sidebar`, `ui/ThemeButton`; `Home.tsx` (1.934 dòng) → `home/UploadPanel`, `home/SubmissionLedger`, `hooks/useJobs` (Home còn 19 dòng) |
+| 5 | `style(web)` | unslop (polish mode): bỏ gradient/vệt màu/glow ở sidebar, logo, vùng tải lên, nút chính, thanh overview; emoji trạng thái → bộ icon SVG; nhãn viết hoa giãn chữ → chữ thường đầu câu; đậm tối đa 600; bỏ hiệu ứng nhấp nháy lặp ở chỗ không "sống"; `transition: all` → thuộc tính cụ thể |
+| 6 | `docs` | README gốc, `platform/backend/README.md` (cấu trúc, vai trò module, biến môi trường, chạy, triển khai), `SETUP.md` (bước `.env`) |
+
+### Kiểm chứng
+
+- **Test backend:** 205 → **209 pass** (`python -m pytest tests -q`).
+- **Web:** `npm run build` pass; `eslint` 0 lỗi, 2 cảnh báo có từ trước (`FieldsPanel.tsx`, fast refresh).
+- **Hợp đồng API:** bảng route (method + path, 22 route) trước và sau **giống hệt**; 15 endpoint gọi thử trên server
+  thật đều đúng mã và content-type; `crop.png?color=/../../../x` giờ trả 400.
+- **Pipeline AI trước/sau:** tải lại một bài đã chạy bằng code cũ (`spacejam_errors.pdf`, batch khác để không dùng
+  cache): `paper`, `format`, References offline, Consistency (`card`, `findings`, `labels`, `n_pairs`) **giống hệt**.
+  Không đụng weight hay code suy luận; model Consistency báo `ready` ngay khi khởi động.
+- **Trình duyệt:** trang chủ, Tổng quan, Format, References, Consistency, đổi theme sáng/tối, không lỗi console.
+- **Secret trong lịch sử git:** quét 33 commit: không có OpenAlex key (so khớp chính xác), không có token dạng
+  `hf_`/`ghp_`/`sk-`/`AKIA`/private key, `secrets.yaml` và `.env` chưa từng được commit. **Không cần xoay key hay
+  viết lại lịch sử.**
+- **Chạy từ `.claude/launch.json` (`paperguard`):** cổng 8000 đang bị một server khác giữ (PID 28108, chạy từ
+  15:20 bằng code cũ), nên lần kiểm tra chạy ở 8001 nhờ biến `PORT`. Cần khởi động lại server đó để dùng code mới.
+
+### Nợ kỹ thuật còn lại
+
+1. `main.tsx` xoá mọi phần tử ngoài `#root` (chặn nút của extension, nhưng cũng xoá overlay lỗi của Vite): chờ bạn quyết.
+2. `styles/app.css`: khối `.sidebar` cũ bị khối `.app-shell .sidebar` phía sau đè gần hết (~150 dòng chết); cần so
+   computed style trước khi xoá.
+3. `ReferencesTab.tsx` (960 dòng), `Overview.tsx` (630), `review.css`/`refs.css` (~1.300–1.500 dòng) vẫn lớn; tách
+   tiếp theo cùng cách đã làm với Home.
+4. Quy tắc "Cần xem lại" vẫn ở 2 nơi (đã ghi chú nối 2 chỗ; web cần nó để cập nhật trực tiếp khi đang tra cứu).
+5. API không có đăng nhập: chỉ chạy `127.0.0.1` hoặc sau reverse proxy có xác thực (đã ghi trong README).
+6. Không chạy 2 server trên cùng `data/`: mỗi server có hàng đợi riêng và tự tiếp tục tra cứu References dang dở.
+7. Không thêm thư mục `lib/` như đề xuất: `issues.ts`, `labels.ts` đã là module thuần, chuyển chỉ đổi đường dẫn.
+8. Không thêm Pydantic schema cho response (cố ý, xem Phase 2).

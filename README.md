@@ -13,14 +13,19 @@ PaperGuard/
 │   │   │   ├── parsing/        đọc PDF (PyMuPDF)
 │   │   │   ├── layout/         chạy model PGLayoutNet
 │   │   │   ├── ir/             dựng PaperIR (tên bài, đề mục, caption, tài liệu…)
-│   │   │   ├── format_engine/  Module 1 · Format (73 rule, theo template YAML)
+│   │   │   ├── format_engine/  Module 1 · Format (78 rule, theo template YAML)
+│   │   │   ├── consistency/    Module 2 · Consistency (fields/: Model 1 Field Tagger + Model 2 Compatibility)
 │   │   │   ├── references/     Module 3 · References (tra Crossref / OpenAlex)
-│   │   │   └── api/            server, hàng đợi job, xuất Excel
+│   │   │   ├── services/       hàng đợi job, render trang, xuất Excel
+│   │   │   ├── api/            app FastAPI + routes/ (system, jobs, reports, media)
+│   │   │   └── config.py       nạp cấu hình: env > .env > secrets.yaml > platform.yaml
 │   │   ├── configs/            platform.yaml, templates/springer_lncs.yaml
+│   │   ├── models/             weight Model 1, Model 2 của Consistency (không lên git)
 │   │   ├── tests/  scripts/
 │   │   ├── data/               bài đã tải lên, cache (không lên git)
+│   │   ├── .env.example        mọi biến môi trường; copy thành .env (không lên git)
 │   │   └── run.py
-│   └── web/                   giao diện React + Vite
+│   └── web/                   giao diện React + Vite (src/: pages, components, hooks, styles/tokens.css; DESIGN.md)
 ├── research/                  LÀM MODEL & DỮ LIỆU
 │   ├── layoutnet/             train, đánh giá, notebook Kaggle, checkpoint (outputs/)
 │   ├── data_pipeline/
@@ -33,7 +38,7 @@ PaperGuard/
 └── README.md
 ```
 
-Module 2 (Consistency) và Module 4 (Memory) đã có chỗ trên giao diện, sẽ thêm vào `src/paperguard/` sau.
+Module 4 (Memory) đã có chỗ trên giao diện, sẽ thêm vào `src/paperguard/` sau.
 
 ## Chạy nền tảng
 
