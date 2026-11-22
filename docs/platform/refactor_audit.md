@@ -209,7 +209,7 @@ xoay key hay viết lại lịch sử.
 
 ### Nợ kỹ thuật còn lại
 
-1. `main.tsx` xoá mọi phần tử ngoài `#root` (chặn nút của extension, nhưng cũng xoá overlay lỗi của Vite): chờ bạn quyết.
+1. ~~`main.tsx` xoá mọi phần tử ngoài `#root`~~: đã bỏ (giữ quy tắc CSS ẩn nút scroll-to-top của extension).
 2. `styles/app.css`: khối `.sidebar` cũ bị khối `.app-shell .sidebar` phía sau đè gần hết (~150 dòng chết); cần so
    computed style trước khi xoá.
 3. `ReferencesTab.tsx` (960 dòng), `Overview.tsx` (630), `review.css`/`refs.css` (~1.300–1.500 dòng) vẫn lớn; tách
