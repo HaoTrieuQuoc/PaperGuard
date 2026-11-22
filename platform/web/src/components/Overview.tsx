@@ -249,7 +249,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
           {/* Module 3: Consistency Check */}
           <div className="sheet-mod cons-mod">
             <div className="mod-header">
-              <span className="mod-title">③ Kiểm tra trường (Consistency)</span>
+              <span className="mod-title">③ Kiểm tra field (Consistency)</span>
               {!rejected && consReport?.available && (
                 <button className="mod-link" onClick={() => navigate('consistency')}>Chi tiết →</button>
               )}
@@ -466,9 +466,9 @@ function ConsSummary({ rep, failed, onGo }: { rep: ConsReport | null; failed: bo
   return (
     <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
       <ul className="ref-legend-list">
-        <li><i style={{ background: 'var(--error)' }} /><b>{inc}</b> cặp trường không hợp lệ</li>
-        <li><i style={{ background: 'var(--warning)' }} /><b>{unu}</b> cặp trường bất thường</li>
-        <li><i style={{ background: 'var(--ok)' }} /><b>{rep.n_pairs ?? 0}</b> cặp đã kiểm tra · {named}/3 trường mô hình, dataset, metric có trong bài</li>
+        <li><i style={{ background: 'var(--error)' }} /><b>{inc}</b> cặp field không hợp lệ</li>
+        <li><i style={{ background: 'var(--warning)' }} /><b>{unu}</b> cặp field bất thường</li>
+        <li><i style={{ background: 'var(--ok)' }} /><b>{rep.n_pairs ?? 0}</b> cặp đã kiểm tra · {named}/3 field model, dataset, metric có trong bài</li>
       </ul>
     </div>
   )

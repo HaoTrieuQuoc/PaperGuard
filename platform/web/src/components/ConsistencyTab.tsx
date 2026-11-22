@@ -59,8 +59,8 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
           <div className="side-score">
             <span className={`side-mark ${findings.length ? 'todo' : 'clean'}`}>{findings.length || '✓'}</span>
             <div className="side-score-text">
-              <b>{!rep.available ? 'Chưa chạy được mô hình' : findings.length ? `${findings.length} cặp trường cần xem lại`
-                : 'Các trường hợp nhau'}</b>
+              <b>{!rep.available ? 'Chưa chạy được model' : findings.length ? `${findings.length} cặp field cần xem lại`
+                : 'Các field đều hợp nhau'}</b>
               {findings.length > 0 && <span>{inc} không hợp lệ · {findings.length - inc} bất thường</span>}
             </div>
           </div>

@@ -1,28 +1,30 @@
-"""Why a Model 2 finding was flagged and what a plausible value or wording looks like, from the same field knowledge
-(knowledge.py) the checker uses. Text only: it never changes a label.
+"""The text of a Model 2 finding: a one-line message, why it was flagged and what a plausible value or wording looks
+like, from the same field knowledge (knowledge.py) the checker uses. Text only: it never changes a label.
+Vietnamese sentences, technical terms in English (model, dataset, metric, hyperparameter, learning rate…).
 
-    explain(finding) -> {"why": str, "fix": str}
+    explain(finding) -> {"message": str, "why": str, "fix": str}
 """
 from __future__ import annotations
 
 from . import knowledge as K
 
 METRIC_VI = {
-    "accuracy": "độ chính xác (tỉ lệ đúng)", "detection": "độ chính xác phát hiện (AP)",
-    "overlap": "một tỉ lệ chồng lấn hay tỉ lệ điểm đúng (như IoU, Dice, PCK)", "prf": "một tỉ lệ (precision, recall, F1, AUC…)",
-    "clip": "điểm CLIP", "ssim": "chỉ số tương đồng cấu trúc", "lpips": "khoảng cách cảm nhận LPIPS",
-    "psnr": "tỉ số tín hiệu trên nhiễu (dB)", "fid": "khoảng cách giữa hai phân phối ảnh", "is": "Inception Score",
-    "error": "một sai số", "text": "điểm so khớp văn bản", "cost": "chi phí tính toán"}
+    "accuracy": "metric dạng tỉ lệ (accuracy)", "detection": "metric dạng tỉ lệ (AP, mAP)",
+    "overlap": "metric dạng tỉ lệ (IoU, Dice, PCK)", "prf": "metric dạng tỉ lệ (precision, recall, F1, AUC)",
+    "clip": "CLIP score", "ssim": "metric SSIM", "lpips": "metric LPIPS", "psnr": "metric PSNR (đơn vị dB)",
+    "fid": "metric đo khoảng cách phân phối (FID, KID, FVD)", "is": "Inception Score",
+    "error": "metric đo error (MAE, RMSE, EPE…)", "text": "metric so khớp văn bản (BLEU, ROUGE, CIDEr…)",
+    "cost": "chi phí tính toán (FLOPs, params, latency…)"}
 HPARAM_VI = {
-    "lr": "tốc độ học", "batch": "kích thước batch", "epochs": "số epoch", "steps": "số bước / vòng lặp",
-    "dims": "một kích thước hay số lượng (chiều ẩn, rank, số head…)", "wd": "weight decay", "momentum": "momentum",
-    "beta": "hệ số β của Adam", "ema": "hệ số EMA", "ratio": "một tỉ lệ / xác suất", "temperature": "temperature",
-    "guidance": "hệ số guidance"}
+    "lr": "learning rate", "batch": "batch size", "epochs": "số epoch", "steps": "số step / iteration",
+    "dims": "kích thước (hidden size, rank, số head…)", "wd": "weight decay", "momentum": "momentum",
+    "beta": "hệ số β của Adam", "ema": "EMA decay", "ratio": "tỉ lệ (dropout, mask ratio, probability…)",
+    "temperature": "temperature", "guidance": "guidance scale"}
 GROUP_VI = {
-    "recognition": "nhận dạng, phân loại, phát hiện hay phân đoạn (accuracy, mAP, IoU, F1…)",
-    "image": "chất lượng ảnh sinh hay khôi phục (PSNR, SSIM, LPIPS, FID…)",
-    "geometry": "sai số hình học hay hồi quy (EPE, RMSE, Chamfer…)",
-    "text": "sinh văn bản (BLEU, ROUGE, CIDEr…)"}
+    "recognition": "recognition (classification, detection, segmentation: accuracy, mAP, IoU, F1…)",
+    "image": "image generation / restoration (PSNR, SSIM, LPIPS, FID…)",
+    "geometry": "geometry / regression (EPE, RMSE, Chamfer distance…)",
+    "text": "text generation (BLEU, ROUGE, CIDEr…)"}
 LABEL_VI = {"INCOMPATIBLE": "không hợp lệ", "UNUSUAL": "bất thường"}
 
 
@@ -34,6 +36,17 @@ def num(x: float) -> str:
     return f"{x:g}"
 
 
+def message(f: dict) -> str:
+    a, b, bad = f["a"], f["b"], f["label"] == "INCOMPATIBLE"
+    if f["type"] == "METRIC-VALUE":
+        return f"Giá trị {b} {'không hợp lệ' if bad else 'bất thường'} với metric {a}."
+    if f["type"] == "HPARAM":
+        return f"Giá trị {b} {'không hợp lệ' if bad else 'bất thường'} với hyperparameter {a}."
+    if f["type"] == "OPTIMIZER-HPARAM":
+        return f"Optimizer {a} không có hyperparameter {b}." if bad else f"Hyperparameter {b} ít khi đi với optimizer {a}."
+    return f"Metric {b} không khớp với loại bài toán mà bài báo dùng dataset {a}."
+
+
 def explain(f: dict) -> dict:
     """`f` needs type, label, a, b; uses sentence, by and groups (DATASET-METRIC) when present."""
     try:
@@ -41,15 +54,18 @@ def explain(f: dict) -> dict:
                "DATASET-METRIC": _dataset_metric}[f["type"]](f)
     except Exception:                                  # never break the report over an explanation
         out = None
-    return out or {"why": f"Model 2 đánh giá cặp {f.get('a')} – {f.get('b')} là {LABEL_VI.get(f.get('label'), 'bất thường')}.",
-                   "fix": "Kiểm tra lại câu này và đối chiếu với bảng kết quả hoặc phần cài đặt thí nghiệm."}
+    out = out or {"why": f"Model 2 đánh giá cặp {f.get('a')} – {f.get('b')} là {LABEL_VI.get(f.get('label'), 'bất thường')}.",
+                  "fix": "Kiểm tra lại câu này và đối chiếu với bảng kết quả hoặc phần cài đặt thí nghiệm."}
+    try:
+        return {"message": message(f), **out}
+    except KeyError:
+        return out
 
 
 def add_explanations(rep: dict) -> dict:
-    """Fill in why/fix for reports saved before explanations existed (no model rerun)."""
+    """Recompute message / why / fix of every finding, so reports saved earlier read like new ones (no model rerun)."""
     for f in rep.get("findings") or []:
-        if "why" not in f:
-            f.update(explain(f))
+        f.update(explain(f))
     return rep
 
 
@@ -59,9 +75,9 @@ def _metric_value(f):
     x, unit = K.parse_value(b)
     model = f.get("by") == "model"
     if fam is None or x is None:
-        return {"why": f"Model 2 (SciBERT) đánh giá {b} là {LABEL_VI[label]} với {a} trong ngữ cảnh câu này; "
-                       f"bảng kiến thức chưa có khoảng giá trị cho {a}.",
-                "fix": f"Đối chiếu {b} với bảng kết quả, kiểm tra đơn vị và lỗi gõ."}
+        return {"why": f"Bảng kiến thức chưa có khoảng giá trị cho “{a}”, nên đây là đánh giá riêng của Model 2 (SciBERT) "
+                       f"dựa trên ngữ cảnh câu. Thường gặp khi Model 1 nhận nhầm một cụm từ là metric hoặc ghép nhầm số.",
+                "fix": f"Nếu “{a}” đúng là metric thì đối chiếu {b} với bảng kết quả; nếu không phải metric thì có thể bỏ qua."}
     s = f.get("sentence") or ""
     delta = bool(s) and K.is_delta(s, max(s.find(b), 0), b)
     what = METRIC_VI[fam]
@@ -70,26 +86,26 @@ def _metric_value(f):
         rng = "từ 0 đến 100 (%) hoặc từ 0 đến 1" if kind == "bounded" else "từ 0 đến 1 (hoặc 0–100 nếu ghi bằng %)"
         cap = 100 if kind == "bounded" or unit == "%" else 1
         if x < 0 and not delta:
-            why = f"{a} là {what} nên không thể âm; giá trị hợp lệ {rng}."
+            why = f"{a} là {what}, không thể âm. Giá trị hợp lệ {rng}."
         elif abs(x) > cap:
-            why = (f"{a} là {what} nên chỉ nhận giá trị {rng}; {b} vượt quá {num(cap)}"
-                   + (", kể cả khi hiểu là mức thay đổi." if delta else "."))
+            why = (f"{a} là {what}, chỉ nhận giá trị {rng}. {b} lớn hơn {num(cap)}"
+                   + (", kể cả khi hiểu là mức thay đổi." if delta else ", nên không thể là điểm của metric này."))
         else:
-            why = (f"{b} vẫn nằm trong khoảng hợp lệ của {a} ({rng}), nhưng Model 2 (SciBERT) đánh giá là "
-                   f"{LABEL_VI[label]} trong ngữ cảnh câu, ví dụ số này có thể thuộc một đại lượng khác." if model
-                   else f"{b} không khớp với khoảng hợp lệ của {a} ({rng}).")
-        fix = (f"Giá trị hợp lý của {a} nằm {rng}. Kiểm tra lỗi gõ (thừa hay sai chữ số, nhầm dấu thập phân) hoặc "
-               f"số của đại lượng khác bị ghép vào {a}"
+            why = (f"{b} vẫn nằm trong khoảng hợp lệ của {a} ({rng}); Model 2 (SciBERT) đánh giá {LABEL_VI[label]} "
+                   f"dựa trên ngữ cảnh câu, ví dụ số này có thể thuộc một metric khác trong cùng câu hoặc là mức thay đổi."
+                   if model else f"{b} không khớp với khoảng hợp lệ của {a} ({rng}).")
+        fix = (f"Điểm {a} hợp lý nằm {rng}. Kiểm tra lỗi gõ (thừa hay sai chữ số, nhầm dấu thập phân) hoặc số của "
+               f"metric khác bị ghép vào {a}"
                + (f"; nếu {b} là mức cải thiện thì viết rõ, ví dụ “tăng {b} điểm”." if abs(x) <= cap else "."))
         return {"why": why, "fix": fix}
     lo, hi = spec[2], spec[3]
     if x < 0:
-        why = f"{a} là {what} nên không thể âm."
+        why = f"{a} là {what}, không thể âm."
     elif not (lo <= x <= hi):
-        why = f"{a} là {what}, trong các bài báo thường nằm khoảng {num(lo)}–{num(hi)}; {b} nằm ngoài khoảng đó."
+        why = f"{a} là {what}, trong các bài báo thường nằm khoảng {num(lo)}–{num(hi)}; {b} nằm ngoài khoảng này."
     else:
-        why = (f"{b} nằm trong khoảng thường gặp của {a} ({num(lo)}–{num(hi)}), nhưng Model 2 (SciBERT) đánh giá là "
-               f"{LABEL_VI[label]} trong ngữ cảnh câu.")
+        why = (f"{b} nằm trong khoảng thường gặp của {a} ({num(lo)}–{num(hi)}); Model 2 (SciBERT) đánh giá "
+               f"{LABEL_VI[label]} dựa trên ngữ cảnh câu.")
     return {"why": why,
             "fix": f"Giá trị thường gặp của {a}: {num(lo)}–{num(hi)}. Kiểm tra đơn vị (dB, ms, M, G…) và số liệu; "
                    "nếu đúng là kết quả khác thường thì nên giải thích trong bài."}
@@ -123,14 +139,14 @@ def _optimizer(f):
     a, b = f["a"].strip(), f["b"].strip()
     adam = bool(K.ADAM.match(a))
     if K.ADAM_ONLY.search(b) and not adam:
-        return {"why": f"{b} là tham số riêng của họ Adam (β₁, β₂, ε); {a} không có tham số này.",
+        return {"why": f"{b} là hyperparameter riêng của họ optimizer Adam (β₁, β₂, ε); {a} không có hyperparameter này.",
                 "fix": f"Nếu bài thực sự dùng Adam hay AdamW thì sửa tên optimizer; nếu dùng {a} thì bỏ {b} "
                        "(SGD dùng momentum)."}
     if K.SGD_ONLY.search(b) and adam:
-        return {"why": f"Nesterov là tuỳ chọn của SGD; {a} không có tham số này.",
-                "fix": f"Dùng SGD với Nesterov momentum, hoặc NAdam nếu muốn Adam có Nesterov; kiểm tra lại tên optimizer."}
+        return {"why": f"Nesterov là tuỳ chọn của SGD; {a} không có hyperparameter này.",
+                "fix": "Dùng SGD với Nesterov momentum, hoặc NAdam nếu muốn Adam có Nesterov; kiểm tra lại tên optimizer."}
     if adam and "momentum" in b.lower():
-        return {"why": f"{a} không có tham số “momentum” như SGD; vai trò tương tự là β₁ (thường 0.9).",
+        return {"why": f"{a} không có hyperparameter “momentum” như SGD; vai trò tương tự là β₁ (thường 0.9).",
                 "fix": f"Ghi β₁ thay cho momentum, hoặc kiểm tra optimizer có thật là {a} không."}
     return None
 
@@ -142,8 +158,8 @@ def _dataset_metric(f):
     if g not in GROUP_VI:
         return None
     other = [GROUP_VI[x] for x in f.get("groups") or [] if x in GROUP_VI and x != g]
-    where = (f"ở những chỗ khác trong bài (hoặc trong dữ liệu đã học) được đánh giá bằng metric về {'; '.join(other)}"
-             if other else "thường được đánh giá bằng metric của một nhóm bài toán khác")
-    return {"why": f"{b} là metric cho bài toán {GROUP_VI[g]}, còn {a} {where}.",
+    where = (f"ở những chỗ khác trong bài (hoặc trong dữ liệu đã học) được đánh giá bằng metric của bài toán {'; '.join(other)}"
+             if other else "thường được đánh giá bằng metric của một loại bài toán khác")
+    return {"why": f"{b} là metric của bài toán {GROUP_VI[g]}, còn dataset {a} {where}.",
             "fix": f"Kiểm tra {b} có thật sự được đo trên {a} không (có thể nhầm tên dataset hay metric); nếu đây là "
                    "một thí nghiệm khác loại thì nên nói rõ trong câu."}

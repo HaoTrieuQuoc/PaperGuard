@@ -3,14 +3,14 @@ import type { FieldFinding, FieldName, FieldReport, PairType, Severity } from '.
 
 /** Consistency: Model 2 findings and the paper's field card (Model 1). A field name jumps to its mentions. */
 export const FIELD_VI: Record<FieldName, string> = {
-  MODEL: 'Mô hình', DATASET: 'Dataset', METRIC: 'Metric', OPTIMIZER: 'Optimizer', STAGE: 'Giai đoạn',
-  HPARAM_NAME: 'Siêu tham số', HPARAM_VALUE: 'Giá trị siêu tham số', VALUE: 'Giá trị kết quả',
+  MODEL: 'Model', DATASET: 'Dataset', METRIC: 'Metric', OPTIMIZER: 'Optimizer', STAGE: 'Stage',
+  HPARAM_NAME: 'Hyperparameter', HPARAM_VALUE: 'Giá trị hyperparameter', VALUE: 'Giá trị kết quả',
 }
 const PAIR_VI: Record<PairType, string> = {
-  'METRIC-VALUE': 'Metric – giá trị', HPARAM: 'Siêu tham số – giá trị', 'OPTIMIZER-HPARAM': 'Optimizer – siêu tham số',
+  'METRIC-VALUE': 'Metric – giá trị', HPARAM: 'Hyperparameter – giá trị', 'OPTIMIZER-HPARAM': 'Optimizer – hyperparameter',
   'DATASET-METRIC': 'Dataset – metric',
 }
-const BY_VI: Record<FieldFinding['by'], string> = { rule: 'Theo luật kiến thức', model: 'Theo Model 2 (SciBERT)', paper: 'Theo ngữ cảnh trong bài' }
+const BY_VI: Record<FieldFinding['by'], string> = { rule: 'Theo rule kiến thức', model: 'Theo Model 2 (SciBERT)', paper: 'Theo ngữ cảnh trong bài' }
 
 export const fieldSeverity = (f: FieldFinding): Severity => (f.label === 'INCOMPATIBLE' ? 'error' : 'warning')
 export interface Spot { field: FieldName; name: string; k: number }
@@ -20,12 +20,12 @@ export default function FieldsPanel({ rep, sel, onSelect, spot, onSpot }: {
   spot: Spot | null; onSpot: (field: FieldName, name: string) => void
 }) {
   if (!rep) return <p className="muted small">Đang chạy Model 1 và Model 2…</p>
-  if (!rep.available) return <div className="alert">Chưa chạy được mô hình: {rep.reason || 'chưa cài model'}.</div>
+  if (!rep.available) return <div className="alert">Chưa chạy được model: {rep.reason || 'chưa cài model'}.</div>
   const card = rep.card
   return (
     <div className="fields">
       {rep.findings.length === 0 && (
-        <div className="empty-state"><span className="big">✓</span><b>Không có cặp trường bất thường</b></div>)}
+        <div className="empty-state"><span className="big">✓</span><b>Không có cặp field bất thường</b></div>)}
       {rep.findings.map((f, i) => {
         const open = i === sel
         const sev = fieldSeverity(f)
@@ -54,12 +54,12 @@ export default function FieldsPanel({ rep, sel, onSelect, spot, onSpot }: {
                       <p className="guide-why">{f.fix}</p>
                     </>}
                   </div>)}
-                <p className="muted small">{marked(f.sentence, f.a, f.b)}</p>
+                <p className="muted small"><span className="guide-subhead">Câu trong bài</span>{marked(f.sentence, f.a, f.b)}</p>
               </div>)}
           </article>)
       })}
 
-      <h4 className="fields-h">Thẻ trường của bài</h4>
+      <h4 className="fields-h">Các field trong bài</h4>
       {card && <dl className="field-card">
         {(Object.keys(FIELD_VI) as FieldName[]).map(k => (
           <div key={k}>

@@ -241,7 +241,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
                   )}
 
                   {t.id === 'consistency' && consCount != null && consCount > 0 && (
-                    <span className={`count ${c?.incompatible ? 'bad' : 'warn'}`} title={`${consCount} cặp trường không hợp nhau`}>
+                    <span className={`count ${c?.incompatible ? 'bad' : 'warn'}`} title={`${consCount} cặp field không hợp nhau`}>
                       {consCount}
                     </span>
                   )}
@@ -309,7 +309,7 @@ function Progress({ job }: { job: Job }) {
 function ComingSoon({ name, result }: { name: string; result: JobResult }) {
   const p = result.paper
   const info: Record<string, string> = {
-    Consistency: `Model 1 nhận diện các trường (mô hình, dataset, metric, siêu tham số, giá trị) trong từng câu và Model 2 kiểm tra các cặp trường có hợp nhau không. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục để phân tích.`,
+    Consistency: `Model 1 nhận diện các field (model, dataset, metric, hyperparameter, giá trị) trong từng câu và Model 2 kiểm tra các cặp field có hợp nhau không. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục để phân tích.`,
     References: `Đối chiếu mọi trích dẫn trong thân bài với ${p.references.entries.length} mục tài liệu tham khảo, đồng thời tra cứu tự động trên Crossref, OpenAlex và Semantic Scholar để phát hiện tài liệu ảo hoặc sai lệch số trang.`,
     Memory: `Hệ thống sẽ phân đoạn bài báo theo đề mục, tạo semantic embedding và đối chiếu với kho bài đã chấm (pgvector/Qdrant) để phát hiện bài đã đăng trên arXiv, bài từng xuất bản tại hội nghị khác, hoặc tỷ lệ tự trích dẫn bất thường.`,
   }

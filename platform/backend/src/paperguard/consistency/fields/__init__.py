@@ -249,20 +249,6 @@ def engine_status() -> str:
     return "ready" if _ENGINE["e"] else _ENGINE["why"]
 
 
-def _message(p: dict) -> str:
-    a, b = p["a"], p["b"]
-    if p["type"] == "METRIC-VALUE":
-        return f"Giá trị {b} không hợp lệ cho metric {a}." if p["label"] == "INCOMPATIBLE" else \
-            f"Giá trị {b} bất thường cho metric {a}."
-    if p["type"] == "HPARAM":
-        return f"Giá trị {b} không hợp lệ cho siêu tham số {a}." if p["label"] == "INCOMPATIBLE" else \
-            f"Giá trị {b} bất thường cho siêu tham số {a}."
-    if p["type"] == "OPTIMIZER-HPARAM":
-        return f"{a} không có siêu tham số {b}." if p["label"] == "INCOMPATIBLE" else \
-            f"Siêu tham số {b} ít gặp với {a}."
-    return f"Metric {b} không thuộc loại bài toán mà bài báo dùng {a} ở những chỗ khác."
-
-
 def check_fields(sents: list, engine=None) -> dict:
     """Run Model 1 + Model 2 on the paper's sentences (consistency.document.Sentence). Never raises."""
     t0 = time.perf_counter()
@@ -294,7 +280,8 @@ def check_fields(sents: list, engine=None) -> dict:
         s = use[p["sid"]]
         lo, hi = min(p["a_span"][0], p["b_span"][0]), max(p["a_span"][1], p["b_span"][1])
         findings.append({"id": f"F2-{len(findings) + 1:03d}", "type": p["type"], "label": p["label"], "by": p["by"],
-                         "a": p["a"], "b": p["b"], "message": _message(p), **explain({**p, "sentence": s.text}),
+                         "a": p["a"], "b": p["b"], **({"groups": p["groups"]} if "groups" in p else {}),
+                         **explain({**p, "sentence": s.text}),
                          "sentence": s.text, "page": s.page, "section": s.section_title or s.section_kind,
                          "boxes": [[pg, bb] for pg, bb in s.boxes(lo, hi)]})
     return {"schema": SCHEMA, "available": True,

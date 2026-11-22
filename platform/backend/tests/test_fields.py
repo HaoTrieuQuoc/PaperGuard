@@ -130,20 +130,28 @@ def test_tagger_matches_research_predictions():
     assert same / len(rows) > 0.99
 
 
-# ------------------------------------------------------------------ explanations (why / fix)
+# ------------------------------------------------------------------ explanations (message / why / fix)
 def test_explain_metric_out_of_range():
     from paperguard.consistency.fields.explain import explain
     s = "Despite its compact design, SpaceJAM attains a PCK@0.1 score of 160.8 on the Cats dataset."
     e = explain({"type": "METRIC-VALUE", "label": "INCOMPATIBLE", "by": "model", "a": "PCK@0.1", "b": "160.8",
                  "sentence": s})
-    assert "0 đến 100" in e["why"] and "160.8 vượt quá 100" in e["why"]
-    assert "lỗi gõ" in e["fix"]
+    assert e["message"] == "Giá trị 160.8 không hợp lệ với metric PCK@0.1."
+    assert "0 đến 100" in e["why"] and "160.8 lớn hơn 100" in e["why"]
+    assert "lỗi gõ" in e["fix"] and "tăng" not in e["fix"]       # a gain of 160.8 points is impossible too
+
+
+def test_explain_unknown_metric_says_it_is_the_model_alone():
+    from paperguard.consistency.fields.explain import explain
+    e = explain({"type": "METRIC-VALUE", "label": "INCOMPATIBLE", "by": "model", "a": "variance", "b": "114.59"})
+    assert "chưa có khoảng giá trị" in e["why"] and "Model 2 (SciBERT)" in e["why"]
 
 
 def test_explain_optimizer_hparam_and_lr():
     from paperguard.consistency.fields.explain import explain
     e = explain({"type": "OPTIMIZER-HPARAM", "label": "INCOMPATIBLE", "a": "SGD", "b": "β2"})
-    assert "họ Adam" in e["why"] and "SGD không có" in e["why"]
+    assert e["message"] == "Optimizer SGD không có hyperparameter β2."
+    assert "họ optimizer Adam" in e["why"] and "SGD không có" in e["why"]
     e = explain({"type": "HPARAM", "label": "INCOMPATIBLE", "a": "learning rate", "b": "-0.01"})
     assert "phải là số dương" in e["why"] and "1e-7–1" in e["fix"]
     e = explain({"type": "HPARAM", "label": "INCOMPATIBLE", "a": "batch size", "b": "2.5"})
@@ -153,12 +161,12 @@ def test_explain_optimizer_hparam_and_lr():
 def test_explain_dataset_metric_names_both_groups():
     from paperguard.consistency.fields.explain import explain
     e = explain({"type": "DATASET-METRIC", "label": "UNUSUAL", "a": "ImageNet", "b": "PSNR", "groups": ["recognition"]})
-    assert "chất lượng ảnh" in e["why"] and "nhận dạng" in e["why"]
+    assert "image generation" in e["why"] and "recognition" in e["why"]
 
 
-def test_add_explanations_fills_old_reports_only():
+def test_add_explanations_rewrites_old_reports():
     from paperguard.consistency.fields.explain import add_explanations
-    rep = {"findings": [{"type": "METRIC-VALUE", "label": "INCOMPATIBLE", "a": "SSIM", "b": "1.4"},
-                        {"type": "HPARAM", "label": "UNUSUAL", "a": "x", "b": "1", "why": "kept", "fix": "kept"}]}
-    add_explanations(rep)
-    assert "0 đến 1" in rep["findings"][0]["why"] and rep["findings"][1]["why"] == "kept"
+    rep = {"findings": [{"type": "HPARAM", "label": "INCOMPATIBLE", "a": "learning rate", "b": "-1",
+                         "message": "Giá trị -1 không hợp lệ cho siêu tham số learning rate."}]}
+    f = add_explanations(rep)["findings"][0]
+    assert "hyperparameter" in f["message"] and "siêu tham số" not in f["message"] and f["why"] and f["fix"]
