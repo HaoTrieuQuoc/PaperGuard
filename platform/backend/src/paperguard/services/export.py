@@ -9,7 +9,8 @@ from pathlib import PurePosixPath
 
 COLUMNS = ["STT", "Lớp / đợt", "Tên bài", "Tác giả", "File", "Định dạng", "Lỗi bắt buộc", "Lỗi nên sửa", "Gợi ý",
            "Lỗi cần sửa (chi tiết)", "Lỗi nhất quán", "Tài liệu tham khảo", "Tài liệu đạt", "Tài liệu không đạt",
-           "Tài liệu không được trích dẫn", "Trích dẫn không có trong danh mục", "Ngày kiểm tra"]
+           "Tài liệu không được trích dẫn", "Trích dẫn không có trong danh mục", "Paper Memory", "Lớp trùng (Memory)",
+           "Ngày kiểm tra"]
 
 
 def _issues(fmt: dict, severity: str) -> list[str]:
@@ -53,8 +54,18 @@ def row(n: int, job: dict, result: dict | None, refs: dict | None) -> list:
                     len(refs["citations"]["unresolved"])]
     else:
         ref_cols = ["Không kiểm tra" if rejected else "", "", "", "", ""]
+    mem = job.get("memory") or {}
+    if mem.get("available"):
+        if mem.get("matches", 0) > 0:
+            mem_cols = [f"Giống {mem.get('top_similarity', 0):.1f}%", mem.get("top_batch") or ""]
+        elif mem.get("local_alerts", 0) > 0:
+            mem_cols = [f"Trùng cục bộ ({mem.get('max_lexical', 0):.0f}%)", mem.get("top_batch") or ""]
+        else:
+            mem_cols = ["Không có dấu hiệu đạo văn", ""]
+    else:
+        mem_cols = ["", ""]
     return base + [state, sev.get("error", len(errors)), sev.get("warning", len(warnings)), tips, detail, cons_col] + ref_cols \
-        + [job["created_at"].replace("T", " ")]
+        + mem_cols + [job["created_at"].replace("T", " ")]
 
 
 def to_csv(rows: list[list]) -> bytes:

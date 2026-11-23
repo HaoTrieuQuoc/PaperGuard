@@ -1,0 +1,40 @@
+services:
+  paperguard:
+    image: ghcr.io/haotrieuquoc/paperguard:${PAPERGUARD_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: paperguard
+    restart: unless-stopped
+    ports:
+      - "${PAPERGUARD_PORT:-8000}:8000"
+    env_file:
+      - path: platform/backend/.env
+        required: false
+    environment:
+      PAPERGUARD_HOST: "0.0.0.0"
+      PAPERGUARD_PORT: "8000"
+      PAPERGUARD_DATA_DIR: "/data"
+      PAPERGUARD_DEVICE: "${PAPERGUARD_DEVICE:-cpu}"
+      PAPERGUARD_CHECKPOINT: "/models/layout"
+      PAPERGUARD_FIELD_TAGGER_DIR: "/models/consistency/field_tagger"
+      PAPERGUARD_FIELD_COMPAT_DIR: "/models/consistency/field_compat"
+      HF_HOME: "/data/hf_cache"
+    volumes:
+      # Persistent runtime data: jobs/, refcache/, memory/ (639 train papers), hf_cache/
+      - "${PAPERGUARD_DATA_HOST:-./platform/backend/data}:/data"
+      # Model weights mounted read-only outside the image
+      - "${PAPERGUARD_LAYOUT_MODEL_HOST:-./research/layoutnet/outputs/kaggle_runs/v1_pg-p2-pglayoutnet/p2_pglayoutnet/final}:/models/layout:ro"
+      - "${PAPERGUARD_CONS_MODELS_HOST:-./platform/backend/models}:/models/consistency:ro"
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+  # Auto-update paperguard when GitHub Actions pushes a new :latest image (polls every 5 min)
+  # To pin a specific version and pause auto-update, set PAPERGUARD_TAG=v1.0.0
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: paperguard-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --label-enable --cleanup --interval 300

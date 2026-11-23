@@ -259,11 +259,14 @@ class JobManager:
     @staticmethod
     def _mem_summary(rep: dict) -> dict:
         m = rep.get("matches") or []
-        top = m[0] if m else None
+        loc = rep.get("local_alerts") or []
+        top = m[0] if m else (loc[0] if loc else None)
         return {
             "available": bool(rep.get("available")),
             "matches": len(m),
-            "top_similarity": top["similarity_pct"] if top else 0.0,
+            "local_alerts": len(loc),
+            "top_similarity": m[0]["similarity_pct"] if m else (top["similarity_pct"] if top else 0.0),
+            "max_lexical": top.get("max_lexical_pct", 0.0) if top else 0.0,
             "top_title": top["title"] if top else None,
             "top_batch": (top.get("batch") or None) if top else None,
             "in_memory": bool(rep.get("in_memory")),

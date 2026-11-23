@@ -493,6 +493,7 @@ function MemSummary({ rep, failed, onGo }: { rep: MemoryReport | null; failed: b
   }
   if (!rep) return <div className="ref-box"><p className="muted small">Đang đối chiếu kho Paper Memory…</p></div>
   const top = rep.matches[0]
+  const topLocal = rep.local_alerts?.[0]
   return (
     <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
       <ul className="ref-legend-list">
@@ -500,6 +501,11 @@ function MemSummary({ rep, failed, onGo }: { rep: MemoryReport | null; failed: b
           <>
             <li><i style={{ background: 'var(--error)' }} /><b>Giống {top.similarity_pct.toFixed(1)}%</b> · Lớp {top.batch || '—'}</li>
             <li><i style={{ background: 'var(--warning)' }} /><b>{rep.matches.length}</b> bài đạt ngưỡng ≥ {Math.round((rep.threshold ?? 0.5) * 100)}%</li>
+          </>
+        ) : topLocal ? (
+          <>
+            <li><i style={{ background: 'var(--warning)' }} /><b>Trùng cục bộ ({(topLocal.max_lexical_pct ?? 0).toFixed(0)}%)</b> · Lớp {topLocal.batch || '—'}</li>
+            <li><i style={{ background: 'var(--line)' }} />Có mục trùng từ &gt; {Math.round((rep.local_lexical_threshold ?? 0.4) * 100)}%</li>
           </>
         ) : (
           <li><i style={{ background: 'var(--ok)' }} /><b>Không có dấu hiệu đạo văn</b></li>

@@ -1,4 +1,8 @@
-"""Paper Memory storage: Qdrant (local embedded or remote server) for vectors + SQLite for metadata/text."""
+"""Paper Memory storage: Qdrant (persistence + large-scale search) + SQLite (metadata/text) + NumPy RAM cache.
+
+Search automatically uses fast in-RAM NumPy matmul when backend == "local" and total vectors <= numpy_max_vectors,
+and switches seamlessly to batched Qdrant search when the corpus grows past that threshold or backend == "remote".
+"""
 from __future__ import annotations
 
 import sqlite3
@@ -9,9 +13,18 @@ from pathlib import Path
 
 import numpy as np
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, FieldCondition, Filter, MatchValue, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    MatchValue,
+    PointStruct,
+    QueryRequest,
+    VectorParams,
+)
 
 COLLECTION = "paper_sections"
+DEFAULT_NUMPY_MAX_VECTORS = 100_000
 
 
 def make_point_id(paper_id: str, chunk_idx: int) -> str:
@@ -23,14 +36,16 @@ def _now() -> str:
 
 
 class MemoryStore:
-    """Thread-safe local Qdrant + SQLite store living under data/memory/."""
+    """Thread-safe Qdrant + SQLite store with automatic NumPy RAM acceleration for small/medium corpora."""
 
     def __init__(self, root_dir: str | Path, dim: int = 384, backend: str = "local",
-                 remote_url: str | None = None, api_key: str | None = None):
+                 remote_url: str | None = None, api_key: str | None = None,
+                 numpy_max_vectors: int = DEFAULT_NUMPY_MAX_VECTORS):
         self.root = Path(root_dir)
         self.root.mkdir(parents=True, exist_ok=True)
         self.dim = dim
         self.backend = backend
+        self.numpy_max_vectors = int(numpy_max_vectors)
         self._lock = threading.RLock()
 
         self._db_path = self.root / "memory.db"
@@ -46,6 +61,11 @@ class MemoryStore:
             qdir.mkdir(parents=True, exist_ok=True)
             self._qdrant = QdrantClient(path=str(qdir))
         self._ensure_collection()
+
+        # Lazy in-RAM NumPy matrix cache (synced from Qdrant, invalidated on upsert/delete)
+        self._np_dirty = True
+        self._np_mat: np.ndarray | None = None
+        self._np_meta: list[dict] = []
 
     def _init_schema(self):
         with self._conn:
@@ -93,13 +113,53 @@ class MemoryStore:
             self._qdrant.close()
             self._conn.close()
 
+    def _chunk_count(self) -> int:
+        return int(self._conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+
+    def _use_numpy(self) -> bool:
+        return self.backend == "local" and self._chunk_count() <= self.numpy_max_vectors
+
+    def _ensure_numpy_cache(self):
+        if not self._np_dirty and self._np_mat is not None:
+            return
+        vecs: list[list[float]] = []
+        meta: list[dict] = []
+        offset = None
+        while True:
+            pts, offset = self._qdrant.scroll(
+                collection_name=COLLECTION,
+                limit=2048,
+                offset=offset,
+                with_payload=True,
+                with_vectors=True,
+            )
+            for pt in pts:
+                if pt.vector is None:
+                    continue
+                vecs.append(pt.vector)
+                meta.append({"point_id": str(pt.id), **(pt.payload or {})})
+            if offset is None:
+                break
+        if vecs:
+            mat = np.asarray(vecs, dtype=np.float32)
+            norms = np.linalg.norm(mat, axis=1, keepdims=True)
+            norms[norms == 0] = 1.0
+            self._np_mat = mat / norms
+        else:
+            self._np_mat = np.zeros((0, self.dim), dtype=np.float32)
+        self._np_meta = meta
+        self._np_dirty = False
+
     def stats(self) -> dict:
         with self._lock:
             rows = self._conn.execute("SELECT source, COUNT(*) AS n FROM papers GROUP BY source").fetchall()
             by_source = {r["source"]: int(r["n"]) for r in rows}
-            n_chunks = int(self._conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+            n_chunks = self._chunk_count()
+            mode = "numpy_ram" if (self.backend == "local" and n_chunks <= self.numpy_max_vectors) else "qdrant"
             return {
                 "backend": self.backend,
+                "search_mode": mode,
+                "numpy_max_vectors": self.numpy_max_vectors,
                 "papers": sum(by_source.values()),
                 "by_source": by_source,
                 "chunks": n_chunks,
@@ -172,6 +232,7 @@ class MemoryStore:
             for i in range(0, len(points), 256):
                 self._qdrant.upsert(collection_name=COLLECTION, points=points[i:i + 256])
 
+            self._np_dirty = True
             return self.has_paper(paper_id=paper_id) or {"paper_id": paper_id, "n_chunks": len(chunks)}
 
     def delete_paper(self, paper_id: str) -> bool:
@@ -183,29 +244,74 @@ class MemoryStore:
                 self._qdrant.delete(collection_name=COLLECTION, points_selector=old_ids)
             with self._conn:
                 cur = self._conn.execute("DELETE FROM papers WHERE paper_id = ?", (paper_id,))
+            if cur.rowcount > 0:
+                self._np_dirty = True
             return cur.rowcount > 0
+
+    def search_batch(self, vectors: np.ndarray, limit: int = 25,
+                     exclude_sha256: str | None = None, exclude_paper_id: str | None = None) -> list[list[dict]]:
+        """Batch top-K cosine search: NumPy in-RAM when corpus <= numpy_max_vectors, else Qdrant batch query."""
+        if len(vectors) == 0:
+            return []
+        with self._lock:
+            if self._use_numpy():
+                self._ensure_numpy_cache()
+                mat = self._np_mat
+                if mat is None or len(mat) == 0:
+                    return [[] for _ in range(len(vectors))]
+                q = np.asarray(vectors, dtype=np.float32)
+                qn = np.linalg.norm(q, axis=1, keepdims=True)
+                qn[qn == 0] = 1.0
+                scores = (q / qn) @ mat.T                    # (Q, N) single BLAS matmul
+
+                if exclude_sha256 or exclude_paper_id:
+                    mask = np.array([
+                        (bool(exclude_sha256) and m.get("sha256") == exclude_sha256)
+                        or (bool(exclude_paper_id) and m.get("paper_id") == exclude_paper_id)
+                        for m in self._np_meta
+                    ], dtype=bool)
+                    if mask.any():
+                        scores[:, mask] = -2.0
+
+                n = scores.shape[1]
+                k = min(limit, n)
+                out: list[list[dict]] = []
+                for row in scores:
+                    if k < n:
+                        idx = np.argpartition(row, -k)[-k:]
+                        idx = idx[np.argsort(row[idx])[::-1]]
+                    else:
+                        idx = np.argsort(row)[::-1]
+                    hits = []
+                    for i in idx:
+                        sc = float(row[i])
+                        if sc <= -1.5:
+                            continue
+                        hits.append({"score": sc, **self._np_meta[int(i)]})
+                    out.append(hits)
+                return out
+
+            # Large-corpus / remote path: batched Qdrant RPC
+            must_not = []
+            if exclude_sha256:
+                must_not.append(FieldCondition(key="sha256", match=MatchValue(value=exclude_sha256)))
+            if exclude_paper_id:
+                must_not.append(FieldCondition(key="paper_id", match=MatchValue(value=exclude_paper_id)))
+            flt = Filter(must_not=must_not) if must_not else None
+            reqs = [
+                QueryRequest(query=v.tolist(), limit=limit, filter=flt, with_payload=True)
+                for v in vectors
+            ]
+            responses = self._qdrant.query_batch_points(collection_name=COLLECTION, requests=reqs)
+            return [
+                [{"point_id": str(pt.id), "score": float(pt.score), **(pt.payload or {})} for pt in resp.points]
+                for resp in responses
+            ]
 
     def search_chunks(self, vector: np.ndarray, limit: int = 25,
                       exclude_sha256: str | None = None, exclude_paper_id: str | None = None) -> list[dict]:
-        must_not = []
-        if exclude_sha256:
-            must_not.append(FieldCondition(key="sha256", match=MatchValue(value=exclude_sha256)))
-        if exclude_paper_id:
-            must_not.append(FieldCondition(key="paper_id", match=MatchValue(value=exclude_paper_id)))
-        flt = Filter(must_not=must_not) if must_not else None
-
-        with self._lock:
-            res = self._qdrant.query_points(
-                collection_name=COLLECTION,
-                query=vector.tolist(),
-                limit=limit,
-                query_filter=flt,
-                with_payload=True,
-            )
-            return [
-                {"point_id": str(pt.id), "score": float(pt.score), **(pt.payload or {})}
-                for pt in res.points
-            ]
+        return self.search_batch(np.asarray([vector], dtype=np.float32), limit=limit,
+                                 exclude_sha256=exclude_sha256, exclude_paper_id=exclude_paper_id)[0]
 
     def get_papers(self, paper_ids: list[str]) -> dict[str, dict]:
         if not paper_ids:

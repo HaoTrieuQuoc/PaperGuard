@@ -79,6 +79,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
   const c = job.consistency
   const consCount = c && !c.error && c.findings != null ? c.findings : null
   const memCount = job.memory && !job.memory.error ? job.memory.matches : null
+  const memLocal = job.memory && !job.memory.error ? (job.memory.local_alerts ?? 0) : 0
   const titleText = result?.paper.front.title?.text ?? job.summary?.title ?? job.file_name
   const authorsText = result?.paper.front.authors?.text ?? (job.summary?.authors?.length ? job.summary.authors.join(', ') : null)
   const rejected = result?.format.rejected ?? job.summary?.rejected
@@ -248,9 +249,12 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
                     </span>
                   )}
 
-                  {t.id === 'memory' && memCount != null && memCount > 0 && (
-                    <span className="count bad" title={`${memCount} bài tương đồng ≥ 50% trong Paper Memory`}>
-                      {memCount}
+                  {t.id === 'memory' && memCount != null && (memCount > 0 || memLocal > 0) && (
+                    <span
+                      className={`count ${memCount > 0 ? 'bad' : 'warn'}`}
+                      title={memCount > 0 ? `${memCount} bài tương đồng ≥ 50%` : `${memLocal} bài cảnh báo trùng cục bộ (> 40% lexical)`}
+                    >
+                      {memCount > 0 ? memCount : memLocal}
                     </span>
                   )}
 

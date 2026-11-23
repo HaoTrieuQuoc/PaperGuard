@@ -123,3 +123,79 @@ def test_lexical_and_hybrid_scoring_bounds():
     assert lexical_overlap(s, "quantum chemistry molecular orbital energy") == 0.0
     score, sem, kind = hybrid_chunk_score(0.60, 0.0)
     assert score == 0.0 and sem == 0.0 and kind == "related"
+
+
+def test_store_switches_between_numpy_ram_and_qdrant_by_threshold(tmp_path):
+    emb = _FakeEmbedder()
+    ir = _sample_ir(
+        "Neural radiance fields reconstruct 3D scenes from sparse multi-view RGB images with volumetric rendering " * 3,
+        "Ray marching samples color and density along camera rays through an MLP network trained end to end " * 3,
+        "Positional encoding lifts coordinates into high frequency Fourier features improving fine geometric detail " * 3,
+    )
+    chunks = chunk_paper_ir(ir)
+    vecs = emb.encode([c["text"] for c in chunks])
+
+    # Small corpus -> numpy_ram mode
+    store_np = MemoryStore(tmp_path / "m_np", dim=64, numpy_max_vectors=100)
+    try:
+        store_np.upsert_paper({"paper_id": "p1", "title": "NeRF", "source": "train_corpus", "batch": "AI01_K15"}, chunks, vecs)
+        assert store_np.stats()["search_mode"] == "numpy_ram"
+        rep_np = query_paper(ir, store_np, emb, min_similarity=0.50)
+        assert rep_np["matches"][0]["paper_id"] == "p1"
+        assert rep_np["matches"][0]["similarity_pct"] >= 95.0
+    finally:
+        store_np.close()
+
+    # Over threshold -> auto-switches to qdrant batch mode with identical result
+    store_qd = MemoryStore(tmp_path / "m_qd", dim=64, numpy_max_vectors=1)
+    try:
+        store_qd.upsert_paper({"paper_id": "p1", "title": "NeRF", "source": "train_corpus", "batch": "AI01_K15"}, chunks, vecs)
+        assert store_qd.stats()["search_mode"] == "qdrant"
+        rep_qd = query_paper(ir, store_qd, emb, min_similarity=0.50)
+        assert rep_qd["matches"][0]["paper_id"] == "p1"
+        assert rep_qd["matches"][0]["similarity_pct"] >= 95.0
+    finally:
+        store_qd.close()
+
+
+def test_local_overlap_alert_when_one_section_exceeds_40_pct_lexical(tmp_path):
+    emb = _FakeEmbedder()
+    store = MemoryStore(tmp_path / "m_loc", dim=64)
+    try:
+        copied_method = "Our sparse voxel transformer aggregates local geometric neighborhoods using deformable cross attention layers " * 3
+        orig = _sample_ir(
+            "Dense LiDAR perception estimates 3D bounding boxes across urban highway scenes " * 3,
+            "Autonomous vehicles rely on real-time point cloud encoders for safety critical planning " * 3,
+            copied_method,
+        )
+        ch_orig = chunk_paper_ir(orig)
+        store.upsert_paper(
+            {"paper_id": "p_src", "title": "VoxelFormer", "source": "train_corpus", "batch": "AI01_K15"},
+            ch_orig, emb.encode([c["text"] for c in ch_orig]),
+        )
+
+        # New paper is mostly unrelated, EXCEPT it copied 1 single section verbatim
+        mixed = {
+            "n_pages": 5,
+            "front": {"abstract": {"text": "Clinical cardiology analyzes electrocardiogram waveforms for arrhythmia detection " * 3, "page": 1}},
+            "sections": [],
+            "blocks": [
+                {"id": "b0", "page": 1, "label": "abstract_block", "bbox": [0, 0, 100, 40],
+                 "text": "Clinical cardiology analyzes electrocardiogram waveforms for arrhythmia detection " * 3},
+                {"id": "b1", "page": 1, "label": "section_heading", "bbox": [0, 50, 100, 60], "text": "1 Intro"},
+                {"id": "b2", "page": 1, "label": "body_text", "bbox": [0, 65, 100, 120],
+                 "text": "Hospital telemetry monitors atrial fibrillation across wearable patches over twenty four hours " * 3},
+                {"id": "b3", "page": 2, "label": "section_heading", "bbox": [0, 10, 100, 20], "text": "2 Related"},
+                {"id": "b4", "page": 2, "label": "body_text", "bbox": [0, 25, 100, 80],
+                 "text": "Wavelet transforms extract frequency bands from noisy physiological heart rate signals " * 3},
+                {"id": "b5", "page": 3, "label": "section_heading", "bbox": [0, 10, 100, 20], "text": "3 Copied Method"},
+                {"id": "b6", "page": 3, "label": "body_text", "bbox": [0, 25, 100, 80], "text": copied_method},
+            ],
+        }
+        rep = query_paper(mixed, store, emb, min_similarity=0.50, local_lexical_threshold=0.40)
+        assert rep["matches"] == []                         # overall < 50%
+        assert len(rep["local_alerts"]) == 1                # caught as local overlap!
+        assert rep["local_alerts"][0]["paper_id"] == "p_src"
+        assert rep["local_alerts"][0]["max_lexical_pct"] > 40.0
+    finally:
+        store.close()

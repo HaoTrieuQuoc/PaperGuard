@@ -19,10 +19,12 @@ def get_store(cfg: dict, data_dir: str | Path) -> MemoryStore:
     mem_dir = Path(cfg.get("dir") or (Path(data_dir) / "memory"))
     backend = cfg.get("backend", "local")
     remote_url = cfg.get("remote_url")
-    key = (str(mem_dir.resolve()), backend, remote_url)
+    np_max = int(cfg.get("numpy_max_vectors", 100_000))
+    key = (str(mem_dir.resolve()), backend, remote_url, np_max)
     with _LOCK:
         if _STORE is None or _STORE_KEY != key:
-            _STORE = MemoryStore(mem_dir, backend=backend, remote_url=remote_url, api_key=cfg.get("api_key"))
+            _STORE = MemoryStore(mem_dir, backend=backend, remote_url=remote_url, api_key=cfg.get("api_key"),
+                                 numpy_max_vectors=np_max)
             _STORE_KEY = key
         return _STORE
 
@@ -39,11 +41,12 @@ def check_paper_memory(paper: dict, cfg: dict, data_dir: str | Path, *,
             paper_id=paper_id,
             top_k=int(cfg.get("top_k", 5)),
             min_similarity=float(cfg.get("min_similarity", 0.50)),
+            local_lexical_threshold=float(cfg.get("local_lexical_threshold", 0.40)),
             sem_floor=float(cfg.get("sem_floor", 0.65)),
         )
     except Exception as e:
         return {"schema": SCHEMA, "available": False, "error": f"{type(e).__name__}: {e}",
-                "in_memory": False, "matches": [], "related": []}
+                "in_memory": False, "matches": [], "local_alerts": [], "related": []}
 
 
 def save_job_to_memory(paper: dict, job: dict, cfg: dict, data_dir: str | Path) -> dict:

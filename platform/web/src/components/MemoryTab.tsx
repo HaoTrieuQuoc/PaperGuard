@@ -33,7 +33,10 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
     return () => { stop = true }
   }, [id])
 
-  const allItems = useMemo(() => [...(rep?.matches ?? []), ...(rep?.related ?? [])], [rep])
+  const allItems = useMemo(
+    () => [...(rep?.matches ?? []), ...(rep?.local_alerts ?? []), ...(rep?.related ?? [])],
+    [rep],
+  )
   const opened: MemoryMatch | undefined = useMemo(
     () => (openId ? allItems.find(m => m.paper_id === openId) : undefined),
     [allItems, openId],
@@ -97,8 +100,12 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
   if (rep.error) return <div className="card pad"><div className="alert bad">Module lỗi: {rep.error}</div></div>
 
   const thresholdPct = Math.round((rep.threshold ?? 0.5) * 100)
+  const localLexPct = Math.round((rep.local_lexical_threshold ?? 0.4) * 100)
   const nMatches = rep.matches.length
+  const localAlerts = rep.local_alerts ?? []
+  const nLocal = localAlerts.length
   const topMatch = rep.matches[0]
+  const topLocal = localAlerts[0]
   const corpusPapers = rep.corpus?.papers ?? 0
 
   const togglePaper = (paperId: string) => {
@@ -116,15 +123,17 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
         {/* PRIMARY VERDICT HEADER */}
         <header className="side-head" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
           <div className="side-score">
-            <span className={`side-mark ${nMatches ? 'todo' : 'clean'}`}>{nMatches || '✓'}</span>
+            <span className={`side-mark ${nMatches || nLocal ? 'todo' : 'clean'}`}>{nMatches || nLocal || '✓'}</span>
             <div className="side-score-text">
               <b>
                 {topMatch
                   ? `Giống ${topMatch.similarity_pct.toFixed(1)}% · Lớp ${topMatch.batch || 'Chưa gắn lớp'}`
+                  : topLocal
+                  ? `Cảnh báo trùng cục bộ (${(topLocal.max_lexical_pct ?? 0).toFixed(0)}%) · Lớp ${topLocal.batch || 'Chưa gắn lớp'}`
                   : 'Không có dấu hiệu đạo văn'}
               </b>
               <span>
-                {nMatches > 0 ? `${nMatches} bài ≥ ${thresholdPct}% · ` : ''}
+                {nMatches > 0 ? `${nMatches} bài ≥ ${thresholdPct}% · ` : nLocal > 0 ? `${nLocal} bài trùng cục bộ (> ${localLexPct}% lexical) · ` : ''}
                 Kho {corpusPapers} bài ({rep.corpus?.chunks ?? 0} đoạn)
                 {rep.elapsed_ms != null ? ` · ${(rep.elapsed_ms / 1000).toFixed(2)} s` : ''}
               </span>
@@ -163,13 +172,13 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
               {nMatches > 0 && <span className="muted" style={{ fontSize: 11 }}>Bấm vào bài để xem đoạn trùng</span>}
             </div>
 
-            {nMatches === 0 ? (
+            {nMatches === 0 && nLocal === 0 ? (
               <div className="empty-state" style={{ padding: '20px 12px' }}>
                 <span className="big">✓</span>
                 <b>Không có dấu hiệu đạo văn</b>
-                <span className="muted small">Không có bài nào đạt ngưỡng ≥ {thresholdPct}% trong {corpusPapers} bài.</span>
+                <span className="muted small">Không có bài nào đạt ≥ {thresholdPct}% hay trùng cục bộ &gt; {localLexPct}% trong {corpusPapers} bài.</span>
               </div>
-            ) : (
+            ) : nMatches > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {rep.matches.map((m, idx) => (
                   <MatchAccordion
@@ -184,8 +193,35 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
                   />
                 ))}
               </div>
+            ) : (
+              <p className="muted small" style={{ margin: '2px 0 0' }}>Không có bài nào đạt tổng ≥ {thresholdPct}%.</p>
             )}
           </section>
+
+          {/* LOCAL OVERLAP ALERTS (lexical > 40% on at least one section, overall < 50%) */}
+          {nLocal > 0 && (
+            <section style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+                <b style={{ fontSize: 12.5, color: 'var(--warning)' }}>
+                  Cảnh báo trùng cục bộ (có mục trùng từ &gt; {localLexPct}%)
+                </b>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {localAlerts.map((m, idx) => (
+                  <MatchAccordion
+                    key={m.paper_id}
+                    rank={idx + 1}
+                    match={m}
+                    isOpen={openId === m.paper_id}
+                    selEv={selEv}
+                    onToggle={() => togglePaper(m.paper_id)}
+                    onPickEv={setSelEv}
+                    localAlert
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* SECONDARY: RELATED PAPERS < 50% (COLLAPSED BY DEFAULT) */}
           {rep.related.length > 0 && (
@@ -214,12 +250,14 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
   )
 }
 
-function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, highAlert }: {
+function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, highAlert, localAlert }: {
   rank: number; match: MemoryMatch; isOpen: boolean; selEv: number
-  onToggle: () => void; onPickEv: (k: number) => void; highAlert?: boolean
+  onToggle: () => void; onPickEv: (k: number) => void; highAlert?: boolean; localAlert?: boolean
 }) {
+  const cardCls = highAlert ? 'error' : localAlert ? 'warning' : 'info'
+  const pillCls = highAlert ? 'bad' : localAlert ? 'warn' : ''
   return (
-    <article className={`icard ${highAlert ? 'error' : 'info'} ${isOpen ? 'open' : ''}`}>
+    <article className={`icard ${cardCls} ${isOpen ? 'open' : ''}`}>
       {/* COLLAPSED HEADER: ONLY PRIMARY INFO (RANK, % SIMILARITY, TITLE, CLASS) */}
       <button
         type="button"
@@ -228,14 +266,14 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
         aria-expanded={isOpen}
         style={{ width: '100%', alignItems: 'flex-start' }}
       >
-        <span className={`no ${highAlert ? 'error' : 'info'}`}>{rank}</span>
+        <span className={`no ${cardCls}`}>{rank}</span>
         <span className="icard-main" style={{ minWidth: 0, flex: 1 }}>
           <span className="icard-kicker" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span className={`count ${highAlert ? 'bad' : ''}`} style={{ fontSize: 11.5, padding: '1px 7px' }}>
-              Giống {m.similarity_pct.toFixed(1)}%
+            <span className={`count ${pillCls}`} style={{ fontSize: 11.5, padding: '1px 7px' }}>
+              {localAlert ? `Trùng mục ${(m.max_lexical_pct ?? 0).toFixed(0)}%` : `Giống ${m.similarity_pct.toFixed(1)}%`}
             </span>
-            <span className={`chip ${highAlert ? 'bad' : ''}`} style={{ fontSize: 10.5, padding: '1px 6px', fontWeight: 600 }}>
-              {highAlert ? `Lớp ${m.batch || 'Chưa gắn lớp'}` : `Lớp ${m.batch || '—'}`}
+            <span className={`chip ${pillCls}`} style={{ fontSize: 10.5, padding: '1px 6px', fontWeight: 600 }}>
+              {highAlert || localAlert ? `Lớp ${m.batch || 'Chưa gắn lớp'}` : `Lớp ${m.batch || '—'}`}
             </span>
             <span className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>
               {isOpen ? 'Thu gọn ▴' : `${m.evidence.length} đoạn ▾`}

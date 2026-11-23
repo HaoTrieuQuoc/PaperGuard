@@ -61,7 +61,7 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
       } else if (statusFilter === 'cons_issues') {
         if ((j.consistency?.findings ?? 0) === 0) return false
       } else if (statusFilter === 'memory_match') {
-        if ((j.memory?.matches ?? 0) === 0) return false
+        if ((j.memory?.matches ?? 0) === 0 && (j.memory?.local_alerts ?? 0) === 0) return false
       } else if (statusFilter === 'ref_issues') {
         const counts = j.references?.counts
         const hasRefIssue = (counts?.problem ?? 0) > 0 || (counts?.uncited ?? 0) > 0 || j.references?.attention
@@ -541,6 +541,28 @@ function MemCell({ m, status, onOpen }: { m: Job['memory']; status: Job['status'
         <span className="format-pill pill-err">
           <span className="pill-dot" />
           Giống {m.top_similarity.toFixed(1)}%
+        </span>
+        {m.top_batch && (
+          <div className="ref-stat-sub">
+            <span className="muted" style={{ fontSize: 11 }}>Lớp {m.top_batch}</span>
+          </div>
+        )}
+      </div>
+    )
+  }
+  if ((m.local_alerts ?? 0) > 0) {
+    const clsInfo = m.top_batch ? ` · Lớp ${m.top_batch}` : ''
+    const maxLex = (m.max_lexical ?? 0).toFixed(0)
+    return (
+      <div
+        className="ref-cell-wrap"
+        onClick={onOpen}
+        style={{ cursor: 'pointer' }}
+        title={`Cảnh báo trùng cục bộ (có mục trùng từ ${maxLex}% > 40%)${clsInfo}${m.top_title ? ` — ${m.top_title}` : ''}`}
+      >
+        <span className="format-pill pill-warn">
+          <span className="pill-dot" />
+          Trùng cục bộ ({maxLex}%)
         </span>
         {m.top_batch && (
           <div className="ref-stat-sub">

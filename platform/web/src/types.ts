@@ -141,7 +141,7 @@ export interface Job {
     & Partial<Record<RefStatus, number>>
   consistency?: { available: boolean; findings: number; incompatible: number; unusual: number; error?: string | null }
   memory?: {
-    available: boolean; matches: number; top_similarity: number
+    available: boolean; matches: number; local_alerts?: number; top_similarity: number; max_lexical?: number
     top_title?: string | null; top_batch?: string | null
     in_memory: boolean; error?: string | null
   }
@@ -212,12 +212,13 @@ export interface MemoryMatch {
   paper_id: string; title: string; authors: string; year: number | null; field: string
   doi: string; source_url: string; source: string; batch: string; job_id: string | null
   similarity: number; similarity_pct: number; semantic_pct: number; lexical_pct: number
+  max_lexical_pct?: number; local_overlap?: boolean; local_overlap_sections?: number
   matched_sections: number; total_sections: number; evidence: MemoryEvidence[]
 }
 export interface MemoryReport {
   schema: string; available: boolean; error?: string | null; in_memory: boolean
-  corpus?: { backend: string; papers: number; by_source: Record<string, number>; chunks: number }
-  query_chunks?: number; threshold?: number; top_k?: number
-  matches: MemoryMatch[]; related: MemoryMatch[]; elapsed_ms?: number
+  corpus?: { backend: string; search_mode?: string; papers: number; by_source: Record<string, number>; chunks: number }
+  query_chunks?: number; threshold?: number; local_lexical_threshold?: number; top_k?: number
+  matches: MemoryMatch[]; local_alerts?: MemoryMatch[]; related: MemoryMatch[]; elapsed_ms?: number
 }
 
