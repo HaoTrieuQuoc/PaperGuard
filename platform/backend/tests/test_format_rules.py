@@ -330,3 +330,20 @@ def test_merged_rules_never_run(good_ir, template):
     for old, new in template["merged"].items():
         if old in st:
             assert st[old]["status"] == "disabled" and st[old]["merged_into"] == new
+
+
+def test_cm_super_fonts_are_one_serif_typeface(good_ir, template):
+    """SFRM/SFTI/SFBX (cm-super, T1) and CMR are all Computer Modern: not "several font families"."""
+    ir = copy.deepcopy(good_ir)
+    ir["blocks"] = good_ir["blocks"]
+    ir["body"]["fonts"] = {"ABC+SFRM1000": 600, "CMR10": 200, "SFTI1000": 100, "SFBX1000": 80, "CMSS10": 20}
+    st, _ = statuses(ir, template)
+    assert st["F-TYPO-03"]["status"] == "pass", st["F-TYPO-03"]
+
+
+def test_sets_and_intervals_are_not_decimal_commas(good_ir, template):
+    ir = copy.deepcopy(good_ir)
+    ir["blocks"] = good_ir["blocks"] + [blk("p2-s", 2, [134.8, 700, 480, 712], "body_text",
+                                            "Each bit x is in {0,1} and the score lies in [0,1] or (0,1).")]
+    st, _ = statuses(ir, template)
+    assert st["N-WRITE-01"]["status"] == "pass", st["N-WRITE-01"]

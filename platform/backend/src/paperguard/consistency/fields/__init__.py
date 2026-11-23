@@ -104,27 +104,85 @@ class FieldTagger:
 
 # ------------------------------------------------------------------ linking (model2/build_pairs.py)
 RESPECTIVELY = re.compile(r"(?i)\brespectively\b")
+CITE_OPEN = re.compile(r"\[[\d,;\s–-]*$")             # "ZoeDepth [10]": a citation number, not a value
+CITE_CLOSE = re.compile(r"^[\d,;\s–-]*\]")
+SCI_TAIL = re.compile(r"^\s?[−-]\s?\d{1,2}(?![\d.])")  # PDF text "10 −6" for 10^-6: the tagger stops at "10"
+LIST_SEP = re.compile(r"^\s*(?:,\s*and|,|and)\s*(?:the\s+)?$")
+LR_NOT_BASE = re.compile(r"(?i)^\s*(multipliers?|decay|schedul\w*|warm-?up|scal(e|ing))\b")  # "learning rate multiplier of 0"
+METRIC_AFTER = re.compile(r"^\s*(?:in\s+)?$")         # "+13.5 mIoU", "a drop of 3.7 in mIoU": the metric follows
+
+
+def clean_spans(text: str, spans: list[dict]) -> list[dict]:
+    """Fix the tagger's spans before linking: citation numbers are no values, "10 −6" is one value (10^-6),
+    a METRIC span without letters ("10" of CIFAR-10 / "worst 10%") is no metric."""
+    out = []
+    for x in spans:
+        x = dict(x)
+        if x["label"] in ("VALUE", "HPARAM_VALUE"):
+            if CITE_OPEN.search(text[:x["s"]]) and CITE_CLOSE.match(text[x["e"]:]):
+                continue
+            if re.search(r"(^|[×x·]\s?)10$", text[x["s"]:x["e"]]):
+                m = SCI_TAIL.match(text[x["e"]:])
+                if m:
+                    x["e"] += m.end()
+        if x["label"] == "METRIC" and not re.search(r"[A-Za-z]", text[x["s"]:x["e"]]):
+            continue
+        out.append(x)
+    return out
+
+
+def _runs(items: list[dict], text: str) -> list[list[dict]]:
+    """Group spans into lists written "A, B and C"."""
+    runs = []
+    for x in items:
+        if runs and LIST_SEP.match(text[runs[-1][-1]["e"]:x["s"]]):
+            runs[-1].append(x)
+        else:
+            runs.append([x])
+    return runs
 
 
 def links(text: str, spans: list[dict]) -> list[tuple[str, dict, dict]]:
-    sp = sorted(spans, key=lambda x: x["s"])
+    sp = sorted(clean_spans(text, spans), key=lambda x: x["s"])
     by = defaultdict(list)
     for x in sp:
         by[x["label"]].append(x)
     out = []
-    for v in by["VALUE"]:                    # METRIC -> VALUE: nearest metric left of the value, within 80 chars
-        left = [m for m in by["METRIC"] if m["e"] <= v["s"] and v["s"] - m["e"] <= 80]
-        if left:
+    for v in by["VALUE"]:                    # METRIC -> VALUE: the metric right after ("+13.5 mIoU"), else the nearest
+        right = [m for m in by["METRIC"] if m["s"] >= v["e"] and METRIC_AFTER.match(text[v["e"]:m["s"]])]
+        left = [m for m in by["METRIC"] if m["e"] <= v["s"] and v["s"] - m["e"] <= 80]   # metric left, within 80 chars
+        if right:
+            out.append(("METRIC-VALUE", right[0], v))
+        elif left:
             out.append(("METRIC-VALUE", left[-1], v))
     names = by["HPARAM_NAME"]
+    done = set()
+    # "the epoch number and learning rate are set to 1,000 and 1e-5": two lists of the same length, paired in order
+    after_of = {id(v): [n for n in names if n["s"] >= v["e"] and n["s"] - v["e"] <= 2 and not text[v["e"]:n["s"]].strip()]
+                for v in by["HPARAM_VALUE"]}
+    vruns = _runs([v for v in by["HPARAM_VALUE"] if not after_of[id(v)]], text)
+    for nr in _runs(names, text):
+        if len(nr) < 2:
+            continue
+        nxt = next((r for r in vruns if r[0]["s"] >= nr[-1]["e"]), None)
+        if nxt and len(nxt) == len(nr) and nxt[0]["s"] - nr[-1]["e"] <= 40 and \
+                not any(nr[-1]["e"] <= m["s"] < nxt[0]["s"] for m in names):
+            for n, v in zip(nr, nxt):
+                out.append(("HPARAM", n, v))
+                done.add(id(v))
+    in_list = {id(v) for r in vruns if len(r) >= 2 for v in r}
     for v in by["HPARAM_VALUE"]:             # first value after the name, or "300 epochs"
+        if id(v) in done or id(v) in in_list:
+            continue                         # "learning rate are set to 1,000 and 1e-5": which value is whose is unclear
         before = [n for n in names if n["e"] <= v["s"] and v["s"] - n["e"] <= 40]
-        after = [n for n in names if n["s"] >= v["e"] and n["s"] - v["e"] <= 2]
+        # "300 epochs" but not "momentum 0.9, batch size 128": only a space between the value and the name
+        after = after_of[id(v)]
         if after:
             out.append(("HPARAM", after[0], v))
         elif before:
             n = before[-1]
-            if not any(n["e"] <= m["s"] < v["s"] for m in names if m is not n):
+            if not any(n["e"] <= m["s"] < v["s"] for m in names if m is not n) and \
+                    not (K.hparam_family(text[n["s"]:n["e"]])[0] == "lr" and LR_NOT_BASE.match(text[n["e"]:])):
                 out.append(("HPARAM", n, v))
     for o in by["OPTIMIZER"]:
         for n in names:
@@ -136,7 +194,7 @@ def links(text: str, spans: list[dict]) -> list[tuple[str, dict, dict]]:
     resp = bool(RESPECTIVELY.search(text))
     # "A and B are set to x and y, respectively": nearest-left linking is wrong, keep only adjacent pairs
     return [(t, a, b) for t, a, b in out
-            if not (resp and t in ("HPARAM", "METRIC-VALUE") and a["e"] <= b["s"] and b["s"] - a["e"] > 8)]
+            if id(b) in done or not (resp and t in ("HPARAM", "METRIC-VALUE") and a["e"] <= b["s"] and b["s"] - a["e"] > 8)]
 
 
 def mark(text: str, a: tuple, b: tuple) -> str:
@@ -219,7 +277,14 @@ class CompatChecker:
                 continue
             p["label"], p["by"] = lab, by
         for i, lab in zip(need, self._classify([pairs[i] for i in need]) if need else []):
-            pairs[i]["label"], pairs[i]["by"] = lab, "model"
+            p = pairs[i]
+            if p["type"] == "METRIC-VALUE" and lab in FLAG and "text" in p:
+                # the classifier reads the sentence, not the metric's range: a flag stands only when the value is
+                # really outside what the metric allows ("variance 11.03", "recall of 0", "+3.7 mAP" are fine)
+                rule = K.judge_metric_value(p["a"], p["b"], p["text"], p["b_span"][0])
+                if rule not in FLAG:
+                    lab = "COMPATIBLE" if rule == "COMPATIBLE" else "UNKNOWN"
+            p["label"], p["by"] = lab, "model"
         return pairs
 
 
@@ -262,6 +327,7 @@ def check_fields(sents: list, engine=None) -> dict:
     where = defaultdict(lambda: defaultdict(list))   # label -> name -> [[page, bbox], ...] (one per mention)
     pairs = []
     for sid, (s, sp) in enumerate(zip(use, spans)):
+        sp = clean_spans(s.text, sp)
         for x in sp:
             name = s.text[x["s"]:x["e"]]
             card[x["label"]][name] += 1
@@ -269,7 +335,7 @@ def check_fields(sents: list, engine=None) -> dict:
             if boxes and len(where[x["label"]][name]) < 20:
                 where[x["label"]][name].append([boxes[0][0], boxes[0][1]])
         for typ, a, b in links(s.text, sp):
-            pairs.append({"sid": sid, "type": typ, "a": s.text[a["s"]:a["e"]], "b": s.text[b["s"]:b["e"]],
+            pairs.append({"sid": sid, "type": typ, "text": s.text, "a": s.text[a["s"]:a["e"]], "b": s.text[b["s"]:b["e"]],
                           "a_span": (a["s"], a["e"]), "b_span": (b["s"], b["e"]),
                           "marked": mark(s.text, (a["s"], a["e"]), (b["s"], b["e"]))})
     checker(pairs)

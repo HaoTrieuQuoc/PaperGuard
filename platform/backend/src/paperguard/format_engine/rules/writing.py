@@ -8,8 +8,9 @@ from .typography import SMALL_OK_RE
 TEXT_LABELS = ("body_text", "abstract_block", "caption", "table", "section_heading", "title", "keywords_block")
 
 # "0,85" or "12,5 %": a decimal comma. "1,000" (thousands) and "[1,2]" / "(1,2)" (citations, pairs) are not.
-DEC_ZERO_RE = re.compile(r"(?<![\w\[(,.\-])0,\d{1,4}(?![\d,])")
-DEC_UNIT_RE = re.compile(r"(?<![\w\[(,.\-])[1-9]\d{0,2},\d{1,2}(?=\s?(?:%|dB|ms|GB|MB|pt|cm|mm)\b|\s?%)")
+# "{0,1}", "[0,1]", "(0,1)" are sets, intervals and pairs, not decimals
+DEC_ZERO_RE = re.compile(r"(?<![\w\[({,.\-])0,\d{1,4}(?![\d,}\])])")
+DEC_UNIT_RE = re.compile(r"(?<![\w\[({,.\-])[1-9]\d{0,2},\d{1,2}(?=\s?(?:%|dB|ms|GB|MB|pt|cm|mm)\b|\s?%)")
 
 
 @rule("N-WRITE-01", "writing", "Dấu thập phân là dấu chấm",

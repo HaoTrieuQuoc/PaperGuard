@@ -1,21 +1,21 @@
 # Check Format: đánh giá trên 80 bài LNCS đã xuất bản (split `test`)
 
-Sinh bởi `scripts/evaluate_format.py` ngày 2026-11-22. Engine: NVIDIA GeForce RTX 3050 4GB Laptop GPU, fp16=True, fast_attention=True.
+Sinh bởi `scripts/evaluate_format.py` ngày 2026-11-23. Engine: NVIDIA GeForce RTX 3050 4GB Laptop GPU, fp16=True, fast_attention=True.
 
 ## Tốc độ
 
 | Chỉ số | Giá trị |
 |---|---|
 | Số bài · số trang | 80 · 1404 |
-| Thời gian trung bình / bài | 4.14 s |
-| Thời gian trung bình / trang | 236 ms |
-| Đọc PDF / trang | 26 ms |
+| Thời gian trung bình / bài | 4.23 s |
+| Thời gian trung bình / trang | 241 ms |
+| Đọc PDF / trang | 29 ms |
 | LayoutNet v2 / trang | 51 ms |
-| Dựng PaperIR / trang | 5 ms |
-| Chạy 88 rule / trang | 0.9 ms |
-| Thông lượng | 4.2 trang/s |
+| Dựng PaperIR / trang | 6 ms |
+| Chạy 88 rule / trang | 1.1 ms |
+| Thông lượng | 4.1 trang/s |
 
-Điểm tuân thủ trung bình: **93.0** (thấp nhất 0.0, cao nhất 98.8).
+Điểm tuân thủ trung bình: **93.1** (thấp nhất 0.0, cao nhất 99.3).
 
 ## Tỉ lệ rule báo lỗi trên bài đã xuất bản
 
@@ -89,7 +89,7 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 | F-EQ-02 | Không nhắc tới công thức không tồn tại | warning | 29 | 2 | 49 | 0/2/0 |
 | F-TYPO-01 | Thân bài cỡ chữ 10 pt | error | 78 | 1 | 1 | 1/0/0 |
 | F-TYPO-02 | Không thu nhỏ chữ thân bài cục bộ | warning | 67 | 12 | 1 | 0/47/0 |
-| F-TYPO-03 | Font thân bài thống nhất, có chân | warning | 71 | 8 | 1 | 0/8/0 |
+| F-TYPO-03 | Font thân bài thống nhất, có chân | warning | 79 | 0 | 1 | 0/0/0 |
 | F-TYPO-04 | Mọi font được nhúng | error | 72 | 7 | 1 | 19/0/0 |
 | F-TYPO-05 | Không dùng font Type 3 | info | 42 | 37 | 1 | 0/0/37 |
 | F-TYPO-06 | Chữ trong hình/bảng không quá nhỏ | info | 20 | 51 | 9 | 0/0/140 |
@@ -280,11 +280,6 @@ Cột *báo lỗi* = số bài mà rule có ít nhất một phát hiện. Rule 
 - 978-3-031-43412-9_41: Trang 9: đoạn thân bài cỡ 9.0 pt (thân bài chung 10.0 pt).
 - 978-3-031-43412-9_41: Trang 10: đoạn thân bài cỡ 9.0 pt (thân bài chung 10.0 pt).
 - 978-3-031-43412-9_41: Trang 10: đoạn thân bài cỡ 9.0 pt (thân bài chung 10.0 pt).
-
-**F-TYPO-03**
-- 978-3-031-65627-9_21: Thân bài dùng nhiều họ font: SFRM, CMR, SFTI, SFBX, CMBX.
-- 978-3-031-65633-0_7: Thân bài dùng nhiều họ font: SFRM, SFTI, CMR, CMTI, SFBX.
-- 978-3-031-65633-0_9: Thân bài dùng nhiều họ font: SFRM, SFTI, CMR, SFBX, CMSS.
 
 **F-TYPO-04**
 - 978-3-031-43412-9_41: Font “Helvetica” (Type1) không được nhúng.

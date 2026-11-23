@@ -43,6 +43,18 @@ def body_size_uniform(ctx):
                    f"{len(bad)} đoạn khác cỡ")
 
 
+# TeX names one typeface by shape and encoding: CMR10 / CMBX10 / CMTI10 (OT1), SFRM1000 / SFBX1000 (cm-super, T1),
+# ECRM (EC), LMRoman (Latin Modern) are all Computer Modern roman; NimbusRomNo9L / Times are Times.
+TYPEFACES = [("Computer Modern", re.compile(r"^(CM(R|BX|TI|SL|CSC|B|U)|SF(RM|BX|TI|SL|CC|BI|SI|XC)|EC(RM|BX|TI|SL|CC|BI)|"
+                                            r"LMRoman|LMRomanSlant|LMRomanCaps|LMRomanDemi)", re.I)),
+             ("Times", re.compile(r"^(Times|NimbusRom|TeXGyreTermes|STIX|TimesNewRoman)", re.I))]
+
+
+def _typeface(f):
+    n = f.split("+", 1)[-1]
+    return next((name for name, rx in TYPEFACES if rx.search(n)), font_family(f))
+
+
 @rule("F-TYPO-03", "typography", "Font thân bài thống nhất, có chân",
       "Thân bài dùng một họ font có chân (Times / Computer Modern) như llncs.cls; không dùng font không chân.",
       "llncs.cls · Springer LNCS Author Guidelines", "warning")
@@ -54,7 +66,7 @@ def body_font(ctx):
         return Outcome(na="Không có thân bài.")
     fam = {}
     for f, c in text.items():
-        fam[font_family(f)] = fam.get(font_family(f), 0) + c
+        fam[_typeface(f)] = fam.get(_typeface(f), 0) + c
     main, n = max(fam.items(), key=lambda t: t[1])
     sans = sum(c for f, c in text.items() if SANS_RE.search(f)) / total
     measured = f"{main}: {n / total:.0%} chữ thân bài; không chân {sans:.0%}"

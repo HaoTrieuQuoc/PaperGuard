@@ -29,11 +29,55 @@ def test_links_metric_value_and_hparam():
     assert ("DATASET-METRIC", "ImageNet", "accuracy") in got
 
 
-def test_links_respectively_guard():
+def _pairs(t, spans, typ="HPARAM"):
+    return {(t[a["s"]:a["e"]], t[b["s"]:b["e"]]) for ty, a, b in F.links(t, spans) if ty == typ}
+
+
+def test_links_respectively_pairs_lists_in_order():
     t = "The batch size and learning rate are set to 64 and 0.001, respectively."
     spans = [sp(t, "batch size", "HPARAM_NAME"), sp(t, "learning rate", "HPARAM_NAME"), sp(t, "64", "HPARAM_VALUE"),
              sp(t, "0.001", "HPARAM_VALUE")]
-    assert not [x for x in F.links(t, spans) if x[0] == "HPARAM"]
+    assert _pairs(t, spans) == {("batch size", "64"), ("learning rate", "0.001")}
+
+
+def test_links_value_list_with_one_name_is_ambiguous():
+    t = "The epoch number and learning rate are set to 1,000 and 1e-5."
+    spans = [sp(t, "learning rate", "HPARAM_NAME"), sp(t, "1,000", "HPARAM_VALUE"), sp(t, "1e-5", "HPARAM_VALUE")]
+    assert not _pairs(t, spans)
+
+
+def test_links_value_belongs_to_the_name_before_not_the_next_one():
+    t = "SGD with an initial learning rate 0.1 and momentum 0.9, batch size 128, weight decay 0.0001, and 200 epochs."
+    names = ["initial learning rate", "momentum", "batch size", "weight decay", "epochs"]
+    spans = [sp(t, n, "HPARAM_NAME") for n in names] + [sp(t, v, "HPARAM_VALUE") for v in ("0.1", "0.9", "128", "0.0001", "200")]
+    assert _pairs(t, spans) == {("initial learning rate", "0.1"), ("momentum", "0.9"), ("batch size", "128"),
+                                ("weight decay", "0.0001"), ("epochs", "200")}
+
+
+def test_links_skip_citations_and_join_split_exponents():
+    t = "Other networks such as ZoeDepth [10] use an initial learning rate of 10 −6 , reduced later."
+    spans = [sp(t, "10", "HPARAM_VALUE"), sp(t, "initial learning rate", "HPARAM_NAME"),
+             sp(t, "10", "HPARAM_VALUE", t.index("of 10"))]
+    assert _pairs(t, spans) == {("initial learning rate", "10 −6")}
+    assert K.judge_hparam("initial learning rate", "10 −6") == "COMPATIBLE"
+
+
+def test_links_learning_rate_multiplier_is_no_learning_rate():
+    t = "Spatial fine-tuning uses a learning rate multiplier of 0."
+    assert not _pairs(t, [sp(t, "learning rate", "HPARAM_NAME"), sp(t, "0", "HPARAM_VALUE", t.index("of 0"))])
+
+
+def test_links_metric_written_after_the_value():
+    t = "Removing it causes a decrease of 2.1 in mAP and 3.7 in mIoU, and +13.5 mIoU on COCO."
+    spans = [sp(t, "2.1", "VALUE"), sp(t, "mAP", "METRIC"), sp(t, "3.7", "VALUE"), sp(t, "mIoU", "METRIC"),
+             sp(t, "13.5", "VALUE"), sp(t, "mIoU", "METRIC", t.index("13.5"))]
+    assert _pairs(t, spans, "METRIC-VALUE") == {("mAP", "2.1"), ("mIoU", "3.7"), ("mIoU", "13.5")}
+
+
+def test_metric_spans_without_letters_are_dropped():
+    t = "On CIFAR-10 the worst 10% accuracy rises from 24.98 to 28.03."
+    spans = [sp(t, "10", "METRIC", t.index("worst")), sp(t, "24.98", "VALUE")]
+    assert not _pairs(t, spans, "METRIC-VALUE")
 
 
 @pytest.mark.parametrize("metric,value,label", [("accuracy", "84.3%", "COMPATIBLE"), ("mAP", "170.5", "INCOMPATIBLE"),
