@@ -18,7 +18,7 @@ export default function FormatTab({ id, result, focus }: { id: string; result: J
   const tips = issues.filter(i => i.advisory)
   const { marks, set: mark } = useReview(id)
   const [view, setView] = useState<View>(core.length ? 'fix' : 'tips')
-  const [selKey, setSelKey] = useState<string | null>(focus ?? core[0]?.key ?? null)
+  const [selKey, setSelKey] = useState<string | null>(focus ?? null)
   const [occ, setOcc] = useState(0)
   const [page, setPage] = useState(1)
   const [catFilter, setCatFilter] = useState<string>('all')
@@ -249,8 +249,8 @@ export default function FormatTab({ id, result, focus }: { id: string; result: J
             </button>
           </div>
 
-          {/* Scannable Category Filter Chips */}
-          {view !== 'passed' && availableCats.length > 1 && (
+          {/* Scannable Category Filter Chips (shown only when >= 4 issues) */}
+          {view !== 'passed' && list.length >= 4 && availableCats.length > 1 && (
             <div className="cat-filter-rail" aria-label="Lọc theo nhóm yêu cầu">
               <button
                 type="button"

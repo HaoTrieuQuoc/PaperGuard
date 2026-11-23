@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { api } from '../../api'
 import type { Job } from '../../types'
 
-type Sort = 'new' | 'errors' | 'title' | 'ref_issues'
-type StatusFilter = 'all' | 'errors' | 'running' | 'clean' | 'ref_issues'
+type Sort = 'new' | 'errors' | 'cons_issues' | 'memory_sim' | 'title' | 'ref_issues'
+type StatusFilter = 'all' | 'errors' | 'cons_issues' | 'memory_match' | 'running' | 'clean' | 'ref_issues'
 
 /** The class ledger: search, filters, sort, export, delete, one row per submission. */
 export default function SubmissionLedger({ jobs, batches, show, setShow, refresh }: {
@@ -58,6 +58,10 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
       } else if (statusFilter === 'clean') {
         const isClean = j.status === 'done' && !j.summary?.rejected && (j.summary?.by_severity.error ?? 0) === 0
         if (!isClean) return false
+      } else if (statusFilter === 'cons_issues') {
+        if ((j.consistency?.findings ?? 0) === 0) return false
+      } else if (statusFilter === 'memory_match') {
+        if ((j.memory?.matches ?? 0) === 0) return false
       } else if (statusFilter === 'ref_issues') {
         const counts = j.references?.counts
         const hasRefIssue = (counts?.problem ?? 0) > 0 || (counts?.uncited ?? 0) > 0 || j.references?.attention
@@ -75,6 +79,12 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
       return e * 10000 + w * 10 + i
     }
 
+    const consScore = (j: Job) => {
+      const c = j.consistency
+      if (!c?.available) return -1
+      return (c.incompatible ?? 0) * 100 + (c.unusual ?? 0)
+    }
+
     const refScore = (j: Job) => {
       const c = j.references?.counts
       return (c?.problem ?? 0) * 100 + (c?.uncited ?? 0) * 10
@@ -82,6 +92,12 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
 
     if (sort === 'errors') {
       return [...list].sort((a, b) => errsScore(b) - errsScore(a))
+    }
+    if (sort === 'cons_issues') {
+      return [...list].sort((a, b) => consScore(b) - consScore(a))
+    }
+    if (sort === 'memory_sim') {
+      return [...list].sort((a, b) => (b.memory?.top_similarity ?? -1) - (a.memory?.top_similarity ?? -1))
     }
     if (sort === 'ref_issues') {
       return [...list].sort((a, b) => refScore(b) - refScore(a))
@@ -201,6 +217,8 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
           >
             <option value="all">Tất cả tình trạng</option>
             <option value="errors">Yêu cầu chỉnh sửa / Sai mẫu</option>
+            <option value="cons_issues">Có lỗi nhất quán (Consistency)</option>
+            <option value="memory_match">Có dấu hiệu đạo văn (Paper Memory)</option>
             <option value="clean">Hợp chuẩn quy cách (0 lỗi bắt buộc)</option>
             <option value="ref_issues">Cần xác minh trích dẫn / Cảnh báo ảo</option>
             <option value="running">Đang thẩm định</option>
@@ -214,6 +232,8 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
           >
             <option value="new">Mới nhất</option>
             <option value="errors">Nhiều vi phạm nhất (sai mẫu trước)</option>
+            <option value="cons_issues">Nhiều lỗi nhất quán nhất</option>
+            <option value="memory_sim">Độ giống Paper Memory cao nhất</option>
             <option value="ref_issues">Nghi vấn trích dẫn nhiều nhất</option>
             <option value="title">Tên đề tài A → Z</option>
           </select>
@@ -253,9 +273,11 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
             <col className="col-paper" />
             <col className="col-batch" style={{ width: '115px' }} />
             <col className="col-status" style={{ width: '115px' }} />
-            <col className="col-findings" style={{ width: '140px' }} />
-            <col className="col-refs" style={{ width: '155px' }} />
-            <col className="col-pages" style={{ width: '60px' }} />
+            <col className="col-findings" style={{ width: '130px' }} />
+            <col className="col-cons" style={{ width: '120px' }} />
+            <col className="col-refs" style={{ width: '140px' }} />
+            <col className="col-memory" style={{ width: '165px' }} />
+            <col className="col-pages" style={{ width: '50px' }} />
             <col className="col-time" style={{ width: '85px' }} />
             <col className="col-actions" style={{ width: '60px' }} />
           </colgroup>
@@ -265,7 +287,9 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
               <th className="th-batch">Lớp / Đợt</th>
               <th className="th-status">Trạng thái</th>
               <th className="th-findings">Định dạng</th>
+              <th className="th-cons">Nhất quán</th>
               <th className="th-refs">Tài liệu tham khảo</th>
+              <th className="th-memory">Paper Memory</th>
               <th className="th-pages">Trang</th>
               <th className="th-time">Thời điểm</th>
               <th className="th-actions" aria-label="Thao tác" />
@@ -393,12 +417,29 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
                     )}
                   </td>
 
-                  {/* 5. REFERENCES */}
+                  {/* 5. CONSISTENCY */}
+                  <td className="td-cons">
+                    <ConsCell c={j.consistency} rejected={Boolean(s?.rejected)} status={j.status} />
+                  </td>
+
+                  {/* 6. REFERENCES */}
                   <td className="td-refs">
                     <RefCell r={j.references} />
                   </td>
 
-                  {/* 6. PAGES */}
+                  {/* 7. PAPER MEMORY */}
+                  <td className="td-memory">
+                    <MemCell
+                      m={j.memory}
+                      status={j.status}
+                      onOpen={e => {
+                        e.stopPropagation()
+                        window.location.hash = `#/jobs/${j.id}/memory`
+                      }}
+                    />
+                  </td>
+
+                  {/* 8. PAGES */}
                   <td className="td-pages">
                     <span className="pages-text">
                       {s?.pages != null ? s.pages : '–'}
@@ -451,6 +492,73 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
       </div>
     )}
   </section>
+  )
+}
+
+function ConsCell({ c, rejected, status }: { c: Job['consistency']; rejected: boolean; status: Job['status'] }) {
+  if (rejected || status !== 'done' || !c) return <span className="cell-muted">–</span>
+  if (!c.available) return <span className="cell-muted small" title={c.error || 'Chưa chạy được model'}>Chưa chạy</span>
+  if (c.findings > 0) {
+    const cls = c.incompatible > 0 ? 'pill-err' : 'pill-warn'
+    return (
+      <span
+        className={`format-pill ${cls}`}
+        title={`${c.incompatible} không hợp lệ (Incompatible), ${c.unusual} bất thường (Unusual)`}
+      >
+        <span className="pill-dot" />
+        {c.findings} lỗi
+      </span>
+    )
+  }
+  return (
+    <span className="format-pill pill-ok" title="Không có cặp trường không hợp lệ hoặc bất thường">
+      ✓ 0 lỗi
+    </span>
+  )
+}
+
+function MemCell({ m, status, onOpen }: { m: Job['memory']; status: Job['status']; onOpen: (e: React.MouseEvent) => void }) {
+  if (status !== 'done') return <span className="cell-muted">–</span>
+  if (!m) {
+    return (
+      <button
+        type="button"
+        className="format-pill pill-tips"
+        style={{ cursor: 'pointer', border: 'none' }}
+        onClick={onOpen}
+        title="Bấm để mở tab Memory và đối chiếu với kho Paper Memory"
+      >
+        Chưa quét
+      </button>
+    )
+  }
+  if (!m.available) return <span className="cell-muted small" title={m.error || 'Paper Memory chưa sẵn sàng'}>Chưa chạy</span>
+  if (m.matches > 0) {
+    const clsInfo = m.top_batch ? ` · Lớp ${m.top_batch}` : ''
+    const titleTip = `Giống ${m.top_similarity.toFixed(1)}%${clsInfo}${m.top_title ? ` — ${m.top_title}` : ''} (${m.matches} bài ≥ 50%)`
+    return (
+      <div className="ref-cell-wrap" onClick={onOpen} style={{ cursor: 'pointer' }} title={titleTip}>
+        <span className="format-pill pill-err">
+          <span className="pill-dot" />
+          Giống {m.top_similarity.toFixed(1)}%
+        </span>
+        {m.top_batch && (
+          <div className="ref-stat-sub">
+            <span className="muted" style={{ fontSize: 11 }}>Lớp {m.top_batch}</span>
+          </div>
+        )}
+      </div>
+    )
+  }
+  return (
+    <span
+      className="format-pill pill-ok"
+      style={{ cursor: 'pointer', whiteSpace: 'normal', lineHeight: 1.25 }}
+      onClick={onOpen}
+      title="Không tìm thấy bài nào giống ≥ 50% trong kho Paper Memory"
+    >
+      ✓ Không có dấu hiệu đạo văn
+    </span>
   )
 }
 

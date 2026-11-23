@@ -89,10 +89,17 @@ async def lifespan(app: FastAPI):
     STATE["engine"] = _make_engine(cfg)
     if cfg.get("consistency", {}).get("enabled", True):
         threading.Thread(target=_load_consistency_models, daemon=True, name="paperguard-models").start()
+    if cfg.get("memory", {}).get("enabled", True):
+        def _warm_memory():
+            from ..memory import DEFAULT_MODEL, get_embedder, get_store
+            mcfg = cfg.get("memory") or {}
+            get_store(mcfg, cfg["data_dir"])
+            get_embedder(mcfg.get("model", DEFAULT_MODEL), mcfg.get("device", "cpu"))
+        threading.Thread(target=_warm_memory, daemon=True, name="paperguard-memory").start()
     tok = Path(cfg["layout"].get("checkpoint") or "") / "tokenizer.json"
     ligatures.load_vocabulary(str(tok) if tok.exists() else None)   # repairs "tra c ow" in reference titles
     STATE["jobs"] = JobManager(cfg["data_dir"], STATE["engine"], STATE["templates"], pool, cfg.get("references"),
-                               cons_cfg=cfg.get("consistency"))
+                               cons_cfg=cfg.get("consistency"), mem_cfg=cfg.get("memory"))
     yield
     if pool:
         pool.shutdown(cancel_futures=True)

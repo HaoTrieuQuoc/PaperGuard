@@ -16,6 +16,18 @@ def sp(text, sub, label, start=0):
     return {"s": s, "e": s + len(sub), "label": label}
 
 
+def test_whole_word_decoding_keeps_tokens_intact():
+    labels = ["O", "B-OPTIMIZER", "I-OPTIMIZER", "B-METRIC", "I-METRIC", "B-VALUE", "I-VALUE", "B-HPARAM_VALUE"]
+    text = "SGD achieves IoU of 0.06K with 10-4."
+    # Simulate SciBERT WordPiece splitting: "S"+"GD", "Io"+"U", "0"+"."+"06"+"K", "10"+"-"+"4"
+    offs = [(0, 1), (1, 3), (4, 12), (13, 15), (15, 16), (17, 19), (20, 21), (21, 22), (22, 24), (24, 25),
+            (26, 30), (31, 33), (33, 34), (34, 35), (35, 36)]
+    # First subword tagged, continuation subwords noisy ("O") -> whole word must stay intact
+    pred = [1, 0, 0, 3, 0, 0, 5, 0, 0, 0, 0, 7, 0, 0, 0]
+    got = [(text[s["s"]:s["e"]], s["label"]) for s in F._decode_whole_words(text, offs, pred, labels)]
+    assert got == [("SGD", "OPTIMIZER"), ("IoU", "METRIC"), ("0.06K", "VALUE"), ("10-4", "HPARAM_VALUE")]
+
+
 def test_links_metric_value_and_hparam():
     t = "We use AdamW with a learning rate of 1e-4 and β2 = 0.999, reaching an accuracy of 84.3% on ImageNet."
     spans = [sp(t, "AdamW", "OPTIMIZER"), sp(t, "learning rate", "HPARAM_NAME"), sp(t, "1e-4", "HPARAM_VALUE"),
@@ -78,6 +90,24 @@ def test_metric_spans_without_letters_are_dropped():
     t = "On CIFAR-10 the worst 10% accuracy rises from 24.98 to 28.03."
     spans = [sp(t, "10", "METRIC", t.index("worst")), sp(t, "24.98", "VALUE")]
     assert not _pairs(t, spans, "METRIC-VALUE")
+
+
+def test_links_do_not_cross_clause_or_non_metric_percent():
+    t = "We achieved a boost of 5.0% in COCO validation AP while using only 72% of the data."
+    spans = [sp(t, "5.0%", "VALUE"), sp(t, "validation AP", "METRIC"), sp(t, "72%", "VALUE")]
+    got = _pairs(t, spans, "METRIC-VALUE")
+    assert ("validation AP", "72%") not in got
+    t2 = "MapDistill surpasses competitors by over 7.7 mAP and achieves 4.5× faster inference."
+    spans2 = [sp(t2, "7.7", "VALUE"), sp(t2, "mAP", "METRIC"), sp(t2, "4.5×", "VALUE")]
+    assert _pairs(t2, spans2, "METRIC-VALUE") == {("mAP", "7.7")}
+
+
+def test_metric_and_dataset_normalization():
+    assert K.metric_family("overall average accuracy")[0] == "accuracy"
+    assert K.metric_family("validation AP")[0] == "detection"
+    assert K.metric_family("accuracy rate")[0] == "accuracy"
+    pairs = [{"sid": 0, "type": "DATASET-METRIC", "a": "COCO val", "b": "LPIPS"}]
+    assert _checker({"COCO": ["recognition"]})(pairs)[0]["label"] == "UNUSUAL"
 
 
 @pytest.mark.parametrize("metric,value,label", [("accuracy", "84.3%", "COMPATIBLE"), ("mAP", "170.5", "INCOMPATIBLE"),
@@ -148,6 +178,8 @@ def test_check_fields_finds_injected_errors():
              _S("We train with Adam, a batch size of 0.5 and a learning rate of 1e-4 for 100 epochs.")]
     rep = F.check_fields(sents)
     assert rep["available"] and rep["card"]["MODEL"] != "NOT_MENTIONED"
+    assert len(rep["pairs"]) == rep["n_pairs"] and len(rep["pairs"]) >= len(rep["findings"])
+    assert any(p["label"] == "COMPATIBLE" for p in rep["pairs"])
     flagged = {(f["type"], f["b"]) for f in rep["findings"]}
     assert ("METRIC-VALUE", "1.42") in flagged
     assert ("HPARAM", "0.5") in flagged
@@ -166,7 +198,7 @@ def test_tagger_matches_research_predictions():
     tagger_model_only = tagger.hybrid
     tagger.hybrid = {}
     try:
-        got = tagger([r["text"] for r in rows])
+        got = tagger([r["text"] for r in rows], whole_word=False)
     finally:
         tagger.hybrid = tagger_model_only
     same = sum({(s["s"], s["e"], s["label"]) for s in g} == {(s["s"], s["e"], s["label"]) for s in r}
@@ -188,7 +220,7 @@ def test_explain_metric_out_of_range():
 def test_explain_unknown_metric_says_it_is_the_model_alone():
     from paperguard.consistency.fields.explain import explain
     e = explain({"type": "METRIC-VALUE", "label": "INCOMPATIBLE", "by": "model", "a": "variance", "b": "114.59"})
-    assert "chưa có khoảng giá trị" in e["why"] and "Model 2 (SciBERT)" in e["why"]
+    assert "chưa có khoảng giá trị" in e["why"] and "Model 3 (SciBERT)" in e["why"]
 
 
 def test_explain_optimizer_hparam_and_lr():

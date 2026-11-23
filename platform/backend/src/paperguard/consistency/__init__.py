@@ -1,14 +1,11 @@
-"""Module ② Consistency (v2): Model 1 field tagger + Model 2 field compatibility checker.
+"""Module ② Consistency: Model 1 field tagger + Model 2 field compatibility checker.
 
     report = check_paper(paper_json, pdf_path=..., pages=doc.pages)
 
 The paper's sentences (LayoutNet blocks -> `document.sentences`) go through `fields.check_fields`: Model 1 tags
 DATASET / MODEL / METRIC / STAGE / OPTIMIZER / HPARAM_NAME / HPARAM_VALUE / VALUE, field pairs in one sentence are
 linked, Model 2 labels each pair COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN. Output: consistency.json with the
-field card and the findings (UNUSUAL / INCOMPATIBLE) with page and PDF boxes, schema `pg-consistency-2.1`.
-
-The other modules of this package (tables, claim frames, anchors, ...) are a library for research/consistency_v2
-(silver labels); the app does not run the old number check any more.
+field card, all linked pairs, and findings (UNUSUAL / INCOMPATIBLE) with page and PDF boxes, schema `pg-consistency-2.2`.
 """
 from __future__ import annotations
 
@@ -19,7 +16,7 @@ from pathlib import Path
 from .document import attach_labels, sentences, words_from_pages, words_from_pdf
 
 __all__ = ["check_paper", "SCHEMA"]
-SCHEMA = "pg-consistency-2.1"
+SCHEMA = "pg-consistency-2.2"
 
 
 def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | None = None,

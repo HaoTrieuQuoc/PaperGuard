@@ -1,4 +1,4 @@
-"""The text of a Model 2 finding: a one-line message, why it was flagged and what a plausible value or wording looks
+"""The text of a Model 3 (FieldCompat) finding: a one-line message, why it was flagged and what a plausible value or wording looks
 like, from the same field knowledge (knowledge.py) the checker uses. Text only: it never changes a label.
 Vietnamese sentences, technical terms in English (model, dataset, metric, hyperparameter, learning rate…).
 
@@ -54,7 +54,7 @@ def explain(f: dict) -> dict:
                "DATASET-METRIC": _dataset_metric}[f["type"]](f)
     except Exception:                                  # never break the report over an explanation
         out = None
-    out = out or {"why": f"Model 2 đánh giá cặp {f.get('a')} – {f.get('b')} là {LABEL_VI.get(f.get('label'), 'bất thường')}.",
+    out = out or {"why": f"Model 3 đánh giá cặp {f.get('a')} – {f.get('b')} là {LABEL_VI.get(f.get('label'), 'bất thường')}.",
                   "fix": "Kiểm tra lại câu này và đối chiếu với bảng kết quả hoặc phần cài đặt thí nghiệm."}
     try:
         return {"message": message(f), **out}
@@ -75,8 +75,8 @@ def _metric_value(f):
     x, unit = K.parse_value(b)
     model = f.get("by") == "model"
     if fam is None or x is None:
-        return {"why": f"Bảng kiến thức chưa có khoảng giá trị cho “{a}”, nên đây là đánh giá riêng của Model 2 (SciBERT) "
-                       f"dựa trên ngữ cảnh câu. Thường gặp khi Model 1 nhận nhầm một cụm từ là metric hoặc ghép nhầm số.",
+        return {"why": f"Bảng kiến thức chưa có khoảng giá trị cho “{a}”, nên đây là đánh giá riêng của Model 3 (SciBERT) "
+                       f"dựa trên ngữ cảnh câu. Thường gặp khi Model 2 nhận nhầm một cụm từ là metric hoặc ghép nhầm số.",
                 "fix": f"Nếu “{a}” đúng là metric thì đối chiếu {b} với bảng kết quả; nếu không phải metric thì có thể bỏ qua."}
     s = f.get("sentence") or ""
     delta = bool(s) and K.is_delta(s, max(s.find(b), 0), b)
@@ -91,7 +91,7 @@ def _metric_value(f):
             why = (f"{a} là {what}, chỉ nhận giá trị {rng}. {b} lớn hơn {num(cap)}"
                    + (", kể cả khi hiểu là mức thay đổi." if delta else ", nên không thể là điểm của metric này."))
         else:
-            why = (f"{b} vẫn nằm trong khoảng hợp lệ của {a} ({rng}); Model 2 (SciBERT) đánh giá {LABEL_VI[label]} "
+            why = (f"{b} vẫn nằm trong khoảng hợp lệ của {a} ({rng}); Model 3 (SciBERT) đánh giá {LABEL_VI[label]} "
                    f"dựa trên ngữ cảnh câu, ví dụ số này có thể thuộc một metric khác trong cùng câu hoặc là mức thay đổi."
                    if model else f"{b} không khớp với khoảng hợp lệ của {a} ({rng}).")
         fix = (f"Điểm {a} hợp lý nằm {rng}. Kiểm tra lỗi gõ (thừa hay sai chữ số, nhầm dấu thập phân) hoặc số của "
@@ -104,7 +104,7 @@ def _metric_value(f):
     elif not (lo <= x <= hi):
         why = f"{a} là {what}, trong các bài báo thường nằm khoảng {num(lo)}–{num(hi)}; {b} nằm ngoài khoảng này."
     else:
-        why = (f"{b} nằm trong khoảng thường gặp của {a} ({num(lo)}–{num(hi)}); Model 2 (SciBERT) đánh giá "
+        why = (f"{b} nằm trong khoảng thường gặp của {a} ({num(lo)}–{num(hi)}); Model 3 (SciBERT) đánh giá "
                f"{LABEL_VI[label]} dựa trên ngữ cảnh câu.")
     return {"why": why,
             "fix": f"Giá trị thường gặp của {a}: {num(lo)}–{num(hi)}. Kiểm tra đơn vị (dB, ms, M, G…) và số liệu; "

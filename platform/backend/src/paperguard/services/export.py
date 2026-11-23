@@ -8,7 +8,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 COLUMNS = ["STT", "Lớp / đợt", "Tên bài", "Tác giả", "File", "Định dạng", "Lỗi bắt buộc", "Lỗi nên sửa", "Gợi ý",
-           "Lỗi cần sửa (chi tiết)", "Tài liệu tham khảo", "Tài liệu đạt", "Tài liệu không đạt",
+           "Lỗi cần sửa (chi tiết)", "Lỗi nhất quán", "Tài liệu tham khảo", "Tài liệu đạt", "Tài liệu không đạt",
            "Tài liệu không được trích dẫn", "Trích dẫn không có trong danh mục", "Ngày kiểm tra"]
 
 
@@ -40,13 +40,20 @@ def row(n: int, job: dict, result: dict | None, refs: dict | None) -> list:
     else:
         state = "Đúng mẫu" if not errors and not warnings else "Có lỗi"
     tips = sum(1 for r in fmt.get("rules", []) if r["status"] == "fail" and r.get("tier") == "advisory")
+    cons = job.get("consistency") or {}
+    if rejected:
+        cons_col = "Không kiểm tra"
+    elif cons.get("available"):
+        cons_col = cons.get("findings", 0)
+    else:
+        cons_col = ""
     if refs and refs.get("entries"):
         c = (refs.get("summary") or {}).get("counts") or {}
         ref_cols = [len(refs["entries"]), c.get("ok", ""), c.get("problem", ""), c.get("uncited", ""),
                     len(refs["citations"]["unresolved"])]
     else:
         ref_cols = ["Không kiểm tra" if rejected else "", "", "", "", ""]
-    return base + [state, sev.get("error", len(errors)), sev.get("warning", len(warnings)), tips, detail] + ref_cols \
+    return base + [state, sev.get("error", len(errors)), sev.get("warning", len(warnings)), tips, detail, cons_col] + ref_cols \
         + [job["created_at"].replace("T", " ")]
 
 

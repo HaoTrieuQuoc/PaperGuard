@@ -25,7 +25,7 @@ from . import knowledge as K
 from . import rules as R
 from .explain import explain
 
-SCHEMA = "pg-fieldcheck-1.1"
+SCHEMA = "pg-fieldcheck-1.2"
 FIELDS = ("MODEL", "DATASET", "METRIC", "OPTIMIZER", "STAGE", "HPARAM_NAME", "HPARAM_VALUE", "VALUE")
 FLAG = ("INCOMPATIBLE", "UNUSUAL")
 SKIP_SECTIONS = ("references", "back")
@@ -38,7 +38,48 @@ def _dir(env: str, name: str, cfg_file: str) -> Path | None:
     return p if (p / cfg_file).exists() else None
 
 
-# ------------------------------------------------------------------ Model 1
+# ------------------------------------------------------------------ Model 2 (FieldTagger)
+# Pre-tokenize into whole lexical words before BIO decoding so WordPiece subwords
+# (e.g. "Io"+"##U", "S"+"##GD", "0"+"."+"06"+"##K", "10"+"-"+"4") never produce chopped spans.
+_WORD_RE = re.compile(
+    r"\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][+-]?\d+|[−-]\d{1,2}|[KMBTkmb%])?"
+    r"|[A-Za-z0-9α-ωΑ-Ωβλτμ]+(?:[@./_-][A-Za-z0-9α-ωΑ-Ωβλτμ]+)*"
+    r"|[^\s]"
+)
+
+
+def _decode_whole_words(text: str, offsets: list[list[int]], pred: list[int], labels: list[str]) -> list[dict]:
+    """Align WordPiece subword predictions to whole lexical words (first subword decides the word's BIO tag)."""
+    words = [(m.start(), m.end()) for m in _WORD_RE.finditer(text)]
+    if not words:
+        return []
+    first_pred: list[int | None] = [None] * len(words)
+    wi = 0
+    for (a, b), q in zip(offsets, pred):
+        if a == b:
+            continue
+        while wi < len(words) and words[wi][1] <= a:
+            wi += 1
+        if wi < len(words) and words[wi][0] < b and a < words[wi][1] and first_pred[wi] is None:
+            first_pred[wi] = q
+    spans, cur = [], None
+    for (ws, we), q in zip(words, first_pred):
+        if q is None:
+            cur = None
+            continue
+        lab = labels[q]
+        if lab == "O":
+            cur = None
+            continue
+        pre, t = lab.split("-", 1)
+        if pre == "B" or cur is None or cur["label"] != t:
+            cur = {"s": ws, "e": we, "label": t}
+            spans.append(cur)
+        else:
+            cur["e"] = we
+    return spans
+
+
 def _combine(model_spans, rule_spans, cfg):
     """Per label: "model" keeps the model's spans, "rule" uses the regex spans instead, "union" adds regex spans
     that overlap no model span, "override" lets regex spans win (model/hybrid.py)."""
@@ -73,7 +114,7 @@ class FieldTagger:
         h = d / "hybrid_config.json"
         self.hybrid = json.loads(h.read_text(encoding="utf-8"))["config"] if h.exists() else {}
 
-    def __call__(self, texts: list[str], bs: int = 32) -> list[list[dict]]:
+    def __call__(self, texts: list[str], bs: int = 32, whole_word: bool = True) -> list[list[dict]]:
         out = []
         for i in range(0, len(texts), bs):
             chunk = texts[i:i + bs]
@@ -83,18 +124,21 @@ class FieldTagger:
             with self.torch.no_grad():
                 pred = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits.argmax(-1).cpu().tolist()
             for text, o, p in zip(chunk, offs, pred):
-                spans, cur = [], None
-                for (a, b), q in zip(o, p):
-                    lab = self.labels[q]
-                    if a == b or lab == "O":
-                        cur = None
-                        continue
-                    pre, t = lab.split("-", 1)
-                    if pre == "B" or cur is None or cur["label"] != t:
-                        cur = {"s": a, "e": b, "label": t}
-                        spans.append(cur)
-                    else:
-                        cur["e"] = b
+                if whole_word:
+                    spans = _decode_whole_words(text, o, p, self.labels)
+                else:
+                    spans, cur = [], None
+                    for (a, b), q in zip(o, p):
+                        lab = self.labels[q]
+                        if a == b or lab == "O":
+                            cur = None
+                            continue
+                        pre, t = lab.split("-", 1)
+                        if pre == "B" or cur is None or cur["label"] != t:
+                            cur = {"s": a, "e": b, "label": t}
+                            spans.append(cur)
+                        else:
+                            cur["e"] = b
                 if self.hybrid:
                     rule = [{"s": s, "e": e, "label": l} for s, e, l in R.find(text) if l in self.hybrid]
                     spans = _combine(spans, rule, self.hybrid)
@@ -110,6 +154,12 @@ SCI_TAIL = re.compile(r"^\s?[−-]\s?\d{1,2}(?![\d.])")  # PDF text "10 −6" fo
 LIST_SEP = re.compile(r"^\s*(?:,\s*and|,|and)\s*(?:the\s+)?$")
 LR_NOT_BASE = re.compile(r"(?i)^\s*(multipliers?|decay|schedul\w*|warm-?up|scal(e|ing))\b")  # "learning rate multiplier of 0"
 METRIC_AFTER = re.compile(r"^\s*(?:in\s+)?$")         # "+13.5 mIoU", "a drop of 3.7 in mIoU": the metric follows
+CLAUSE_BREAK = re.compile(r"(?i);|\b(?:while|whereas|although|though|however)\b")
+NON_METRIC_VAL_AFTER = re.compile(
+    r"(?i)^\s*(?:of\s+(?:the\s+)?(?:data|dataset|training|test|val\w*|samples?|images?|tokens?|parameters?|weights?|pixels?|frames?)"
+    r"|faster|speedup|smaller|larger|less|fewer|more)\b"
+)
+DATASET_SPLIT_TAIL = re.compile(r"(?i)\s+(?:val|validation|test|dev|train|training|benchmark|dataset|split)$")
 
 
 def clean_spans(text: str, spans: list[dict]) -> list[dict]:
@@ -149,12 +199,20 @@ def links(text: str, spans: list[dict]) -> list[tuple[str, dict, dict]]:
         by[x["label"]].append(x)
     out = []
     for v in by["VALUE"]:                    # METRIC -> VALUE: the metric right after ("+13.5 mIoU"), else the nearest
+        vtxt = text[v["s"]:v["e"]].strip()
+        is_mult = vtxt.endswith(("×", "x", "X"))
+        non_metric_ctx = bool(NON_METRIC_VAL_AFTER.match(text[v["e"]:]))
         right = [m for m in by["METRIC"] if m["s"] >= v["e"] and METRIC_AFTER.match(text[v["e"]:m["s"]])]
-        left = [m for m in by["METRIC"] if m["e"] <= v["s"] and v["s"] - m["e"] <= 80]   # metric left, within 80 chars
+        left = [m for m in by["METRIC"] if m["e"] <= v["s"] and v["s"] - m["e"] <= 80
+                and not CLAUSE_BREAK.search(text[m["e"]:v["s"]])]   # do not cross clause boundaries ("AP while using 72% of data")
         if right:
             out.append(("METRIC-VALUE", right[0], v))
         elif left:
-            out.append(("METRIC-VALUE", left[-1], v))
+            m = left[-1]
+            fam, _ = K.metric_family(text[m["s"]:m["e"]])
+            if (is_mult or non_metric_ctx) and fam != "cost":
+                continue
+            out.append(("METRIC-VALUE", m, v))
     names = by["HPARAM_NAME"]
     done = set()
     # "the epoch number and learning rate are set to 1,000 and 1e-5": two lists of the same length, paired in order
@@ -248,7 +306,8 @@ class CompatChecker:
             if p["type"] == "DATASET-METRIC":
                 fam, _ = K.metric_family(p["b"])
                 if fam and fam != "cost":
-                    ctx[p["a"].lower()].append((p["sid"], K.TASK.get(fam, fam)))
+                    ds_norm = DATASET_SPLIT_TAIL.sub("", p["a"].strip()).strip().lower()
+                    ctx[ds_norm].append((p["sid"], K.TASK.get(fam, fam)))
         need = []
         for i, p in enumerate(pairs):
             lab, by = None, "rule"
@@ -263,9 +322,12 @@ class CompatChecker:
                 elif not fam:
                     lab = "UNKNOWN"
                 else:
-                    other = [(k, g) for k, g in ctx.get(p["a"].lower(), []) if k != p["sid"]]
-                    groups = {g for _, g in other} | self.seen.get(p["a"], set())
-                    support = len({k for k, _ in other}) + (self.min_support if p["a"] in self.seen else 0)
+                    ds_key = p["a"].strip()
+                    ds_norm = DATASET_SPLIT_TAIL.sub("", ds_key).strip()
+                    other = [(k, g) for k, g in ctx.get(ds_norm.lower(), []) if k != p["sid"]]
+                    seen_g = self.seen.get(ds_key) or self.seen.get(ds_norm) or set()
+                    groups = {g for _, g in other} | seen_g
+                    support = len({k for k, _ in other}) + (self.min_support if seen_g else 0)
                     if support < self.min_support or not groups:
                         lab, by = "UNKNOWN", "paper"
                     else:
@@ -319,7 +381,7 @@ def check_fields(sents: list, engine=None) -> dict:
     t0 = time.perf_counter()
     eng = engine or get_engine()
     if eng is None:
-        return {"schema": SCHEMA, "available": False, "reason": _ENGINE.get("why"), "card": None, "findings": []}
+        return {"schema": SCHEMA, "available": False, "reason": _ENGINE.get("why"), "card": None, "pairs": [], "findings": []}
     tagger, checker = eng
     use = [s for s in sents if s.section_kind not in SKIP_SECTIONS and len(s.text.strip()) >= 15]
     spans = tagger([s.text for s in use])
@@ -339,21 +401,23 @@ def check_fields(sents: list, engine=None) -> dict:
                           "a_span": (a["s"], a["e"]), "b_span": (b["s"], b["e"]),
                           "marked": mark(s.text, (a["s"], a["e"]), (b["s"], b["e"]))})
     checker(pairs)
+    all_pairs = []
     findings = []
     for p in pairs:
-        if p["label"] not in FLAG:
-            continue
         s = use[p["sid"]]
         lo, hi = min(p["a_span"][0], p["b_span"][0]), max(p["a_span"][1], p["b_span"][1])
-        findings.append({"id": f"F2-{len(findings) + 1:03d}", "type": p["type"], "label": p["label"], "by": p["by"],
-                         "a": p["a"], "b": p["b"], **({"groups": p["groups"]} if "groups" in p else {}),
-                         **explain({**p, "sentence": s.text}),
-                         "sentence": s.text, "page": s.page, "section": s.section_title or s.section_kind,
-                         "boxes": [[pg, bb] for pg, bb in s.boxes(lo, hi)]})
+        boxes = [[pg, bb] for pg, bb in s.boxes(lo, hi)]
+        item = {"id": f"P-{len(all_pairs) + 1:03d}", "type": p["type"], "label": p["label"], "by": p["by"],
+                "a": p["a"], "b": p["b"], **({"groups": p["groups"]} if "groups" in p else {}),
+                "sentence": s.text, "page": s.page, "section": s.section_title or s.section_kind, "boxes": boxes}
+        if p["label"] in FLAG:
+            item.update(explain({**p, "sentence": s.text}))
+            findings.append({**item, "id": f"F2-{len(findings) + 1:03d}"})
+        all_pairs.append(item)
     return {"schema": SCHEMA, "available": True,
             "card": {L: [n for n, _ in card[L].most_common(30)] if card[L] else "NOT_MENTIONED" for L in FIELDS},
             "locations": {L: {n: where[L][n] for n, _ in card[L].most_common(30) if where[L][n]} for L in FIELDS},
             "n_sentences": len(use), "n_pairs": len(pairs), "labels": dict(Counter(p["label"] for p in pairs)),
             "by_type": {t: dict(Counter(p["label"] for p in pairs if p["type"] == t))
                         for t in ("METRIC-VALUE", "HPARAM", "OPTIMIZER-HPARAM", "DATASET-METRIC")},
-            "findings": findings, "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1)}
+            "pairs": all_pairs, "findings": findings, "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1)}

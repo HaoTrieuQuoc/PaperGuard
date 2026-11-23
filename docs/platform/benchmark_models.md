@@ -179,6 +179,27 @@ Cả 13 báo sai đều nằm ở bước ghép cặp (`links`) và ở METRIC-V
 - Lỗi do code cài vào, theo kiểu sinh viên hay gõ nhầm. Phát hiện được tính là đúng khi có một cặp trường chứa đúng giá trị đã cài.
 - Chưa có lỗi do người thật viết, cũng chưa có lỗi nằm giữa hai câu.
 
+## Snapshot baseline trước PA1 & PA2 (2026-11-23)
+
+Lưu làm mốc so sánh trước khi áp dụng PA1 (siết luật ghép mệnh đề + chuẩn hoá tên) và PA2 (train lại Model 2 `FieldTagger` v2 cân bằng lớp + whole-word BIO). File JSON gốc: `research/consistency_v2/runs/linking_test_v1_baseline.json`.
+
+**Thống nhất đánh số model:** Model 1 = `PGLayoutNet` P2 (Format), Model 2 = `FieldTagger` (nhận diện 8 field), Model 3 = `FieldCompat` (chấm 4 nhãn `COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN`).
+
+| Hạng mục (tập test: 40 bài, 8.595 câu) | Baseline v1 (raw subword) | Sau Whole-Word decode (chưa train lại) |
+|---|---:|---:|
+| Model 1 (`PGLayoutNet` P2) — Block macro-F1 (80 bài) | 0,980 | 0,980 |
+| Model 2 (`FieldTagger` v1) — Exact Span F1 | 0,751 (Hybrid 0,749) | *(đo trên val: 0,7968 → 0,8155)* |
+| Ghép cặp `METRIC-VALUE` — F1 (P / R) | 0,5217 (0,5060 / 0,5385) | **0,5607** (0,5799 / 0,5427) |
+| Ghép cặp `HPARAM` — F1 (P / R) | 0,7424 (0,9280 / 0,6187) | **0,7429** (0,9182 / 0,6237) |
+| Ghép cặp `OPTIMIZER-HPARAM` — F1 (P / R) | 0,7500 (0,7895 / 0,7143) | **0,8312** (0,9143 / 0,7619) |
+| Ghép cặp `DATASET-METRIC` — F1 (P / R) | 0,4678 (0,3941 / 0,5755) | **0,4738** (0,4140 / 0,5540) |
+| **Ghép cặp Tổng (micro)** — F1 (P / R) | 0,6147 (0,6379 / 0,5931) | **0,6355** (0,6812 / 0,5956) |
+| Model 3 (`FieldCompat` v2) — Macro-F1 (Hybrid / SciBERT) | 0,945 / 0,879 | 0,945 / 0,879 |
+| Cặp `UNKNOWN` trên 40 bài test sạch (754 → 709 cặp) | 248 | **213** |
+
+**Phân bố dữ liệu train Model 2 (`hand_dev.jsonl`, 139 bài, 19.389 span):**
+`MODEL` 8.861 (45,7%) · `DATASET` 3.096 (16,0%) · `STAGE` 3.041 (15,7%) · `METRIC` 2.019 (10,4%, 493 unique) · `VALUE` 1.019 (5,3%, 715 unique) · `HPARAM_NAME` 657 (3,4%) · `HPARAM_VALUE` 634 (3,3%) · `OPTIMIZER` 62 (0,3%, 5 unique). Câu toàn nhãn `O`: 17.444/27.435 (63,6%).
+
 ## Cách chạy lại
 
 ```

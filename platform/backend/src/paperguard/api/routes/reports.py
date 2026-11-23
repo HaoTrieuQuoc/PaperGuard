@@ -74,3 +74,37 @@ def rerun_consistency(jid: str):
     if rep is None:
         raise HTTPException(404, "Không chạy được.")
     return {"available": rep.get("available"), "findings": len(rep.get("findings") or [])}
+
+
+@router.get("/api/jobs/{jid}/memory")
+def get_memory(jid: str):
+    done_or_409(jid)
+    rep = jobs().memory(jid)
+    if rep is None:
+        raise HTTPException(404, "Chưa có dữ liệu PaperIR để đối chiếu Paper Memory.")
+    return JSONResponse(rep, headers=_NO_STORE)
+
+
+@router.post("/api/jobs/{jid}/memory/rerun")
+def rerun_memory(jid: str):
+    done_or_409(jid)
+    rep = jobs().memory(jid, rerun=True)
+    if rep is None:
+        raise HTTPException(404, "Không chạy được Paper Memory.")
+    return JSONResponse(rep, headers=_NO_STORE)
+
+
+@router.post("/api/jobs/{jid}/memory/save")
+def save_memory(jid: str):
+    done_or_409(jid)
+    try:
+        saved = jobs().save_to_memory(jid)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"saved": True, "paper": saved}
+
+
+@router.delete("/api/jobs/{jid}/memory/save")
+def delete_memory(jid: str):
+    done_or_409(jid)
+    return {"removed": jobs().remove_from_memory(jid)}

@@ -14,9 +14,18 @@ router = APIRouter()
 @router.get("/api/health")
 def health():
     eng = STATE.get("engine")
+    mem_stats = None
+    mcfg = STATE["cfg"].get("memory") or {}
+    if mcfg.get("enabled", True):
+        try:
+            from ...memory import get_store
+            mem_stats = get_store(mcfg, STATE["cfg"]["data_dir"]).stats()
+        except Exception as e:
+            mem_stats = {"error": str(e)}
     return {"status": "ok", "engine": eng.info if eng else None, "templates": list(STATE.get("templates", {})),
             "parse_workers": STATE["cfg"].get("parsing", {}).get("workers"),
-            "consistency_models": fields.engine_status()}
+            "consistency_models": fields.engine_status(),
+            "memory": mem_stats}
 
 
 @router.get("/api/templates")

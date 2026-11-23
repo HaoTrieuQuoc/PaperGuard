@@ -35,11 +35,20 @@ METRICS = {
 }
 
 
+_METRIC_STRIP = re.compile(
+    r"(?i)^(?:(?:overall|average|mean|validation|val|test|training|train|final|best|top|macro|micro|weighted)\s+)+"
+)
+_METRIC_TAIL = re.compile(r"(?i)\s+(?:rate|score|scores|value|values|metric|metrics)$")
+
+
 def metric_family(name):
     name = name.strip()
-    for fam, spec in METRICS.items():
-        if re.search(spec[0], name):
-            return fam, spec
+    for cand in (name, _METRIC_STRIP.sub("", name).strip(), _METRIC_TAIL.sub("", _METRIC_STRIP.sub("", name)).strip()):
+        if not cand:
+            continue
+        for fam, spec in METRICS.items():
+            if re.search(spec[0], cand):
+                return fam, spec
     return None, None
 
 

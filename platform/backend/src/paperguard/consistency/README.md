@@ -1,11 +1,10 @@
-# PaperGuard – Consistency (module ②): Model 1 + Model 2
+# PaperGuard – Consistency (module ②): Model 2 + Model 3
 
-Module Consistency chỉ dùng **2 model mới train**:
-- **Model 1 – AI Field Tagger:** nhận diện các trường trong từng câu.
-- **Model 2 – Field Compatibility Checker:** kiểm tra các cặp trường trong cùng câu có hợp nhau không.
+Module Consistency dùng **2 model** (Model 1 là PGLayoutNet cho Format):
+- **Model 2 – AI Field Tagger (`FieldTagger`):** nhận diện 8 loại trường trong từng câu.
+- **Model 3 – Field Compatibility Checker (`FieldCompat`):** kiểm tra 4 loại cặp trường trong cùng câu có hợp nhau không.
 
 Mỗi phát hiện có câu, trang và vùng khoanh trên PDF. Module **không kết luận "sai"**, giảng viên là người quyết định.
-Phần đối chiếu số liệu cũ (câu ↔ bảng, khớp/không khớp) đã bỏ khỏi app. Các file `tables.py`, `claim_frames.py`, `anchor.py`, … vẫn còn vì `research/consistency_v2` dùng chúng để dựng nhãn silver.
 
 | API | Việc |
 |---|---|
@@ -13,11 +12,11 @@ Phần đối chiếu số liệu cũ (câu ↔ bảng, khớp/không khớp) đ
 | `POST /api/jobs/{id}/consistency/rerun` | chạy lại |
 | `GET /api/jobs/{id}/fields` | giống `/consistency` (giữ cho client cũ) |
 
-Web: tab **Consistency** (danh sách phát hiện + thẻ trường + vùng khoanh trên PDF), thẻ ③ ở tab Tổng quan.
+Web: tab **Consistency** (đầy đủ 4 nhãn `INCOMPATIBLE` / `UNUSUAL` / `COMPATIBLE` / `UNKNOWN` trên tất cả các cặp trường + thẻ trường + vùng khoanh trên PDF), cột **Nhất quán** trong sổ theo dõi, thẻ ③ ở tab Tổng quan.
 
 ## Chi tiết
 
-Kết quả là `consistency.json` (schema `pg-consistency-2.1`), API `GET /api/jobs/{jid}/consistency`.
+Kết quả là `consistency.json` (schema `pg-consistency-2.2`), API `GET /api/jobs/{jid}/consistency`.
 
 1. **Model 1 – AI Field Tagger** (SciBERT, gán nhãn từng token): DATASET, MODEL, METRIC, STAGE, OPTIMIZER,
    HPARAM_NAME, HPARAM_VALUE, VALUE. STAGE và HPARAM_VALUE lấy từ regex (`fields/rules.py`, cấu hình `hybrid_config.json`).

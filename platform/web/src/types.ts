@@ -140,6 +140,11 @@ export interface Job {
   references?: { status: string | null; attention?: number | null; counts?: RefCounts; unresolved?: number }
     & Partial<Record<RefStatus, number>>
   consistency?: { available: boolean; findings: number; incompatible: number; unusual: number; error?: string | null }
+  memory?: {
+    available: boolean; matches: number; top_similarity: number
+    top_title?: string | null; top_batch?: string | null
+    in_memory: boolean; error?: string | null
+  }
   batch?: string
   status: 'queued' | 'running' | 'done' | 'failed'
   stage: string | null
@@ -171,15 +176,19 @@ export interface Health {
 }
 
 // ---------------------------------------------------------------- Consistency (module 2)
-/** Consistency v2 (Model 1 field tagger + Model 2 compatibility checker), consistency.json schema pg-consistency-2.0 */
+/** Consistency (Model 2 FieldTagger + Model 3 FieldCompat), consistency.json schema pg-consistency-2.2 */
 export type FieldName = 'MODEL' | 'DATASET' | 'METRIC' | 'OPTIMIZER' | 'STAGE' | 'HPARAM_NAME' | 'HPARAM_VALUE' | 'VALUE'
 export type PairType = 'METRIC-VALUE' | 'HPARAM' | 'OPTIMIZER-HPARAM' | 'DATASET-METRIC'
 export type CompatLabel = 'COMPATIBLE' | 'UNUSUAL' | 'INCOMPATIBLE' | 'UNKNOWN'
-export interface FieldFinding {
-  id: string; type: PairType; label: 'UNUSUAL' | 'INCOMPATIBLE'; by: 'rule' | 'model' | 'paper'
-  a: string; b: string; message: string; sentence: string; page: number; section: string
-  why?: string; fix?: string       // why it was flagged, what a plausible value / wording looks like
+export interface FieldPair {
+  id: string; type: PairType; label: CompatLabel; by: 'rule' | 'model' | 'paper'
+  a: string; b: string; sentence: string; page: number; section: string
+  message?: string; why?: string; fix?: string; groups?: string[]
   boxes: [number, [number, number, number, number]][]
+}
+export interface FieldFinding extends FieldPair {
+  label: 'UNUSUAL' | 'INCOMPATIBLE'
+  message: string
 }
 export interface FieldReport {
   schema: string; available: boolean; reason?: string | null
@@ -187,7 +196,28 @@ export interface FieldReport {
   n_sentences?: number; n_pairs?: number; labels?: Partial<Record<CompatLabel, number>>
   by_type?: Record<PairType, Partial<Record<CompatLabel, number>>>
   locations?: Partial<Record<FieldName, Record<string, [number, [number, number, number, number]][]>>>
+  pairs?: FieldPair[]
   findings: FieldFinding[]; elapsed_ms?: number
 }
 export type ConsReport = FieldReport & { paper_id?: string; error?: string | null }
+
+// ---------------------------------------------------------------- Paper Memory (module 4)
+export type MemoryMatchKind = 'exact' | 'high_overlap' | 'paraphrase' | 'related'
+export interface MemoryEvidence {
+  query_heading: string; query_page: number; query_bbox: [number, number, number, number] | null; query_snippet: string
+  match_heading: string; match_page: number; match_snippet: string
+  score: number; semantic: number; raw_cosine: number; lexical: number; kind: MemoryMatchKind
+}
+export interface MemoryMatch {
+  paper_id: string; title: string; authors: string; year: number | null; field: string
+  doi: string; source_url: string; source: string; batch: string; job_id: string | null
+  similarity: number; similarity_pct: number; semantic_pct: number; lexical_pct: number
+  matched_sections: number; total_sections: number; evidence: MemoryEvidence[]
+}
+export interface MemoryReport {
+  schema: string; available: boolean; error?: string | null; in_memory: boolean
+  corpus?: { backend: string; papers: number; by_source: Record<string, number>; chunks: number }
+  query_chunks?: number; threshold?: number; top_k?: number
+  matches: MemoryMatch[]; related: MemoryMatch[]; elapsed_ms?: number
+}
 

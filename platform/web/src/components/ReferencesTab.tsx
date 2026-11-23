@@ -72,11 +72,23 @@ function reason(e: RefEntry): string {
 export default function ReferencesTab({ id }: { id: string }) {
   const [rep, setRep] = useState<RefReport | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [filter, setFilter] = useState<FilterType>('all')
+  const [filter, setFilter] = useState<FilterType>('flagged')
+  const [initFilterDone, setInitFilterDone] = useState(false)
+  const [showMap, setShowMap] = useState(false)
   const [search, setSearch] = useState('')
   const [sel, setSel] = useState<number | null>(null)
   const [tick, setTick] = useState(0)
   const [isReverifying, setIsReverifying] = useState(false)
+
+  useEffect(() => { setFilter('flagged'); setInitFilterDone(false); setShowMap(false) }, [id])
+
+  useEffect(() => {
+    if (!rep || initFilterDone) return
+    if (rep.online.status === 'pending' || rep.online.status === 'running') return
+    const hasAttention = rep.entries.some(needsAttention)
+    if (!hasAttention) setFilter('all')
+    setInitFilterDone(true)
+  }, [rep, initFilterDone])
 
   useEffect(() => {
     let stop = false
@@ -398,44 +410,57 @@ export default function ReferencesTab({ id }: { id: string }) {
           </div>
         </div>
 
-        {/* 3. Numbered Reference Matrix Map */}
+        {/* 3. Secondary: Numbered Reference Matrix Map (Collapsed by default) */}
         <div className="refs-map-section">
-          <div className="refs-map-header">
-            <span className="refs-map-title">Bản đồ kiểm tra theo số thứ tự</span>
-            <div className="refs-map-legend">
-              <span className="leg-item leg-ok">Đã xác minh</span>
-              <span className="leg-item leg-part">Lệch thông tin</span>
-              <span className="leg-item leg-mismatch">Không khớp</span>
-              <span className="leg-item leg-nf">Không tìm thấy</span>
-              <span className="leg-item leg-uncited">Chưa trích dẫn</span>
-            </div>
+          <div className="refs-map-header" style={{ cursor: 'pointer' }} onClick={() => setShowMap(s => !s)}>
+            <span className="refs-map-title">
+              Bản đồ kiểm tra theo số thứ tự (1–{entries.length})
+            </span>
+            <button
+              type="button"
+              className="mod-link"
+              onClick={e => { e.stopPropagation(); setShowMap(s => !s) }}
+              aria-expanded={showMap}
+            >
+              {showMap ? 'Thu gọn ▴' : 'Xem bản đồ ▾'}
+            </button>
           </div>
 
-          <div className="refmap" role="group" aria-label="Bản đồ tài liệu theo số thứ tự">
-            {entries.map(e => {
-              const isUncited = e.cited_at.length === 0
-              const isSelected = e.number === sel
-              return (
-                <button
-                  key={e.number}
-                  className={`cell st-${e.status} ${isUncited ? 'uncited' : ''} ${isSelected ? 'on' : ''}`}
-                  onClick={() => {
-                    setSel(e.number)
-                    // If current item is hidden by filter, expand to 'all'
-                    if (!list.some(x => x.number === e.number)) {
-                      setFilter('all')
-                    }
-                  }}
-                  title={`[${e.number}] ${STATUS_META[e.status]?.label ?? e.status}${
-                    isUncited ? ' (Chưa được trích dẫn trong bài)' : ` (${e.cited_at.length} chỗ trích dẫn)`
-                  }: ${e.parsed.title || e.text.slice(0, 80)}`}
-                >
-                  <span className="cell-num">{e.number}</span>
-                  {isUncited && <span className="cell-uncited-dot" aria-hidden="true" />}
-                </button>
-              )
-            })}
-          </div>
+          {showMap && (
+            <>
+              <div className="refs-map-legend" style={{ marginTop: 8, marginBottom: 8 }}>
+                <span className="leg-item leg-ok">Đã xác minh</span>
+                <span className="leg-item leg-part">Lệch thông tin</span>
+                <span className="leg-item leg-mismatch">Không khớp</span>
+                <span className="leg-item leg-nf">Không tìm thấy</span>
+                <span className="leg-item leg-uncited">Chưa trích dẫn</span>
+              </div>
+              <div className="refmap" role="group" aria-label="Bản đồ tài liệu theo số thứ tự">
+                {entries.map(e => {
+                  const isUncited = e.cited_at.length === 0
+                  const isSelected = e.number === sel
+                  return (
+                    <button
+                      key={e.number}
+                      className={`cell st-${e.status} ${isUncited ? 'uncited' : ''} ${isSelected ? 'on' : ''}`}
+                      onClick={() => {
+                        setSel(e.number)
+                        if (!list.some(x => x.number === e.number)) {
+                          setFilter('all')
+                        }
+                      }}
+                      title={`[${e.number}] ${STATUS_META[e.status]?.label ?? e.status}${
+                        isUncited ? ' (Chưa được trích dẫn trong bài)' : ` (${e.cited_at.length} chỗ trích dẫn)`
+                      }: ${e.parsed.title || e.text.slice(0, 80)}`}
+                    >
+                      <span className="cell-num">{e.number}</span>
+                      {isUncited && <span className="cell-uncited-dot" aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </div>
       </section>
 

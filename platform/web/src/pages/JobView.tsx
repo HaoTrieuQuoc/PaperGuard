@@ -6,6 +6,7 @@ import Overview from '../components/Overview'
 import FormatTab from '../components/FormatTab'
 import ConsistencyTab from '../components/ConsistencyTab'
 import ReferencesTab from '../components/ReferencesTab'
+import MemoryTab from '../components/MemoryTab'
 import { AlertIcon } from '../components/ui/icons'
 
 export default function JobView({ id, tab, focus }: { id: string; tab: string; focus?: string }) {
@@ -77,6 +78,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
 
   const c = job.consistency
   const consCount = c && !c.error && c.findings != null ? c.findings : null
+  const memCount = job.memory && !job.memory.error ? job.memory.matches : null
   const titleText = result?.paper.front.title?.text ?? job.summary?.title ?? job.file_name
   const authorsText = result?.paper.front.authors?.text ?? (job.summary?.authors?.length ? job.summary.authors.join(', ') : null)
   const rejected = result?.format.rejected ?? job.summary?.rejected
@@ -246,6 +248,12 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
                     </span>
                   )}
 
+                  {t.id === 'memory' && memCount != null && memCount > 0 && (
+                    <span className="count bad" title={`${memCount} bài tương đồng ≥ 50% trong Paper Memory`}>
+                      {memCount}
+                    </span>
+                  )}
+
                   {!t.ready && <span className="soon-tag">sắp có</span>}
                 </button>
               )
@@ -267,7 +275,8 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
           {tab === 'format' && <FormatTab id={id} result={result} focus={focus} />}
           {tab === 'consistency' && <ConsistencyTab id={id} result={result} />}
           {tab === 'references' && <ReferencesTab id={id} />}
-          {!['overview', 'format', 'consistency', 'references'].includes(tab) && (
+          {tab === 'memory' && <MemoryTab id={id} result={result} />}
+          {!['overview', 'format', 'consistency', 'references', 'memory'].includes(tab) && (
             <ComingSoon name={TABS.find(t => t.id === tab)?.label ?? tab} result={result} />
           )}
         </>
@@ -309,7 +318,7 @@ function Progress({ job }: { job: Job }) {
 function ComingSoon({ name, result }: { name: string; result: JobResult }) {
   const p = result.paper
   const info: Record<string, string> = {
-    Consistency: `Model 1 nhận diện các field (model, dataset, metric, hyperparameter, giá trị) trong từng câu và Model 2 kiểm tra các cặp field có hợp nhau không. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục để phân tích.`,
+    Consistency: `Model 2 (FieldTagger) nhận diện các field (model, dataset, metric, hyperparameter, giá trị) trong từng câu và Model 3 (FieldCompat) kiểm tra các cặp field có hợp nhau không. PaperIR đã trích xuất sẵn ${p.sections.length} đề mục để phân tích.`,
     References: `Đối chiếu mọi trích dẫn trong thân bài với ${p.references.entries.length} mục tài liệu tham khảo, đồng thời tra cứu tự động trên Crossref, OpenAlex và Semantic Scholar để phát hiện tài liệu ảo hoặc sai lệch số trang.`,
     Memory: `Hệ thống sẽ phân đoạn bài báo theo đề mục, tạo semantic embedding và đối chiếu với kho bài đã chấm (pgvector/Qdrant) để phát hiện bài đã đăng trên arXiv, bài từng xuất bản tại hội nghị khác, hoặc tỷ lệ tự trích dẫn bất thường.`,
   }

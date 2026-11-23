@@ -24,7 +24,7 @@ export const STATUS_VI: Record<string, string> = {
 }
 
 export const STAGE_VI: Record<string, string> = {
-  parse: 'Đọc file PDF', layout: 'Nhận diện bố cục trang', structure: 'Ghép thành cấu trúc bài', format: 'Đối chiếu với chuẩn LNCS', consistency: 'Kiểm tra trường (Model 1 + Model 2)',
+  parse: 'Đọc file PDF', layout: 'Nhận diện bố cục trang', structure: 'Ghép thành cấu trúc bài', format: 'Đối chiếu với chuẩn LNCS', consistency: 'Kiểm tra trường (Model 2 + Model 3)',
 }
 
 export const SECTION_VI: Record<string, string> = {
@@ -42,5 +42,5 @@ export const JOB_TABS = [
   { id: 'format', label: 'Format', ready: true },
   { id: 'references', label: 'References', ready: true },
   { id: 'consistency', label: 'Consistency', ready: true },
-  { id: 'memory', label: 'Memory', ready: false },
+  { id: 'memory', label: 'Memory', ready: true },
 ]

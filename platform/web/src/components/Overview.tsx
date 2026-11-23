@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import type { ConsReport, JobResult, RefCounts, RefReport } from '../types'
+import type { ConsReport, JobResult, MemoryReport, RefCounts, RefReport } from '../types'
 import { LABEL_COLORS, LABEL_DESC, LABEL_ORDER, STAGE_VI } from '../labels'
 import { buildIssues } from '../issues'
 import overviewCss from '../styles/overview.css?inline'   // mounted with the component only
@@ -25,10 +25,13 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   const nErr = todo.filter(i => i.severity === 'error').length
   const nWarn = todo.length - nErr
   const core = format.summary.core
+  const [showProfile, setShowProfile] = useState(false)
   const [showTech, setShowTech] = useState(false)
   const [refReport, setRefReport] = useState<RefReport | null>(null)
   const [consReport, setConsReport] = useState<ConsReport | null>(null)
   const [consFailed, setConsFailed] = useState(false)
+  const [memReport, setMemReport] = useState<MemoryReport | null>(null)
+  const [memFailed, setMemFailed] = useState(false)
 
   useEffect(() => {
     let stop = false
@@ -37,6 +40,13 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
     api.consistency(id).then(r => { if (!stop) setConsReport(r) }).catch(() => { if (!stop) setConsFailed(true) })
     return () => { stop = true }
   }, [id, format.rejected])
+
+  useEffect(() => {
+    let stop = false
+    setMemReport(null); setMemFailed(false)
+    api.memory(id).then(r => { if (!stop) setMemReport(r) }).catch(() => { if (!stop) setMemFailed(true) })
+    return () => { stop = true }
+  }, [id])
 
   // Unified navigation helper supporting both onGo and onSelectTab/onSelectIssue
   const navigate = (tab: string, rule?: string) => {
@@ -260,6 +270,17 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
               <ConsSummary rep={consReport} failed={consFailed} onGo={() => navigate('consistency')} />
             )}
           </div>
+
+          {/* Module 4: Paper Memory */}
+          <div className="sheet-mod mem-mod">
+            <div className="mod-header">
+              <span className="mod-title">④ Paper Memory</span>
+              {memReport?.available && (
+                <button className="mod-link" onClick={() => navigate('memory')}>Chi tiết →</button>
+              )}
+            </div>
+            <MemSummary rep={memReport} failed={memFailed} onGo={() => navigate('memory')} />
+          </div>
         </div>
       </section>
 
@@ -347,50 +368,62 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         </section>
       </div>
 
-      {/* 4. Document Metadata & Academic Outline Presentation */}
+      {/* 4. Secondary: Document Profile & Academic Outline (Collapsed by default) */}
       {!rejected && (
-        <div className="ov-grid two">
-          {/* Document Inspection Profile */}
-          <section className="card">
-            <h3>Hồ sơ tài liệu (Document Profile)</h3>
-            <ul className="found">
-              {docProfile.map(f => (
-                <li key={f.k}>
-                  <span className={f.ok ? 'ok-ico' : 'x-ico'}>{f.ok ? '✓' : '!'}</span>
-                  <span className="fk">{f.k}</span>
-                  <span className="fv">{f.v}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+        <section className="card tech">
+          <button
+            className="tech-head"
+            onClick={() => setShowProfile(!showProfile)}
+            aria-expanded={showProfile}
+          >
+            <span>
+              <h3>Hồ sơ tài liệu &amp; Dàn ý bài viết ({paper.sections.length} đề mục)</h3>
+            </span>
+            <span className="tech-toggle">{showProfile ? 'Thu gọn ▴' : 'Xem chi tiết ▾'}</span>
+          </button>
 
-          {/* Academic Outline & Hierarchy */}
-          <section className="card">
-            <div className="rubric-header">
-              <h3>Dàn ý bài viết (Academic Outline)</h3>
-              <span className="card-sub">{paper.sections.length} đề mục nhận diện</span>
-            </div>
-            {paper.sections.length === 0 ? (
-              <p className="muted small">Không nhận diện được tiêu đề mục. Vui lòng kiểm tra lại cấu trúc PDF.</p>
-            ) : (
-              <ol className="outline-tree">
-                {paper.sections.map(s => {
-                  const tag = getSectionBadge(s.title, s.canonical)
-                  return (
-                    <li key={s.id} className={`outline-node lvl${Math.min(s.level, 3)}`}>
-                      <span className="outline-num">{s.number ?? '•'}</span>
-                      <span className="outline-title-wrap">
-                        <span className="outline-text" title={s.title}>{s.title}</span>
-                        {tag && <span className="outline-tag">{tag}</span>}
-                      </span>
-                      <span className="outline-pg">tr. {s.page}</span>
+          {showProfile && (
+            <div className="ov-grid two" style={{ marginTop: 12 }}>
+              {/* Document Inspection Profile */}
+              <div>
+                <h4 style={{ margin: '0 0 8px', fontSize: 12.5 }}>Hồ sơ tài liệu</h4>
+                <ul className="found">
+                  {docProfile.map(f => (
+                    <li key={f.k}>
+                      <span className={f.ok ? 'ok-ico' : 'x-ico'}>{f.ok ? '✓' : '!'}</span>
+                      <span className="fk">{f.k}</span>
+                      <span className="fv">{f.v}</span>
                     </li>
-                  )
-                })}
-              </ol>
-            )}
-          </section>
-        </div>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Academic Outline & Hierarchy */}
+              <div>
+                <h4 style={{ margin: '0 0 8px', fontSize: 12.5 }}>Dàn ý bài viết ({paper.sections.length} đề mục)</h4>
+                {paper.sections.length === 0 ? (
+                  <p className="muted small">Không nhận diện được tiêu đề mục. Vui lòng kiểm tra lại cấu trúc PDF.</p>
+                ) : (
+                  <ol className="outline-tree">
+                    {paper.sections.map(s => {
+                      const tag = getSectionBadge(s.title, s.canonical)
+                      return (
+                        <li key={s.id} className={`outline-node lvl${Math.min(s.level, 3)}`}>
+                          <span className="outline-num">{s.number ?? '•'}</span>
+                          <span className="outline-title-wrap">
+                            <span className="outline-text" title={s.title}>{s.title}</span>
+                            {tag && <span className="outline-tag">{tag}</span>}
+                          </span>
+                          <span className="outline-pg">tr. {s.page}</span>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {/* 5. Technical Analysis Details Disclosure (Collapsible) */}
@@ -454,12 +487,35 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   )
 }
 
+function MemSummary({ rep, failed, onGo }: { rep: MemoryReport | null; failed: boolean; onGo: () => void }) {
+  if (failed || rep?.error || (rep && !rep.available)) {
+    return <div className="ref-box"><p className="muted small">Chưa kiểm tra được{rep?.error ? `: ${rep.error}` : '.'}</p></div>
+  }
+  if (!rep) return <div className="ref-box"><p className="muted small">Đang đối chiếu kho Paper Memory…</p></div>
+  const top = rep.matches[0]
+  return (
+    <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
+      <ul className="ref-legend-list">
+        {top ? (
+          <>
+            <li><i style={{ background: 'var(--error)' }} /><b>Giống {top.similarity_pct.toFixed(1)}%</b> · Lớp {top.batch || '—'}</li>
+            <li><i style={{ background: 'var(--warning)' }} /><b>{rep.matches.length}</b> bài đạt ngưỡng ≥ {Math.round((rep.threshold ?? 0.5) * 100)}%</li>
+          </>
+        ) : (
+          <li><i style={{ background: 'var(--ok)' }} /><b>Không có dấu hiệu đạo văn</b></li>
+        )}
+        <li><i style={{ background: 'var(--line)' }} />Kho {rep.corpus?.papers ?? 0} bài</li>
+      </ul>
+    </div>
+  )
+}
+
 /** Check References summary card with clear separation of verified vs citations */
 function ConsSummary({ rep, failed, onGo }: { rep: ConsReport | null; failed: boolean; onGo: () => void }) {
   if (failed || rep?.error || (rep && !rep.available)) {
     return <div className="ref-box"><p className="muted small">Chưa kiểm tra được{rep?.error || rep?.reason ? `: ${rep.error || rep.reason}` : '.'}</p></div>
   }
-  if (!rep) return <div className="ref-box"><p className="muted small">Đang chạy Model 1 và Model 2…</p></div>
+  if (!rep) return <div className="ref-box"><p className="muted small">Đang chạy Model 2 và Model 3…</p></div>
   const inc = rep.findings.filter(f => f.label === 'INCOMPATIBLE').length
   const unu = rep.findings.length - inc
   const named = rep.card ? (['MODEL', 'DATASET', 'METRIC'] as const).filter(k => rep.card![k] !== 'NOT_MENTIONED').length : 0

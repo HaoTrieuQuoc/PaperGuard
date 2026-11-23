@@ -1,4 +1,4 @@
-import type { ConsReport, Health, Job, JobResult, RefReport } from './types'
+import type { ConsReport, Health, Job, JobResult, MemoryReport, RefReport } from './types'
 
 export interface UploadOptions { template: string; maxPages: number | null; anonymous: boolean; strict: boolean; batch: string }
 
@@ -42,4 +42,8 @@ export const api = {
   pdfUrl: (id: string) => `/api/jobs/${id}/pdf`,
   consistency: (id: string) => fetch(`/api/jobs/${id}/consistency`, { cache: 'no-store' }).then(json<ConsReport>),
   rerunConsistency: (id: string) => fetch(`/api/jobs/${id}/consistency/rerun`, { method: 'POST' }).then(json<unknown>),
+  memory: (id: string) => fetch(`/api/jobs/${id}/memory`, { cache: 'no-store' }).then(json<MemoryReport>),
+  rerunMemory: (id: string) => fetch(`/api/jobs/${id}/memory/rerun`, { method: 'POST' }).then(json<MemoryReport>),
+  saveMemory: (id: string) => fetch(`/api/jobs/${id}/memory/save`, { method: 'POST' }).then(json<{ saved: boolean }>),
+  removeMemory: (id: string) => fetch(`/api/jobs/${id}/memory/save`, { method: 'DELETE' }).then(json<{ removed: boolean }>),
 }

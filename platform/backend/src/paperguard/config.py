@@ -25,6 +25,9 @@ ENV = {
     "PAPERGUARD_CONTACT_EMAIL": ("references", "contact_email"),
     "PAPERGUARD_OPENALEX_KEY": ("references", "openalex_api_key"),
     "PAPERGUARD_S2_KEY": ("references", "semantic_scholar_api_key"),
+    "PAPERGUARD_MEMORY_BACKEND": ("memory", "backend"),
+    "PAPERGUARD_MEMORY_URL": ("memory", "remote_url"),
+    "PAPERGUARD_MEMORY_API_KEY": ("memory", "api_key"),
 }
 
 
@@ -62,4 +65,7 @@ def load_settings(path: str | Path | None = None) -> dict:
     if lay.get("checkpoint") and not Path(lay["checkpoint"]).is_absolute():
         lay["checkpoint"] = str((ROOT / lay["checkpoint"]).resolve())
     refs["cache_dir"] = str((ROOT / refs.get("cache_dir", "data/refcache")).resolve())
+    mem = cfg.setdefault("memory", {})
+    mem_dir = mem.get("dir", "data/memory")
+    mem["dir"] = str((ROOT / mem_dir).resolve()) if not Path(mem_dir).is_absolute() else mem_dir
     return cfg
