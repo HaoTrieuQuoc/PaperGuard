@@ -200,6 +200,21 @@ Lưu làm mốc so sánh trước khi áp dụng PA1 (siết luật ghép mệnh
 **Phân bố dữ liệu train Model 2 (`hand_dev.jsonl`, 139 bài, 19.389 span):**
 `MODEL` 8.861 (45,7%) · `DATASET` 3.096 (16,0%) · `STAGE` 3.041 (15,7%) · `METRIC` 2.019 (10,4%, 493 unique) · `VALUE` 1.019 (5,3%, 715 unique) · `HPARAM_NAME` 657 (3,4%) · `HPARAM_VALUE` 634 (3,3%) · `OPTIMIZER` 62 (0,3%, 5 unique). Câu toàn nhãn `O`: 17.444/27.435 (63,6%).
 
+## Kết quả Production mới nhất sau nâng cấp FieldTagger v2 + PA1 (2026-11-24)
+
+Trọng số `platform/backend/models/field_tagger/` đã nâng cấp sang **`FieldTagger v2`** (Whole-word BIO + Entity-Swap Augmentation + Class-weighted Loss; `hybrid_config.json` chỉ giữ `STAGE: rule`, 7 trường còn lại dùng SciBERT v2; schema `pg-consistency-2.3`). File gốc: `research/consistency_v2/runs/benchmark_full_test_v2.json`.
+
+| Giai đoạn (40 bài test sạch, 8.595 câu) | Baseline v1 | **Production v2 (PA1 + PA2)** | Thay đổi |
+|---|---:|---:|---:|
+| **Model 2 (`FieldTagger`) — Micro Exact F1** | 0,749 (Hybrid v1) | **0,7866** *(P 0,8120 / R 0,7626)* | **+3,76%** |
+| **Model 2 (`FieldTagger`) — Macro Exact F1 / Overlap F1** | 0,810 (Overlap) | **0,7986 / 0,8304** | **+2,04%** |
+| **Luật ghép (`links` PA1) — Micro Exact / Overlap F1** | 0,6147 (Exact) | **0,6879 / 0,7683** | **+7,32%** |
+| • `OPTIMIZER-HPARAM` (Exact / Overlap F1) | 0,7500 | **0,8500 / 0,9500** | **+10,00%** |
+| • `DATASET-METRIC` (Exact / Overlap F1) | 0,4678 | **0,5613 / 0,6774** | **+9,35%** |
+| • `METRIC-VALUE` (Exact / Overlap F1) | 0,5217 | **0,5782 / 0,6682** | **+5,65%** |
+| • `HPARAM` (Exact / Overlap F1) | 0,7424 | **0,7841 / 0,8424** | **+4,17%** |
+| **Model 3 (`FieldCompat`) — 40 bài test sạch** | 4 cảnh báo (0,10/bài) | **2 cảnh báo (0,05/bài)** (`492` COMPAT · `266` UNKNOWN · `1` UNUSUAL · `1` INCOMP) | **-50% báo nhầm** |
+
 ## Cách chạy lại
 
 ```

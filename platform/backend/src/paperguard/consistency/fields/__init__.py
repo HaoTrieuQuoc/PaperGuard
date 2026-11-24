@@ -25,7 +25,7 @@ from . import knowledge as K
 from . import rules as R
 from .explain import explain
 
-SCHEMA = "pg-fieldcheck-1.2"
+SCHEMA = "pg-fieldcheck-1.3"
 FIELDS = ("MODEL", "DATASET", "METRIC", "OPTIMIZER", "STAGE", "HPARAM_NAME", "HPARAM_VALUE", "VALUE")
 FLAG = ("INCOMPATIBLE", "UNUSUAL")
 SKIP_SECTIONS = ("references", "back")

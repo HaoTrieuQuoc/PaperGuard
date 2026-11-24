@@ -191,8 +191,9 @@ def test_check_fields_finds_injected_errors():
 def test_tagger_matches_research_predictions():
     rows = [json.loads(l) for l in open(RESEARCH / "model1" / "data" / "hand_val.jsonl", encoding="utf-8")][:200]
     pred_p = RESEARCH / "model1" / "runs" / "v1" / "fieldtagger" / "pred_val.jsonl"
-    if not pred_p.exists():
-        pytest.skip("research predictions not available")
+    cfg_p = Path(__file__).resolve().parents[1] / "models" / "field_tagger" / "fieldtagger_config.json"
+    if not pred_p.exists() or (cfg_p.exists() and json.loads(cfg_p.read_text(encoding="utf-8")).get("whole_word")):
+        pytest.skip("v1 parity check skipped when v2 whole-word model is installed")
     ref = [json.loads(l)["spans"] for l in open(pred_p, encoding="utf-8")][:200]
     tagger, _ = F.get_engine()
     tagger_model_only = tagger.hybrid

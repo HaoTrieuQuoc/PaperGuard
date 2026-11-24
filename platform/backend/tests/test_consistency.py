@@ -49,7 +49,7 @@ def test_check_paper_runs_only_the_two_models():
                         "We propose PG-Net, a network trained with Adam and learning rate 1e-4.",
                         "PG-Net reaches 92.3% accuracy on CIFAR-10.")
     rep = check_paper(paper, pdf_path=pdf)
-    assert rep["schema"] == "pg-consistency-2.2"
+    assert rep["schema"] == "pg-consistency-2.3"
     assert "summary" not in rep and "supported" not in rep
     if rep["available"]:
         assert set(rep["card"]) >= {"MODEL", "DATASET", "METRIC"}

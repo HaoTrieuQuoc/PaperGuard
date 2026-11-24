@@ -16,7 +16,7 @@ from pathlib import Path
 from .document import attach_labels, sentences, words_from_pages, words_from_pdf
 
 __all__ = ["check_paper", "SCHEMA"]
-SCHEMA = "pg-consistency-2.2"
+SCHEMA = "pg-consistency-2.3"
 
 
 def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | None = None,
