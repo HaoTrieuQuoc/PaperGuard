@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
-import type { CompatLabel, ConsReport, FieldName, FieldPair, JobResult, PairType, Severity } from '../types'
+import type { CompatLabel, ConsReport, FieldName, FieldPair, JobResult, Severity } from '../types'
 import FieldsPanel, { LABEL_ORDER, pairPinSeverity, type Spot } from './FieldsPanel'
 import PageViewer, { type Pin } from './PageViewer'
 
@@ -10,13 +10,12 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
   const [rep, setRep] = useState<ConsReport | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [labelFilter, setLabelFilter] = useState<'FLAGGED' | 'ALL' | CompatLabel>('FLAGGED')
-  const [typeFilter, setTypeFilter] = useState<'ALL' | PairType>('ALL')
   const [sel, setSel] = useState(-1)
   const [spot, setSpot] = useState<Spot | null>(null)
   const [page, setPage] = useState(1)
 
   useEffect(() => {
-    setRep(null); setSel(-1); setSpot(null); setLabelFilter('FLAGGED'); setTypeFilter('ALL')
+    setRep(null); setSel(-1); setSpot(null); setLabelFilter('FLAGGED')
     api.consistency(id).then(r => { setRep(r); setErr(null) }).catch(e => setErr(String(e.message ?? e)))
   }, [id])
 
@@ -26,15 +25,14 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
   }, [rep])
 
   const shownPairs = useMemo(() => allPairs.filter(p =>
-    (labelFilter === 'ALL'
-      || (labelFilter === 'FLAGGED' ? (p.label === 'INCOMPATIBLE' || p.label === 'UNUSUAL') : p.label === labelFilter))
-    && (typeFilter === 'ALL' || p.type === typeFilter)
-  ), [allPairs, labelFilter, typeFilter])
+    labelFilter === 'ALL'
+      || (labelFilter === 'FLAGGED' ? (p.label === 'INCOMPATIBLE' || p.label === 'UNUSUAL') : p.label === labelFilter)
+  ), [allPairs, labelFilter])
 
   useEffect(() => {
     setSel(-1)
     setSpot(null)
-  }, [labelFilter, typeFilter, rep])
+  }, [labelFilter, rep])
 
   const cur = sel >= 0 ? shownPairs[sel] : undefined
   const spotLoc = spot ? rep?.locations?.[spot.field]?.[spot.name]?.[spot.k] : undefined
@@ -109,8 +107,6 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
             pairs={shownPairs}
             labelFilter={labelFilter}
             setLabelFilter={setLabelFilter}
-            typeFilter={typeFilter}
-            setTypeFilter={setTypeFilter}
             sel={sel}
             onSelect={i => { setSpot(null); setSel(i) }}
             spot={spot}

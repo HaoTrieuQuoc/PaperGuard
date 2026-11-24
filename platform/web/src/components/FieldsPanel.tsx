@@ -42,15 +42,13 @@ export const pairPinSeverity = (p: FieldPair): Severity =>
 export interface Spot { field: FieldName; name: string; k: number }
 
 export default function FieldsPanel({
-  rep, allPairs, pairs, labelFilter, setLabelFilter, typeFilter, setTypeFilter, sel, onSelect, spot, onSpot,
+  rep, allPairs, pairs, labelFilter, setLabelFilter, sel, onSelect, spot, onSpot,
 }: {
   rep: FieldReport | null
   allPairs: FieldPair[]
   pairs: FieldPair[]
   labelFilter: 'FLAGGED' | 'ALL' | CompatLabel
   setLabelFilter: (v: 'FLAGGED' | 'ALL' | CompatLabel) => void
-  typeFilter: 'ALL' | PairType
-  setTypeFilter: (v: 'ALL' | PairType) => void
   sel: number
   onSelect: (i: number) => void
   spot: Spot | null
@@ -60,12 +58,8 @@ export default function FieldsPanel({
   if (!rep.available) return <div className="alert">Chưa chạy được model: {rep.reason || 'chưa cài model'}.</div>
 
   const card = rep.card
-  const byLabel = (l: CompatLabel) => allPairs.filter(p => p.label === l && (typeFilter === 'ALL' || p.type === typeFilter)).length
+  const byLabel = (l: CompatLabel) => allPairs.filter(p => p.label === l).length
   const flaggedCount = byLabel('INCOMPATIBLE') + byLabel('UNUSUAL')
-  const byType = (t: PairType) => allPairs.filter(p =>
-    p.type === t && (labelFilter === 'ALL'
-      || (labelFilter === 'FLAGGED' ? (p.label === 'INCOMPATIBLE' || p.label === 'UNUSUAL') : p.label === labelFilter))
-  ).length
 
   return (
     <div className="fields">
@@ -82,7 +76,7 @@ export default function FieldsPanel({
           className={`pf-chip ${labelFilter === 'ALL' ? 'on' : ''}`}
           onClick={() => setLabelFilter('ALL')}
         >
-          Tất cả <em>{allPairs.filter(p => typeFilter === 'ALL' || p.type === typeFilter).length}</em>
+          Tất cả <em>{allPairs.length}</em>
         </button>
         {LABELS.map(l => {
           const meta = LABEL_META[l]
@@ -99,27 +93,6 @@ export default function FieldsPanel({
           )
         })}
       </div>
-
-      {/* SECONDARY TYPE FILTER: SHOWN ONLY WHEN THERE ARE MULTIPLE PAIRS */}
-      {pairs.length > 3 && (
-        <div className="pair-filters pair-type-filters" aria-label="Lọc theo loại cặp ghép">
-          <button
-            className={`pf-chip ${typeFilter === 'ALL' ? 'on' : ''}`}
-            onClick={() => setTypeFilter('ALL')}
-          >
-            Mọi loại cặp
-          </button>
-          {PAIR_TYPES.map(t => (
-            <button
-              key={t}
-              className={`pf-chip ${typeFilter === t ? 'on' : ''}`}
-              onClick={() => setTypeFilter(typeFilter === t ? 'ALL' : t)}
-            >
-              {PAIR_VI[t]} <em>{byType(t)}</em>
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* PAIR LIST */}
       {pairs.length === 0 ? (

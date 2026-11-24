@@ -98,17 +98,7 @@ export default function PageViewer({ id, paper, page, setPage, pins, pageMarks }
       <div className="viewer-bar">
         <div className="vgroup" title="Chuyển trang (Phím tắt: ← →)">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Trang trước">‹</button>
-          <span className="pg-ind">
-            Trang{' '}
-            <select value={page} onChange={e => setPage(Number(e.target.value))} aria-label="Chọn trang">
-              {paper.pages.map(p => (
-                <option key={p.page} value={p.page}>
-                  {p.page} {pageMarks[p.page] ? '(!)' : ''}
-                </option>
-              ))}
-            </select>{' '}
-            / {n}
-          </span>
+          <span className="pg-ind">Trang <b>{page}</b> / {n}</span>
           <button disabled={page >= n} onClick={() => setPage(page + 1)} aria-label="Trang sau">›</button>
         </div>
 
