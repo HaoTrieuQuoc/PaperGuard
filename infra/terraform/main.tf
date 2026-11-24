@@ -165,17 +165,10 @@ resource "aws_instance" "backend" {
   }
 }
 
-resource "aws_eip" "backend" {
-  instance = aws_instance.backend.id
-  domain   = "vpc"
-
-  tags = {
-    Name = "${var.project_name}-backend-eip"
-  }
-}
-
 # ---------------------------------------------------------------------------
 # CloudFront Distribution (HTTPS): /* -> S3 React SPA, /api/* -> EC2 Backend
+# (No Elastic IP: EC2 uses ephemeral public IPv4; Lambda origin_sync updates
+#  the CloudFront origin DNS automatically whenever EC2 restarts.)
 # ---------------------------------------------------------------------------
 resource "aws_cloudfront_origin_access_control" "web_oac" {
   name                              = "${var.project_name}-web-oac"
@@ -212,7 +205,7 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   origin {
-    domain_name = aws_eip.backend.public_dns
+    domain_name = aws_instance.backend.public_dns
     origin_id   = "ec2-backend"
 
     custom_origin_config {
@@ -375,6 +368,107 @@ resource "aws_lambda_permission" "allow_eventbridge" {
   function_name = aws_lambda_function.auto_stop[0].function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.auto_stop_nightly[0].arn
+}
+
+# ---------------------------------------------------------------------------
+# Dynamic Origin Sync: updates CloudFront /api/* origin when EC2 restarts
+# ---------------------------------------------------------------------------
+data "archive_file" "origin_sync_zip" {
+  count       = var.enable_cloudfront ? 1 : 0
+  type        = "zip"
+  source_file = "${path.module}/templates/origin_sync.py"
+  output_path = "${path.module}/.build/origin_sync.zip"
+}
+
+resource "aws_iam_role" "origin_sync_lambda" {
+  count = var.enable_cloudfront ? 1 : 0
+  name  = "${var.project_name}-origin-sync-lambda-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "origin_sync_policy" {
+  count = var.enable_cloudfront ? 1 : 0
+  name  = "${var.project_name}-origin-sync-policy"
+  role  = aws_iam_role.origin_sync_lambda[0].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ec2:DescribeInstances"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution"]
+        Resource = aws_cloudfront_distribution.web[0].arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "arn:aws:logs:*:*:*"
+      }
+    ]
+  })
+}
+
+resource "aws_lambda_function" "origin_sync" {
+  count            = var.enable_cloudfront ? 1 : 0
+  filename         = data.archive_file.origin_sync_zip[0].output_path
+  source_code_hash = data.archive_file.origin_sync_zip[0].output_base64sha256
+  function_name    = "${var.project_name}-origin-sync-cf"
+  role             = aws_iam_role.origin_sync_lambda[0].arn
+  handler          = "origin_sync.handler"
+  runtime          = "python3.12"
+  timeout          = 30
+
+  environment {
+    variables = {
+      INSTANCE_ID     = aws_instance.backend.id
+      DISTRIBUTION_ID = aws_cloudfront_distribution.web[0].id
+      ORIGIN_ID       = "ec2-backend"
+    }
+  }
+}
+
+resource "aws_cloudwatch_event_rule" "ec2_running_sync" {
+  count       = var.enable_cloudfront ? 1 : 0
+  name        = "${var.project_name}-ec2-running-sync"
+  description = "Sync EC2 ephemeral public DNS to CloudFront origin on start"
+
+  event_pattern = jsonencode({
+    source      = ["aws.ec2"]
+    detail-type = ["EC2 Instance State-change Notification"]
+    detail = {
+      instance-id = [aws_instance.backend.id]
+      state       = ["running"]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "origin_sync_target" {
+  count     = var.enable_cloudfront ? 1 : 0
+  rule      = aws_cloudwatch_event_rule.ec2_running_sync[0].name
+  target_id = "SyncPaperGuardCloudFrontOrigin"
+  arn       = aws_lambda_function.origin_sync[0].arn
+}
+
+resource "aws_lambda_permission" "allow_eventbridge_sync" {
+  count         = var.enable_cloudfront ? 1 : 0
+  statement_id  = "AllowExecutionFromEventBridgeSync"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.origin_sync[0].function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.ec2_running_sync[0].arn
 }
 
 # ---------------------------------------------------------------------------

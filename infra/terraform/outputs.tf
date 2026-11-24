@@ -1,6 +1,6 @@
 output "web_url" {
   description = "Active PaperGuard web URL (CloudFront HTTPS when enabled, otherwise EC2 Nginx HTTP)"
-  value       = var.enable_cloudfront ? "https://${aws_cloudfront_distribution.web[0].domain_name}" : "http://${aws_eip.backend.public_ip}"
+  value       = var.enable_cloudfront ? "https://${aws_cloudfront_distribution.web[0].domain_name}" : "http://${aws_instance.backend.public_ip}"
 }
 
 output "cloudfront_url" {
@@ -19,13 +19,13 @@ output "ec2_instance_id" {
 }
 
 output "ec2_public_ip" {
-  description = "Static Elastic IP of EC2 backend"
-  value       = aws_eip.backend.public_ip
+  description = "Current ephemeral Public IP of EC2 backend (no Elastic IP)"
+  value       = aws_instance.backend.public_ip
 }
 
 output "ec2_public_dns" {
-  description = "Static Public DNS of EC2 backend"
-  value       = aws_eip.backend.public_dns
+  description = "Current ephemeral Public DNS of EC2 backend"
+  value       = aws_instance.backend.public_dns
 }
 
 output "s3_models_bucket" {
@@ -40,5 +40,5 @@ output "s3_web_bucket" {
 
 output "ssh_command" {
   description = "SSH command to connect to EC2"
-  value       = "ssh -i infra/terraform/.keys/paperguard_ec2 ubuntu@${aws_eip.backend.public_ip}"
+  value       = "ssh -i infra/terraform/.keys/paperguard_ec2 ubuntu@${aws_instance.backend.public_ip}"
 }
