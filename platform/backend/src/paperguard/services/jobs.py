@@ -26,11 +26,15 @@ def _now():
     return time.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-class JobManager:
+from .memory import MemoryJobsMixin
+
+
+class JobManager(MemoryJobsMixin):
     def __init__(self, data_dir: str, engine, templates: dict, pool=None, refs_cfg: dict | None = None,
                  cons_cfg: dict | None = None, mem_cfg: dict | None = None):
         self.cons_cfg = cons_cfg or {}
         self.mem_cfg = mem_cfg or {}
+        self.memory_locks: dict[str, threading.RLock] = {}
         self.root = Path(data_dir) / "jobs"
         self.root.mkdir(parents=True, exist_ok=True)
         self.engine = engine
@@ -70,7 +74,7 @@ class JobManager:
                                 job["consistency"] = self._cons_summary(crep)
                         except Exception:
                             pass
-                if job.get("status") == "done" and ("memory" not in job or "top_batch" not in (job.get("memory") or {})):
+                if job.get("status") == "done" and ((job.get("memory") or {}).get("schema") != "pg-memory-2.0"):
                     mf = d / "memory.json"
                     if mf.exists():
                         try:
@@ -257,90 +261,6 @@ class JobManager:
             self._save(job)
         return rep
 
-    # ------------------------------------------------------------------ paper memory (module 4)
-    @staticmethod
-    def _mem_summary(rep: dict) -> dict:
-        m = rep.get("matches") or []
-        loc = rep.get("local_alerts") or []
-        top = m[0] if m else (loc[0] if loc else None)
-        return {
-            "available": bool(rep.get("available")),
-            "matches": len(m),
-            "local_alerts": len(loc),
-            "top_similarity": m[0]["similarity_pct"] if m else (top["similarity_pct"] if top else 0.0),
-            "max_lexical": top.get("max_lexical_pct", 0.0) if top else 0.0,
-            "top_title": top["title"] if top else None,
-            "top_batch": (top.get("batch") or None) if top else None,
-            "in_memory": bool(rep.get("in_memory")),
-            "error": rep.get("error"),
-        }
-
-    def _save_memory(self, jid: str, rep: dict):
-        (self.root / jid / "memory.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
-
-    def memory(self, jid: str, rerun: bool = False) -> dict | None:
-        """memory.json; computed on demand for jobs checked before Module 4 existed (no LayoutNet rerun)."""
-        from ..memory import SCHEMA, check_paper_memory, get_store
-
-        if not self.mem_cfg.get("enabled", True):
-            return {"schema": SCHEMA, "available": False, "error": "Paper Memory đang tắt (memory.enabled: false).",
-                    "in_memory": False, "matches": [], "related": []}
-        f = self.root / jid / "memory.json"
-        if f.exists() and not rerun:
-            rep = json.loads(f.read_text(encoding="utf-8"))
-            if rep.get("schema") == SCHEMA and not rep.get("error"):
-                try:
-                    store = get_store(self.mem_cfg, self.root.parent)
-                    rep["in_memory"] = bool(store.has_paper(paper_id=f"job:{jid}"))
-                    rep["corpus"] = store.stats()
-                except Exception:
-                    pass
-                return rep
-        res = self.result(jid)
-        if not res:
-            return None
-        rep = check_paper_memory(res["paper"], self.mem_cfg, self.root.parent, paper_id=f"job:{jid}")
-        self._save_memory(jid, rep)
-        job = self.jobs.get(jid)
-        if job:
-            job["memory"] = self._mem_summary(rep)
-            self._save(job)
-        return rep
-
-    def save_to_memory(self, jid: str) -> dict:
-        from ..memory import get_store, save_job_to_memory
-
-        job = self.jobs.get(jid)
-        res = self.result(jid) if job else None
-        if not job or not res:
-            raise ValueError("Chưa có kết quả bài nộp để lưu vào Paper Memory.")
-        saved = save_job_to_memory(res["paper"], job, self.mem_cfg, self.root.parent)
-        f = self.root / jid / "memory.json"
-        if f.exists():
-            rep = json.loads(f.read_text(encoding="utf-8"))
-            rep["in_memory"] = True
-            rep["corpus"] = get_store(self.mem_cfg, self.root.parent).stats()
-            self._save_memory(jid, rep)
-            job["memory"] = self._mem_summary(rep)
-            self._save(job)
-        return saved
-
-    def remove_from_memory(self, jid: str) -> bool:
-        from ..memory import get_store, remove_job_from_memory
-
-        removed = remove_job_from_memory(jid, self.mem_cfg, self.root.parent)
-        f = self.root / jid / "memory.json"
-        job = self.jobs.get(jid)
-        if f.exists():
-            rep = json.loads(f.read_text(encoding="utf-8"))
-            rep["in_memory"] = False
-            rep["corpus"] = get_store(self.mem_cfg, self.root.parent).stats()
-            self._save_memory(jid, rep)
-            if job:
-                job["memory"] = self._mem_summary(rep)
-                self._save(job)
-        return removed
-
     def result_path(self, jid: str) -> Path:
         return self.root / jid / "result.json"
 
@@ -416,10 +336,7 @@ class JobManager:
                 job["references"] = self._ref_summary(refs) if refs else {"status": "skipped"}
                 if self.mem_cfg.get("enabled", True):
                     try:
-                        from ..memory import check_paper_memory
-                        mrep = check_paper_memory(res["paper"], self.mem_cfg, self.root.parent, paper_id=f"job:{jid}")
-                        self._save_memory(jid, mrep)
-                        job["memory"] = self._mem_summary(mrep)
+                        self.memory(jid, rerun=True)
                     except Exception:
                         pass
                 self._save(job)

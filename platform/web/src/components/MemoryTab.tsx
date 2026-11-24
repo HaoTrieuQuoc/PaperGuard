@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import type { JobResult, MemoryEvidence, MemoryMatch, MemoryMatchKind, MemoryReport, Severity } from '../types'
 import PageViewer, { type Pin } from './PageViewer'
@@ -16,22 +16,45 @@ const SOURCE_VI: Record<string, string> = {
   submission: 'Bài đã nộp',
 }
 
+function safeUrl(value: string): string | undefined {
+  try {
+    const u = new URL(value)
+    return ['https:', 'http:'].includes(u.protocol) ? u.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function sourceLink(match: MemoryMatch, page?: number): string | undefined {
+  if (match.job_id && match.source_pdf_available) {
+    const targetPage = Math.max(1, Math.floor(page ?? 1))
+    return `/api/jobs/${encodeURIComponent(match.job_id)}/pdf#page=${targetPage}`
+  }
+  return safeUrl(match.source_url) ?? (match.doi ? safeUrl(`https://doi.org/${match.doi}`) : undefined)
+}
+
 /** Module ④ Paper Memory: Primary list shows matched papers (% + class); click a paper to expand overlapping evidence. */
 export default function MemoryTab({ id, result }: { id: string; result: JobResult }) {
+  return <MemoryWorkspace key={id} id={id} result={result} />
+}
+
+function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
   const [rep, setRep] = useState<MemoryReport | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [busy, setBusy] = useState<'save' | 'rerun' | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [explainErrors, setExplainErrors] = useState<Record<string, string>>({})
   const [openId, setOpenId] = useState<string | null>(null)
   const [selEv, setSelEv] = useState(0)
   const [page, setPage] = useState(1)
+  const alive = useRef(true)
 
   useEffect(() => {
+    alive.current = true
     let stop = false
-    setRep(null); setErr(null); setOpenId(null); setSelEv(0)
     api.memory(id).then(r => {
       if (!stop) setRep(r)
     }).catch(e => { if (!stop) setErr(String(e.message ?? e)) })
-    return () => { stop = true }
+    return () => { stop = true; alive.current = false }
   }, [id])
 
   const allItems = useMemo(
@@ -87,12 +110,37 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
     if (busy) return
     setBusy('rerun'); setErr(null)
     try {
-      setRep(await api.rerunMemory(id))
-      setOpenId(null); setSelEv(0)
+      const r = await api.rerunMemory(id)
+      if (alive.current) { setRep(r); setOpenId(null); setSelEv(0); setExplainErrors({}) }
     } catch (e) {
-      setErr(String((e as Error).message ?? e))
+      if (alive.current) setErr(String((e as Error).message ?? e))
     } finally {
-      setBusy(null)
+      if (alive.current) setBusy(null)
+    }
+  }
+
+  const onExplain = async (m: MemoryMatch, ev: MemoryEvidence) => {
+    if (busy || !ev.evidence_id) return
+    const key = `${m.paper_id}:${ev.evidence_id}`
+    setBusy(`explain:${key}`)
+    setExplainErrors(prev => ({ ...prev, [key]: '' }))
+    try {
+      const explanation = await api.explainMemory(id, m.paper_id, ev.evidence_id)
+      if (alive.current) {
+        setRep(prev => prev ? {
+          ...prev,
+          matches: prev.matches.map(x => x.paper_id === m.paper_id
+            ? { ...x, evidence: x.evidence.map(item => item.evidence_id === ev.evidence_id ? { ...item, explanation } : item) }
+            : x),
+          local_alerts: prev.local_alerts?.map(x => x.paper_id === m.paper_id
+            ? { ...x, evidence: x.evidence.map(item => item.evidence_id === ev.evidence_id ? { ...item, explanation } : item) }
+            : x),
+        } : prev)
+      }
+    } catch (e) {
+      if (alive.current) setExplainErrors(prev => ({ ...prev, [key]: String((e as Error).message ?? e) }))
+    } finally {
+      if (alive.current) setBusy(null)
     }
   }
 
@@ -163,6 +211,10 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
             </div>
           )}
 
+          {rep.warnings?.map((w, i) => (
+            <div className="alert warn" role="status" key={i}>{w}</div>
+          ))}
+
           <section>
             <div className="mem-sec-head">
               <b className="mem-sec-title">Bài tương đồng cao (≥ {thresholdPct}%)</b>
@@ -187,6 +239,10 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
                     onToggle={() => togglePaper(m.paper_id)}
                     onPickEv={setSelEv}
                     highAlert
+                    ragEnabled={!!rep.rag?.enabled}
+                    busy={busy}
+                    explainErrors={explainErrors}
+                    onExplain={onExplain}
                   />
                 ))}
               </div>
@@ -213,6 +269,10 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
                     onToggle={() => togglePaper(m.paper_id)}
                     onPickEv={setSelEv}
                     localAlert
+                    ragEnabled={!!rep.rag?.enabled}
+                    busy={busy}
+                    explainErrors={explainErrors}
+                    onExplain={onExplain}
                   />
                 ))}
               </div>
@@ -234,9 +294,28 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
                     selEv={selEv}
                     onToggle={() => togglePaper(m.paper_id)}
                     onPickEv={setSelEv}
+                    ragEnabled={false}
+                    busy={busy}
+                    explainErrors={explainErrors}
                   />
                 ))}
               </div>
+            </details>
+          )}
+
+          {(rep.pipeline || rep.rag) && (
+            <details className="mem-sec-divider mem-method">
+              <summary className="mem-details-summary">Thông tin mô hình đối chiếu &amp; giải thích AI</summary>
+              {rep.pipeline && (
+                <p>
+                  Truy xuất: <code>{rep.pipeline.embedding}</code> · Xác minh ngữ nghĩa: <code>{rep.pipeline.verifier}</code> ({rep.pipeline.verified_pairs} cặp đã kiểm tra).
+                </p>
+              )}
+              {rep.rag && (
+                <p>
+                  Giải thích AI: {rep.rag.enabled ? <>đang bật (<code>{rep.rag.model}</code> · {rep.rag.provider || 'llm'})</> : 'chưa cấu hình API key'}. Kết quả giải thích chỉ gửi đoạn bằng chứng đã chọn theo yêu cầu.
+                </p>
+              )}
             </details>
           )}
         </div>
@@ -245,12 +324,16 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
   )
 }
 
-function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, highAlert, localAlert }: {
+function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, highAlert, localAlert, ragEnabled, busy, explainErrors, onExplain }: {
   rank: number; match: MemoryMatch; isOpen: boolean; selEv: number
   onToggle: () => void; onPickEv: (k: number) => void; highAlert?: boolean; localAlert?: boolean
+  ragEnabled: boolean; busy: string | null; explainErrors: Record<string, string>
+  onExplain?: (m: MemoryMatch, ev: MemoryEvidence) => void
 }) {
   const cardCls = highAlert ? 'error' : localAlert ? 'warning' : 'info'
   const pillCls = highAlert ? 'bad' : localAlert ? 'warn' : ''
+  const srcHref = sourceLink(m)
+  const canExplain = Boolean(onExplain && (highAlert || localAlert))
   return (
     <article className={`icard ${cardCls} ${isOpen ? 'open' : ''}`}>
       <button
@@ -282,12 +365,18 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
             <span><b>{m.matched_sections}/{m.total_sections}</b> đoạn khớp</span>
             <span>· Semantic {m.semantic_pct.toFixed(0)}% · Lexical {m.lexical_pct.toFixed(0)}%</span>
             <span>· {SOURCE_VI[m.source] ?? m.source}{m.year ? ` (${m.year})` : ''}</span>
-            {m.source_url && (
-              <a href={m.source_url} target="_blank" rel="noreferrer" className="mem-source-link">
+            {srcHref && (
+              <a href={srcHref} target="_blank" rel="noopener noreferrer" className="mem-source-link">
                 Mở bài gốc ↗
               </a>
             )}
           </div>
+
+          {m.evidence_count != null && m.evidence_count > m.evidence.length && (
+            <p className="muted small mem-ev-empty">
+              Hiển thị {m.evidence.length}/{m.evidence_count} bằng chứng mạnh nhất.
+            </p>
+          )}
 
           {m.evidence.length === 0 ? (
             <p className="muted small mem-ev-empty">Không có đoạn đơn lẻ nào vượt ngưỡng hiển thị chi tiết.</p>
@@ -296,9 +385,13 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
               {m.evidence.map((ev, k) => {
                 const tag = KIND_VI[ev.kind] ?? KIND_VI.related
                 const on = k === selEv
+                const evKey = ev.evidence_id ? `${m.paper_id}:${ev.evidence_id}` : ''
+                const evErr = evKey ? explainErrors[evKey] : ''
+                const isExplaining = evKey !== '' && busy === `explain:${evKey}`
+                const matchPageHref = m.source_pdf_available ? sourceLink(m, ev.match_page) : undefined
                 return (
                   <div
-                    key={`${ev.query_heading}-${ev.match_heading}-${k}`}
+                    key={ev.evidence_id ?? `${ev.query_heading}-${ev.match_heading}-${k}`}
                     onClick={() => onPickEv(k)}
                     role="button"
                     tabIndex={0}
@@ -319,10 +412,99 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
                     </div>
                     <div className="mem-ev-match">
                       <span className="muted">
-                        Lớp {m.batch || '—'} ({ev.match_heading}, tr. {ev.match_page}):{' '}
+                        Lớp {m.batch || '—'} ({ev.match_heading},{' '}
+                        {matchPageHref ? (
+                          <a
+                            href={matchPageHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mem-source-link"
+                            onClick={e => e.stopPropagation()}
+                          >
+                            tr. {ev.match_page} ↗
+                          </a>
+                        ) : (
+                          <>tr. {ev.match_page}</>
+                        )}
+                        ):{' '}
                       </span>
                       {ev.match_snippet}
                     </div>
+
+                    {canExplain && ev.evidence_id && (
+                      <section
+                        className="mem-rag"
+                        onClick={e => e.stopPropagation()}
+                        onKeyDown={e => e.stopPropagation()}
+                      >
+                        <div className="mem-rag-head">
+                          <span className="mem-rag-title">
+                            {ev.explanation?.mode === 'evidence_fallback'
+                              ? 'Bằng chứng dự phòng — chưa có giải thích AI'
+                              : 'Giải thích AI'}
+                          </span>
+                        </div>
+                        {evErr && <p className="alert warn" role="alert">{evErr}</p>}
+                        {ev.explanation ? (
+                          <>
+                            {ev.explanation.warning && <p className="alert warn" role="status">{ev.explanation.warning}</p>}
+                            <p>{ev.explanation.summary}</p>
+                            {ev.explanation.claims.map((c, ci) => {
+                              const ei = m.evidence.findIndex(item => item.evidence_id === c.evidence_id)
+                              return (
+                                <div className="mem-claim" key={ci}>
+                                  {ei >= 0 && (
+                                    <button
+                                      type="button"
+                                      className="btn small ghost"
+                                      onClick={() => onPickEv(ei)}
+                                    >
+                                      Bằng chứng #{ei + 1}
+                                    </button>
+                                  )}
+                                  <p>{c.explanation}</p>
+                                  {c.query_quote && <blockquote>{c.query_quote}</blockquote>}
+                                  {c.match_quote && <blockquote>{c.match_quote}</blockquote>}
+                                </div>
+                              )
+                            })}
+                            <p className="mem-rag-meta">
+                              {ev.explanation.limitations} · {ev.explanation.model}
+                            </p>
+                            {ev.explanation.mode === 'evidence_fallback' && (
+                              <div className="mem-rag-actions">
+                                <button
+                                  type="button"
+                                  className="btn small"
+                                  disabled={busy !== null || !ragEnabled}
+                                  onClick={() => onExplain?.(m, ev)}
+                                >
+                                  {isExplaining ? 'Đang thử lại với AI…' : 'Thử lại với AI'}
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="mem-rag-actions">
+                            <button
+                              type="button"
+                              className="btn small"
+                              disabled={busy !== null || !ragEnabled}
+                              onClick={() => onExplain?.(m, ev)}
+                            >
+                              {isExplaining
+                                ? 'Đang giải thích…'
+                                : evErr
+                                ? 'Thử giải thích lại'
+                                : 'AI giải thích đoạn này'}
+                            </button>
+                            {!ragEnabled && (
+                              <span className="small muted">Chưa cấu hình API giải thích.</span>
+                            )}
+                          </div>
+                        )}
+                      </section>
+                    )}
                   </div>
                 )
               })}

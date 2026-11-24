@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { Job, JobResult } from '../types'
 import { JOB_TABS as TABS, STAGE_VI, fmtMs } from '../labels'
+import { useJobGrading, type ModuleKey } from '../hooks/useGrading'
 import Overview from '../components/Overview'
 import FormatTab from '../components/FormatTab'
 import ConsistencyTab from '../components/ConsistencyTab'
@@ -13,6 +14,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
   const [job, setJob] = useState<Job | null>(null)
   const [result, setResult] = useState<JobResult | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const { state: grading, setGraded, setModuleDone } = useJobGrading(id)
 
   useEffect(() => {
     let stop = false
@@ -87,6 +89,16 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
   const go = (t: string, rule?: string) => {
     window.location.hash = `#/jobs/${id}/${t}${rule ? `/${rule}` : ''}`
   }
+
+  const NEXT_MODULE: Record<ModuleKey, { next: string; label: string }> = {
+    format: { next: 'references', label: 'Xác nhận Format → References' },
+    references: { next: 'consistency', label: 'Xác nhận References → Consistency' },
+    consistency: { next: 'memory', label: 'Xác nhận Consistency → Memory' },
+    memory: { next: 'overview', label: 'Xác nhận Memory → Tổng quan' },
+  }
+
+  const isModuleTab = (t: string): t is ModuleKey =>
+    t === 'format' || t === 'references' || t === 'consistency' || t === 'memory'
 
   return (
     <div className="jobview">
@@ -167,55 +179,96 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
           </div>
         )}
 
-        {/* Sub-navigation Tabs */}
+        {/* Sub-navigation Tabs + Confirm Action */}
         {job.status === 'done' && (
-          <nav className="tabs" role="tablist" aria-label="Job navigation tabs">
-            {TABS.map(t => {
-              const isSelected = tab === t.id
-              return (
+          <div className="job-tabs-bar">
+            <nav className="tabs" role="tablist" aria-label="Job navigation tabs">
+              {TABS.map(t => {
+                const isSelected = tab === t.id
+                const modDone = isModuleTab(t.id) && Boolean(grading.modules[t.id])
+                return (
+                  <button
+                    key={t.id}
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`tab ${isSelected ? 'on' : ''} ${t.ready ? '' : 'soon'}`}
+                    onClick={() => go(t.id)}
+                  >
+                    {modDone && (
+                      <span className="tab-done-check" title={`Đã xác nhận ${t.label}`}>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </span>
+                    )}
+                    <span>{t.label}</span>
+
+                    {/* Format issue count */}
+                    {t.id === 'format' && formatIssuesCount > 0 && (
+                      <span className="count bad" title={`${formatIssuesCount} lỗi định dạng cần sửa`}>
+                        {formatIssuesCount}
+                      </span>
+                    )}
+
+                    {/* References attention count */}
+                    {t.id === 'references' && refCount != null && refCount > 0 && (
+                      <span className="count warn" title={`${refCount} tài liệu tham khảo cần chú ý`}>
+                        {refCount}
+                      </span>
+                    )}
+
+                    {t.id === 'consistency' && consCount != null && consCount > 0 && (
+                      <span className={`count ${c?.incompatible ? 'bad' : 'warn'}`} title={`${consCount} cặp field không hợp nhau`}>
+                        {consCount}
+                      </span>
+                    )}
+
+                    {t.id === 'memory' && memCount != null && (memCount > 0 || memLocal > 0) && (
+                      <span
+                        className={`count ${memCount > 0 ? 'bad' : 'warn'}`}
+                        title={memCount > 0 ? `${memCount} bài tương đồng ≥ 50%` : `${memLocal} bài cảnh báo trùng cục bộ (> 40% lexical)`}
+                      >
+                        {memCount > 0 ? memCount : memLocal}
+                      </span>
+                    )}
+
+                    {!t.ready && <span className="soon-tag">sắp có</span>}
+                  </button>
+                )
+              })}
+            </nav>
+
+            <div className="job-confirm-slot">
+              {tab === 'overview' ? (
                 <button
-                  key={t.id}
-                  role="tab"
-                  aria-selected={isSelected}
-                  className={`tab ${isSelected ? 'on' : ''} ${t.ready ? '' : 'soon'}`}
-                  onClick={() => go(t.id)}
+                  type="button"
+                  className={`btn small btn-confirm-grade ${grading.graded ? 'is-done' : 'primary'}`}
+                  onClick={() => setGraded(!grading.graded)}
+                  title={grading.graded ? 'Bấm để chuyển lại trạng thái Chưa chấm' : 'Xác nhận bài nộp này đã được chấm xong'}
                 >
-                  <span>{t.label}</span>
-
-                  {/* Format issue count */}
-                  {t.id === 'format' && formatIssuesCount > 0 && (
-                    <span className="count bad" title={`${formatIssuesCount} lỗi định dạng cần sửa`}>
-                      {formatIssuesCount}
-                    </span>
-                  )}
-
-                  {/* References attention count */}
-                  {t.id === 'references' && refCount != null && refCount > 0 && (
-                    <span className="count warn" title={`${refCount} tài liệu tham khảo cần chú ý`}>
-                      {refCount}
-                    </span>
-                  )}
-
-                  {t.id === 'consistency' && consCount != null && consCount > 0 && (
-                    <span className={`count ${c?.incompatible ? 'bad' : 'warn'}`} title={`${consCount} cặp field không hợp nhau`}>
-                      {consCount}
-                    </span>
-                  )}
-
-                  {t.id === 'memory' && memCount != null && (memCount > 0 || memLocal > 0) && (
-                    <span
-                      className={`count ${memCount > 0 ? 'bad' : 'warn'}`}
-                      title={memCount > 0 ? `${memCount} bài tương đồng ≥ 50%` : `${memLocal} bài cảnh báo trùng cục bộ (> 40% lexical)`}
-                    >
-                      {memCount > 0 ? memCount : memLocal}
-                    </span>
-                  )}
-
-                  {!t.ready && <span className="soon-tag">sắp có</span>}
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  <span>{grading.graded ? 'Đã chấm xong' : 'Xác nhận đã chấm xong'}</span>
                 </button>
-              )
-            })}
-          </nav>
+              ) : isModuleTab(tab) ? (
+                <button
+                  type="button"
+                  className={`btn small btn-confirm-grade ${grading.modules[tab] ? 'is-done' : 'primary'}`}
+                  onClick={() => {
+                    setModuleDone(tab, true)
+                    go(NEXT_MODULE[tab].next)
+                  }}
+                  title="Đánh dấu hoàn tất module này và chuyển ngay sang module tiếp theo"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  <span>{NEXT_MODULE[tab].label}</span>
+                </button>
+              ) : null}
+            </div>
+          </div>
         )}
       </section>
 

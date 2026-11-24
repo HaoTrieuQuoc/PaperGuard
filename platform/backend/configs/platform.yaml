@@ -35,16 +35,26 @@ references:
 consistency:                         # Model 1 field tagger + Model 2 compatibility checker
   enabled: true                      # models in backend/models/field_tagger, field_compat (or PAPERGUARD_FIELD_*_DIR)
 
-memory:                              # Module 4 Paper Memory (Qdrant local/remote + SQLite + BGE-small CPU)
+memory:                              # Module 4: BGE retrieval + STS verification + optional grounded LLM explanation
   enabled: true
   backend: local                     # local | remote
-  dir: data/memory
+  dir: data/memory_v2
   remote_url: null                   # e.g. http://localhost:6333 when backend = remote
   api_key: null
   model: BAAI/bge-small-en-v1.5
   device: cpu                        # cpu keeps GPU VRAM free for LayoutNet + Consistency
   top_k: 5
-  min_similarity: 0.50               # >= 50% reported as matches
-  local_lexical_threshold: 0.40      # > 40% lexical on any section triggers local overlap alert
-  sem_floor: 0.65                    # calibrated cosine baseline for same-field CS/AI papers
+  min_similarity: 0.50               # verified word coverage >= 50%: document-level group
   numpy_max_vectors: 100000          # <= 100k vectors (~4k papers): fast NumPy RAM matmul; above: Qdrant
+  reranker_model: cross-encoder/stsb-roberta-base
+  semantic_threshold: 0.50           # STS score gate, NOT a probability; tune on held-out scientific pairs
+  retrieval_floor: 0.65
+  per_chunk_hits: 25
+  max_pairs_per_chunk: 8             # bounded cross-encoder work per query chunk
+  llm_provider: gemini               # gemini | openai | openrouter; no automatic provider fallback
+  llm_model: gemini-3.1-flash-lite   # free tier subject to project quota; keep project on Free tier
+  gemini_api_key: null               # PAPERGUARD_GEMINI_API_KEY in backend/.env
+  openrouter_max_tokens: 8192
+  openrouter_reasoning_effort: preset # preserve preset by default; low for compatible reasoning models
+  openrouter_api_key: null           # PAPERGUARD_OPENROUTER_API_KEY in backend/.env
+  llm_api_key: null                  # OpenAI only: PAPERGUARD_MEMORY_LLM_API_KEY

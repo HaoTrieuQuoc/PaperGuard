@@ -1,4 +1,4 @@
-"""Lightweight CPU embedding wrapper using transformers + torch (already installed, 0 VRAM used)."""
+"""Normalized BGE embeddings on the configured device, with serialized inference."""
 from __future__ import annotations
 
 import threading
@@ -22,15 +22,18 @@ class Embedder:
         self.model.to(device)
         self.model.eval()
         self.dim = int(self.model.config.hidden_size)
+        self._inference_lock = threading.Lock()
 
     def encode(self, texts: list[str], batch_size: int = 32, max_length: int = 512) -> np.ndarray:
         if not texts:
             return np.zeros((0, self.dim), dtype=np.float32)
         vecs = []
-        with torch.inference_mode():
+        with self._inference_lock, torch.inference_mode():
             for i in range(0, len(texts), batch_size):
                 batch = texts[i:i + batch_size]
-                enc = self.tokenizer(batch, padding=True, truncation=True, max_length=max_length, return_tensors="pt")
+                enc = self.tokenizer(batch, padding=True, truncation=False, return_tensors="pt")
+                if enc["input_ids"].shape[1] > max_length:
+                    raise ValueError("Passage exceeds embedding context; rebuild with token-aware chunks.")
                 enc = {k: v.to(self.device) for k, v in enc.items()}
                 out = self.model(**enc)
                 cls = F.normalize(out.last_hidden_state[:, 0], p=2, dim=-1)

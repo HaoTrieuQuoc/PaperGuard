@@ -28,6 +28,15 @@ ENV = {
     "PAPERGUARD_MEMORY_BACKEND": ("memory", "backend"),
     "PAPERGUARD_MEMORY_URL": ("memory", "remote_url"),
     "PAPERGUARD_MEMORY_API_KEY": ("memory", "api_key"),
+    "PAPERGUARD_MEMORY_LLM_API_KEY": ("memory", "llm_api_key"),
+    "PAPERGUARD_MEMORY_LLM_MODEL": ("memory", "llm_model"),
+    "PAPERGUARD_MEMORY_LLM_PROVIDER": ("memory", "llm_provider"),
+    "PAPERGUARD_GEMINI_API_KEY": ("memory", "gemini_api_key"),
+    "PAPERGUARD_OPENROUTER_API_KEY": ("memory", "openrouter_api_key"),
+    "PAPERGUARD_OPENROUTER_MAX_TOKENS": ("memory", "openrouter_max_tokens"),
+    "PAPERGUARD_OPENROUTER_REASONING_EFFORT": ("memory", "openrouter_reasoning_effort"),
+    "PAPERGUARD_MEMORY_DEVICE": ("memory", "device"),
+    "PAPERGUARD_MEMORY_SEMANTIC_THRESHOLD": ("memory", "semantic_threshold"),
 }
 
 

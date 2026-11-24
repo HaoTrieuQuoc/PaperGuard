@@ -21,6 +21,18 @@ class _FakeEmbedder:
         return out
 
 
+class _FakeVerifier:
+    """Offline wiring fixture only; real model quality is evaluated separately."""
+    model_name = "fixture-sts"
+
+    def predict(self, pairs):
+        return [lexical_overlap(a, b) for a, b in pairs]
+
+
+def _query(*args, **kwargs):
+    return query_paper(*args, verifier=_FakeVerifier(), **kwargs)
+
+
 def _sample_ir(abstract: str, intro: str, method: str) -> dict:
     return {
         "n_pages": 3,
@@ -99,16 +111,19 @@ def test_hybrid_store_and_query_ranks_copy_above_threshold_and_excludes_self(tmp
         assert store.stats()["papers"] == 2
 
         # 1. Exact/near-copy with different sha256 -> caught >= 50% with evidence
-        rep = query_paper(ir_a, store, emb, sha256="sha_new_copy", min_similarity=0.50, top_k=5)
+        rep = _query(ir_a, store, emb, sha256="sha_new_copy", min_similarity=0.50, top_k=5)
         assert len(rep["matches"]) == 1
         assert rep["matches"][0]["paper_id"] == "p_orig"
         assert rep["matches"][0]["similarity_pct"] >= 95.0
         assert rep["matches"][0]["evidence"][0]["kind"] == "exact"
 
-        # 2. Same sha256 -> excluded (never reports itself as plagiarism)
-        rep_self = query_paper(ir_a, store, emb, sha256="sha_orig", min_similarity=0.50, top_k=5)
-        assert rep_self["in_memory"] is True
-        assert all(m["paper_id"] != "p_orig" for m in rep_self["matches"])
+        # 2. A different job with identical content is detected; only the actual source job is excluded
+        rep_self = _query(ir_a, store, emb, sha256="sha_orig", min_similarity=0.50, top_k=5)
+        assert rep_self["in_memory"] is False
+        assert rep_self["matches"][0]["paper_id"] == "p_orig"
+        rep_own = _query(ir_a, store, emb, paper_id="p_orig")
+        assert rep_own["in_memory"] is True
+        assert all(m["paper_id"] != "p_orig" for m in rep_own["matches"])
 
         # 3. Delete works cleanly
         assert store.delete_paper("p_orig") is True
@@ -140,7 +155,7 @@ def test_store_switches_between_numpy_ram_and_qdrant_by_threshold(tmp_path):
     try:
         store_np.upsert_paper({"paper_id": "p1", "title": "NeRF", "source": "train_corpus", "batch": "AI01_K15"}, chunks, vecs)
         assert store_np.stats()["search_mode"] == "numpy_ram"
-        rep_np = query_paper(ir, store_np, emb, min_similarity=0.50)
+        rep_np = _query(ir, store_np, emb, min_similarity=0.50)
         assert rep_np["matches"][0]["paper_id"] == "p1"
         assert rep_np["matches"][0]["similarity_pct"] >= 95.0
     finally:
@@ -151,7 +166,7 @@ def test_store_switches_between_numpy_ram_and_qdrant_by_threshold(tmp_path):
     try:
         store_qd.upsert_paper({"paper_id": "p1", "title": "NeRF", "source": "train_corpus", "batch": "AI01_K15"}, chunks, vecs)
         assert store_qd.stats()["search_mode"] == "qdrant"
-        rep_qd = query_paper(ir, store_qd, emb, min_similarity=0.50)
+        rep_qd = _query(ir, store_qd, emb, min_similarity=0.50)
         assert rep_qd["matches"][0]["paper_id"] == "p1"
         assert rep_qd["matches"][0]["similarity_pct"] >= 95.0
     finally:
@@ -192,10 +207,32 @@ def test_local_overlap_alert_when_one_section_exceeds_40_pct_lexical(tmp_path):
                 {"id": "b6", "page": 3, "label": "body_text", "bbox": [0, 25, 100, 80], "text": copied_method},
             ],
         }
-        rep = query_paper(mixed, store, emb, min_similarity=0.50, local_lexical_threshold=0.40)
+        rep = _query(mixed, store, emb, min_similarity=0.50, local_lexical_threshold=0.40)
         assert rep["matches"] == []                         # overall < 50%
         assert len(rep["local_alerts"]) == 1                # caught as local overlap!
         assert rep["local_alerts"][0]["paper_id"] == "p_src"
         assert rep["local_alerts"][0]["max_lexical_pct"] > 40.0
     finally:
         store.close()
+
+
+def test_quote_grounding_tolerates_pdf_formatting():
+    from paperguard.memory.explainer import validate_explanation
+    ev = [{"evidence_id": "e1",
+           "query_snippet": "We propose a novel classi-\nfication  model based on “attention” layers.",
+           "match_snippet": "The ﬁne-tuned network uses attention\nlayers for classification."}]
+    data = {"summary": "s", "limitations": "l", "claims": [{"evidence_id": "e1", "explanation": "x",
+            "query_quote": 'novel classification model based on "attention" layers',
+            "match_quote": "fine-tuned network uses attention layers"}]}
+    assert validate_explanation(data, ev) is data
+
+
+def test_quote_grounding_still_rejects_invented_text():
+    import pytest
+    from paperguard.memory.explainer import validate_explanation
+    ev = [{"evidence_id": "e1", "query_snippet": "We use a ResNet backbone for images.",
+           "match_snippet": "A transformer encoder processes the text."}]
+    data = {"summary": "s", "limitations": "l", "claims": [{"evidence_id": "e1", "explanation": "x",
+            "query_quote": "We use a ViT backbone for images", "match_quote": "transformer encoder processes"}]}
+    with pytest.raises(ValueError):
+        validate_explanation(data, ev)

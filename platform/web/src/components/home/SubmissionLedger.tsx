@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { api } from '../../api'
 import type { Job } from '../../types'
+import { countDoneModules, useGradingMap } from '../../hooks/useGrading'
 
 type Sort = 'new' | 'errors' | 'cons_issues' | 'memory_sim' | 'title' | 'ref_issues'
-type StatusFilter = 'all' | 'errors' | 'cons_issues' | 'memory_match' | 'running' | 'clean' | 'ref_issues'
+type StatusFilter = 'all' | 'errors' | 'cons_issues' | 'memory_match' | 'running' | 'clean' | 'ref_issues' | 'graded' | 'ungraded'
 
 const CheckStrokeIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -29,6 +30,7 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [sort, setSort] = useState<Sort>('new')
+  const gradingMap = useGradingMap()
 
   async function remove(id: string) {
     if (!confirm('Xoá bài này và toàn bộ kết quả kiểm tra? Thao tác không thể hoàn tác.')) return
@@ -83,6 +85,10 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
         const counts = j.references?.counts
         const hasRefIssue = (counts?.problem ?? 0) > 0 || (counts?.uncited ?? 0) > 0 || j.references?.attention
         if (!hasRefIssue) return false
+      } else if (statusFilter === 'graded') {
+        if (!gradingMap[j.id]?.graded) return false
+      } else if (statusFilter === 'ungraded') {
+        if (gradingMap[j.id]?.graded) return false
       }
 
       return true
@@ -124,7 +130,7 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
     }
     // Default 'new': preserve backend order (created descending)
     return list
-  }, [jobs, q, show, statusFilter, sort])
+  }, [jobs, q, show, statusFilter, sort, gradingMap])
 
   const runningCount = jobs.filter(j => j.status === 'queued' || j.status === 'running').length
   const totalErrorsCount = jobs.reduce((sum, j) => sum + (j.summary?.by_severity.error ?? 0), 0)
@@ -240,6 +246,8 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
               <option value="clean">Hợp chuẩn quy cách (0 lỗi bắt buộc)</option>
               <option value="ref_issues">Cần xác minh trích dẫn / Cảnh báo ảo</option>
               <option value="running">Đang thẩm định</option>
+              <option value="graded">Đã chấm xong</option>
+              <option value="ungraded">Chưa chấm</option>
             </select>
 
             <select
@@ -289,13 +297,14 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
           <table className="ledger-table">
             <colgroup>
               <col className="col-paper" />
-              <col className="col-batch" style={{ width: '96px' }} />
-              <col className="col-findings" style={{ width: '104px' }} />
-              <col className="col-cons" style={{ width: '104px' }} />
-              <col className="col-refs" style={{ width: '146px' }} />
-              <col className="col-memory" style={{ width: '112px' }} />
-              <col className="col-time" style={{ width: '96px' }} />
-              <col className="col-actions" style={{ width: '62px' }} />
+              <col className="col-batch" style={{ width: '88px' }} />
+              <col className="col-findings" style={{ width: '92px' }} />
+              <col className="col-cons" style={{ width: '96px' }} />
+              <col className="col-refs" style={{ width: '132px' }} />
+              <col className="col-memory" style={{ width: '96px' }} />
+              <col className="col-grade" style={{ width: '96px' }} />
+              <col className="col-time" style={{ width: '88px' }} />
+              <col className="col-actions" style={{ width: '76px' }} />
             </colgroup>
             <thead>
               <tr>
@@ -305,6 +314,7 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
                 <th className="th-num">Nhất quán</th>
                 <th className="th-num">Trích dẫn</th>
                 <th className="th-num">Đạo văn</th>
+                <th className="th-num">Chấm bài</th>
                 <th className="th-num">Nộp lúc</th>
                 <th className="th-actions" aria-label="Thao tác" />
               </tr>
@@ -391,14 +401,38 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
                       />
                     </td>
 
-                    {/* 7. TIME */}
+                    {/* 7. GRADING STATUS */}
+                    <td className="td-num">
+                      {(() => {
+                        const g = gradingMap[j.id]
+                        if (g?.graded) {
+                          return (
+                            <span className="grade-badge is-done" title="Giảng viên đã xác nhận chấm xong">
+                              <CheckStrokeIcon />
+                              <span>Đã chấm</span>
+                            </span>
+                          )
+                        }
+                        const doneCount = countDoneModules(g)
+                        if (doneCount > 0) {
+                          return (
+                            <span className="grade-badge is-prog" title={`Đã xác nhận ${doneCount}/4 module`}>
+                              {doneCount}/4 mục
+                            </span>
+                          )
+                        }
+                        return <span className="grade-todo">Chưa chấm</span>
+                      })()}
+                    </td>
+
+                    {/* 8. TIME */}
                     <td className="td-num">
                       <span className="time-text" title={j.created_at.replace('T', ' ')}>
                         {formatDateTime(j.created_at)}
                       </span>
                     </td>
 
-                    {/* 8. ACTIONS */}
+                    {/* 9. ACTIONS */}
                     <td className="td-actions">
                       <div className="row-actions">
                         <button

@@ -21,6 +21,8 @@ sys.path.insert(0, str(ROOT / "src"))
 import openpyxl
 import torch
 
+from paperguard.memory.reranker import DEFAULT_RERANKER
+from transformers import AutoTokenizer
 from paperguard.config import load_settings
 from paperguard.memory import DEFAULT_MODEL, Embedder, MemoryStore, chunk_v2_pages
 
@@ -89,7 +91,8 @@ def main():
 
     print(f"[3/4] Loading embedding model {model_name} on {device} ...")
     embedder = Embedder(model_name, device=device)
-    store = MemoryStore(out_dir, dim=embedder.dim, backend="local")
+    verifier_tokenizer = AutoTokenizer.from_pretrained(mem_cfg.get("reranker_model", DEFAULT_RERANKER))
+    store = MemoryStore(out_dir, dim=embedder.dim, backend="local", embedding_model=model_name)
 
     print(f"[4/4] Chunking, embedding & indexing into {out_dir} ...")
     indexed = skipped = empty = total_chunks = 0
@@ -97,7 +100,7 @@ def main():
         if not args.force and store.has_paper(paper_id=pid):
             skipped += 1
             continue
-        front, chunks = chunk_v2_pages(by_paper[pid])
+        front, chunks = chunk_v2_pages(by_paper[pid], tokenizer=(embedder.tokenizer, verifier_tokenizer))
         if not chunks:
             empty += 1
             continue

@@ -1,11 +1,25 @@
-"""Module 4 — Paper Memory: Qdrant + SQLite section store and hybrid similarity retrieval."""
+"""Module 4 — Semantic Paper Memory and optional grounded explanations."""
 from __future__ import annotations
 
 import threading
+import hashlib
+import json
 from pathlib import Path
 
 from .chunker import chunk_paper_ir, chunk_v2_pages
-from .embedder import DEFAULT_MODEL, Embedder, get_embedder
+DEFAULT_MODEL = "BAAI/bge-small-en-v1.5"
+
+
+def get_embedder(model_name=DEFAULT_MODEL, device="cpu"):
+    from .embedder import get_embedder as load
+    return load(model_name, device)
+
+
+def __getattr__(name):
+    if name == "Embedder":
+        from .embedder import Embedder
+        return Embedder
+    raise AttributeError(name)
 from .matcher import SCHEMA, hybrid_chunk_score, lexical_overlap, query_paper
 from .store import MemoryStore
 
@@ -14,17 +28,31 @@ _STORE: MemoryStore | None = None
 _STORE_KEY: tuple | None = None
 
 
+def config_fingerprint(cfg: dict) -> str:
+    from .chunker import CHUNK_VERSION
+    # No credentials in reports. Include only options that change retrieval decisions.
+    keys = ("model", "reranker_model", "semantic_threshold", "retrieval_floor", "min_similarity",
+            "max_pairs_per_chunk", "per_chunk_hits", "top_k")
+    return hashlib.sha256(json.dumps([SCHEMA, CHUNK_VERSION, {k: cfg.get(k) for k in keys}],
+                                    sort_keys=True).encode()).hexdigest()
+
+
 def get_store(cfg: dict, data_dir: str | Path) -> MemoryStore:
     global _STORE, _STORE_KEY
     mem_dir = Path(cfg.get("dir") or (Path(data_dir) / "memory"))
     backend = cfg.get("backend", "local")
     remote_url = cfg.get("remote_url")
     np_max = int(cfg.get("numpy_max_vectors", 100_000))
-    key = (str(mem_dir.resolve()), backend, remote_url, np_max)
+    model = cfg.get("model", DEFAULT_MODEL)
+    dim = int(cfg.get("embedding_dim", 384))
+    key = (str(mem_dir.resolve()), backend, remote_url, np_max, model, dim, cfg.get("api_key"))
     with _LOCK:
         if _STORE is None or _STORE_KEY != key:
-            _STORE = MemoryStore(mem_dir, backend=backend, remote_url=remote_url, api_key=cfg.get("api_key"),
-                                 numpy_max_vectors=np_max)
+            if _STORE is not None:
+                _STORE.close()
+                _STORE = None
+            _STORE = MemoryStore(mem_dir, dim=dim, backend=backend, remote_url=remote_url, api_key=cfg.get("api_key"),
+                                 numpy_max_vectors=np_max, embedding_model=model)
             _STORE_KEY = key
         return _STORE
 
@@ -35,7 +63,9 @@ def check_paper_memory(paper: dict, cfg: dict, data_dir: str | Path, *,
     try:
         store = get_store(cfg, data_dir)
         emb = get_embedder(cfg.get("model", DEFAULT_MODEL), cfg.get("device", "cpu"))
-        return query_paper(
+        from .reranker import get_verifier, DEFAULT_RERANKER
+        verifier = get_verifier(cfg.get("reranker_model", DEFAULT_RERANKER), cfg.get("device", "cpu"))
+        rep = query_paper(
             paper, store, emb,
             sha256=sha256,
             paper_id=paper_id,
@@ -43,19 +73,32 @@ def check_paper_memory(paper: dict, cfg: dict, data_dir: str | Path, *,
             min_similarity=float(cfg.get("min_similarity", 0.50)),
             local_lexical_threshold=float(cfg.get("local_lexical_threshold", 0.40)),
             sem_floor=float(cfg.get("sem_floor", 0.65)),
+            verifier=verifier,
+            semantic_threshold=float(cfg.get("semantic_threshold", 0.80)),
+            retrieval_floor=float(cfg.get("retrieval_floor", 0.65)),
+            max_pairs_per_chunk=int(cfg.get("max_pairs_per_chunk", 8)),
+            per_chunk_hits=int(cfg.get("per_chunk_hits", 25)),
         )
-    except Exception as e:
-        return {"schema": SCHEMA, "available": False, "error": f"{type(e).__name__}: {e}",
+        rep["config_fingerprint"] = config_fingerprint(cfg)
+        from .explainer import attach_rag_settings
+        return attach_rag_settings(rep, cfg)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Memory verification failed")
+        return {"schema": SCHEMA, "available": False,
+                "error": "Không thể xác minh ngữ nghĩa. Kiểm tra model, kết nối kho và log backend; chưa có kết luận.",
                 "in_memory": False, "matches": [], "local_alerts": [], "related": []}
 
 
 def save_job_to_memory(paper: dict, job: dict, cfg: dict, data_dir: str | Path) -> dict:
     """Index a finished job's PaperIR into Paper Memory under paper_id = job:<id>."""
-    chunks = chunk_paper_ir(paper)
+    emb = get_embedder(cfg.get("model", DEFAULT_MODEL), cfg.get("device", "cpu"))
+    from .reranker import get_verifier, DEFAULT_RERANKER
+    verifier = get_verifier(cfg.get("reranker_model", DEFAULT_RERANKER), cfg.get("device", "cpu"))
+    chunks = chunk_paper_ir(paper, tokenizer=(emb.tokenizer, verifier.tokenizer))
     if not chunks:
         raise ValueError("Bài báo không có đủ nội dung văn bản để lưu vào Paper Memory.")
     store = get_store(cfg, data_dir)
-    emb = get_embedder(cfg.get("model", DEFAULT_MODEL), cfg.get("device", "cpu"))
     vecs = emb.encode([c["text"] for c in chunks])
     front = paper.get("front") or {}
     meta = {
