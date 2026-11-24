@@ -12,6 +12,8 @@ class SemanticVerifier:
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+        if device == "auto":
+            device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model_name = model_name
         self.device = device
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
