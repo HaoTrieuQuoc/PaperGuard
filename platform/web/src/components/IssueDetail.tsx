@@ -3,7 +3,35 @@ import { api } from '../api'
 import type { Paper } from '../types'
 import { SEV_HEX, where, type Issue, type ReviewState } from '../issues'
 
-/** Body of an opened issue card: where the problem is, what is wrong, and editorial guidance. */
+interface TeacherComment {
+  id: string
+  text: string
+  time: string
+}
+
+function loadComments(commentsKey: string, legacyNoteKey: string): TeacherComment[] {
+  try {
+    const raw = localStorage.getItem(commentsKey)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+    const legacy = localStorage.getItem(legacyNoteKey)?.trim()
+    if (legacy) {
+      return [{ id: 'legacy', text: legacy, time: '' }]
+    }
+  } catch {
+    // storage unavailable
+  }
+  return []
+}
+
+function nowTime(): string {
+  const d = new Date()
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** Body of an opened issue card: where the problem is, detail + LNCS guideline, and lecturer comments. */
 export default function IssueBody({
   id,
   issue,
@@ -30,37 +58,45 @@ export default function IssueBody({
   const ev = f.evidence.find(e => e.bbox) ?? f.evidence[0]
   const pg = ev ? paper.pages[ev.page - 1] : undefined
 
-  const [copied, setCopied] = useState(false)
-  const [showNotes, setShowNotes] = useState(false)
-  const noteKey = `pg-note-${id}-${issue.key}`
-  const [note, setNote] = useState(() => {
-    try {
-      return localStorage.getItem(noteKey) || ''
-    } catch {
-      return ''
-    }
-  })
+  const commentsKey = `pg-comments-${id}-${issue.key}`
+  const legacyNoteKey = `pg-note-${id}-${issue.key}`
 
-  const copyLatex = (latex: string) => {
-    navigator.clipboard.writeText(latex)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
+  const [comments, setComments] = useState<TeacherComment[]>(() => loadComments(commentsKey, legacyNoteKey))
+  const [draft, setDraft] = useState('')
+  const [showNotes, setShowNotes] = useState(() => loadComments(commentsKey, legacyNoteKey).length > 0)
 
-  const saveNote = (val: string) => {
-    setNote(val)
+  const persistComments = (next: TeacherComment[]) => {
+    setComments(next)
     try {
-      if (val.trim()) {
-        localStorage.setItem(noteKey, val)
+      if (next.length) {
+        localStorage.setItem(commentsKey, JSON.stringify(next))
       } else {
-        localStorage.removeItem(noteKey)
+        localStorage.removeItem(commentsKey)
       }
+      localStorage.removeItem(legacyNoteKey)
     } catch {
       // storage unavailable: keep in memory
     }
   }
 
+  const pushComment = () => {
+    const text = draft.trim()
+    if (!text) return
+    const item: TeacherComment = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      text,
+      time: nowTime(),
+    }
+    persistComments([...comments, item])
+    setDraft('')
+  }
+
+  const deleteComment = (cid: string) => {
+    persistComments(comments.filter(c => c.id !== cid))
+  }
+
   const guide = issue.rule.guide
+  const guidelineText = guide?.why ?? issue.rule.description
 
   return (
     <div className="ibody">
@@ -124,14 +160,27 @@ export default function IssueBody({
         </figure>
       )}
 
-      {/* Finding message */}
+      {/* Finding message + Springer LNCS Guideline merged into Detail box */}
       <div className="issue-msg-box">
         <p className="msg">
           <b>Chi tiết:</b> {f.message}
         </p>
+        {(guidelineText || issue.rule.reference) && (
+          <div className="msg-guideline">
+            <div className="guide-head">
+              <span>Quy định Springer LNCS</span>
+              {issue.rule.reference && (
+                <span className="guide-ref" title={issue.rule.reference}>
+                  {issue.rule.reference}
+                </span>
+              )}
+            </div>
+            {guidelineText && <p className="guide-why">{guidelineText}</p>}
+          </div>
+        )}
       </div>
 
-      {/* Comparison: Expected vs Actual (changed to 'Trong bài' for academic editorial calm) */}
+      {/* Comparison: Expected vs Actual */}
       {(f.expected || f.actual) && (
         <div className="compare">
           <div className="want">
@@ -145,54 +194,9 @@ export default function IssueBody({
         </div>
       )}
 
-      {/* Editorial Rule Guidelines & Recommendations */}
-      {(guide || issue.rule.description || issue.rule.reference) && (
-        <div className="guide-box">
-          <div className="guide-head">
-            <span>Quy định Springer LNCS</span>
-            {issue.rule.reference && (
-              <span className="guide-ref" title={issue.rule.reference}>
-                {issue.rule.reference}
-              </span>
-            )}
-          </div>
-
-          {(guide?.why || issue.rule.description) && (
-            <p className="guide-why">{guide?.why ?? issue.rule.description}</p>
-          )}
-
-          {guide?.fix && guide.fix.length > 0 && (
-            <div className="guide-fix-block">
-              <span className="guide-subhead">Hướng dẫn khắc phục:</span>
-              <ol className="guide-steps">
-                {guide.fix.map((step, idx) => (
-                  <li key={idx}>{step}</li>
-                ))}
-              </ol>
-            </div>
-          )}
-
-          {guide?.latex && (
-            <div className="guide-code-box">
-              <div className="guide-code-bar">
-                <span>LaTeX mẫu</span>
-                <button
-                  type="button"
-                  onClick={() => copyLatex(guide.latex!)}
-                  title="Sao chép đoạn mã LaTeX"
-                >
-                  {copied ? '✓ Đã sao chép' : 'Sao chép'}
-                </button>
-              </div>
-              <pre>{guide.latex}</pre>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Teacher Notes / Comments section */}
+      {/* Teacher Comments section (Enter to push comment immediately) */}
       <div className="comment-section">
-        {!showNotes && !note && (
+        {!showNotes && comments.length === 0 ? (
           <button
             type="button"
             className="comment-toggle-btn"
@@ -200,25 +204,57 @@ export default function IssueBody({
           >
             💬 Thêm nhận xét của giảng viên…
           </button>
-        )}
-
-        {(showNotes || note) && (
+        ) : (
           <div className="comment-box">
             <div className="comment-header">
-              <span className="comment-title">Nhận xét của giảng viên:</span>
-              <button
-                type="button"
-                className="comment-close-btn"
-                onClick={() => setShowNotes(false)}
-              >
-                Ẩn
-              </button>
+              <span className="comment-title">
+                Nhận xét của giảng viên{comments.length > 0 ? ` (${comments.length})` : ''}
+              </span>
+              {comments.length === 0 && (
+                <button
+                  type="button"
+                  className="comment-close-btn"
+                  onClick={() => setShowNotes(false)}
+                >
+                  Ẩn
+                </button>
+              )}
             </div>
+
+            {comments.length > 0 && (
+              <ul className="comment-list">
+                {comments.map(c => (
+                  <li key={c.id} className="comment-item">
+                    <span className="comment-item-text">{c.text}</span>
+                    <span className="comment-item-meta">
+                      {c.time && <span className="comment-item-time">{c.time}</span>}
+                      <button
+                        type="button"
+                        className="comment-del-btn"
+                        onClick={() => deleteComment(c.id)}
+                        title="Xoá nhận xét"
+                        aria-label="Xoá nhận xét"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
             <textarea
               className="comment-textarea"
-              placeholder="Ghi chú đánh giá dành riêng cho bài này (ví dụ: Yêu cầu sinh viên chỉnh sửa trước khi nộp)…"
-              value={note}
-              onChange={e => saveNote(e.target.value)}
+              rows={2}
+              placeholder="Nhập nhận xét rồi nhấn Enter để gửi…"
+              value={draft}
+              onChange={e => setDraft(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  pushComment()
+                }
+              }}
             />
           </div>
         )}
@@ -266,15 +302,6 @@ export default function IssueBody({
             </button>
           </div>
         )}
-
-        <button
-          type="button"
-          className="b2 link next-btn"
-          onClick={onNext}
-          title="Chuyển sang mục tiếp theo (Phím tắt: J)"
-        >
-          Mục tiếp → <kbd className="act-kbd">J</kbd>
-        </button>
       </div>
     </div>
   )

@@ -217,9 +217,6 @@ export default function FormatTab({ id, result, focus }: { id: string; result: J
                   : `${format.summary.pass} yêu cầu đạt`}
               </span>
             </div>
-            <div className="side-head-hint" title="Sử dụng phím J / K để duyệt nhanh các lỗi">
-              <kbd>J</kbd> <kbd>K</kbd> duyệt
-            </div>
           </div>
 
           <div className="seg3" role="tablist">

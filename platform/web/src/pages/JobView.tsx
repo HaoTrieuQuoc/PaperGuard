@@ -81,7 +81,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
   const memCount = job.memory && !job.memory.error ? job.memory.matches : null
   const memLocal = job.memory && !job.memory.error ? (job.memory.local_alerts ?? 0) : 0
   const titleText = result?.paper.front.title?.text ?? job.summary?.title ?? job.file_name
-  const authorsText = result?.paper.front.authors?.text ?? (job.summary?.authors?.length ? job.summary.authors.join(', ') : null)
+  const authorsText = cleanAuthors(job.summary?.authors, result?.paper.front.authors?.text)
   const rejected = result?.format.rejected ?? job.summary?.rejected
 
   const go = (t: string, rule?: string) => {
@@ -152,53 +152,6 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
               </div>
             )}
           </div>
-
-          {/* Quick Action Buttons */}
-          {result && (
-            <div className="job-actions">
-              <a
-                className="btn ghost small"
-                href={api.pdfUrl(id)}
-                target="_blank"
-                rel="noreferrer"
-                title="Mở file PDF gốc trong tab mới"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                  <polyline points="15 3 21 3 21 9" />
-                  <line x1="10" y1="14" x2="21" y2="3" />
-                </svg>
-                Mở PDF
-              </a>
-
-              <a
-                className="btn ghost small"
-                href={api.reportUrl(id)}
-                title="Tải báo cáo kiểm tra dạng JSON"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                Tải JSON
-              </a>
-
-              <button
-                type="button"
-                className="btn ghost small"
-                onClick={() => window.print()}
-                title="In hoặc xuất báo cáo ra PDF"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="6 9 6 2 18 2 18 9" />
-                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                  <rect x="6" y="14" width="12" height="8" />
-                </svg>
-                In báo cáo
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Diagnostic Notice for Wrong Template / Rejection */}
@@ -287,6 +240,37 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
       )}
     </div>
   )
+}
+
+function cleanAuthors(summaryAuthors?: string[], rawBlock?: string | null): string | null {
+  const noiseRe = /(https?:\/\/|www\.|github\.com|gitlab\.com|arxiv\.org|orcid|@|\b(university|institute|department|faculty|school|laboratory|lab|college|center|centre|corp|inc\.|ltd\.|research|hospital|academy|trường|đại học|khoa|viện|học viện)\b)/i
+  const cleanName = (s: string) =>
+    s
+      .replace(/https?:\/\/\S+/gi, '')
+      .replace(/\S+@\S+/g, '')
+      .replace(/\[[^\]]*\]|\([^)]*\)/g, '')
+      .replace(/[0-9*†‡§¶]+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  const filterList = (items: string[]) =>
+    items
+      .map(cleanName)
+      .filter(s => s.length >= 2 && s.length <= 50 && !noiseRe.test(s) && /[a-zA-ZÀ-ỹ]/.test(s))
+
+  if (summaryAuthors?.length) {
+    const cleaned = filterList(summaryAuthors)
+    if (cleaned.length) return cleaned.join(', ')
+  }
+
+  if (rawBlock) {
+    const firstLine = rawBlock.split(/\r?\n/)[0] ?? ''
+    const parts = firstLine.split(/,|;|\band\b|&/i)
+    const cleaned = filterList(parts)
+    if (cleaned.length) return cleaned.join(', ')
+  }
+
+  return null
 }
 
 function Progress({ job }: { job: Job }) {

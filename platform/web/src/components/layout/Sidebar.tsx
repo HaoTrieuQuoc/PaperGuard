@@ -131,6 +131,15 @@ export default function Sidebar({ jobId, tab, health, healthErr }: Props) {
     })
   }
 
+  const collapseOnNavigate = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    clearTimer()
+    e.currentTarget.blur()
+    if (!pinned) {
+      setHovered(false)
+      setFocused(false)
+    }
+  }
+
   return (
     <div className={`sidebar-slot ${pinned ? 'is-pinned' : ''}`}>
       <aside
@@ -138,7 +147,9 @@ export default function Sidebar({ jobId, tab, health, healthErr }: Props) {
         aria-label="Điều hướng chính"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        onFocus={() => setFocused(true)}
+        onFocus={e => {
+          if (e.target.matches(':focus-visible')) setFocused(true)
+        }}
         onBlur={e => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
         }}
@@ -150,7 +161,12 @@ export default function Sidebar({ jobId, tab, health, healthErr }: Props) {
         }}
       >
         <div className="sidebar-brand">
-          <a className="brand-link" href="#/" title="PaperGuard - Thẩm định & Đối soát bài báo học thuật">
+          <a
+            className="brand-link"
+            href="#/"
+            onClick={collapseOnNavigate}
+            title="PaperGuard - Thẩm định & Đối soát bài báo học thuật"
+          >
             <span className="brand-logo-wrap" aria-hidden="true">
               <span className="brand-logo">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -181,6 +197,7 @@ export default function Sidebar({ jobId, tab, health, healthErr }: Props) {
           <a
             className={`nav-item ${!jobId ? 'active' : ''}`}
             href="#/"
+            onClick={collapseOnNavigate}
             title="Kho bài nộp"
           >
             <span className="nav-icon">
@@ -203,6 +220,7 @@ export default function Sidebar({ jobId, tab, health, healthErr }: Props) {
                   key={t.id}
                   className={`nav-item ${tab === t.id ? 'active' : ''}`}
                   href={`#/jobs/${jobId}/${t.id}`}
+                  onClick={collapseOnNavigate}
                   title={t.label}
                 >
                   <span className="nav-icon">

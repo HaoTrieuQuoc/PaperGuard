@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { ConsReport, JobResult, MemoryReport, RefCounts, RefReport } from '../types'
-import { LABEL_COLORS, LABEL_DESC, LABEL_ORDER, STAGE_VI } from '../labels'
+import { STAGE_VI } from '../labels'
 import { buildIssues } from '../issues'
 import overviewCss from '../styles/overview.css?inline'   // mounted with the component only
 
-const SEV_TEXT = { error: 'Bắt buộc sửa', warning: 'Nên sửa', info: 'Gợi ý' } as const
 const sec = (ms: number | undefined | null) =>
   ms == null ? '—' : `${(ms / 1000).toFixed(1).replace('.', ',')} giây`
 
@@ -58,11 +57,8 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   const issues = buildIssues(format)
   const todo = issues.filter(i => !i.advisory)
   const tips = issues.filter(i => i.advisory).length
-  const nErr = todo.filter(i => i.severity === 'error').length
-  const nWarn = todo.length - nErr
   const core = format.summary.core
 
-  const [showProfile, setShowProfile] = useState(false)
   const [showTech, setShowTech] = useState(false)
   const [activePipe, setActivePipe] = useState<PipeId>('format')
 
@@ -198,10 +194,6 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
           val: 'Sạch',
           sub: 'Không có dấu hiệu đạo văn',
         }
-
-  // LayoutNet v2 12-label distribution
-  const counts: Record<string, number> = {}
-  paper.blocks.forEach(b => { counts[b.label] = (counts[b.label] ?? 0) + 1 })
 
   // Full 4-module Technical Pipeline (each module has its own distinct color)
   const formatMs = t.total_ms || (t.parse_ms + t.layout_ms + t.structure_ms + t.format_ms)
@@ -373,38 +365,26 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         </div>
       </section>
 
-      {/* 2 & 3. Priority Issues & Category Breakdown (preserved) */}
+      {/* 2 & 3. Paper Outline (replaces Priority Issues) & Category Breakdown */}
       <div className="ov-grid two">
         <section className="card">
           <div className="rubric-header">
-            <h3>Yêu cầu chỉnh sửa quy chuẩn cần ưu tiên</h3>
-            <span className="card-sub">{todo.length ? `${nErr} bắt buộc · ${nWarn} nên sửa` : 'Đã đạt chuẩn'}</span>
+            <h3>Dàn ý bài viết</h3>
+            <span className="card-sub">{paper.sections.length} đề mục</span>
           </div>
-          {todo.length === 0 ? (
-            <p className="muted small" style={{ margin: '14px 0' }}>Không ghi nhận lỗi định dạng nào trong các tiêu chí bắt buộc.</p>
+          {paper.sections.length === 0 ? (
+            <p className="muted small" style={{ margin: '14px 0' }}>Không nhận diện được tiêu đề mục. Vui lòng kiểm tra lại cấu trúc PDF.</p>
           ) : (
-            <ol className="todo">
-              {todo.slice(0, 6).map(i => (
-                <li key={i.key}>
-                  <button onClick={() => navigate('format', i.key)}>
-                    <span className={`no ${i.severity}`}>{i.no}</span>
-                    <span className="body">
-                      <b>{i.rule.guide?.issue ?? i.rule.title}</b>
-                      <span className="muted small">
-                        {SEV_TEXT[i.severity]} · {i.pages.length ? `trang ${i.pages.slice(0, 5).join(', ')}` : 'cả bài'}
-                        {i.findings.length > 1 ? ` · ${i.findings.length} vị trí` : ''}
-                      </span>
-                    </span>
-                    <span className="go">›</span>
-                  </button>
+            <ol className="ov-outline-list">
+              {paper.sections.map(s => (
+                <li key={s.id} className={`ov-out-row lvl${Math.min(s.level, 3)}`}>
+                  <span className="ov-out-num">{s.number ?? '•'}</span>
+                  <span className="ov-out-text" title={s.title}>{s.title}</span>
+                  <span className="ov-out-dots" aria-hidden="true" />
+                  <span className="ov-out-pg">tr. {s.page}</span>
                 </li>
               ))}
             </ol>
-          )}
-          {todo.length > 6 && (
-            <button className="btn ghost small" style={{ marginTop: 12, width: '100%', justifyContent: 'center' }} onClick={() => navigate('format', 'view:fix')}>
-              Xem toàn bộ {todo.length} lỗi trên bài →
-            </button>
           )}
         </section>
 
@@ -453,96 +433,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         </section>
       </div>
 
-      {/* 4. Document Profile + 12-Label Bento Grid (3x4) & Clean Dotted Outline */}
-      {!rejected && (
-        <section className="card tech">
-          <button
-            className="tech-head"
-            onClick={() => setShowProfile(!showProfile)}
-            aria-expanded={showProfile}
-          >
-            <span>
-              <h3>Hồ sơ tài liệu &amp; Dàn ý bài viết ({paper.sections.length} đề mục)</h3>
-            </span>
-            <span className="tech-toggle">
-              {showProfile ? 'Thu gọn' : 'Xem chi tiết'}
-              <span className={`ov-chev${showProfile ? ' is-open' : ''}`}><ChevronDownIcon /></span>
-            </span>
-          </button>
-
-          {showProfile && (
-            <div className="ov-profile-split">
-              {/* Left: Metadata + 12-Label Bento Grid (3x4) */}
-              <div>
-                <div className="ov-meta-rows">
-                  <div className="ov-meta-row">
-                    <span className="ov-meta-k">Tên bài báo</span>
-                    <span className={`ov-meta-v${paper.front.title ? '' : ' is-miss'}`}>
-                      {paper.front.title?.text ?? 'Không tìm thấy tiêu đề'}
-                    </span>
-                  </div>
-                  <div className="ov-meta-row">
-                    <span className="ov-meta-k">Tác giả &amp; Đơn vị</span>
-                    <span className={`ov-meta-v is-sub${paper.front.authors ? '' : ' is-miss'}`}>
-                      {paper.front.authors?.text
-                        ? paper.front.authors.text.replace(/\s+/g, ' ').slice(0, 140)
-                        : 'Chưa nhận diện hoặc bản ẩn danh'}
-                    </span>
-                  </div>
-                  <div className="ov-meta-row">
-                    <span className="ov-meta-k">Từ khoá (Keywords)</span>
-                    <span className={`ov-meta-v is-sub${paper.front.keywords?.items.length ? '' : ' is-miss'}`}>
-                      {paper.front.keywords?.items.length
-                        ? paper.front.keywords.items.join(', ')
-                        : 'Chưa phát hiện từ khoá'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="ov-meta-k" style={{ marginBottom: 8 }}>Phân bố 12 nhãn bố cục (LayoutNet v2)</div>
-                <div className="ov-bento12">
-                  {LABEL_ORDER.map(label => {
-                    const cnt = counts[label] ?? 0
-                    return (
-                      <div key={label} className={`ov-b-chip${cnt === 0 ? ' is-zero' : ''}`} title={LABEL_DESC[label]}>
-                        <div className="ov-b-top">
-                          <span className="ov-b-code">
-                            <span className="ov-b-dot" style={{ background: LABEL_COLORS[label] }} />
-                            <span>{label}</span>
-                          </span>
-                          <span className="ov-b-num">{cnt}</span>
-                        </div>
-                        <div className="ov-b-desc">{LABEL_DESC[label]}</div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Right: Clean Dotted Outline (NO gray canonical badges) */}
-              <div>
-                <div className="ov-meta-k" style={{ marginBottom: 8 }}>Dàn ý bài viết ({paper.sections.length} đề mục)</div>
-                {paper.sections.length === 0 ? (
-                  <p className="muted small">Không nhận diện được tiêu đề mục. Vui lòng kiểm tra lại cấu trúc PDF.</p>
-                ) : (
-                  <ol className="ov-outline-list">
-                    {paper.sections.map(s => (
-                      <li key={s.id} className={`ov-out-row lvl${Math.min(s.level, 3)}`}>
-                        <span className="ov-out-num">{s.number ?? '•'}</span>
-                        <span className="ov-out-text" title={s.title}>{s.title}</span>
-                        <span className="ov-out-dots" aria-hidden="true" />
-                        <span className="ov-out-pg">tr. {s.page}</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* 5. Collapsible 4-Module Technical Pipeline (Collapsed by default, distinct color per module) */}
+      {/* 4. Collapsible 4-Module Technical Pipeline (Collapsed by default, distinct color per module) */}
       <section className="card tech">
         <button
           className="tech-head"
