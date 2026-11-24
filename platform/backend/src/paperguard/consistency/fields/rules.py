@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 
 CITE = re.compile(r"\[(?:CITE|[\d,\s–-]+)\]")
-NUM = r"(?:\d+(?:[.,]\d+)?(?:\s*[×x]\s*10\s*[-−]?\s*\d+|e[-−]?\d+)?\s*[kKM]?)"
+NUM = r"(?:\d+(?:,\d{3})*(?:\s*\.\s*\d+)?(?:\s*[×x·]\s*10\s*[-−]?\s*\d+|[eE][+-−]?\d+)?\s*[kKM%]?)"
 
 OPTIMIZER = re.compile(r"\b(AdamW|AdaBelief|Adafactor|Adagrad|AdaGrad|Adadelta|Adam|Nadam|RMSProp|RMSprop|SGD|"
                        r"LAMB|LARS|Lion|stochastic gradient descent)\b")

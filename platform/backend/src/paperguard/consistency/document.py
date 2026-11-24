@@ -177,7 +177,7 @@ def split_sentences(text: str) -> list[tuple[int, int]]:
     for m in re.finditer(r"[.!?](?=\s+[\"“(\[]?[A-Z0-9])", text):
         end = m.end()
         head = text[start:end]
-        if ABBREV.search(head) or re.search(r"\d\.$", head) and re.match(r"\s+\d", text[end:]):
+        if ABBREV.search(head) or re.search(r"\d\s*\.$", head) and re.match(r"\s+\d", text[end:]):
             continue
         if SEG_FIX:
             # "(63.19% vs . 44.75% of ...)": the PDF text puts a space before the period of an abbreviation

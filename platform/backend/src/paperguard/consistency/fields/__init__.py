@@ -152,6 +152,7 @@ CITE_OPEN = re.compile(r"\[[\d,;\s–-]*$")             # "ZoeDepth [10]": a cit
 CITE_CLOSE = re.compile(r"^[\d,;\s–-]*\]")
 SCI_TAIL = re.compile(r"^\s?[−-]\s?\d{1,2}(?![\d.])")  # PDF text "10 −6" for 10^-6: the tagger stops at "10"
 DEC_TAIL = re.compile(r"^\s*\.\s*\d+(?:[eE][+-]?\d+)?")  # PDF text "0 . 9" or truncated "0" before ".9"
+TOKEN_TAIL = re.compile(r"^(?:[^\s,;:\)\]}]|,\d{3}(?!\d))+")  # extend truncated numeric value until whitespace/list sep
 PCT_TAIL = re.compile(r"^\s*%")                          # PDF text "45 %" where "%" was split off
 LIST_SEP = re.compile(r"^\s*(?:,\s*and|,|and)\s*(?:the\s+)?$")
 VAL_LIST_SEP = re.compile(r"^\s*(?:,\s*and|,|and|or|to|/|–|-|vs\.?)\s*(?:the\s+)?$", re.I)
@@ -178,6 +179,14 @@ def clean_spans(text: str, spans: list[dict]) -> list[dict]:
         if x["label"] in ("VALUE", "HPARAM_VALUE"):
             if CITE_OPEN.search(text[:x["s"]]) and CITE_CLOSE.match(text[x["e"]:]):
                 continue
+            raw = text[x["s"]:x["e"]]
+            if re.search(r"\d", raw):
+                mt = TOKEN_TAIL.match(text[x["e"]:])
+                if mt:
+                    x["e"] += mt.end()
+                    raw = text[x["s"]:x["e"]]
+            while x["e"] > x["s"] and text[x["e"] - 1] in ",.;:)]}":
+                x["e"] -= 1
             raw = text[x["s"]:x["e"]]
             if "." not in raw and re.search(r"\d$", raw):
                 md = DEC_TAIL.match(text[x["e"]:])

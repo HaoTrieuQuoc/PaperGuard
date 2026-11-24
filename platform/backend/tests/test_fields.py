@@ -289,3 +289,32 @@ def test_add_explanations_rewrites_old_reports():
                          "message": "Giá trị -1 không hợp lệ cho siêu tham số learning rate."}]}
     f = add_explanations(rep)["findings"][0]
     assert "hyperparameter" in f["message"] and "siêu tham số" not in f["message"] and f["why"] and f["fix"]
+
+
+def test_hparam_decimal_and_list_boundaries():
+    from paperguard.consistency.document import split_sentences
+    from paperguard.consistency.fields import rules as R
+
+    # 1. PDF math decimal "0 . 05" must not split the sentence at "."
+    s_pdf = "We use Adam with weight decay 0 . 05 and learning rate 0 . 001 during training."
+    assert len(split_sentences(s_pdf)) == 1
+    found = [(s_pdf[a:b], lab) for a, b, lab in R.find(s_pdf) if lab == "HPARAM_VALUE"]
+    assert ("0 . 05", "HPARAM_VALUE") in found
+    assert ("0 . 001", "HPARAM_VALUE") in found
+
+    # 2. Truncated "0" before ".05, 0.06" extends until space and strips trailing comma
+    t = "We test weight decay of 0.05, 0.06 and learning rate 1e-4."
+    spans = [
+        sp(t, "weight decay", "HPARAM_NAME"),
+        sp(t, "0", "HPARAM_VALUE", t.index("0.05")),
+        sp(t, "0", "HPARAM_VALUE", t.index("0.06")),
+        sp(t, "learning rate", "HPARAM_NAME"),
+        sp(t, "1", "HPARAM_VALUE", t.index("1e-4")),
+    ]
+    cleaned = [t[x["s"]:x["e"]] for x in F.clean_spans(t, spans) if x["label"] == "HPARAM_VALUE"]
+    assert cleaned == ["0.05", "0.06", "1e-4"]
+
+    # 3. Trailing comma already inside a tagged span is stripped
+    t2 = "We set weight decay to 0.05, 0.06."
+    s2 = [sp(t2, "0.05,", "HPARAM_VALUE"), sp(t2, "0.06.", "HPARAM_VALUE")]
+    assert [t2[x["s"]:x["e"]] for x in F.clean_spans(t2, s2)] == ["0.05", "0.06"]

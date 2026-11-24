@@ -205,16 +205,6 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
         </header>
 
         <div className="side-body mem-body">
-          {corpusPapers === 0 && (
-            <div className="alert warn">
-              Kho Paper Memory đang trống. Chạy <code>python platform/backend/scripts/build_memory_index.py</code> để nạp 640 bài train.
-            </div>
-          )}
-
-          {rep.warnings?.map((w, i) => (
-            <div className="alert warn" role="status" key={i}>{w}</div>
-          ))}
-
           <section>
             <div className="mem-sec-head">
               <b className="mem-sec-title">Bài tương đồng cao (≥ {thresholdPct}%)</b>
@@ -300,22 +290,6 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
                   />
                 ))}
               </div>
-            </details>
-          )}
-
-          {(rep.pipeline || rep.rag) && (
-            <details className="mem-sec-divider mem-method">
-              <summary className="mem-details-summary">Thông tin mô hình đối chiếu &amp; giải thích AI</summary>
-              {rep.pipeline && (
-                <p>
-                  Truy xuất: <code>{rep.pipeline.embedding}</code> · Xác minh ngữ nghĩa: <code>{rep.pipeline.verifier}</code> ({rep.pipeline.verified_pairs} cặp đã kiểm tra).
-                </p>
-              )}
-              {rep.rag && (
-                <p>
-                  Giải thích AI: {rep.rag.enabled ? <>đang bật (<code>{rep.rag.model}</code> · {rep.rag.provider || 'llm'})</> : 'chưa cấu hình API key'}. Kết quả giải thích chỉ gửi đoạn bằng chứng đã chọn theo yêu cầu.
-                </p>
-              )}
             </details>
           )}
         </div>
