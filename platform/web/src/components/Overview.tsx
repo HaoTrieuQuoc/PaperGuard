@@ -4,10 +4,43 @@ import type { ConsReport, JobResult, MemoryReport, RefCounts, RefReport } from '
 import { LABEL_COLORS, LABEL_DESC, LABEL_ORDER, STAGE_VI } from '../labels'
 import { buildIssues } from '../issues'
 import overviewCss from '../styles/overview.css?inline'   // mounted with the component only
-import { AlertIcon } from './ui/icons'
 
 const SEV_TEXT = { error: 'Bắt buộc sửa', warning: 'Nên sửa', info: 'Gợi ý' } as const
-const sec = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} giây`
+const sec = (ms: number | undefined | null) =>
+  ms == null ? '—' : `${(ms / 1000).toFixed(1).replace('.', ',')} giây`
+
+const CheckIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+)
+
+const ShieldCheckIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+)
+
+const AlertCircleIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" x2="12" y1="8" y2="12" />
+    <line x1="12" x2="12.01" y1="16" y2="16" />
+  </svg>
+)
+
+const LoaderIcon = () => (
+  <svg className="ov-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
+    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+  </svg>
+)
+
+const ChevronDownIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <polyline points="6 9 12 15 18 9" />
+  </svg>
+)
 
 export interface OverviewProps {
   id: string
@@ -17,6 +50,9 @@ export interface OverviewProps {
   onSelectIssue?: (ruleId: string) => void
 }
 
+type RibbonStatus = 'err' | 'ok' | 'run'
+type PipeId = 'format' | 'refs' | 'cons' | 'memory'
+
 export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue }: OverviewProps) {
   const { paper, format, timings: t } = result
   const issues = buildIssues(format)
@@ -25,8 +61,11 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   const nErr = todo.filter(i => i.severity === 'error').length
   const nWarn = todo.length - nErr
   const core = format.summary.core
+
   const [showProfile, setShowProfile] = useState(false)
   const [showTech, setShowTech] = useState(false)
+  const [activePipe, setActivePipe] = useState<PipeId>('format')
+
   const [refReport, setRefReport] = useState<RefReport | null>(null)
   const [consReport, setConsReport] = useState<ConsReport | null>(null)
   const [consFailed, setConsFailed] = useState(false)
@@ -35,7 +74,8 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
 
   useEffect(() => {
     let stop = false
-    setConsReport(null); setConsFailed(false)
+    setConsReport(null)
+    setConsFailed(false)
     if (format.rejected) return
     api.consistency(id).then(r => { if (!stop) setConsReport(r) }).catch(() => { if (!stop) setConsFailed(true) })
     return () => { stop = true }
@@ -43,19 +83,18 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
 
   useEffect(() => {
     let stop = false
-    setMemReport(null); setMemFailed(false)
+    setMemReport(null)
+    setMemFailed(false)
     api.memory(id).then(r => { if (!stop) setMemReport(r) }).catch(() => { if (!stop) setMemFailed(true) })
     return () => { stop = true }
   }, [id])
 
-  // Unified navigation helper supporting both onGo and onSelectTab/onSelectIssue
   const navigate = (tab: string, rule?: string) => {
     if (onGo) onGo(tab, rule)
     if (onSelectTab) onSelectTab(tab)
     if (rule && onSelectIssue) onSelectIssue(rule)
   }
 
-  // Load references report at overview level for live reference metrics
   useEffect(() => {
     let stop = false
     let timer: number | undefined
@@ -73,220 +112,269 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   }, [id])
 
   const passed = format.rules.filter(r => r.status === 'pass' && r.tier !== 'advisory').length
+  const totalCore = core?.applicable ?? (passed + todo.length)
   const rejected = format.rejected
-
-  // Authoritative Compliance Verdict calculation (Academic Editorial Sheet)
-  const verdict = rejected
-    ? {
-        cls: 'bad',
-        badge: 'BỊ TỪ CHỐI (REJECTED)',
-        title: 'Bài không đúng mẫu Springer LNCS',
-        text: `${rejected.message} Cả bài được tính là sai định dạng, PaperGuard không kiểm tra tiếp các mục khác.`,
-      }
-    : nErr > 0
-    ? {
-        cls: 'bad',
-        badge: 'CẦN ĐIỀU CHỈNH ĐỊNH DẠNG (REVISION REQUIRED)',
-        title: `Phát hiện ${nErr} lỗi định dạng bắt buộc`,
-        text: `Bài báo chưa đáp ứng đầy đủ quy chuẩn xuất bản Springer LNCS ở ${nErr} tiêu chí bắt buộc${nWarn ? ` và có ${nWarn} điểm nên sửa` : ''}.`,
-      }
-    : nWarn > 0
-    ? {
-        cls: 'mid',
-        badge: 'KHUYẾN NGHỊ ĐIỀU CHỈNH (WARNINGS)',
-        title: 'Không có lỗi bắt buộc',
-        text: `Còn ${nWarn} điểm nên sửa theo chuẩn Springer LNCS.`,
-      }
-    : {
-        cls: 'good',
-        badge: 'ĐẠT CHUẨN (PASS)',
-        title: 'Đúng định dạng LNCS',
-        text: 'Không phát hiện lỗi định dạng nào trong các yêu cầu bắt buộc.',
-      }
 
   // Reference statistics
   const refTotal = refReport?.entries.length ?? paper.references.entries.length
   const refCounts = refReport ? (refReport.summary.counts ?? fallbackCounts(refReport)) : null
+  const refRunning = Boolean(refReport && (refReport.online.status === 'pending' || refReport.online.status === 'running'))
 
-  // Document metadata items
-  const figs = paper.captions.filter(c => c.kind === 'figure').length
-  const tabs = paper.captions.filter(c => c.kind === 'table').length
-  const lvl1 = paper.sections.filter(s => s.level === 1).length
-  const lvl2 = paper.sections.filter(s => s.level === 2).length
-  const bodyPt = paper.body.font_size ? `${Math.round(paper.body.font_size * 2) / 2} pt` : '10 pt'
-  const pageWidth = paper.pages[0]?.width ? Math.round(paper.pages[0].width) : null
-  const pageHeight = paper.pages[0]?.height ? Math.round(paper.pages[0].height) : null
+  // Consistency statistics
+  const consInc = consReport?.findings.filter(f => f.label === 'INCOMPATIBLE').length ?? 0
+  const consUnu = (consReport?.findings.length ?? 0) - consInc
+  const consNamed = consReport?.card
+    ? (['MODEL', 'DATASET', 'METRIC'] as const).filter(k => consReport.card![k] !== 'NOT_MENTIONED').length
+    : 0
 
-  const docProfile: { k: string; v: string; ok: boolean; desc?: string }[] = [
-    {
-      k: 'Tên bài báo',
-      v: paper.front.title?.text ?? 'Không tìm thấy tiêu đề',
-      ok: !!paper.front.title,
-    },
-    {
-      k: 'Tác giả & Đơn vị',
-      v: paper.front.authors?.text ? paper.front.authors.text.replace(/\s+/g, ' ').slice(0, 80) : 'Chưa nhận diện hoặc bản ẩn danh',
-      ok: !!paper.front.authors,
-    },
-    {
-      k: 'Tóm tắt (Abstract)',
-      v: paper.front.abstract ? `${paper.front.abstract.n_words} từ (trang ${paper.front.abstract.page})` : 'Không có đoạn tóm tắt',
-      ok: !!paper.front.abstract,
-    },
-    {
-      k: 'Từ khoá (Keywords)',
-      v: paper.front.keywords?.items.length ? `${paper.front.keywords.items.length} từ khoá: ${paper.front.keywords.items.slice(0, 4).join(', ')}${paper.front.keywords.items.length > 4 ? '…' : ''}` : 'Không có từ khoá',
-      ok: !!paper.front.keywords?.items.length,
-    },
-    {
-      k: 'Cấu trúc đề mục',
-      v: `${lvl1} mục chính${lvl2 ? `, ${lvl2} mục con` : ''}`,
-      ok: lvl1 > 0,
-    },
-    {
-      k: 'Minh hoạ & Dữ liệu',
-      v: `${figs} hình, ${tabs} bảng biểu`,
-      ok: true,
-    },
-    {
-      k: 'Công thức toán có đánh số',
-      v: `${paper.equations.length} công thức`,
-      ok: true,
-    },
-    {
-      k: 'Danh mục tài liệu tham khảo',
-      v: `${refTotal} mục tài liệu`,
-      ok: refTotal > 0,
-    },
-    {
-      k: 'Cỡ chữ thân bài & Khổ trang',
-      v: `${bodyPt}${pageWidth && pageHeight ? ` · Khổ ${pageWidth} × ${pageHeight} pt` : ''}`,
-      ok: true,
-    },
-  ]
+  // Memory statistics
+  const memTop = memReport?.matches[0]
+  const memLocal = memReport?.local_alerts?.[0]
 
-  // Pipeline execution & LayoutNet counts
+  // Build 4-module Ribbon data (strict 3 colors: err=red, ok=green, run=blue)
+  const formatRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
+    ? { status: 'err', val: 'Sai mẫu', sub: rejected.message }
+    : todo.length > 0
+    ? { status: 'err', val: `${todo.length} cần sửa`, sub: `${passed}/${totalCore} đạt${tips ? ` · ${tips} gợi ý` : ''}` }
+    : { status: 'ok', val: 'Đạt chuẩn', sub: `${passed}/${totalCore} đạt${tips ? ` · ${tips} gợi ý` : ''}` }
+
+  const refRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
+    ? { status: 'err', val: 'Bỏ qua', sub: 'Bài sai cấu trúc mẫu LNCS' }
+    : !refReport
+    ? { status: 'run', val: 'Đang tải…', sub: 'Kết nối Crossref / OpenAlex' }
+    : refRunning
+    ? { status: 'run', val: 'Đang tra cứu…', sub: `${refReport.online.done}/${refTotal} mục` }
+    : !refTotal
+    ? { status: 'ok', val: '0 mục', sub: 'Không có danh mục TLTK' }
+    : (refCounts?.problem ?? 0) > 0
+    ? {
+        status: 'err',
+        val: `${refCounts?.ok ?? 0}/${refTotal} đạt`,
+        sub: `${refCounts?.problem ?? 0} nghi vấn${refCounts?.web ? ` · ${refCounts.web} nguồn web` : ''}`,
+      }
+    : {
+        status: 'ok',
+        val: `${refCounts?.ok ?? 0}/${refTotal} đạt`,
+        sub: refCounts?.web ? `${refCounts.web} nguồn web` : 'Tất cả đã xác minh',
+      }
+
+  const consRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
+    ? { status: 'err', val: 'Bỏ qua', sub: 'Bài sai cấu trúc mẫu LNCS' }
+    : consFailed || consReport?.error || (consReport && !consReport.available)
+    ? { status: 'err', val: 'Chưa chạy', sub: consReport?.error || consReport?.reason || 'Model chưa sẵn sàng' }
+    : !consReport
+    ? { status: 'run', val: 'Đang chạy…', sub: 'FieldTagger & FieldCompat' }
+    : consReport.findings.length > 0
+    ? {
+        status: 'err',
+        val: consInc > 0 ? `${consInc} không hợp lệ` : `${consUnu} bất thường`,
+        sub: `${consReport.n_pairs ?? 0} cặp kiểm tra · ${consNamed}/3 field`,
+      }
+    : {
+        status: 'ok',
+        val: 'Đạt chuẩn',
+        sub: `${consReport.n_pairs ?? 0} cặp kiểm tra · ${consNamed}/3 field`,
+      }
+
+  const memRibbon: { status: RibbonStatus; val: string; sub: string } =
+    memFailed || memReport?.error || (memReport && !memReport.available)
+      ? { status: 'err', val: 'Chưa chạy', sub: memReport?.error || 'Paper Memory chưa sẵn sàng' }
+      : !memReport
+      ? { status: 'run', val: 'Đang quét…', sub: 'Đối chiếu ngữ nghĩa & từ vựng' }
+      : memTop
+      ? {
+          status: 'err',
+          val: `Giống ${memTop.similarity_pct.toFixed(1)}%`,
+          sub: `${memReport.matches.length} bài khớp${memTop.batch ? ` · Lớp ${memTop.batch}` : ''}`,
+        }
+      : memLocal
+      ? {
+          status: 'err',
+          val: `Trùng cục bộ ${(memLocal.max_lexical_pct ?? 0).toFixed(0)}%`,
+          sub: memLocal.batch ? `Lớp ${memLocal.batch}` : 'Phát hiện trùng đoạn cục bộ',
+        }
+      : {
+          status: 'ok',
+          val: 'Sạch',
+          sub: 'Không có dấu hiệu đạo văn',
+        }
+
+  // LayoutNet v2 12-label distribution
   const counts: Record<string, number> = {}
   paper.blocks.forEach(b => { counts[b.label] = (counts[b.label] ?? 0) + 1 })
-  const stages = [
-    { k: STAGE_VI.parse, v: t.parse_ms, c: 'var(--chart-1)' },
-    { k: STAGE_VI.layout, v: t.layout_ms, c: 'var(--chart-2)' },
-    { k: STAGE_VI.structure, v: t.structure_ms, c: 'var(--chart-3)' },
-    { k: STAGE_VI.format, v: t.format_ms, c: 'var(--chart-4)' },
+
+  // Full 4-module Technical Pipeline (each module has its own distinct color)
+  const formatMs = t.total_ms || (t.parse_ms + t.layout_ms + t.structure_ms + t.format_ms)
+  const consMs = consReport?.elapsed_ms ?? 0
+  const memMs = memReport?.elapsed_ms ?? 0
+  const refEstMs = refReport ? Math.max(400, refTotal * 35) : 0
+  const totalPipelineMs = Math.max(formatMs + refEstMs + consMs + memMs, 1)
+
+  const pipelines: {
+    id: PipeId
+    no: string
+    name: string
+    engine: string
+    elapsed: string
+    ms: number
+    color: string
+    output: string
+    steps: { name: string; time: string }[]
+  }[] = [
+    {
+      id: 'format',
+      no: '01',
+      name: 'Format',
+      engine: 'PyMuPDF + LayoutNet v2',
+      elapsed: sec(formatMs),
+      ms: formatMs,
+      color: 'var(--chart-2)',
+      output: `${totalCore} tiêu chí · ${paper.blocks.length} khối bố cục`,
+      steps: [
+        { name: STAGE_VI.parse, time: sec(t.parse_ms) },
+        { name: STAGE_VI.layout, time: sec(t.layout_ms) },
+        { name: STAGE_VI.structure, time: sec(t.structure_ms) },
+        { name: STAGE_VI.format, time: sec(t.format_ms) },
+      ],
+    },
+    {
+      id: 'refs',
+      no: '02',
+      name: 'Reference',
+      engine: 'Crossref · OpenAlex · arXiv',
+      elapsed: refRunning ? 'Đang chạy…' : refReport ? `${refTotal} mục` : '—',
+      ms: refEstMs,
+      color: 'var(--chart-3)',
+      output: refReport ? `${refCounts?.ok ?? 0}/${refTotal} xác minh` : 'Chờ kết quả',
+      steps: [
+        { name: 'Tách danh mục TLTK & ánh xạ trích dẫn trong bài', time: `${refTotal} mục` },
+        { name: 'Tra cứu song song Crossref / OpenAlex / arXiv', time: refReport?.online.status === 'done' ? 'Hoàn tất' : refReport?.online.status ?? '—' },
+        { name: 'So khớp tác giả, năm, tiêu đề & mục chưa trích dẫn', time: refCounts ? `${refCounts.problem} nghi vấn` : '—' },
+      ],
+    },
+    {
+      id: 'cons',
+      no: '03',
+      name: 'Consistency',
+      engine: 'FieldTagger (M2) + FieldCompat (M3)',
+      elapsed: consReport?.elapsed_ms != null ? sec(consReport.elapsed_ms) : '—',
+      ms: consMs || 600,
+      color: '#7C3AED',
+      output: consReport ? `${consReport.n_pairs ?? 0} cặp · ${consReport.findings.length} phát hiện` : 'Chờ kết quả',
+      steps: [
+        { name: 'Gán nhãn 8 thực thể khoa học (Model, Dataset, Metric…)', time: `${consReport?.n_sentences ?? 0} câu` },
+        { name: 'Ghép cặp thực thể trong từng câu thực nghiệm', time: `${consReport?.n_pairs ?? 0} cặp` },
+        { name: 'Phân loại tương thích (Compatible / Unusual / Incompatible)', time: consReport?.elapsed_ms != null ? sec(consReport.elapsed_ms) : '—' },
+      ],
+    },
+    {
+      id: 'memory',
+      no: '04',
+      name: 'Paper Memory',
+      engine: 'Hybrid Semantic + Lexical Index',
+      elapsed: memReport?.elapsed_ms != null ? sec(memReport.elapsed_ms) : '—',
+      ms: memMs || 400,
+      color: 'var(--chart-4)',
+      output: memReport ? `${memReport.query_chunks ?? 0} đoạn phân tích` : 'Chờ kết quả',
+      steps: [
+        { name: 'Phân đoạn văn bản theo từng đề mục bài viết', time: `${memReport?.query_chunks ?? 0} đoạn` },
+        { name: 'Nhúng vector ngữ nghĩa & tính chồng lấn từ vựng', time: memReport?.corpus?.search_mode ?? 'Hybrid' },
+        { name: 'Truy vấn top-K & kiểm tra ngưỡng đạo văn cục bộ', time: memReport?.elapsed_ms != null ? sec(memReport.elapsed_ms) : '—' },
+      ],
+    },
   ]
+
+  const activePipeline = pipelines.find(p => p.id === activePipe) ?? pipelines[0]
+
+  const renderRibbonIcon = (status: RibbonStatus, isMemory = false) => {
+    if (status === 'run') return <LoaderIcon />
+    if (status === 'err') return <AlertCircleIcon />
+    return isMemory ? <ShieldCheckIcon /> : <CheckIcon />
+  }
 
   return (
     <div className="overview editorial-sheet">
       <style>{overviewCss}</style>
 
-      {/* 1. Authoritative Compliance Summary Card (Editorial Review Sheet) */}
-      <section className={`sheet-banner ${verdict.cls}`}>
-        <div className="sheet-top">
-          <div className="sheet-meta-tag">
-            <span>CHUẨN: {format.template.name ?? 'SPRINGER LNCS'} · {paper.n_pages} TRANG</span>
-          </div>
-          <span className={`sheet-verdict-pill ${verdict.cls}`}>{verdict.badge}</span>
-        </div>
-
-        <header className="sheet-head">
-          <h2>{verdict.title}</h2>
-        </header>
-
-        {/* Modules & Key Metrics (3 Cards) */}
-        <div className="sheet-grid">
-          {/* Module 1: Format Compliance */}
-          {rejected ? (
-            <div className="sheet-mod rejected-mod">
-              <div className="mod-header">
-                <span className="mod-title">① Quy chuẩn định dạng (Format)</span>
-                <span className="rej-chip">Bị từ chối</span>
-              </div>
-              <p><b>Sai mẫu:</b> {rejected.message}</p>
-              <button className="mod-link" onClick={() => navigate('format', todo[0]?.key)}>
-                Xem vị trí khoanh trên PDF →
-              </button>
+      {/* 1. UNIFIED 4-MODULE RIBBON (3-COLOR SEMANTIC: RED=ERR, GREEN=OK, BLUE=RUNNING) */}
+      <section className="ov-ribbon" aria-label="Tổng quan 4 lớp kiểm tra">
+        <div className="ov-ribbon-grid">
+          <div
+            className={`ov-r-cell ${formatRibbon.status}`}
+            onClick={() => navigate('format', todo[0]?.key)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => e.key === 'Enter' && navigate('format', todo[0]?.key)}
+          >
+            <div className="ov-r-head">
+              <span>Format</span>
+              <span className="ov-r-link">Chi tiết →</span>
             </div>
-          ) : (
-            <div className="sheet-mod">
-              <div className="mod-header">
-                <span className="mod-title">① Quy chuẩn định dạng (Format)</span>
-                <button className="mod-link" onClick={() => navigate('format', todo[0]?.key)}>
-                  Chi tiết từng lỗi →
-                </button>
-              </div>
-              <div className="metric-tiles">
-                <button className="metric-tile fix" onClick={() => navigate('format', 'view:fix')} title="Xem các lỗi bắt buộc">
-                  <b>{todo.length}</b>
-                  <span>Cần sửa</span>
-                  <small>{todo.length ? `${nErr} bắt buộc · ${nWarn} nên sửa` : 'Không có lỗi'}</small>
-                </button>
-                <button className="metric-tile tip" onClick={() => navigate('format', 'view:tips')} title="Xem các khuyến nghị biên tập">
-                  <b>{tips}</b>
-                  <span>Khuyến nghị</span>
-                  <small>Trình bày &amp; tuỳ chọn</small>
-                </button>
-                <button className="metric-tile ok" onClick={() => navigate('format', 'view:passed')} title="Xem các quy chuẩn đã đạt">
-                  <b>{passed}</b>
-                  <span>Đã đạt</span>
-                  <small>{core ? `Trên ${core.applicable} tiêu chí` : 'Quy chuẩn đạt'}</small>
-                </button>
-              </div>
+            <div className={`ov-r-val ${formatRibbon.status}`}>
+              {renderRibbonIcon(formatRibbon.status)}
+              <span>{formatRibbon.val}</span>
             </div>
-          )}
-
-          {/* Module 2: References Verification */}
-          {rejected ? (
-            <div className="sheet-mod soon-mod">
-              <div className="mod-header">
-                <span className="mod-title">② Tài liệu tham khảo (References)</span>
-              </div>
-              <p>Không thực hiện kiểm tra tra cứu do bài sai cấu trúc mẫu LNCS.</p>
-            </div>
-          ) : (
-            <div className="sheet-mod">
-              <div className="mod-header">
-                <span className="mod-title">② Tài liệu tham khảo (References)</span>
-                {refTotal > 0 && (
-                  <button className="mod-link" onClick={() => navigate('references')}>
-                    Bảng đối chiếu →
-                  </button>
-                )}
-              </div>
-              <RefSummary rep={refReport} onGo={() => navigate('references')} />
-            </div>
-          )}
-
-          {/* Module 3: Consistency Check */}
-          <div className="sheet-mod cons-mod">
-            <div className="mod-header">
-              <span className="mod-title">③ Kiểm tra field (Consistency)</span>
-              {!rejected && consReport?.available && (
-                <button className="mod-link" onClick={() => navigate('consistency')}>Chi tiết →</button>
-              )}
-            </div>
-            {rejected ? (
-              <p>Không kiểm tra do bài sai cấu trúc mẫu LNCS.</p>
-            ) : (
-              <ConsSummary rep={consReport} failed={consFailed} onGo={() => navigate('consistency')} />
-            )}
+            <div className="ov-r-sub" title={formatRibbon.sub}>{formatRibbon.sub}</div>
           </div>
 
-          {/* Module 4: Paper Memory */}
-          <div className="sheet-mod mem-mod">
-            <div className="mod-header">
-              <span className="mod-title">④ Paper Memory</span>
-              {memReport?.available && (
-                <button className="mod-link" onClick={() => navigate('memory')}>Chi tiết →</button>
-              )}
+          <div
+            className={`ov-r-cell ${refRibbon.status}`}
+            onClick={() => !rejected && navigate('references')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => e.key === 'Enter' && !rejected && navigate('references')}
+          >
+            <div className="ov-r-head">
+              <span>Reference</span>
+              {!rejected && <span className="ov-r-link">Chi tiết →</span>}
             </div>
-            <MemSummary rep={memReport} failed={memFailed} onGo={() => navigate('memory')} />
+            <div className={`ov-r-val ${refRibbon.status}`}>
+              {renderRibbonIcon(refRibbon.status)}
+              <span>{refRibbon.val}</span>
+            </div>
+            <div className="ov-r-sub" title={refRibbon.sub}>{refRibbon.sub}</div>
+          </div>
+
+          <div
+            className={`ov-r-cell ${consRibbon.status}`}
+            onClick={() => !rejected && consReport?.available && navigate('consistency')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => e.key === 'Enter' && !rejected && consReport?.available && navigate('consistency')}
+          >
+            <div className="ov-r-head">
+              <span>Consistency</span>
+              {!rejected && consReport?.available && <span className="ov-r-link">Chi tiết →</span>}
+            </div>
+            <div className={`ov-r-val ${consRibbon.status}`}>
+              {renderRibbonIcon(consRibbon.status)}
+              <span>{consRibbon.val}</span>
+            </div>
+            <div className="ov-r-sub" title={consRibbon.sub}>{consRibbon.sub}</div>
+          </div>
+
+          <div
+            className={`ov-r-cell ${memRibbon.status}`}
+            onClick={() => memReport?.available && navigate('memory')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => e.key === 'Enter' && memReport?.available && navigate('memory')}
+          >
+            <div className="ov-r-head">
+              <span>Paper Memory</span>
+              {memReport?.available && <span className="ov-r-link">Chi tiết →</span>}
+            </div>
+            <div className={`ov-r-val ${memRibbon.status}`}>
+              {renderRibbonIcon(memRibbon.status, true)}
+              <span>{memRibbon.val}</span>
+            </div>
+            <div className="ov-r-sub" title={memRibbon.sub}>{memRibbon.sub}</div>
           </div>
         </div>
       </section>
 
-      {/* 2 & 3. Scannable Category Rows & Priority Issues */}
+      {/* 2 & 3. Priority Issues & Category Breakdown (preserved) */}
       <div className="ov-grid two">
-        {/* Priority Issues Table */}
         <section className="card">
           <div className="rubric-header">
             <h3>Yêu cầu chỉnh sửa quy chuẩn cần ưu tiên</h3>
@@ -320,7 +408,6 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
           )}
         </section>
 
-        {/* Scannable Category Rows with Direct Click-to-Navigate */}
         <section className="card">
           <div className="rubric-header">
             <h3>Đánh giá theo từng phần quy chuẩn</h3>
@@ -329,7 +416,6 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
             {Object.entries(format.categories).map(([k, c]) => {
               const app = c.pass + c.fail
               if (!app) return null
-              // First issue key in this category if available
               const firstCatIssue = issues.find(i => i.rule.category === k)?.key
               const isRefCat = k === 'references'
               return (
@@ -348,7 +434,6 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
               )
             })}
 
-            {/* References row linking directly to ReferencesTab if not already counted */}
             {refReport && (
               <button
                 className={`rubric-row ${refCounts && refCounts.problem > 0 ? 'has-fail' : ''}`}
@@ -368,7 +453,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         </section>
       </div>
 
-      {/* 4. Secondary: Document Profile & Academic Outline (Collapsed by default) */}
+      {/* 4. Document Profile + 12-Label Bento Grid (3x4) & Clean Dotted Outline */}
       {!rejected && (
         <section className="card tech">
           <button
@@ -379,45 +464,76 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
             <span>
               <h3>Hồ sơ tài liệu &amp; Dàn ý bài viết ({paper.sections.length} đề mục)</h3>
             </span>
-            <span className="tech-toggle">{showProfile ? 'Thu gọn ▴' : 'Xem chi tiết ▾'}</span>
+            <span className="tech-toggle">
+              {showProfile ? 'Thu gọn' : 'Xem chi tiết'}
+              <span className={`ov-chev${showProfile ? ' is-open' : ''}`}><ChevronDownIcon /></span>
+            </span>
           </button>
 
           {showProfile && (
-            <div className="ov-grid two" style={{ marginTop: 12 }}>
-              {/* Document Inspection Profile */}
+            <div className="ov-profile-split">
+              {/* Left: Metadata + 12-Label Bento Grid (3x4) */}
               <div>
-                <h4 style={{ margin: '0 0 8px', fontSize: 12.5 }}>Hồ sơ tài liệu</h4>
-                <ul className="found">
-                  {docProfile.map(f => (
-                    <li key={f.k}>
-                      <span className={f.ok ? 'ok-ico' : 'x-ico'}>{f.ok ? '✓' : '!'}</span>
-                      <span className="fk">{f.k}</span>
-                      <span className="fv">{f.v}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="ov-meta-rows">
+                  <div className="ov-meta-row">
+                    <span className="ov-meta-k">Tên bài báo</span>
+                    <span className={`ov-meta-v${paper.front.title ? '' : ' is-miss'}`}>
+                      {paper.front.title?.text ?? 'Không tìm thấy tiêu đề'}
+                    </span>
+                  </div>
+                  <div className="ov-meta-row">
+                    <span className="ov-meta-k">Tác giả &amp; Đơn vị</span>
+                    <span className={`ov-meta-v is-sub${paper.front.authors ? '' : ' is-miss'}`}>
+                      {paper.front.authors?.text
+                        ? paper.front.authors.text.replace(/\s+/g, ' ').slice(0, 140)
+                        : 'Chưa nhận diện hoặc bản ẩn danh'}
+                    </span>
+                  </div>
+                  <div className="ov-meta-row">
+                    <span className="ov-meta-k">Từ khoá (Keywords)</span>
+                    <span className={`ov-meta-v is-sub${paper.front.keywords?.items.length ? '' : ' is-miss'}`}>
+                      {paper.front.keywords?.items.length
+                        ? paper.front.keywords.items.join(', ')
+                        : 'Chưa phát hiện từ khoá'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="ov-meta-k" style={{ marginBottom: 8 }}>Phân bố 12 nhãn bố cục (LayoutNet v2)</div>
+                <div className="ov-bento12">
+                  {LABEL_ORDER.map(label => {
+                    const cnt = counts[label] ?? 0
+                    return (
+                      <div key={label} className={`ov-b-chip${cnt === 0 ? ' is-zero' : ''}`} title={LABEL_DESC[label]}>
+                        <div className="ov-b-top">
+                          <span className="ov-b-code">
+                            <span className="ov-b-dot" style={{ background: LABEL_COLORS[label] }} />
+                            <span>{label}</span>
+                          </span>
+                          <span className="ov-b-num">{cnt}</span>
+                        </div>
+                        <div className="ov-b-desc">{LABEL_DESC[label]}</div>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
 
-              {/* Academic Outline & Hierarchy */}
+              {/* Right: Clean Dotted Outline (NO gray canonical badges) */}
               <div>
-                <h4 style={{ margin: '0 0 8px', fontSize: 12.5 }}>Dàn ý bài viết ({paper.sections.length} đề mục)</h4>
+                <div className="ov-meta-k" style={{ marginBottom: 8 }}>Dàn ý bài viết ({paper.sections.length} đề mục)</div>
                 {paper.sections.length === 0 ? (
                   <p className="muted small">Không nhận diện được tiêu đề mục. Vui lòng kiểm tra lại cấu trúc PDF.</p>
                 ) : (
-                  <ol className="outline-tree">
-                    {paper.sections.map(s => {
-                      const tag = getSectionBadge(s.title, s.canonical)
-                      return (
-                        <li key={s.id} className={`outline-node lvl${Math.min(s.level, 3)}`}>
-                          <span className="outline-num">{s.number ?? '•'}</span>
-                          <span className="outline-title-wrap">
-                            <span className="outline-text" title={s.title}>{s.title}</span>
-                            {tag && <span className="outline-tag">{tag}</span>}
-                          </span>
-                          <span className="outline-pg">tr. {s.page}</span>
-                        </li>
-                      )
-                    })}
+                  <ol className="ov-outline-list">
+                    {paper.sections.map(s => (
+                      <li key={s.id} className={`ov-out-row lvl${Math.min(s.level, 3)}`}>
+                        <span className="ov-out-num">{s.number ?? '•'}</span>
+                        <span className="ov-out-text" title={s.title}>{s.title}</span>
+                        <span className="ov-out-dots" aria-hidden="true" />
+                        <span className="ov-out-pg">tr. {s.page}</span>
+                      </li>
+                    ))}
                   </ol>
                 )}
               </div>
@@ -426,208 +542,79 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         </section>
       )}
 
-      {/* 5. Technical Analysis Details Disclosure (Collapsible) */}
+      {/* 5. Collapsible 4-Module Technical Pipeline (Collapsed by default, distinct color per module) */}
       <section className="card tech">
         <button
           className="tech-head"
           onClick={() => setShowTech(!showTech)}
           aria-expanded={showTech}
         >
-          <span>
-            <h3>Chi tiết phân tích kỹ thuật (Technical Pipeline &amp; LayoutNet)</h3>
+          <div>
+            <h3>Quy trình xử lý kỹ thuật (4 module)</h3>
+            <span className="ov-tech-sub">Format · Reference · Consistency · Paper Memory · {format.template.name ?? 'Springer LNCS'} · {paper.n_pages} trang</span>
+          </div>
+          <span className="tech-toggle">
+            {showTech ? 'Thu gọn' : 'Xem quy trình'}
+            <span className={`ov-chev${showTech ? ' is-open' : ''}`}><ChevronDownIcon /></span>
           </span>
-          <span className="tech-toggle">{showTech ? 'Thu gọn ▴' : 'Xem chi tiết ▾'}</span>
         </button>
 
         {showTech && (
-          <div className="tech-body">
-            <div>
-              <h4>Quy trình xử lý phân tích bài</h4>
-              <ol className="steps">
-                {stages.map((s, i) => (
-                  <li key={s.k}>
-                    <span className="sn" style={{ background: s.c }}>{i + 1}</span>
-                    <span>{s.k}</span>
-                    <b>{sec(s.v)}</b>
+          <div className="ov-pipe-body">
+            {/* Multi-color Timeline Bar (4 distinct module colors) */}
+            <div className="ov-tl-bar" aria-hidden="true">
+              {pipelines.map(p => (
+                <span
+                  key={p.id}
+                  style={{ width: `${Math.max(6, (p.ms / totalPipelineMs) * 100)}%`, background: p.color }}
+                  title={`${p.name}: ${p.elapsed}`}
+                />
+              ))}
+            </div>
+
+            {/* 4 Module Tabs (distinct color dot per module) */}
+            <div className="ov-tl-tabs" role="tablist" aria-label="Chọn module kỹ thuật">
+              {pipelines.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={p.id === activePipe}
+                  className={`ov-tl-tab${p.id === activePipe ? ' is-active' : ''}`}
+                  onClick={() => setActivePipe(p.id)}
+                >
+                  <span className="ov-tl-dot" style={{ background: p.color }} />
+                  <span>{p.no}. {p.name}</span>
+                  <span className="ov-tl-time">{p.elapsed}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Active Module Steps */}
+            <div className="ov-tl-detail">
+              <div className="ov-tl-det-head">
+                <div className="ov-tl-det-title">
+                  <span className="ov-tl-dot" style={{ background: activePipeline.color }} />
+                  <strong>{activePipeline.name}</strong>
+                  <span className="ov-tl-eng">{activePipeline.engine}</span>
+                </div>
+                <span className="ov-tl-out">{activePipeline.output}</span>
+              </div>
+              <ol className="ov-tl-steps">
+                {activePipeline.steps.map((s, idx) => (
+                  <li key={s.name} className="ov-tl-step">
+                    <div className="ov-tl-step-top">
+                      <span>Bước {idx + 1}</span>
+                      <span>{s.time}</span>
+                    </div>
+                    <div className="ov-tl-step-txt">{s.name}</div>
                   </li>
                 ))}
               </ol>
-              <div className="stack">
-                {stages.map(s => (
-                  <span
-                    key={s.k}
-                    style={{ width: `${(s.v / Math.max(t.total_ms, 1)) * 100}%`, background: s.c }}
-                    title={`${s.k}: ${sec(s.v)}`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h4>Phân bố 12 nhãn bố cục (LayoutNet v2)</h4>
-              <table className="labels">
-                <tbody>
-                  {LABEL_ORDER.map(l => (
-                    <tr key={l} className={counts[l] ? '' : 'zero'}>
-                      <td>
-                        <i style={{ background: LABEL_COLORS[l] }} />
-                        <code>{l}</code>
-                      </td>
-                      <td>{LABEL_DESC[l]}</td>
-                      <td className="n">{counts[l] ?? 0}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </div>
         )}
       </section>
-    </div>
-  )
-}
-
-function MemSummary({ rep, failed, onGo }: { rep: MemoryReport | null; failed: boolean; onGo: () => void }) {
-  if (failed || rep?.error || (rep && !rep.available)) {
-    return <div className="ref-box"><p className="muted small">Chưa kiểm tra được{rep?.error ? `: ${rep.error}` : '.'}</p></div>
-  }
-  if (!rep) return <div className="ref-box"><p className="muted small">Đang đối chiếu kho Paper Memory…</p></div>
-  const top = rep.matches[0]
-  const topLocal = rep.local_alerts?.[0]
-  return (
-    <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
-      <ul className="ref-legend-list">
-        {top ? (
-          <>
-            <li><i style={{ background: 'var(--error)' }} /><b>Giống {top.similarity_pct.toFixed(1)}%</b> · Lớp {top.batch || '—'}</li>
-            <li><i style={{ background: 'var(--warning)' }} /><b>{rep.matches.length}</b> bài đạt ngưỡng ≥ {Math.round((rep.threshold ?? 0.5) * 100)}%</li>
-          </>
-        ) : topLocal ? (
-          <>
-            <li><i style={{ background: 'var(--warning)' }} /><b>Trùng cục bộ ({(topLocal.max_lexical_pct ?? 0).toFixed(0)}%)</b> · Lớp {topLocal.batch || '—'}</li>
-            <li><i style={{ background: 'var(--line)' }} />Có mục trùng từ &gt; {Math.round((rep.local_lexical_threshold ?? 0.4) * 100)}%</li>
-          </>
-        ) : (
-          <li><i style={{ background: 'var(--ok)' }} /><b>Không có dấu hiệu đạo văn</b></li>
-        )}
-        <li><i style={{ background: 'var(--line)' }} />Kho {rep.corpus?.papers ?? 0} bài</li>
-      </ul>
-    </div>
-  )
-}
-
-/** Check References summary card with clear separation of verified vs citations */
-function ConsSummary({ rep, failed, onGo }: { rep: ConsReport | null; failed: boolean; onGo: () => void }) {
-  if (failed || rep?.error || (rep && !rep.available)) {
-    return <div className="ref-box"><p className="muted small">Chưa kiểm tra được{rep?.error || rep?.reason ? `: ${rep.error || rep.reason}` : '.'}</p></div>
-  }
-  if (!rep) return <div className="ref-box"><p className="muted small">Đang chạy Model 2 và Model 3…</p></div>
-  const inc = rep.findings.filter(f => f.label === 'INCOMPATIBLE').length
-  const unu = rep.findings.length - inc
-  const named = rep.card ? (['MODEL', 'DATASET', 'METRIC'] as const).filter(k => rep.card![k] !== 'NOT_MENTIONED').length : 0
-  return (
-    <div className="ref-box cons-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
-      <ul className="ref-legend-list">
-        <li><i style={{ background: 'var(--error)' }} /><b>{inc}</b> cặp field không hợp lệ</li>
-        <li><i style={{ background: 'var(--warning)' }} /><b>{unu}</b> cặp field bất thường</li>
-        <li><i style={{ background: 'var(--ok)' }} /><b>{rep.n_pairs ?? 0}</b> cặp đã kiểm tra · {named}/3 field model, dataset, metric có trong bài</li>
-      </ul>
-    </div>
-  )
-}
-
-function RefSummary({ rep, onGo }: { rep: RefReport | null; onGo: () => void }) {
-  if (!rep) {
-    return (
-      <div className="ref-box" onClick={onGo}>
-        <p className="muted small">Đang kết nối cơ sở dữ liệu học thuật…</p>
-      </div>
-    )
-  }
-
-  if (!rep.entries.length) {
-    return (
-      <div className="ref-box" onClick={onGo}>
-        <p className="muted small">Không đọc được danh mục tài liệu tham khảo từ PDF.</p>
-      </div>
-    )
-  }
-
-  const on = rep.online
-  const running = on.status === 'pending' || on.status === 'running'
-  const total = rep.entries.length
-  const c = rep.summary.counts ?? fallbackCounts(rep)
-  const unresolved = rep.citations.unresolved.length
-
-  // Separating verified / problems / web resources clearly without contradiction
-  const parts = running
-    ? [{ v: on.done, c: 'var(--ok)' }, { v: Math.max(0, total - on.done), c: 'var(--line)' }]
-    : [
-        { v: c.ok, c: 'var(--ok)' },
-        { v: c.problem, c: 'var(--error)' },
-        { v: c.web, c: 'var(--muted)' },
-        { v: c.pending, c: 'var(--line)' },
-      ]
-
-  return (
-    <div className="ref-box" onClick={onGo} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGo()}>
-      <Ring
-        parts={parts}
-        total={total}
-        label={running ? `${on.done}/${total}` : `${c.ok}/${total}`}
-        sub={running ? 'đang tra' : 'hợp lệ'}
-      />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <ul className="ref-legend-list">
-          {running ? (
-            <li>
-              <i style={{ background: 'var(--ok)' }} />
-              Đang tra cứu trực tuyến {on.done}/{total} tài liệu…
-            </li>
-          ) : (
-            <>
-              <li>
-                <i style={{ background: 'var(--ok)' }} />
-                <b>{c.ok}</b> hợp lệ: có thật trên Crossref / OpenAlex
-              </li>
-              {c.problem > 0 && (
-                <li>
-                  <i style={{ background: 'var(--error)' }} />
-                  <b>{c.problem}</b> nghi vấn: không tìm thấy hoặc sai lệch
-                </li>
-              )}
-              {c.web > 0 && (
-                <li>
-                  <i style={{ background: 'var(--muted)' }} />
-                  <b>{c.web}</b> tài nguyên web, phần mềm, bộ dữ liệu
-                </li>
-              )}
-              {c.pending > 0 && (
-                <li>
-                  <i style={{ background: 'var(--line)' }} />
-                  <b>{c.pending}</b> chưa kiểm tra được trực tuyến
-                </li>
-              )}
-            </>
-          )}
-        </ul>
-
-        {/* Citation Alignment Warnings (Separated from item existence) */}
-        {(c.uncited > 0 || unresolved > 0) && (
-          <div className="ref-audit-notes">
-            {c.uncited > 0 && (
-              <span className="ref-audit-item">
-                <AlertIcon /> <b>{c.uncited}</b> tài liệu chưa được trích dẫn trong bài
-              </span>
-            )}
-            {unresolved > 0 && (
-              <span className="ref-audit-item err">
-                ✕ <b>{unresolved}</b> vị trí trích dẫn thiếu trong danh mục
-              </span>
-            )}
-          </div>
-        )}
-      </div>
     </div>
   )
 }
@@ -645,49 +632,4 @@ function fallbackCounts(rep: RefReport): RefCounts {
     else c.problem++
   }
   return c
-}
-
-function Ring({ parts, total, label, sub }: { parts: { v: number; c: string }[]; total: number; label: string; sub: string }) {
-  const r = 34
-  const c = 2 * Math.PI * r
-  let off = 0
-  return (
-    <svg className="ring" viewBox="0 0 88 88" width="64" height="64" role="img" aria-label={`${label} ${sub}`}>
-      <circle cx="44" cy="44" r={r} className="ring-track" />
-      {parts.filter(p => p.v > 0).map((p, i) => {
-        const len = (p.v / Math.max(total, 1)) * c
-        const el = (
-          <circle
-            key={i}
-            cx="44"
-            cy="44"
-            r={r}
-            fill="none"
-            stroke={p.c}
-            strokeWidth="10"
-            strokeDasharray={`${len} ${c - len}`}
-            strokeDashoffset={-off}
-            transform="rotate(-90 44 44)"
-          />
-        )
-        off += len
-        return el
-      })}
-      <text x="44" y="44" textAnchor="middle" className="ring-num">{label}</text>
-      <text x="44" y="58" textAnchor="middle" className="ring-sub">{sub}</text>
-    </svg>
-  )
-}
-
-/** Standard academic IMRaD section tags */
-function getSectionBadge(title: string, canonical: string | null): string | null {
-  const t = (canonical || title).toLowerCase()
-  if (/intro/i.test(t)) return 'Introduction'
-  if (/relat|backg/i.test(t)) return 'Related Work'
-  if (/meth|prop|framew|arch/i.test(t)) return 'Method'
-  if (/exp|eval|resul/i.test(t)) return 'Experiments'
-  if (/disc/i.test(t)) return 'Discussion'
-  if (/concl/i.test(t)) return 'Conclusion'
-  if (/ref/i.test(t)) return 'References'
-  return null
 }

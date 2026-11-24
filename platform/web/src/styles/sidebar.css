@@ -1,0 +1,368 @@
+/* Floating collapsible sidebar (Figma v3 + unslop). Tokens: tokens.css.
+   Default: 60px icon rail. Hover/focus: floats over content to 232px with --shadow-lg.
+   Pinned: .sidebar-slot widens to 232px so content shifts cleanly without overlap. */
+
+.sidebar-slot {
+  width: var(--sidebar-rail);
+  min-width: var(--sidebar-rail);
+  flex-shrink: 0;
+  transition: width 180ms var(--ease), min-width 180ms var(--ease);
+}
+
+.sidebar-slot.is-pinned {
+  width: var(--sidebar-full);
+  min-width: var(--sidebar-full);
+}
+
+.sidebar {
+  position: fixed;
+  top: var(--shell-pad);
+  left: var(--shell-pad);
+  height: calc(100vh - var(--shell-pad) * 2);
+  width: var(--sidebar-rail);
+  z-index: 60;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  padding: 16px 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  user-select: none;
+  transition:
+    width 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    border-color 180ms var(--ease),
+    background-color 150ms var(--ease);
+}
+
+.sidebar.is-expanded {
+  width: var(--sidebar-full);
+}
+
+.sidebar.is-floating {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ---- Brand row + Pin button */
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+}
+
+.brand-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+/* Fixed 36px icon rail column so logo never shifts horizontally during expand */
+.brand-logo-wrap {
+  width: 36px;
+  height: 32px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+}
+
+.brand-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 140ms var(--ease);
+}
+
+.sidebar.is-expanded .brand-name {
+  opacity: 1;
+}
+
+.sidebar-pin-btn {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease), color 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+.sidebar.is-expanded .sidebar-pin-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sidebar-pin-btn:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+.sidebar-pin-btn.active {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: var(--accent-highlight);
+}
+
+/* ---- Navigation */
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-job-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-subtle);
+}
+
+.nav-meta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 4px;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: height 160ms var(--ease), opacity 140ms var(--ease), padding 160ms var(--ease);
+}
+
+.sidebar.is-expanded .nav-meta-header {
+  height: 24px;
+  opacity: 1;
+}
+
+.nav-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.job-nav-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px 0 0;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+/* Fixed 36px icon box locks icon x-position in both collapsed & expanded states */
+.nav-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.nav-label {
+  opacity: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 140ms var(--ease);
+}
+
+.sidebar.is-expanded .nav-label {
+  opacity: 1;
+}
+
+.nav-item:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+.nav-item:hover .nav-icon {
+  color: var(--ink);
+}
+
+.nav-item.active {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  font-weight: 600;
+}
+
+.nav-item.active .nav-icon {
+  color: var(--accent-ink);
+}
+
+.nav-item .soon-chip {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 140ms var(--ease);
+}
+
+.sidebar.is-expanded .nav-item .soon-chip {
+  opacity: 1;
+}
+
+/* ---- Footer: Compact status dot when collapsed, full card when expanded */
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.status-rail-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+
+.sidebar.is-expanded .status-rail-badge {
+  display: none;
+}
+
+.sidebar-status-card {
+  display: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  flex-direction: column;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sidebar.is-expanded .sidebar-status-card {
+  display: flex;
+}
+
+.status-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.status-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.status-card-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.status-card-engine {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status-card-device {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* ---- Responsive (< 960px): compact inline header bar, no fixed floating overlay */
+@media (max-width: 960px) {
+  .sidebar-slot,
+  .sidebar-slot.is-pinned {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sidebar,
+  .sidebar.is-expanded,
+  .sidebar.is-floating {
+    position: static;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: var(--radius-lg);
+    padding: 8px 12px;
+    box-shadow: none;
+  }
+
+  .sidebar-brand {
+    border-bottom: 0;
+    padding-bottom: 0;
+    min-height: 0;
+  }
+
+  .brand-name {
+    opacity: 1;
+  }
+
+  .sidebar-pin-btn,
+  .sidebar-nav,
+  .sidebar-footer {
+    display: none;
+  }
+}

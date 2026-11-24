@@ -86,6 +86,48 @@ def test_links_metric_written_after_the_value():
     assert _pairs(t, spans, "METRIC-VALUE") == {("mAP", "2.1"), ("mIoU", "3.7"), ("mIoU", "13.5")}
 
 
+def test_clean_spans_recovers_truncated_decimals_and_percent():
+    # Tagger truncated "0.9" or PDF split "0 . 9" into just "0"
+    t1 = "We set momentum y = 0.9 during training."
+    s1 = [sp(t1, "momentum", "HPARAM_NAME"), sp(t1, "0", "HPARAM_VALUE")]
+    assert _pairs(t1, s1) == {("momentum", "0.9")}
+    assert K.judge_hparam("momentum", "0.9") == "COMPATIBLE"
+
+    t2 = "We set momentum = 0 . 9 and reach 84 . 3 % accuracy."
+    s2 = [sp(t2, "momentum", "HPARAM_NAME"), sp(t2, "0", "HPARAM_VALUE"),
+          sp(t2, "84", "VALUE"), sp(t2, "accuracy", "METRIC")]
+    assert _pairs(t2, s2) == {("momentum", "0 . 9")}
+    assert _pairs(t2, s2, "METRIC-VALUE") == {("accuracy", "84 . 3 %")}
+    assert K.judge_hparam("momentum", "0 . 9") == "COMPATIBLE"
+    assert K.judge_metric_value("accuracy", "84 . 3 %", t2, t2.index("84")) == "COMPATIBLE"
+
+
+def test_links_value_list_shares_following_metric_and_backfills_missed_values():
+    # Both values tagged
+    t = "Our detector achieves 45% and 50% mAP on COCO."
+    s_both = [sp(t, "45%", "VALUE"), sp(t, "50%", "VALUE"), sp(t, "mAP", "METRIC")]
+    assert _pairs(t, s_both, "METRIC-VALUE") == {("mAP", "45%"), ("mAP", "50%")}
+
+    # Tagger missed "45%" (only tagged "50%" and "mAP") -> backfilled and paired
+    s_miss = [sp(t, "50%", "VALUE"), sp(t, "mAP", "METRIC")]
+    assert _pairs(t, s_miss, "METRIC-VALUE") == {("mAP", "45%"), ("mAP", "50%")}
+
+    # 3-item list with commas
+    t3 = "The models obtain 40%, 45%, and 50% mAP respectively."
+    s3 = [sp(t3, "50%", "VALUE"), sp(t3, "mAP", "METRIC")]
+    assert _pairs(t3, s3, "METRIC-VALUE") == {("mAP", "40%"), ("mAP", "45%"), ("mAP", "50%")}
+
+    # Must NOT backfill model number from "ResNet-50 and 45% mAP"
+    t4 = "We compare ResNet-50 and 45% mAP on COCO."
+    s4 = [sp(t4, "45%", "VALUE"), sp(t4, "mAP", "METRIC")]
+    assert _pairs(t4, s4, "METRIC-VALUE") == {("mAP", "45%")}
+
+    # Parallel metric & value list -> 1-to-1 pairing
+    t5 = "AP and AR reach 45% and 50%, respectively."
+    s5 = [sp(t5, "AP", "METRIC"), sp(t5, "AR", "METRIC"), sp(t5, "45%", "VALUE"), sp(t5, "50%", "VALUE")]
+    assert _pairs(t5, s5, "METRIC-VALUE") == {("AP", "45%"), ("AR", "50%")}
+
+
 def test_metric_spans_without_letters_are_dropped():
     t = "On CIFAR-10 the worst 10% accuracy rises from 24.98 to 28.03."
     spans = [sp(t, "10", "METRIC", t.index("worst")), sp(t, "24.98", "VALUE")]

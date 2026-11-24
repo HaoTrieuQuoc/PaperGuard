@@ -21,8 +21,6 @@ export default function UploadPanel({ health, batches, onUploaded }: {
   const [templates, setTemplates] = useState<{ id: string; name: string; description: string; page_limit: number | null }[]>([])
   const [template, setTemplate] = useState('springer_lncs')
   const [maxPages, setMaxPages] = useState<string>('')
-  const [anonymous, setAnonymous] = useState(false)
-  const [strict, setStrict] = useState(false)
   const [batch, setBatch] = useState('')
   const [stagedFiles, setStagedFiles] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
@@ -68,8 +66,8 @@ export default function UploadPanel({ health, batches, onUploaded }: {
       const r = await api.upload(stagedFiles, {
         template,
         maxPages: maxPages ? Number(maxPages) : null,
-        anonymous,
-        strict,
+        anonymous: false,
+        strict: false,
         batch: batch.trim(),
       })
       const skipped = r.skipped
@@ -130,12 +128,11 @@ export default function UploadPanel({ health, batches, onUploaded }: {
               )}
             </div>
             <div className="drop-texts">
-              <div className="drop-title">
-                Tiếp nhận bản thảo đồ án &amp; bài báo khoa học (PDF / ZIP)
-              </div>
-              <div className="drop-sub">
-                Kéo thả nhiều file PDF hoặc file .zip của lớp, hoặc <span className="browse-link" onClick={e => { e.stopPropagation(); input.current?.click() }}>chọn tệp từ máy tính</span>
-              </div>
+              <div className="drop-title">Kéo thả bài nộp vào đây</div>
+              <div className="drop-sub">Nhiều file PDF hoặc file .zip của cả lớp</div>
+              <span className="browse-link" onClick={e => { e.stopPropagation(); input.current?.click() }}>
+                Chọn tệp từ máy
+              </span>
             </div>
           </div>
         ) : (
@@ -225,29 +222,7 @@ export default function UploadPanel({ health, batches, onUploaded }: {
           </div>
         </div>
 
-        <div className="config-bottom-action-row">
-          <div className="config-row-toggles">
-            <label className="academic-toggle" title="Không kiểm tra tên tác giả và cơ quan công tác nếu đang chấm thi ẩn danh (Blind review).">
-              <input
-                type="checkbox"
-                checked={anonymous}
-                onChange={e => setAnonymous(e.target.checked)}
-              />
-              <span className="toggle-box" />
-              <span className="toggle-text">Bản nộp ẩn danh (Blind review)</span>
-            </label>
-
-            <label className="academic-toggle" title="Soát cả các chi tiết trình bày nhỏ như dấu sau số hình, cỡ chữ chú thích, nhúng font. Mặc định chỉ kiểm tra những gì bắt buộc.">
-              <input
-                type="checkbox"
-                checked={strict}
-                onChange={e => setStrict(e.target.checked)}
-              />
-              <span className="toggle-box" />
-              <span className="toggle-text">Kiểm tra nghiêm ngặt (Strict mode)</span>
-            </label>
-          </div>
-
+        <div className="config-bottom-action-row config-bottom-end">
           {/* ACTION BUTTON: BẮT ĐẦU QUÉT */}
           <button
             type="button"

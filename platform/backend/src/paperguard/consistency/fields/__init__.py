@@ -151,7 +151,13 @@ RESPECTIVELY = re.compile(r"(?i)\brespectively\b")
 CITE_OPEN = re.compile(r"\[[\d,;\s–-]*$")             # "ZoeDepth [10]": a citation number, not a value
 CITE_CLOSE = re.compile(r"^[\d,;\s–-]*\]")
 SCI_TAIL = re.compile(r"^\s?[−-]\s?\d{1,2}(?![\d.])")  # PDF text "10 −6" for 10^-6: the tagger stops at "10"
+DEC_TAIL = re.compile(r"^\s*\.\s*\d+(?:[eE][+-]?\d+)?")  # PDF text "0 . 9" or truncated "0" before ".9"
+PCT_TAIL = re.compile(r"^\s*%")                          # PDF text "45 %" where "%" was split off
 LIST_SEP = re.compile(r"^\s*(?:,\s*and|,|and)\s*(?:the\s+)?$")
+VAL_LIST_SEP = re.compile(r"^\s*(?:,\s*and|,|and|or|to|/|–|-|vs\.?)\s*(?:the\s+)?$", re.I)
+PREV_VAL_IN_LIST = re.compile(
+    r"(?<![A-Za-z0-9_.\-/])([-−+]?\d+(?:,\d{3})*(?:\s*\.\s*\d+)?\s*%?)\s*(?:,\s*and|,|and|or|to|/|–|-)\s*$", re.I
+)
 LR_NOT_BASE = re.compile(r"(?i)^\s*(multipliers?|decay|schedul\w*|warm-?up|scal(e|ing))\b")  # "learning rate multiplier of 0"
 METRIC_AFTER = re.compile(r"^\s*(?:in\s+)?$")         # "+13.5 mIoU", "a drop of 3.7 in mIoU": the metric follows
 CLAUSE_BREAK = re.compile(r"(?i);|\b(?:while|whereas|although|though|however)\b")
@@ -164,28 +170,69 @@ DATASET_SPLIT_TAIL = re.compile(r"(?i)\s+(?:val|validation|test|dev|train|traini
 
 def clean_spans(text: str, spans: list[dict]) -> list[dict]:
     """Fix the tagger's spans before linking: citation numbers are no values, "10 −6" is one value (10^-6),
-    a METRIC span without letters ("10" of CIFAR-10 / "worst 10%") is no metric."""
+    truncated decimals ("0" before ".9" or "0 . 9") and split "%" are joined, missed numbers in a value list
+    ("45% and 50% mAP") are backfilled, and letterless METRIC spans are dropped."""
     out = []
-    for x in spans:
+    for x in sorted(spans, key=lambda s: (s["s"], s["e"])):
         x = dict(x)
         if x["label"] in ("VALUE", "HPARAM_VALUE"):
             if CITE_OPEN.search(text[:x["s"]]) and CITE_CLOSE.match(text[x["e"]:]):
                 continue
-            if re.search(r"(^|[×x·]\s?)10$", text[x["s"]:x["e"]]):
+            raw = text[x["s"]:x["e"]]
+            if "." not in raw and re.search(r"\d$", raw):
+                md = DEC_TAIL.match(text[x["e"]:])
+                if md:
+                    x["e"] += md.end()
+                    raw = text[x["s"]:x["e"]]
+            if re.search(r"(^|[×x·]\s?)10$", raw):
                 m = SCI_TAIL.match(text[x["e"]:])
                 if m:
                     x["e"] += m.end()
+                    raw = text[x["s"]:x["e"]]
+            if not raw.endswith("%"):
+                mp = PCT_TAIL.match(text[x["e"]:])
+                if mp:
+                    x["e"] += mp.end()
         if x["label"] == "METRIC" and not re.search(r"[A-Za-z]", text[x["s"]:x["e"]]):
             continue
+        if out and out[-1]["label"] == x["label"] and x["s"] < out[-1]["e"]:
+            out[-1]["e"] = max(out[-1]["e"], x["e"])
+            continue
         out.append(x)
+
+    # Backfill untagged numbers immediately preceding a VALUE in a list (e.g. "45% and 50% mAP" where "45%" was O)
+    extra = []
+    occupied = [(x["s"], x["e"]) for x in out]
+    for x in out:
+        if x["label"] != "VALUE":
+            continue
+        anchor_pct = text[x["s"]:x["e"]].strip().endswith("%")
+        cur_s = x["s"]
+        while True:
+            m = PREV_VAL_IN_LIST.search(text[:cur_s])
+            if not m:
+                break
+            ns, ne = m.start(1), m.end(1)
+            ntxt = m.group(1).strip()
+            if anchor_pct and not ntxt.endswith("%"):
+                break                                    # avoid grabbing non-% counts before "50%"
+            if CITE_OPEN.search(text[:ns]) and CITE_CLOSE.match(text[ne:]):
+                break
+            if any(ns < oe and os_ < ne for os_, oe in occupied):
+                break
+            extra.append({"s": ns, "e": ne, "label": "VALUE"})
+            occupied.append((ns, ne))
+            cur_s = ns
+    if extra:
+        out = sorted(out + extra, key=lambda s: (s["s"], s["e"]))
     return out
 
 
-def _runs(items: list[dict], text: str) -> list[list[dict]]:
+def _runs(items: list[dict], text: str, sep=LIST_SEP) -> list[list[dict]]:
     """Group spans into lists written "A, B and C"."""
     runs = []
     for x in items:
-        if runs and LIST_SEP.match(text[runs[-1][-1]["e"]:x["s"]]):
+        if runs and sep.match(text[runs[-1][-1]["e"]:x["s"]]):
             runs[-1].append(x)
         else:
             runs.append([x])
@@ -198,21 +245,40 @@ def links(text: str, spans: list[dict]) -> list[tuple[str, dict, dict]]:
     for x in sp:
         by[x["label"]].append(x)
     out = []
-    for v in by["VALUE"]:                    # METRIC -> VALUE: the metric right after ("+13.5 mIoU"), else the nearest
-        vtxt = text[v["s"]:v["e"]].strip()
-        is_mult = vtxt.endswith(("×", "x", "X"))
-        non_metric_ctx = bool(NON_METRIC_VAL_AFTER.match(text[v["e"]:]))
-        right = [m for m in by["METRIC"] if m["s"] >= v["e"] and METRIC_AFTER.match(text[v["e"]:m["s"]])]
-        left = [m for m in by["METRIC"] if m["e"] <= v["s"] and v["s"] - m["e"] <= 80
-                and not CLAUSE_BREAK.search(text[m["e"]:v["s"]])]   # do not cross clause boundaries ("AP while using 72% of data")
-        if right:
-            out.append(("METRIC-VALUE", right[0], v))
-        elif left:
-            m = left[-1]
-            fam, _ = K.metric_family(text[m["s"]:m["e"]])
-            if (is_mult or non_metric_ctx) and fam != "cost":
+    val_done = set()
+    val_runs = _runs(by["VALUE"], text, VAL_LIST_SEP)
+    # Parallel metric & value lists: "AP and AR are 45% and 50%, respectively" -> pair 1-to-1
+    for mr in _runs(by["METRIC"], text):
+        if len(mr) < 2:
+            continue
+        nxt = next((vr for vr in val_runs if vr[0]["s"] >= mr[-1]["e"]), None)
+        if nxt and len(nxt) == len(mr) and nxt[0]["s"] - mr[-1]["e"] <= 40 and \
+                not CLAUSE_BREAK.search(text[mr[-1]["e"]:nxt[0]["s"]]) and \
+                not any(mr[-1]["e"] <= m["s"] < nxt[0]["s"] for m in by["METRIC"]):
+            for m, v in zip(mr, nxt):
+                out.append(("METRIC-VALUE", m, v))
+                val_done.add(id(v))
+    for vr in val_runs:                       # METRIC -> VALUE cluster: "45% and 50% mAP" pairs all values in run to mAP
+        if all(id(v) in val_done for v in vr):
+            continue
+        right = [m for m in by["METRIC"] if m["s"] >= vr[-1]["e"] and METRIC_AFTER.match(text[vr[-1]["e"]:m["s"]])]
+        left = [m for m in by["METRIC"] if m["e"] <= vr[0]["s"] and vr[0]["s"] - m["e"] <= 80
+                and not CLAUSE_BREAK.search(text[m["e"]:vr[0]["s"]])]
+        for v in vr:
+            if id(v) in val_done:
                 continue
-            out.append(("METRIC-VALUE", m, v))
+            vtxt = text[v["s"]:v["e"]].strip()
+            is_mult = vtxt.endswith(("×", "x", "X"))
+            non_metric_ctx = bool(NON_METRIC_VAL_AFTER.match(text[v["e"]:]))
+            if right:
+                out.append(("METRIC-VALUE", right[0], v))
+                val_done.add(id(v))
+            elif left:
+                m = left[-1]
+                fam, _ = K.metric_family(text[m["s"]:m["e"]])
+                if (is_mult or non_metric_ctx) and fam != "cost":
+                    continue
+                out.append(("METRIC-VALUE", m, v))
     names = by["HPARAM_NAME"]
     done = set()
     # "the epoch number and learning rate are set to 1,000 and 1e-5": two lists of the same length, paired in order
@@ -252,7 +318,8 @@ def links(text: str, spans: list[dict]) -> list[tuple[str, dict, dict]]:
     resp = bool(RESPECTIVELY.search(text))
     # "A and B are set to x and y, respectively": nearest-left linking is wrong, keep only adjacent pairs
     return [(t, a, b) for t, a, b in out
-            if id(b) in done or not (resp and t in ("HPARAM", "METRIC-VALUE") and a["e"] <= b["s"] and b["s"] - a["e"] > 8)]
+            if id(b) in done or id(b) in val_done
+            or not (resp and t in ("HPARAM", "METRIC-VALUE") and a["e"] <= b["s"] and b["s"] - a["e"] > 8)]
 
 
 def mark(text: str, a: tuple, b: tuple) -> str:

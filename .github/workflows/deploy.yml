@@ -9,31 +9,42 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: SSH into EC2 and update PaperGuard
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
+      - name: Deploy to EC2 via SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          # Strip any Windows CRLF and ensure trailing newline
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" <<'EOF'
             set -euo pipefail
             cd /home/ubuntu/PaperGuard
 
-            # Pull latest main (gitignored models/, data/, secrets.yaml, .venv/ are untouched)
             git fetch origin main
             git reset --hard origin/main
 
-            # Update backend dependencies if changed
             source .venv/bin/activate
             pip install -r platform/backend/requirements.txt --quiet
 
-            # Rebuild React frontend served by FastAPI
             npm --prefix platform/web install --silent
             npm --prefix platform/web run build
 
-            # Restart FastAPI service and verify health
             sudo systemctl restart paperguard
-            sleep 6
-            systemctl is-active --quiet paperguard
-            curl -sf http://127.0.0.1/api/jobs > /dev/null
-            echo "PaperGuard deployed successfully!"
+
+            # Wait up to 30s for FastAPI to finish startup
+            for i in $(seq 1 15); do
+              if curl -sf http://127.0.0.1/api/jobs > /dev/null; then
+                echo "PaperGuard deployed and healthy!"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Health check failed after 30s"
+            sudo journalctl -u paperguard -n 20 --no-pager
+            exit 1
+          EOF

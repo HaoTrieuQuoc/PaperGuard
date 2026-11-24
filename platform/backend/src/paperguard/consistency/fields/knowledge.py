@@ -58,8 +58,12 @@ DELTA_CUE = re.compile(r"(?i)(\bby|\bgains?|improv\w*|boost\w*|drop\w*|reduc\w*|
                        r"around\s*|nearly\s*|over\s*)?$")
 
 
+def _norm_num(v):
+    return re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", v.strip())
+
+
 def parse_value(v):
-    m = NUM.search(v)
+    m = NUM.search(_norm_num(v))
     if not m:
         return None, None
     x = float(m.group(1).replace("−", "-").replace(",", "").replace(" ", ""))
@@ -131,7 +135,7 @@ SCI = re.compile(r"^\s*(\d+(?:\.\d+)?)?\s*(?:[×x]\s*)?10\s*[-−]\s*(\d+)\s*$|^
 
 
 def parse_hvalue(v):
-    v = v.strip().replace("·", "×")
+    v = _norm_num(v).replace("·", "×")
     if re.match(r"^\d+(\.\d+)?\s*%$", v):
         return float(v.rstrip("% ")) / 100, True
     m = SCI.match(v)

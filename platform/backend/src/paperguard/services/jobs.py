@@ -240,6 +240,8 @@ class JobManager:
         from ..pipeline import run_consistency
 
         f = self.root / jid / "consistency.json"
+        if rerun:
+            (self.root / jid / "fields.json").unlink(missing_ok=True)
         if f.exists() and not rerun:
             rep = json.loads(f.read_text(encoding="utf-8"))
             if rep.get("schema") == SCHEMA and not rep.get("error"):

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import type { JobResult, MemoryEvidence, MemoryMatch, MemoryMatchKind, MemoryReport, Severity } from '../types'
 import PageViewer, { type Pin } from './PageViewer'
+import '../styles/memory.css'
 
 const KIND_VI: Record<MemoryMatchKind, { label: string; cls: string }> = {
   exact: { label: 'Trùng câu chữ', cls: 'bad' },
@@ -120,8 +121,7 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
       </section>
 
       <aside className="ws-side">
-        {/* PRIMARY VERDICT HEADER */}
-        <header className="side-head" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+        <header className="side-head mem-head">
           <div className="side-score">
             <span className={`side-mark ${nMatches || nLocal ? 'todo' : 'clean'}`}>{nMatches || nLocal || '✓'}</span>
             <div className="side-score-text">
@@ -140,7 +140,7 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div className="mem-actions">
             <button
               type="button"
               className={`btn small ${rep.in_memory ? 'ghost' : 'primary'}`}
@@ -156,30 +156,27 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
           </div>
         </header>
 
-        <div className="side-body" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 12 }}>
+        <div className="side-body mem-body">
           {corpusPapers === 0 && (
             <div className="alert warn">
               Kho Paper Memory đang trống. Chạy <code>python platform/backend/scripts/build_memory_index.py</code> để nạp 640 bài train.
             </div>
           )}
 
-          {/* PRIMARY: TOP-K MATCHES >= 50% (COMPACT ACCORDION LIST) */}
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-              <b style={{ fontSize: 12.5, color: 'var(--ink)' }}>
-                Bài tương đồng cao (≥ {thresholdPct}%)
-              </b>
-              {nMatches > 0 && <span className="muted" style={{ fontSize: 11 }}>Bấm vào bài để xem đoạn trùng</span>}
+            <div className="mem-sec-head">
+              <b className="mem-sec-title">Bài tương đồng cao (≥ {thresholdPct}%)</b>
+              {nMatches > 0 && <span className="mem-sec-hint">Bấm vào bài để xem đoạn trùng</span>}
             </div>
 
             {nMatches === 0 && nLocal === 0 ? (
-              <div className="empty-state" style={{ padding: '20px 12px' }}>
+              <div className="empty-state mem-empty">
                 <span className="big">✓</span>
                 <b>Không có dấu hiệu đạo văn</b>
                 <span className="muted small">Không có bài nào đạt ≥ {thresholdPct}% hay trùng cục bộ &gt; {localLexPct}% trong {corpusPapers} bài.</span>
               </div>
             ) : nMatches > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="mem-list">
                 {rep.matches.map((m, idx) => (
                   <MatchAccordion
                     key={m.paper_id}
@@ -194,19 +191,18 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
                 ))}
               </div>
             ) : (
-              <p className="muted small" style={{ margin: '2px 0 0' }}>Không có bài nào đạt tổng ≥ {thresholdPct}%.</p>
+              <p className="muted small mem-note">Không có bài nào đạt tổng ≥ {thresholdPct}%.</p>
             )}
           </section>
 
-          {/* LOCAL OVERLAP ALERTS (lexical > 40% on at least one section, overall < 50%) */}
           {nLocal > 0 && (
-            <section style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-                <b style={{ fontSize: 12.5, color: 'var(--warning)' }}>
+            <section className="mem-sec-divider">
+              <div className="mem-sec-head">
+                <b className="mem-sec-title warn">
                   Cảnh báo trùng cục bộ (có mục trùng từ &gt; {localLexPct}%)
                 </b>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="mem-list">
                 {localAlerts.map((m, idx) => (
                   <MatchAccordion
                     key={m.paper_id}
@@ -223,13 +219,12 @@ export default function MemoryTab({ id, result }: { id: string; result: JobResul
             </section>
           )}
 
-          {/* SECONDARY: RELATED PAPERS < 50% (COLLAPSED BY DEFAULT) */}
           {rep.related.length > 0 && (
-            <details style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-              <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--muted)', userSelect: 'none' }}>
+            <details className="mem-sec-divider">
+              <summary className="mem-details-summary">
                 Xem {rep.related.length} bài gần nhất dưới ngưỡng {thresholdPct}% (tham khảo)
               </summary>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+              <div className="mem-details-list">
                 {rep.related.map((m, idx) => (
                   <MatchAccordion
                     key={m.paper_id}
@@ -258,49 +253,46 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
   const pillCls = highAlert ? 'bad' : localAlert ? 'warn' : ''
   return (
     <article className={`icard ${cardCls} ${isOpen ? 'open' : ''}`}>
-      {/* COLLAPSED HEADER: ONLY PRIMARY INFO (RANK, % SIMILARITY, TITLE, CLASS) */}
       <button
         type="button"
-        className="icard-head"
+        className="icard-head mem-card-head"
         onClick={onToggle}
         aria-expanded={isOpen}
-        style={{ width: '100%', alignItems: 'flex-start' }}
       >
         <span className={`no ${cardCls}`}>{rank}</span>
-        <span className="icard-main" style={{ minWidth: 0, flex: 1 }}>
-          <span className="icard-kicker" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span className={`count ${pillCls}`} style={{ fontSize: 11.5, padding: '1px 7px' }}>
+        <span className="icard-main mem-card-main">
+          <span className="icard-kicker mem-card-kicker">
+            <span className={`count ${pillCls} mem-pct-pill`}>
               {localAlert ? `Trùng mục ${(m.max_lexical_pct ?? 0).toFixed(0)}%` : `Giống ${m.similarity_pct.toFixed(1)}%`}
             </span>
-            <span className={`chip ${pillCls}`} style={{ fontSize: 10.5, padding: '1px 6px', fontWeight: 600 }}>
+            <span className={`chip ${pillCls} mem-class-chip`}>
               {highAlert || localAlert ? `Lớp ${m.batch || 'Chưa gắn lớp'}` : `Lớp ${m.batch || '—'}`}
             </span>
-            <span className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>
+            <span className="muted mem-toggle-hint">
               {isOpen ? 'Thu gọn ▴' : `${m.evidence.length} đoạn ▾`}
             </span>
           </span>
-          <span className="icard-title" style={{ marginTop: 3 }}>{m.title}</span>
+          <span className="icard-title mem-card-title">{m.title}</span>
         </span>
       </button>
 
-      {/* SECONDARY DETAILS: EXPANDED ONLY WHEN CLICKED */}
       {isOpen && (
-        <div className="ibody" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="muted" style={{ fontSize: 11.5, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="ibody mem-card-body">
+          <div className="muted mem-meta-row">
             <span><b>{m.matched_sections}/{m.total_sections}</b> đoạn khớp</span>
             <span>· Semantic {m.semantic_pct.toFixed(0)}% · Lexical {m.lexical_pct.toFixed(0)}%</span>
             <span>· {SOURCE_VI[m.source] ?? m.source}{m.year ? ` (${m.year})` : ''}</span>
             {m.source_url && (
-              <a href={m.source_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+              <a href={m.source_url} target="_blank" rel="noreferrer" className="mem-source-link">
                 Mở bài gốc ↗
               </a>
             )}
           </div>
 
           {m.evidence.length === 0 ? (
-            <p className="muted small" style={{ margin: 0 }}>Không có đoạn đơn lẻ nào vượt ngưỡng hiển thị chi tiết.</p>
+            <p className="muted small mem-ev-empty">Không có đoạn đơn lẻ nào vượt ngưỡng hiển thị chi tiết.</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="mem-ev-list">
               {m.evidence.map((ev, k) => {
                 const tag = KIND_VI[ev.kind] ?? KIND_VI.related
                 const on = k === selEv
@@ -311,25 +303,21 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
                     role="button"
                     tabIndex={0}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onPickEv(k) }}
-                    style={{
-                      border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`,
-                      borderRadius: 8, padding: '8px 10px', cursor: 'pointer',
-                      background: on ? 'color-mix(in srgb, var(--accent) 6%, var(--panel))' : 'var(--panel)',
-                    }}
+                    className={`mem-ev-card ${on ? 'on' : ''}`}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600 }}>
+                    <div className="mem-ev-head">
+                      <span className="mem-ev-title">
                         #{k + 1} · {ev.query_heading} <span className="muted">(tr. {ev.query_page})</span>
                       </span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span className={`chip ${tag.cls}`} style={{ fontSize: 10.5, padding: '1px 6px' }}>{tag.label}</span>
-                        <b className="tabular" style={{ fontSize: 11.5 }}>{Math.round(ev.score * 100)}%</b>
+                      <span className="mem-ev-score-group">
+                        <span className={`chip ${tag.cls} mem-ev-tag`}>{tag.label}</span>
+                        <b className="tabular mem-ev-pct">{Math.round(ev.score * 100)}%</b>
                       </span>
                     </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--ink2)', lineHeight: 1.45, marginBottom: 5 }}>
+                    <div className="mem-ev-snippet">
                       <span className="muted">Bài nộp: </span>{ev.query_snippet}
                     </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--ink2)', lineHeight: 1.45, paddingTop: 5, borderTop: '1px dashed var(--line)' }}>
+                    <div className="mem-ev-match">
                       <span className="muted">
                         Lớp {m.batch || '—'} ({ev.match_heading}, tr. {ev.match_page}):{' '}
                       </span>
