@@ -1,0 +1,406 @@
+data "aws_caller_identity" "current" {}
+
+data "aws_vpc" "default" {
+  default = true
+}
+
+data "aws_subnets" "default" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.default.id]
+  }
+}
+
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"] # Canonical
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+}
+
+resource "random_id" "suffix" {
+  byte_length = 4
+}
+
+# ---------------------------------------------------------------------------
+# S3 Bucket 1: Private storage for AI model weights & Paper Memory backups
+# ---------------------------------------------------------------------------
+resource "aws_s3_bucket" "models" {
+  bucket = "${var.project_name}-models-${random_id.suffix.hex}"
+}
+
+resource "aws_s3_bucket_public_access_block" "models" {
+  bucket                  = aws_s3_bucket.models.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# ---------------------------------------------------------------------------
+# S3 Bucket 2: Private static hosting for React frontend (served via CloudFront OAC)
+# ---------------------------------------------------------------------------
+resource "aws_s3_bucket" "web" {
+  bucket = "${var.project_name}-web-${random_id.suffix.hex}"
+}
+
+resource "aws_s3_bucket_public_access_block" "web" {
+  bucket                  = aws_s3_bucket.web.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# ---------------------------------------------------------------------------
+# IAM Role & Instance Profile for EC2 (read models from S3 without static keys)
+# ---------------------------------------------------------------------------
+resource "aws_iam_role" "ec2_role" {
+  name = "${var.project_name}-ec2-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "ec2_s3_models" {
+  name = "${var.project_name}-ec2-s3-models"
+  role = aws_iam_role.ec2_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = [aws_s3_bucket.models.arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = ["${aws_s3_bucket.models.arn}/*"]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_instance_profile" "ec2_profile" {
+  name = "${var.project_name}-ec2-profile"
+  role = aws_iam_role.ec2_role.name
+}
+
+# ---------------------------------------------------------------------------
+# EC2 Key Pair, Security Group, Instance, and Elastic IP
+# ---------------------------------------------------------------------------
+resource "aws_key_pair" "deployer" {
+  key_name   = "${var.project_name}-deployer"
+  public_key = file(pathexpand(var.ssh_public_key_path))
+}
+
+resource "aws_security_group" "backend" {
+  name        = "${var.project_name}-backend-sg"
+  description = "Allow SSH and HTTP (Nginx to FastAPI) for PaperGuard backend"
+  vpc_id      = data.aws_vpc.default.id
+
+  ingress {
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "HTTP via Nginx (CloudFront /api/* origin)"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_instance" "backend" {
+  ami                         = data.aws_ami.ubuntu.id
+  instance_type               = var.instance_type
+  subnet_id                   = data.aws_subnets.default.ids[0]
+  vpc_security_group_ids      = [aws_security_group.backend.id]
+  key_name                    = aws_key_pair.deployer.key_name
+  iam_instance_profile        = aws_iam_instance_profile.ec2_profile.name
+  associate_public_ip_address = true
+
+  root_block_device {
+    volume_type           = "gp3"
+    volume_size           = var.ebs_volume_size
+    delete_on_termination = true
+  }
+
+  user_data = templatefile("${path.module}/templates/user_data.sh", {
+    git_repo_url  = var.git_repo_url
+    git_branch    = var.git_branch
+    models_bucket = aws_s3_bucket.models.bucket
+  })
+
+  tags = {
+    Name = "${var.project_name}-backend"
+  }
+}
+
+resource "aws_eip" "backend" {
+  instance = aws_instance.backend.id
+  domain   = "vpc"
+
+  tags = {
+    Name = "${var.project_name}-backend-eip"
+  }
+}
+
+# ---------------------------------------------------------------------------
+# CloudFront Distribution (HTTPS): /* -> S3 React SPA, /api/* -> EC2 Backend
+# ---------------------------------------------------------------------------
+resource "aws_cloudfront_origin_access_control" "web_oac" {
+  name                              = "${var.project_name}-web-oac"
+  description                       = "OAC for PaperGuard React static frontend bucket"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
+data "aws_cloudfront_cache_policy" "caching_optimized" {
+  name = "Managed-CachingOptimized"
+}
+
+data "aws_cloudfront_cache_policy" "caching_disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_origin_request_policy" "all_viewer" {
+  name = "Managed-AllViewer"
+}
+
+resource "aws_cloudfront_distribution" "web" {
+  count               = var.enable_cloudfront ? 1 : 0
+  enabled             = true
+  is_ipv6_enabled     = true
+  default_root_object = "index.html"
+  comment             = "PaperGuard HTTPS Frontend (S3) + Backend (/api/* -> EC2)"
+  price_class         = "PriceClass_200" # Includes Asia (Singapore) edge locations
+
+  origin {
+    domain_name              = aws_s3_bucket.web.bucket_regional_domain_name
+    origin_id                = "s3-web"
+    origin_access_control_id = aws_cloudfront_origin_access_control.web_oac.id
+  }
+
+  origin {
+    domain_name = aws_eip.backend.public_dns
+    origin_id   = "ec2-backend"
+
+    custom_origin_config {
+      http_port                = 80
+      https_port               = 443
+      origin_protocol_policy   = "http-only"
+      origin_ssl_protocols     = ["TLSv1.2"]
+      origin_read_timeout      = 60
+      origin_keepalive_timeout = 60
+    }
+  }
+
+  default_cache_behavior {
+    target_origin_id       = "s3-web"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+    compress               = true
+  }
+
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    target_origin_id         = "ec2-backend"
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer.id
+  }
+
+  # SPA routing fallback so React Router paths like /job/<id> return index.html
+  custom_error_response {
+    error_code            = 403
+    response_code         = 200
+    response_page_path    = "/index.html"
+    error_caching_min_ttl = 10
+  }
+
+  custom_error_response {
+    error_code            = 404
+    response_code         = 200
+    response_page_path    = "/index.html"
+    error_caching_min_ttl = 10
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
+  }
+}
+
+resource "aws_s3_bucket_policy" "web_cloudfront" {
+  count  = var.enable_cloudfront ? 1 : 0
+  bucket = aws_s3_bucket.web.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AllowCloudFrontOACRead"
+      Effect    = "Allow"
+      Principal = { Service = "cloudfront.amazonaws.com" }
+      Action    = "s3:GetObject"
+      Resource  = "${aws_s3_bucket.web.arn}/*"
+      Condition = {
+        StringEquals = {
+          "AWS:SourceArn" = aws_cloudfront_distribution.web[0].arn
+        }
+      }
+    }]
+  })
+}
+
+# ---------------------------------------------------------------------------
+# Auto-Stop Safety Net: Lambda + EventBridge stops EC2 at 22:00 ICT nightly
+# ---------------------------------------------------------------------------
+data "archive_file" "auto_stop_zip" {
+  count       = var.auto_stop_enabled ? 1 : 0
+  type        = "zip"
+  source_file = "${path.module}/templates/auto_stop.py"
+  output_path = "${path.module}/.build/auto_stop.zip"
+}
+
+resource "aws_iam_role" "auto_stop_lambda" {
+  count = var.auto_stop_enabled ? 1 : 0
+  name  = "${var.project_name}-auto-stop-lambda-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "auto_stop_ec2" {
+  count = var.auto_stop_enabled ? 1 : 0
+  name  = "${var.project_name}-auto-stop-ec2-policy"
+  role  = aws_iam_role.auto_stop_lambda[0].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ec2:DescribeInstances", "ec2:StopInstances"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "arn:aws:logs:*:*:*"
+      }
+    ]
+  })
+}
+
+resource "aws_lambda_function" "auto_stop" {
+  count            = var.auto_stop_enabled ? 1 : 0
+  filename         = data.archive_file.auto_stop_zip[0].output_path
+  source_code_hash = data.archive_file.auto_stop_zip[0].output_base64sha256
+  function_name    = "${var.project_name}-auto-stop-ec2"
+  role             = aws_iam_role.auto_stop_lambda[0].arn
+  handler          = "auto_stop.handler"
+  runtime          = "python3.12"
+  timeout          = 30
+
+  environment {
+    variables = {
+      INSTANCE_ID = aws_instance.backend.id
+    }
+  }
+}
+
+resource "aws_cloudwatch_event_rule" "auto_stop_nightly" {
+  count               = var.auto_stop_enabled ? 1 : 0
+  name                = "${var.project_name}-auto-stop-nightly"
+  description         = "Stop PaperGuard EC2 nightly at 22:00 ICT to save AWS credits"
+  schedule_expression = var.auto_stop_schedule
+}
+
+resource "aws_cloudwatch_event_target" "auto_stop_target" {
+  count     = var.auto_stop_enabled ? 1 : 0
+  rule      = aws_cloudwatch_event_rule.auto_stop_nightly[0].name
+  target_id = "AutoStopPaperGuardEC2"
+  arn       = aws_lambda_function.auto_stop[0].arn
+}
+
+resource "aws_lambda_permission" "allow_eventbridge" {
+  count         = var.auto_stop_enabled ? 1 : 0
+  statement_id  = "AllowExecutionFromEventBridge"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.auto_stop[0].function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.auto_stop_nightly[0].arn
+}
+
+# ---------------------------------------------------------------------------
+# Optional Monthly AWS Budget Alert (set budget_alert_email in terraform.tfvars)
+# ---------------------------------------------------------------------------
+resource "aws_budgets_budget" "monthly" {
+  count        = var.budget_alert_email != "" ? 1 : 0
+  name         = "${var.project_name}-monthly-budget"
+  budget_type  = "COST"
+  limit_amount = var.monthly_budget_limit_usd
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 50
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = [var.budget_alert_email]
+  }
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 80
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = [var.budget_alert_email]
+  }
+}

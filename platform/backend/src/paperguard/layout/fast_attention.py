@@ -61,5 +61,7 @@ def reset():
 
 
 def enable(on: bool = True):
+    if on and not hasattr(m.LayoutLMv3SelfAttention, "transpose_for_scores"):
+        on = False
     m.LayoutLMv3SelfAttention.forward = _sdpa_forward if on else _stock_forward
     reset()

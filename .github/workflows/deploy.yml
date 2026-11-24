@@ -1,0 +1,39 @@
+name: Deploy PaperGuard to EC2
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH into EC2 and update PaperGuard
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd /home/ubuntu/PaperGuard
+
+            # Pull latest main (gitignored models/, data/, secrets.yaml, .venv/ are untouched)
+            git fetch origin main
+            git reset --hard origin/main
+
+            # Update backend dependencies if changed
+            source .venv/bin/activate
+            pip install -r platform/backend/requirements.txt --quiet
+
+            # Rebuild React frontend served by FastAPI
+            npm --prefix platform/web install --silent
+            npm --prefix platform/web run build
+
+            # Restart FastAPI service and verify health
+            sudo systemctl restart paperguard
+            sleep 6
+            systemctl is-active --quiet paperguard
+            curl -sf http://127.0.0.1/api/jobs > /dev/null
+            echo "PaperGuard deployed successfully!"
