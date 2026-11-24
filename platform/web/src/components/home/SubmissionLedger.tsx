@@ -535,12 +535,12 @@ function MemCell({ m, status, onOpen }: { m: Job['memory']; status: Job['status'
   if (!m.available) return <span className="cell-muted small" title={m.error || 'Paper Memory chưa sẵn sàng'}>Chưa chạy</span>
   if (m.matches > 0) {
     const clsInfo = m.top_batch ? ` · Lớp ${m.top_batch}` : ''
-    const titleTip = `Giống ${m.top_similarity.toFixed(1)}%${clsInfo}${m.top_title ? ` — ${m.top_title}` : ''} (${m.matches} bài ≥ 50%)`
+    const titleTip = `Văn bản khớp ${m.top_similarity.toFixed(1)}%${clsInfo}${m.top_title ? ` — ${m.top_title}` : ''} (${m.matches} bài có nhiều đoạn tương đồng)`
     return (
       <div className="ref-cell-wrap" onClick={onOpen} style={{ cursor: 'pointer' }} title={titleTip}>
         <span className="format-pill pill-err">
           <span className="pill-dot" />
-          Giống {m.top_similarity.toFixed(1)}%
+          Khớp {m.top_similarity.toFixed(1)}%
         </span>
         {m.top_batch && (
           <div className="ref-stat-sub">
@@ -552,17 +552,17 @@ function MemCell({ m, status, onOpen }: { m: Job['memory']; status: Job['status'
   }
   if ((m.local_alerts ?? 0) > 0) {
     const clsInfo = m.top_batch ? ` · Lớp ${m.top_batch}` : ''
-    const maxLex = (m.max_lexical ?? 0).toFixed(0)
+    const semantic = (m.top_semantic ?? 0).toFixed(0)
     return (
       <div
         className="ref-cell-wrap"
         onClick={onOpen}
         style={{ cursor: 'pointer' }}
-        title={`Cảnh báo trùng cục bộ (có mục trùng từ ${maxLex}% > 40%)${clsInfo}${m.top_title ? ` — ${m.top_title}` : ''}`}
+        title={`Tương đồng cục bộ (ngữ nghĩa ${semantic}/100)${clsInfo}${m.top_title ? ` — ${m.top_title}` : ''}`}
       >
         <span className="format-pill pill-warn">
           <span className="pill-dot" />
-          Trùng cục bộ ({maxLex}%)
+          Cục bộ · AI {semantic}/100
         </span>
         {m.top_batch && (
           <div className="ref-stat-sub">
@@ -577,9 +577,9 @@ function MemCell({ m, status, onOpen }: { m: Job['memory']; status: Job['status'
       className="format-pill pill-ok"
       style={{ cursor: 'pointer', whiteSpace: 'normal', lineHeight: 1.25 }}
       onClick={onOpen}
-      title="Không tìm thấy bài nào giống ≥ 50% trong kho Paper Memory"
+      title="Mở Memory để xem phạm vi và kết quả đối chiếu hiện tại"
     >
-      ✓ Không có dấu hiệu đạo văn
+      {!m.corpus_papers ? 'Kho chưa có bài' : !m.query_chunks ? 'Chưa đủ văn bản' : 'Chưa thấy tương đồng'}
     </span>
   )
 }

@@ -499,16 +499,16 @@ function MemSummary({ rep, failed, onGo }: { rep: MemoryReport | null; failed: b
       <ul className="ref-legend-list">
         {top ? (
           <>
-            <li><i style={{ background: 'var(--error)' }} /><b>Giống {top.similarity_pct.toFixed(1)}%</b> · Lớp {top.batch || '—'}</li>
+            <li><i style={{ background: 'var(--error)' }} /><b>Văn bản khớp {top.similarity_pct.toFixed(1)}%</b> · Lớp {top.batch || '—'}</li>
             <li><i style={{ background: 'var(--warning)' }} /><b>{rep.matches.length}</b> bài đạt ngưỡng ≥ {Math.round((rep.threshold ?? 0.5) * 100)}%</li>
           </>
         ) : topLocal ? (
           <>
-            <li><i style={{ background: 'var(--warning)' }} /><b>Trùng cục bộ ({(topLocal.max_lexical_pct ?? 0).toFixed(0)}%)</b> · Lớp {topLocal.batch || '—'}</li>
-            <li><i style={{ background: 'var(--line)' }} />Có mục trùng từ &gt; {Math.round((rep.local_lexical_threshold ?? 0.4) * 100)}%</li>
+            <li><i style={{ background: 'var(--warning)' }} /><b>Tương đồng cục bộ · AI {topLocal.semantic_pct.toFixed(0)}/100</b> · Lớp {topLocal.batch || '—'}</li>
+            <li><i style={{ background: 'var(--line)' }} />Có bằng chứng vượt ngưỡng ngữ nghĩa</li>
           </>
         ) : (
-          <li><i style={{ background: 'var(--ok)' }} /><b>Không có dấu hiệu đạo văn</b></li>
+          <li><i style={{ background: 'var(--ok)' }} /><b>{!rep.corpus?.papers ? 'Kho chưa có bài đối chiếu' : !rep.query_chunks ? 'Chưa đủ văn bản' : 'Chưa tìm thấy tương đồng vượt ngưỡng'}</b></li>
         )}
         <li><i style={{ background: 'var(--line)' }} />Kho {rep.corpus?.papers ?? 0} bài</li>
       </ul>

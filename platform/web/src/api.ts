@@ -1,4 +1,4 @@
-import type { ConsReport, Health, Job, JobResult, MemoryReport, RefReport } from './types'
+import type { ConsReport, Health, Job, JobResult, MemoryReport, MemoryExplanation, RefReport } from './types'
 
 export interface UploadOptions { template: string; maxPages: number | null; anonymous: boolean; strict: boolean; batch: string }
 
@@ -46,4 +46,7 @@ export const api = {
   rerunMemory: (id: string) => fetch(`/api/jobs/${id}/memory/rerun`, { method: 'POST' }).then(json<MemoryReport>),
   saveMemory: (id: string) => fetch(`/api/jobs/${id}/memory/save`, { method: 'POST' }).then(json<{ saved: boolean }>),
   removeMemory: (id: string) => fetch(`/api/jobs/${id}/memory/save`, { method: 'DELETE' }).then(json<{ removed: boolean }>),
+  explainMemory: (id: string, paperId: string, evidenceId: string) => fetch(`/api/jobs/${id}/memory/explain`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paper_id: paperId, evidence_id: evidenceId }),
+  }).then(json<MemoryExplanation>),
 }

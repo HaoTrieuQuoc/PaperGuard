@@ -9,6 +9,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import json
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,7 @@ from qdrant_client.models import (
     QueryRequest,
     VectorParams,
 )
+from .chunker import CHUNK_VERSION
 
 COLLECTION = "paper_sections"
 DEFAULT_NUMPY_MAX_VECTORS = 100_000
@@ -40,7 +42,8 @@ class MemoryStore:
 
     def __init__(self, root_dir: str | Path, dim: int = 384, backend: str = "local",
                  remote_url: str | None = None, api_key: str | None = None,
-                 numpy_max_vectors: int = DEFAULT_NUMPY_MAX_VECTORS):
+                 numpy_max_vectors: int = DEFAULT_NUMPY_MAX_VECTORS,
+                 embedding_model: str = "BAAI/bge-small-en-v1.5"):
         self.root = Path(root_dir)
         self.root.mkdir(parents=True, exist_ok=True)
         self.dim = dim
@@ -53,8 +56,26 @@ class MemoryStore:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._init_schema()
+        with self._conn:
+            self._conn.execute("CREATE TABLE IF NOT EXISTS memory_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            self._conn.execute("CREATE TABLE IF NOT EXISTS vector_outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL)")
+        existing = dict(self._conn.execute("SELECT key, value FROM memory_meta"))
+        if self._chunk_count() and existing.get("chunk_version") != CHUNK_VERSION:
+            self._conn.close()
+            raise ValueError("Legacy chunk index detected. Rebuild into data/memory_v2; keep the old directory as backup.")
+        identity = f"{embedding_model}:{dim}"
+        if existing.get("embedding") and existing["embedding"] != identity:
+            self._conn.close()
+            raise ValueError("Embedding model changed. Build a new Memory directory; do not mix embedding spaces.")
+        with self._conn:
+            self._conn.execute("INSERT OR IGNORE INTO memory_meta VALUES ('embedding', ?)", (identity,))
+            self._conn.execute("INSERT OR IGNORE INTO memory_meta VALUES ('chunk_version', ?)", (CHUNK_VERSION,))
+            self._conn.execute("INSERT OR IGNORE INTO memory_meta VALUES ('revision', ?)", (str(uuid.uuid4()),))
 
-        if backend == "remote" and remote_url:
+        if backend not in ("local", "remote") or (backend == "remote" and not remote_url):
+            self._conn.close()
+            raise ValueError("Remote Memory requires remote_url; backend must be local or remote.")
+        if backend == "remote":
             self._qdrant = QdrantClient(url=remote_url, api_key=api_key)
         else:
             qdir = self.root / "qdrant"
@@ -66,6 +87,28 @@ class MemoryStore:
         self._np_dirty = True
         self._np_mat: np.ndarray | None = None
         self._np_meta: list[dict] = []
+        try:
+            self._flush_outbox()
+        except Exception:
+            self.close()
+            raise
+
+    def _bump_revision(self):
+        self._conn.execute("UPDATE memory_meta SET value = ? WHERE key = 'revision'", (str(uuid.uuid4()),))
+
+    def _flush_outbox(self):
+        """Idempotent durable replication. Interrupted writes are retried before serving a query."""
+        rows = self._conn.execute("SELECT id, body FROM vector_outbox ORDER BY id").fetchall()
+        for row in rows:
+            self._np_dirty = True
+            body = json.loads(row["body"])
+            points = [PointStruct(**p) for p in body["points"]]
+            for i in range(0, len(points), 256):
+                self._qdrant.upsert(collection_name=COLLECTION, points=points[i:i + 256], wait=True)
+            if body["delete"]:
+                self._qdrant.delete(collection_name=COLLECTION, points_selector=body["delete"], wait=True)
+            with self._conn:
+                self._conn.execute("DELETE FROM vector_outbox WHERE id = ?", (row["id"],))
 
     def _init_schema(self):
         with self._conn:
@@ -107,6 +150,12 @@ class MemoryStore:
                 collection_name=COLLECTION,
                 vectors_config=VectorParams(size=self.dim, distance=Distance.COSINE),
             )
+        else:
+            params = self._qdrant.get_collection(COLLECTION).config.params.vectors
+            if not isinstance(params, VectorParams) or params.size != self.dim:
+                self._qdrant.close()
+                self._conn.close()
+                raise ValueError("Vector collection dimension does not match the configured embedding model.")
 
     def close(self):
         with self._lock:
@@ -152,6 +201,7 @@ class MemoryStore:
 
     def stats(self) -> dict:
         with self._lock:
+            self._flush_outbox()
             rows = self._conn.execute("SELECT source, COUNT(*) AS n FROM papers GROUP BY source").fetchall()
             by_source = {r["source"]: int(r["n"]) for r in rows}
             n_chunks = self._chunk_count()
@@ -163,6 +213,7 @@ class MemoryStore:
                 "papers": sum(by_source.values()),
                 "by_source": by_source,
                 "chunks": n_chunks,
+                "revision": self._conn.execute("SELECT value FROM memory_meta WHERE key = 'revision'").fetchone()[0],
             }
 
     def has_paper(self, paper_id: str | None = None, sha256: str | None = None) -> dict | None:
@@ -181,18 +232,21 @@ class MemoryStore:
         paper_id = str(meta["paper_id"])
         if len(chunks) != len(vectors):
             raise ValueError(f"chunks ({len(chunks)}) != vectors ({len(vectors)})")
+        vectors = np.asarray(vectors, dtype=np.float32)
+        if vectors.shape != (len(chunks), self.dim) or not np.isfinite(vectors).all():
+            raise ValueError("Invalid vector shape or non-finite values.")
+        if len({int(c['chunk_idx']) for c in chunks}) != len(chunks):
+            raise ValueError("Duplicate chunk indices.")
         sha = meta.get("sha256") or ""
         source = meta.get("source") or "submission"
         batch = meta.get("batch") or ""
         now = meta.get("created_at") or _now()
 
         with self._lock:
+            self._flush_outbox()
             old_ids = [r[0] for r in self._conn.execute(
                 "SELECT point_id FROM chunks WHERE paper_id = ?", (paper_id,)
             ).fetchall()]
-            if old_ids:
-                self._qdrant.delete(collection_name=COLLECTION, points_selector=old_ids)
-
             with self._conn:
                 self._conn.execute("DELETE FROM chunks WHERE paper_id = ?", (paper_id,))
                 self._conn.execute(
@@ -229,31 +283,48 @@ class MemoryStore:
                         },
                     ))
 
-            for i in range(0, len(points), 256):
-                self._qdrant.upsert(collection_name=COLLECTION, points=points[i:i + 256])
+                new_ids = {str(p.id) for p in points}
+                self._conn.execute("INSERT INTO vector_outbox (body) VALUES (?)", (json.dumps({
+                    "points": [p.model_dump() for p in points], "delete": [i for i in old_ids if i not in new_ids],
+                }),))
+                self._bump_revision()
 
             self._np_dirty = True
+            self._flush_outbox()
             return self.has_paper(paper_id=paper_id) or {"paper_id": paper_id, "n_chunks": len(chunks)}
 
     def delete_paper(self, paper_id: str) -> bool:
         with self._lock:
+            self._flush_outbox()
             old_ids = [r[0] for r in self._conn.execute(
                 "SELECT point_id FROM chunks WHERE paper_id = ?", (paper_id,)
             ).fetchall()]
-            if old_ids:
-                self._qdrant.delete(collection_name=COLLECTION, points_selector=old_ids)
             with self._conn:
                 cur = self._conn.execute("DELETE FROM papers WHERE paper_id = ?", (paper_id,))
+                if cur.rowcount > 0:
+                    self._conn.execute("INSERT INTO vector_outbox (body) VALUES (?)",
+                                       (json.dumps({"points": [], "delete": old_ids}),))
+                    self._bump_revision()
             if cur.rowcount > 0:
                 self._np_dirty = True
+            self._flush_outbox()
             return cur.rowcount > 0
 
     def search_batch(self, vectors: np.ndarray, limit: int = 25,
                      exclude_sha256: str | None = None, exclude_paper_id: str | None = None) -> list[list[dict]]:
         """Batch top-K cosine search: NumPy in-RAM when corpus <= numpy_max_vectors, else Qdrant batch query."""
+        if limit < 1:
+            raise ValueError("Search limit must be positive.")
         if len(vectors) == 0:
             return []
         with self._lock:
+            self._flush_outbox()
+            if len(vectors) > 32:
+                out = []
+                for start in range(0, len(vectors), 32):
+                    out.extend(self.search_batch(vectors[start:start + 32], limit=limit,
+                        exclude_sha256=exclude_sha256, exclude_paper_id=exclude_paper_id))
+                return out
             if self._use_numpy():
                 self._ensure_numpy_cache()
                 mat = self._np_mat
@@ -326,6 +397,12 @@ class MemoryStore:
     def get_chunks(self, point_ids: list[str]) -> dict[str, dict]:
         if not point_ids:
             return {}
+        point_ids = list(dict.fromkeys(point_ids))
+        if len(point_ids) > 500:
+            out = {}
+            for start in range(0, len(point_ids), 500):
+                out.update(self.get_chunks(point_ids[start:start + 500]))
+            return out
         placeholders = ",".join("?" for _ in point_ids)
         with self._lock:
             rows = self._conn.execute(

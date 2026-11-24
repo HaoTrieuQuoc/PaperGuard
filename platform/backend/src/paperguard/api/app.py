@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import os
 import threading
-from concurrent.futures import ProcessPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -38,6 +37,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from ..config import ROOT, load_settings
+from ..parsing.workers import create_parse_pool
 from ..format_engine.core import load_template
 from ..references import ligatures
 from .deps import STATE
@@ -58,13 +58,8 @@ def _make_engine(cfg):
     from ..layout.engine import LayoutEngine
 
     return LayoutEngine(lay["checkpoint"], device=lay.get("device", "auto"), fp16=lay.get("fp16", True),
-                        batch_size=lay.get("batch_size", 8), fast_attention=lay.get("fast_attention", True))
-
-
-def _warm(_):
-    import paperguard.parsing.document  # noqa: F401  (import fitz/numpy/scipy in the worker before the first job)
-
-    return os.getpid()
+                        batch_size=lay.get("batch_size", 8), fast_attention=lay.get("fast_attention", True),
+                        cpu_threads=lay.get("cpu_threads", 4))
 
 
 def _load_consistency_models():
@@ -81,28 +76,34 @@ async def lifespan(app: FastAPI):
     cfg = load_settings()
     STATE["cfg"] = cfg
     STATE["templates"] = _load_templates(cfg["templates_dir"])
-    workers = cfg.get("parsing", {}).get("workers", 4)
-    pool = ProcessPoolExecutor(workers) if workers and workers > 1 else None
-    if pool:
-        list(pool.map(_warm, range(workers)))         # spawn the workers now, not on the first upload
-    STATE["pool"] = pool
-    STATE["engine"] = _make_engine(cfg)
-    if cfg.get("consistency", {}).get("enabled", True):
-        threading.Thread(target=_load_consistency_models, daemon=True, name="paperguard-models").start()
-    if cfg.get("memory", {}).get("enabled", True):
-        def _warm_memory():
-            from ..memory import DEFAULT_MODEL, get_embedder, get_store
-            mcfg = cfg.get("memory") or {}
-            get_store(mcfg, cfg["data_dir"])
-            get_embedder(mcfg.get("model", DEFAULT_MODEL), mcfg.get("device", "cpu"))
-        threading.Thread(target=_warm_memory, daemon=True, name="paperguard-memory").start()
-    tok = Path(cfg["layout"].get("checkpoint") or "") / "tokenizer.json"
-    ligatures.load_vocabulary(str(tok) if tok.exists() else None)   # repairs "tra c ow" in reference titles
-    STATE["jobs"] = JobManager(cfg["data_dir"], STATE["engine"], STATE["templates"], pool, cfg.get("references"),
-                               cons_cfg=cfg.get("consistency"), mem_cfg=cfg.get("memory"))
-    yield
-    if pool:
-        pool.shutdown(cancel_futures=True)
+    workers = cfg.get("parsing", {}).get("workers", 1)
+    pool = create_parse_pool(workers)
+    try:
+        STATE["pool"] = pool
+        STATE["engine"] = _make_engine(cfg)
+        if cfg.get("consistency", {}).get("enabled", True):
+            threading.Thread(target=_load_consistency_models, daemon=True, name="paperguard-models").start()
+        if cfg.get("memory", {}).get("enabled", True):
+            def _warm_memory():
+                from ..memory import DEFAULT_MODEL, get_embedder, get_store
+                from ..memory.reranker import DEFAULT_RERANKER, get_verifier
+                mcfg = cfg.get("memory") or {}
+                try:
+                    get_store(mcfg, cfg["data_dir"])
+                    get_embedder(mcfg.get("model", DEFAULT_MODEL), mcfg.get("device", "cpu"))
+                    get_verifier(mcfg.get("reranker_model", DEFAULT_RERANKER), mcfg.get("device", "cpu"))
+                except Exception:
+                    import logging
+                    logging.getLogger(__name__).exception("Memory model warm-up failed; scans will report unavailable")
+            threading.Thread(target=_warm_memory, daemon=True, name="paperguard-memory").start()
+        tok = Path(cfg["layout"].get("checkpoint") or "") / "tokenizer.json"
+        ligatures.load_vocabulary(str(tok) if tok.exists() else None)   # repairs "tra c ow" in reference titles
+        STATE["jobs"] = JobManager(cfg["data_dir"], STATE["engine"], STATE["templates"], pool, cfg.get("references"),
+                                   cons_cfg=cfg.get("consistency"), mem_cfg=cfg.get("memory"))
+        yield
+    finally:
+        if pool:
+            pool.shutdown(cancel_futures=True)
 
 
 app = FastAPI(title="PaperGuard", version="0.1.0", lifespan=lifespan)

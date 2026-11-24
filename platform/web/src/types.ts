@@ -142,6 +142,7 @@ export interface Job {
   consistency?: { available: boolean; findings: number; incompatible: number; unusual: number; error?: string | null }
   memory?: {
     available: boolean; matches: number; local_alerts?: number; top_similarity: number; max_lexical?: number
+    top_semantic?: number; corpus_papers?: number; query_chunks?: number; schema?: string
     top_title?: string | null; top_batch?: string | null
     in_memory: boolean; error?: string | null
   }
@@ -204,6 +205,8 @@ export type ConsReport = FieldReport & { paper_id?: string; error?: string | nul
 // ---------------------------------------------------------------- Paper Memory (module 4)
 export type MemoryMatchKind = 'exact' | 'high_overlap' | 'paraphrase' | 'related'
 export interface MemoryEvidence {
+  explanation?: MemoryExplanation
+  evidence_id: string
   query_heading: string; query_page: number; query_bbox: [number, number, number, number] | null; query_snippet: string
   match_heading: string; match_page: number; match_snippet: string
   score: number; semantic: number; raw_cosine: number; lexical: number; kind: MemoryMatchKind
@@ -214,11 +217,21 @@ export interface MemoryMatch {
   similarity: number; similarity_pct: number; semantic_pct: number; lexical_pct: number
   max_lexical_pct?: number; local_overlap?: boolean; local_overlap_sections?: number
   matched_sections: number; total_sections: number; evidence: MemoryEvidence[]
+  evidence_count?: number; explanation?: MemoryExplanation
+  source_pdf_available?: boolean
+}
+export interface MemoryExplanation {
+  mode?: 'llm' | 'evidence_fallback'; warning?: string
+  summary: string; limitations: string; model: string; provider?: string; cache_key: string
+  claims: { evidence_id: string; explanation: string; query_quote: string; match_quote: string }[]
 }
 export interface MemoryReport {
   schema: string; available: boolean; error?: string | null; in_memory: boolean
   corpus?: { backend: string; search_mode?: string; papers: number; by_source: Record<string, number>; chunks: number }
   query_chunks?: number; threshold?: number; local_lexical_threshold?: number; top_k?: number
   matches: MemoryMatch[]; local_alerts?: MemoryMatch[]; related: MemoryMatch[]; elapsed_ms?: number
+  semantic_threshold?: number; warnings?: string[]
+  pipeline?: { embedding: string; verifier: string; verified_pairs: number; score_type: string }
+  rag?: { enabled: boolean; model: string; provider?: string }
 }
 

@@ -41,9 +41,12 @@ def _sdpa_forward(self, hidden_states, attention_mask=None, head_mask=None, outp
                   rel_pos=None, rel_2d_pos=None):
     if output_attentions or head_mask is not None or self.training:
         return _stock_forward(self, hidden_states, attention_mask, head_mask, output_attentions, rel_pos, rel_2d_pos)
-    q = self.transpose_for_scores(self.query(hidden_states))
-    k = self.transpose_for_scores(self.key(hidden_states))
-    v = self.transpose_for_scores(self.value(hidden_states))
+    # Transformers 4.57+ inlines this reshape and no longer exposes transpose_for_scores.
+    # Use tensor operations directly so the patch also works with older checkpoints/versions.
+    shape = (*hidden_states.shape[:2], self.num_attention_heads, self.attention_head_size)
+    q = self.query(hidden_states).reshape(shape).transpose(1, 2)
+    k = self.key(hidden_states).reshape(shape).transpose(1, 2)
+    v = self.value(hidden_states).reshape(shape).transpose(1, 2)
     bias = _combined_bias(self, attention_mask, rel_pos, rel_2d_pos, q.dtype)
     if bias is not None and bias.shape[0] != q.shape[0]:
         bias = bias.expand(q.shape[0], -1, -1, -1)

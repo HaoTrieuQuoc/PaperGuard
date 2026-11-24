@@ -1,347 +1,193 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
-import type { JobResult, MemoryEvidence, MemoryMatch, MemoryMatchKind, MemoryReport, Severity } from '../types'
+import type { JobResult, MemoryEvidence, MemoryMatch, MemoryReport, Severity } from '../types'
 import PageViewer, { type Pin } from './PageViewer'
+import './memory.css'
 
-const KIND_VI: Record<MemoryMatchKind, { label: string; cls: string }> = {
-  exact: { label: 'Trùng câu chữ', cls: 'bad' },
-  high_overlap: { label: 'Trùng nội dung cao', cls: 'bad' },
-  paraphrase: { label: 'Diễn đạt lại', cls: 'warn' },
-  related: { label: 'Cùng chủ đề', cls: 'info' },
+const KIND = { exact: 'Trùng nguyên văn', high_overlap: 'Tương đồng nội dung', paraphrase: 'Tương đồng ngữ nghĩa', related: 'Liên quan' }
+const pct = (v: number) => `${v.toFixed(1)}%`
+function safeUrl(value: string): string | undefined {
+  try { const u = new URL(value); return ['https:', 'http:'].includes(u.protocol) ? u.href : undefined } catch { return undefined }
 }
 
-const SOURCE_VI: Record<string, string> = {
-  train_corpus: 'Kho LNCS',
-  submission: 'Bài đã nộp',
+function sourceLink(match: MemoryMatch, page?: number): string | undefined {
+  if (match.job_id && match.source_pdf_available) {
+    const targetPage = Math.max(1, Math.floor(page ?? 1))
+    return `/api/jobs/${encodeURIComponent(match.job_id)}/pdf#page=${targetPage}`
+  }
+  return safeUrl(match.source_url) ?? (match.doi ? safeUrl(`https://doi.org/${match.doi}`) : undefined)
 }
 
-/** Module ④ Paper Memory: Primary list shows matched papers (% + class); click a paper to expand overlapping evidence. */
 export default function MemoryTab({ id, result }: { id: string; result: JobResult }) {
-  const [rep, setRep] = useState<MemoryReport | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const [busy, setBusy] = useState<'save' | 'rerun' | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [selEv, setSelEv] = useState(0)
-  const [page, setPage] = useState(1)
-
-  useEffect(() => {
-    let stop = false
-    setRep(null); setErr(null); setOpenId(null); setSelEv(0)
-    api.memory(id).then(r => {
-      if (!stop) setRep(r)
-    }).catch(e => { if (!stop) setErr(String(e.message ?? e)) })
-    return () => { stop = true }
-  }, [id])
-
-  const allItems = useMemo(
-    () => [...(rep?.matches ?? []), ...(rep?.local_alerts ?? []), ...(rep?.related ?? [])],
-    [rep],
-  )
-  const opened: MemoryMatch | undefined = useMemo(
-    () => (openId ? allItems.find(m => m.paper_id === openId) : undefined),
-    [allItems, openId],
-  )
-  const activeEv: MemoryEvidence | undefined = opened?.evidence[selEv] ?? opened?.evidence[0]
-
-  useEffect(() => {
-    if (activeEv?.query_page) setPage(activeEv.query_page)
-  }, [activeEv])
-
-  const pins: Pin[] = useMemo(() => {
-    if (!opened) return []
-    return opened.evidence.flatMap((ev, k) => {
-      if (!ev.query_bbox) return []
-      const sev: Severity = ev.score >= 0.5 ? 'error' : ev.score >= 0.3 ? 'warning' : 'info'
-      return [{
-        no: k + 1, page: ev.query_page, severity: sev, bbox: ev.query_bbox,
-        active: k === selEv, dim: k !== selEv, onClick: () => setSelEv(k),
-      }]
-    })
-  }, [opened, selEv])
-
-  const pageMarks: Record<number, Severity> = useMemo(() => {
-    const m: Record<number, Severity> = {}
-    ;(opened?.evidence ?? []).forEach(ev => {
-      const sev: Severity = ev.score >= 0.5 ? 'error' : 'warning'
-      if (m[ev.query_page] !== 'error') m[ev.query_page] = sev
-    })
-    return m
-  }, [opened])
-
-  const onToggleSave = async () => {
-    if (!rep || busy) return
-    setBusy('save'); setErr(null)
-    try {
-      if (rep.in_memory) await api.removeMemory(id)
-      else await api.saveMemory(id)
-      setRep(await api.memory(id))
-    } catch (e) {
-      setErr(String((e as Error).message ?? e))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const onRerun = async () => {
-    if (busy) return
-    setBusy('rerun'); setErr(null)
-    try {
-      setRep(await api.rerunMemory(id))
-      setOpenId(null); setSelEv(0)
-    } catch (e) {
-      setErr(String((e as Error).message ?? e))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  if (err) return <div className="card pad"><div className="alert bad">{err}</div></div>
-  if (!rep) return <div className="card pad muted">Đang đối chiếu với kho Paper Memory…</div>
-  if (rep.error) return <div className="card pad"><div className="alert bad">Module lỗi: {rep.error}</div></div>
-
-  const thresholdPct = Math.round((rep.threshold ?? 0.5) * 100)
-  const localLexPct = Math.round((rep.local_lexical_threshold ?? 0.4) * 100)
-  const nMatches = rep.matches.length
-  const localAlerts = rep.local_alerts ?? []
-  const nLocal = localAlerts.length
-  const topMatch = rep.matches[0]
-  const topLocal = localAlerts[0]
-  const corpusPapers = rep.corpus?.papers ?? 0
-
-  const togglePaper = (paperId: string) => {
-    setOpenId(prev => (prev === paperId ? null : paperId))
-    setSelEv(0)
-  }
-
-  return (
-    <div className="ws">
-      <section className="ws-doc">
-        <PageViewer id={id} paper={result.paper} page={page} setPage={setPage} pins={pins} pageMarks={pageMarks} />
-      </section>
-
-      <aside className="ws-side">
-        {/* PRIMARY VERDICT HEADER */}
-        <header className="side-head" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
-          <div className="side-score">
-            <span className={`side-mark ${nMatches || nLocal ? 'todo' : 'clean'}`}>{nMatches || nLocal || '✓'}</span>
-            <div className="side-score-text">
-              <b>
-                {topMatch
-                  ? `Giống ${topMatch.similarity_pct.toFixed(1)}% · Lớp ${topMatch.batch || 'Chưa gắn lớp'}`
-                  : topLocal
-                  ? `Cảnh báo trùng cục bộ (${(topLocal.max_lexical_pct ?? 0).toFixed(0)}%) · Lớp ${topLocal.batch || 'Chưa gắn lớp'}`
-                  : 'Không có dấu hiệu đạo văn'}
-              </b>
-              <span>
-                {nMatches > 0 ? `${nMatches} bài ≥ ${thresholdPct}% · ` : nLocal > 0 ? `${nLocal} bài trùng cục bộ (> ${localLexPct}% lexical) · ` : ''}
-                Kho {corpusPapers} bài ({rep.corpus?.chunks ?? 0} đoạn)
-                {rep.elapsed_ms != null ? ` · ${(rep.elapsed_ms / 1000).toFixed(2)} s` : ''}
-              </span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className={`btn small ${rep.in_memory ? 'ghost' : 'primary'}`}
-              disabled={busy !== null}
-              onClick={onToggleSave}
-              title={rep.in_memory ? 'Gỡ bài này khỏi kho Paper Memory' : 'Lưu bài này vào kho Paper Memory để đối chiếu các bài sau'}
-            >
-              {busy === 'save' ? 'Đang xử lý…' : rep.in_memory ? '✓ Đã lưu Memory (Gỡ)' : '+ Lưu vào Memory'}
-            </button>
-            <button type="button" className="btn ghost small" disabled={busy !== null} onClick={onRerun}>
-              {busy === 'rerun' ? 'Đang quét…' : 'Quét lại'}
-            </button>
-          </div>
-        </header>
-
-        <div className="side-body" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 12 }}>
-          {corpusPapers === 0 && (
-            <div className="alert warn">
-              Kho Paper Memory đang trống. Chạy <code>python platform/backend/scripts/build_memory_index.py</code> để nạp 640 bài train.
-            </div>
-          )}
-
-          {/* PRIMARY: TOP-K MATCHES >= 50% (COMPACT ACCORDION LIST) */}
-          <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-              <b style={{ fontSize: 12.5, color: 'var(--ink)' }}>
-                Bài tương đồng cao (≥ {thresholdPct}%)
-              </b>
-              {nMatches > 0 && <span className="muted" style={{ fontSize: 11 }}>Bấm vào bài để xem đoạn trùng</span>}
-            </div>
-
-            {nMatches === 0 && nLocal === 0 ? (
-              <div className="empty-state" style={{ padding: '20px 12px' }}>
-                <span className="big">✓</span>
-                <b>Không có dấu hiệu đạo văn</b>
-                <span className="muted small">Không có bài nào đạt ≥ {thresholdPct}% hay trùng cục bộ &gt; {localLexPct}% trong {corpusPapers} bài.</span>
-              </div>
-            ) : nMatches > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {rep.matches.map((m, idx) => (
-                  <MatchAccordion
-                    key={m.paper_id}
-                    rank={idx + 1}
-                    match={m}
-                    isOpen={openId === m.paper_id}
-                    selEv={selEv}
-                    onToggle={() => togglePaper(m.paper_id)}
-                    onPickEv={setSelEv}
-                    highAlert
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="muted small" style={{ margin: '2px 0 0' }}>Không có bài nào đạt tổng ≥ {thresholdPct}%.</p>
-            )}
-          </section>
-
-          {/* LOCAL OVERLAP ALERTS (lexical > 40% on at least one section, overall < 50%) */}
-          {nLocal > 0 && (
-            <section style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-                <b style={{ fontSize: 12.5, color: 'var(--warning)' }}>
-                  Cảnh báo trùng cục bộ (có mục trùng từ &gt; {localLexPct}%)
-                </b>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {localAlerts.map((m, idx) => (
-                  <MatchAccordion
-                    key={m.paper_id}
-                    rank={idx + 1}
-                    match={m}
-                    isOpen={openId === m.paper_id}
-                    selEv={selEv}
-                    onToggle={() => togglePaper(m.paper_id)}
-                    onPickEv={setSelEv}
-                    localAlert
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* SECONDARY: RELATED PAPERS < 50% (COLLAPSED BY DEFAULT) */}
-          {rep.related.length > 0 && (
-            <details style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-              <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--muted)', userSelect: 'none' }}>
-                Xem {rep.related.length} bài gần nhất dưới ngưỡng {thresholdPct}% (tham khảo)
-              </summary>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-                {rep.related.map((m, idx) => (
-                  <MatchAccordion
-                    key={m.paper_id}
-                    rank={idx + 1}
-                    match={m}
-                    isOpen={openId === m.paper_id}
-                    selEv={selEv}
-                    onToggle={() => togglePaper(m.paper_id)}
-                    onPickEv={setSelEv}
-                  />
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
-      </aside>
-    </div>
-  )
+  // Remount all request state when changing papers; old requests cannot populate another paper's tab.
+  return <MemoryWorkspace key={id} id={id} result={result} />
 }
 
-function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, highAlert, localAlert }: {
-  rank: number; match: MemoryMatch; isOpen: boolean; selEv: number
-  onToggle: () => void; onPickEv: (k: number) => void; highAlert?: boolean; localAlert?: boolean
-}) {
-  const cardCls = highAlert ? 'error' : localAlert ? 'warning' : 'info'
-  const pillCls = highAlert ? 'bad' : localAlert ? 'warn' : ''
-  return (
-    <article className={`icard ${cardCls} ${isOpen ? 'open' : ''}`}>
-      {/* COLLAPSED HEADER: ONLY PRIMARY INFO (RANK, % SIMILARITY, TITLE, CLASS) */}
-      <button
-        type="button"
-        className="icard-head"
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        style={{ width: '100%', alignItems: 'flex-start' }}
-      >
-        <span className={`no ${cardCls}`}>{rank}</span>
-        <span className="icard-main" style={{ minWidth: 0, flex: 1 }}>
-          <span className="icard-kicker" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span className={`count ${pillCls}`} style={{ fontSize: 11.5, padding: '1px 7px' }}>
-              {localAlert ? `Trùng mục ${(m.max_lexical_pct ?? 0).toFixed(0)}%` : `Giống ${m.similarity_pct.toFixed(1)}%`}
-            </span>
-            <span className={`chip ${pillCls}`} style={{ fontSize: 10.5, padding: '1px 6px', fontWeight: 600 }}>
-              {highAlert || localAlert ? `Lớp ${m.batch || 'Chưa gắn lớp'}` : `Lớp ${m.batch || '—'}`}
-            </span>
-            <span className="muted" style={{ marginLeft: 'auto', fontSize: 11 }}>
-              {isOpen ? 'Thu gọn ▴' : `${m.evidence.length} đoạn ▾`}
-            </span>
-          </span>
-          <span className="icard-title" style={{ marginTop: 3 }}>{m.title}</span>
-        </span>
-      </button>
+function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
+  const [rep, setRep] = useState<MemoryReport | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [explanationErrors, setExplanationErrors] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [selected, setSelected] = useState(0)
+  const [page, setPage] = useState(1)
+  const alive = useRef(true)
+  const pending = useRef(false)
+  useEffect(() => {
+    alive.current = true
+    let cancelled = false
+    api.memory(id).then(r => { if (!cancelled) setRep(r) }).catch(e => { if (!cancelled) setError(String(e.message)) })
+    return () => { cancelled = true; alive.current = false }
+  }, [id])
+  const items = useMemo(() => [...(rep?.matches ?? []), ...(rep?.local_alerts ?? [])], [rep])
+  const opened = items.find(m => m.paper_id === openId)
+  const active = opened?.evidence[selected]
+  useEffect(() => { if (active) setPage(active.query_page) }, [active])
+  const pins: Pin[] = useMemo(() => (opened?.evidence ?? []).flatMap((e, i) => e.query_bbox ? [{
+    no: i + 1, page: e.query_page, bbox: e.query_bbox, severity: 'warning' as Severity,
+    active: i === selected, dim: i !== selected, onClick: () => setSelected(i),
+  }] : []), [opened, selected])
+  const marks = useMemo(() => Object.fromEntries((opened?.evidence ?? []).map(e => [e.query_page, 'warning' as Severity])), [opened])
 
-      {/* SECONDARY DETAILS: EXPANDED ONLY WHEN CLICKED */}
-      {isOpen && (
-        <div className="ibody" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="muted" style={{ fontSize: 11.5, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span><b>{m.matched_sections}/{m.total_sections}</b> đoạn khớp</span>
-            <span>· Semantic {m.semantic_pct.toFixed(0)}% · Lexical {m.lexical_pct.toFixed(0)}%</span>
-            <span>· {SOURCE_VI[m.source] ?? m.source}{m.year ? ` (${m.year})` : ''}</span>
-            {m.source_url && (
-              <a href={m.source_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontWeight: 600 }}>
-                Mở bài gốc ↗
-              </a>
-            )}
-          </div>
-
-          {m.evidence.length === 0 ? (
-            <p className="muted small" style={{ margin: 0 }}>Không có đoạn đơn lẻ nào vượt ngưỡng hiển thị chi tiết.</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {m.evidence.map((ev, k) => {
-                const tag = KIND_VI[ev.kind] ?? KIND_VI.related
-                const on = k === selEv
-                return (
-                  <div
-                    key={`${ev.query_heading}-${ev.match_heading}-${k}`}
-                    onClick={() => onPickEv(k)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onPickEv(k) }}
-                    style={{
-                      border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`,
-                      borderRadius: 8, padding: '8px 10px', cursor: 'pointer',
-                      background: on ? 'color-mix(in srgb, var(--accent) 6%, var(--panel))' : 'var(--panel)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600 }}>
-                        #{k + 1} · {ev.query_heading} <span className="muted">(tr. {ev.query_page})</span>
-                      </span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span className={`chip ${tag.cls}`} style={{ fontSize: 10.5, padding: '1px 6px' }}>{tag.label}</span>
-                        <b className="tabular" style={{ fontSize: 11.5 }}>{Math.round(ev.score * 100)}%</b>
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--ink2)', lineHeight: 1.45, marginBottom: 5 }}>
-                      <span className="muted">Bài nộp: </span>{ev.query_snippet}
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--ink2)', lineHeight: 1.45, paddingTop: 5, borderTop: '1px dashed var(--line)' }}>
-                      <span className="muted">
-                        Lớp {m.batch || '—'} ({ev.match_heading}, tr. {ev.match_page}):{' '}
-                      </span>
-                      {ev.match_snippet}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
+  async function action(name: string, run: () => Promise<void>) {
+    if (pending.current) return
+    pending.current = true; setBusy(name); setError(null)
+    try { await run() } catch (e) { if (alive.current) setError(String((e as Error).message)) }
+    finally { pending.current = false; if (alive.current) setBusy(null) }
+  }
+  const refresh = async () => {
+    const r = await api.rerunMemory(id)
+    if (alive.current) { setRep(r); setOpenId(null); setSelected(0) }
+  }
+  const toggleSave = async () => {
+    if (!rep) return
+    if (rep.in_memory) await api.removeMemory(id)
+    else await api.saveMemory(id)
+    const r = await api.memory(id)
+    if (alive.current) setRep(r)
+  }
+  const explain = async (m: MemoryMatch, e: MemoryEvidence) => {
+    const requestKey = `${m.paper_id}:${e.evidence_id}`
+    setExplanationErrors(errors => ({ ...errors, [requestKey]: '' }))
+    try {
+      const explanation = await api.explainMemory(id, m.paper_id, e.evidence_id)
+      if (alive.current) setRep(r => r ? { ...r,
+        matches: r.matches.map(x => x.paper_id === m.paper_id ? { ...x, evidence: x.evidence.map(ev => ev.evidence_id === e.evidence_id ? { ...ev, explanation } : ev) } : x),
+        local_alerts: r.local_alerts?.map(x => x.paper_id === m.paper_id ? { ...x, evidence: x.evidence.map(ev => ev.evidence_id === e.evidence_id ? { ...ev, explanation } : ev) } : x),
+      } : r)
+    } catch (e) {
+      if (alive.current) setExplanationErrors(errors => ({ ...errors, [requestKey]: String((e as Error).message) }))
+    }
+  }
+  if (!rep) return <div className="card pad" role="status">
+    {error ? <><p className="alert bad" role="alert">{error}</p><button className="btn" disabled={!!busy} onClick={() => action('rerun', refresh)}>Thử lại</button></>
+      : 'AI đang đối chiếu nội dung với kho Memory…'}
+  </div>
+  const ready = rep.available && !rep.error
+  const corpus = rep.corpus?.papers ?? 0
+  const noText = rep.query_chunks === 0
+  const title = !ready ? 'Chưa thể xác minh ngữ nghĩa'
+    : !corpus ? 'Kho Memory chưa có bài đối chiếu'
+    : noText ? 'Chưa đủ văn bản để đối chiếu'
+    : items.length ? `${items.length} bài cần đối chiếu`
+    : 'Chưa có đoạn vượt ngưỡng'
+  return <div className="ws memory-workspace">
+    <section className="ws-doc"><PageViewer id={id} paper={result.paper} page={page} setPage={setPage} pins={pins} pageMarks={marks} /></section>
+    <aside className="ws-side">
+      <header className="side-head memory-head">
+        <span className="memory-eyebrow">PAPER MEMORY</span>
+        <h2>{title}</h2>
+        <p className="muted small">{corpus} bài trong kho
+          {rep.elapsed_ms != null && ` · ${(rep.elapsed_ms / 1000).toFixed(2)} giây`}</p>
+        <div className="memory-actions">
+          <button className="btn small primary" disabled={!!busy || !ready || noText} onClick={() => action('save', toggleSave)}>
+            {busy === 'save' ? 'Đang cập nhật kho…' : rep.in_memory ? 'Gỡ bài khỏi Memory' : '+ Lưu bài vào Memory'}
+          </button>
+          <button className="btn small ghost" disabled={!!busy} onClick={() => action('rerun', refresh)}>
+            {busy === 'rerun' ? 'AI đang xác minh…' : 'Quét lại'}
+          </button>
         </div>
-      )}
-    </article>
-  )
+      </header>
+      <div className="side-body memory-body" aria-busy={!!busy}>
+        {(error || rep.error) && <div className="alert bad" role="alert">{error || rep.error}</div>}
+        {rep.warnings?.map(w => <div className="alert warn" key={w}>{w}</div>)}
+        {ready && <>
+          {renderGroup("Tương đồng cao", rep.matches)}
+          {renderGroup("Tương đồng cục bộ", rep.local_alerts ?? [])}
+          {!items.length && corpus > 0 && !noText && <div className="empty-state memory-empty">
+            <b>Không có bằng chứng đạt ngưỡng</b>
+            <span className="muted small">Chỉ áp dụng cho nội dung đã đọc được và các bài hiện có trong kho.</span>
+          </div>}
+          <details className="memory-method"><summary>Thông tin đối chiếu</summary>
+            <p className="small muted">Ngưỡng ngữ nghĩa: {Math.round((rep.semantic_threshold ?? .5) * 100)}/100.
+              Tỷ lệ khớp tính trên các đoạn được kiểm tra, không phải kết luận đạo văn.</p>
+            <p className="small muted">AI giải thích chỉ dựa trên bằng chứng đã tìm được. Khi bấm nút, chỉ cặp đoạn được chọn được gửi tới
+              {rep.rag?.provider === 'openrouter' ? ' OpenRouter và nhà cung cấp model được định tuyến.' : rep.rag?.provider === 'openai' ? ' OpenAI.' : ' Google Gemini; free tier có thể dùng nội dung để cải thiện sản phẩm.'}</p>
+          </details>
+        </>}
+      </div>
+    </aside>
+  </div>
+
+  function renderGroup(groupTitle: string, groupItems: MemoryMatch[]) {
+    if (!groupItems.length) return null
+    return <section className="memory-group"><h3>{groupTitle} <span className="muted">({groupItems.length})</span></h3>
+      {groupItems.map(m => {
+        const open = openId === m.paper_id
+        const url = sourceLink(m)
+        return <article className={`memory-card ${open ? 'is-open' : ''}`} key={m.paper_id}>
+          <button className="memory-card-toggle" aria-expanded={open} onClick={() => { setOpenId(open ? null : m.paper_id); setSelected(0) }}>
+            <span className="memory-card-metrics"><strong>{pct(m.similarity_pct)} văn bản khớp</strong><span>Ngữ nghĩa {m.semantic_pct.toFixed(0)}/100</span></span>
+            <b>{m.title}</b>
+            <span className="muted small">{m.batch || (m.source === 'train_corpus' ? 'Kho LNCS' : 'Bài đã lưu')} · {m.matched_sections}/{m.total_sections} đoạn {open ? '▴' : '▾'}</span>
+          </button>
+          {open && <div className="memory-card-content">
+            <div className="memory-source-actions">
+              {url ? <a className="btn small ghost" href={url} target="_blank" rel="noopener noreferrer">Mở bài gốc ↗</a>
+                : <span className="small muted">Chưa có PDF hoặc liên kết bài gốc.</span>}
+            </div>
+            {m.evidence_count != null && m.evidence_count > m.evidence.length && <p className="small muted">Hiển thị {m.evidence.length}/{m.evidence_count} bằng chứng mạnh nhất.</p>}
+            {m.evidence.map((e, i) => <div className={`memory-evidence ${selected === i ? 'active' : ''}`} key={e.evidence_id}>
+              <button className="memory-evidence-select" aria-pressed={selected === i} onClick={() => setSelected(i)}>
+                <b>#{i + 1} · {KIND[e.kind]}</b><span>Ngữ nghĩa {Math.round(e.semantic * 100)}/100</span>
+              </button>
+              <div className="memory-passages">
+                <div><span className="memory-label">BÀI ĐANG XÉT · TRANG {e.query_page}</span><b>{e.query_heading}</b><p>{e.query_snippet}</p></div>
+                <div><span className="memory-label">BÀI NGUỒN · {m.source_pdf_available
+                  ? <a href={sourceLink(m, e.match_page)} target="_blank" rel="noopener noreferrer">TRANG {e.match_page} ↗</a>
+                  : <>TRANG {e.match_page}</>}</span><b>{e.match_heading}</b><p>{e.match_snippet}</p></div>
+              </div>
+
+            <section className="memory-rag">
+              <h4>{e.explanation?.mode === 'evidence_fallback' ? 'Bằng chứng dự phòng — chưa có giải thích AI' : 'Giải thích AI'}</h4>
+              {explanationErrors[`${m.paper_id}:${e.evidence_id}`] && <p className="alert warn" role="alert">{explanationErrors[`${m.paper_id}:${e.evidence_id}`]}</p>}
+              {e.explanation ? <>
+                {e.explanation.warning && <p className="alert warn" role="status">{e.explanation.warning}</p>}
+                <p>{e.explanation.summary}</p>
+                {e.explanation.claims.map((c, i) => {
+                  const ei = m.evidence.findIndex(e => e.evidence_id === c.evidence_id)
+                  return <div className="memory-claim" key={i}>
+                    <button className="btn small ghost" onClick={() => setSelected(Math.max(0, ei))}>Bằng chứng #{ei + 1}</button>
+                    <p>{c.explanation}</p><blockquote>{c.query_quote}</blockquote><blockquote>{c.match_quote}</blockquote>
+                  </div>
+                })}
+                <p className="muted small">{e.explanation.limitations} · {e.explanation.model}</p>
+                {e.explanation.mode === 'evidence_fallback' && <button className="btn small" disabled={!!busy || !rep?.rag?.enabled}
+                  onClick={() => action(`explain:${m.paper_id}:${e.evidence_id}`, () => explain(m, e))}>
+                  {busy === `explain:${m.paper_id}:${e.evidence_id}` ? 'Đang thử lại với AI…' : 'Thử lại với AI'}
+                </button>}
+              </> : <>
+                <button className="btn small" disabled={!!busy || !rep?.rag?.enabled} onClick={() => action(`explain:${m.paper_id}:${e.evidence_id}`, () => explain(m, e))}>
+                  {busy === `explain:${m.paper_id}:${e.evidence_id}` ? 'Đang giải thích, có thể tự thử lại…' : explanationErrors[`${m.paper_id}:${e.evidence_id}`] ? 'Thử giải thích lại' : 'AI giải thích đoạn này'}
+                </button>
+                {!rep?.rag?.enabled && <p className="small muted">Chưa cấu hình API giải thích.</p>}
+              </>}
+            </section>
+            </div>)}
+
+          </div>}
+        </article>
+      })}
+    </section>
+  }
 }

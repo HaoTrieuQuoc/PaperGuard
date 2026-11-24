@@ -38,7 +38,7 @@ PaperGuard/
 └── README.md
 ```
 
-Module 4 (Memory) đã có chỗ trên giao diện, sẽ thêm vào `src/paperguard/` sau.
+Module 4 (Memory) dùng embedding truy xuất + Cross-Encoder xác minh ngữ nghĩa; giải thích RAG qua LLM là tùy chọn. Xem [hướng dẫn Memory v2](docs/platform/memory_v2.md).
 
 ## Chạy nền tảng
 

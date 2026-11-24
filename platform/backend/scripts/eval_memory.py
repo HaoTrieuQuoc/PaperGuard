@@ -3,7 +3,7 @@
 Constructs 5 controlled test categories from research/layoutnet/outputs/data_v2/{train,test}.jsonl.gz (seed=42):
   1. exact_copy (20): full copy of a train paper -> expect MATCH (>= 50%), Top-1 == source
   2. partial_splice_60 (20): ~60% chunks from train + ~40% from unseen test -> expect MATCH (>= 50%), Top-1 == source
-  3. local_copy_1sec (20): 1-2 chunks from train injected into unseen test -> expect LOCAL_ALERT (lexical > 40%), Top-1 == source
+  3. local_copy_1sec (20): 1-2 chunks from train injected into unseen test -> expect LOCAL_ALERT (semantic verified), Top-1 == source
   4. paraphrase_rewrite (20): train paper with synonym swaps + sentence shuffling + word drops -> measures semantic recall
   5. unseen_hard_negative (60): 60 real held-out LNCS test papers (same AI/CV domain) -> expect CLEAN (0 FP)
 
@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]              # platform/backend/
 REPO = ROOT.parents[1]                                  # PaperGuard/
 sys.path.insert(0, str(ROOT / "src"))
 
+from paperguard.memory.reranker import DEFAULT_RERANKER, get_verifier
 from paperguard.config import load_settings
 from paperguard.memory import DEFAULT_MODEL, Embedder, MemoryStore, chunk_v2_pages, query_paper
 
@@ -106,12 +107,14 @@ def main():
     ap = argparse.ArgumentParser(description="Benchmark Paper Memory on 140 controlled test cases.")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
-    ap.add_argument("--report", default=str(REPO / "docs/platform/memory_benchmark.md"))
+    ap.add_argument("--report", default=str(REPO / "docs/platform/memory_benchmark_v2.md"))
     args = ap.parse_args()
 
     rng = random.Random(args.seed)
     cfg = load_settings()
     mem_cfg = cfg.get("memory") or {}
+    emb = Embedder(mem_cfg.get("model", DEFAULT_MODEL), device=args.device)
+    verifier = get_verifier(mem_cfg.get("reranker_model", DEFAULT_RERANKER), args.device)
     mem_dir = Path(mem_cfg.get("dir") or (Path(cfg["data_dir"]) / "memory"))
 
     print("[1/5] Loading train & held-out test splits from data_v2 ...")
@@ -120,17 +123,19 @@ def main():
 
     train_chunks = {}
     for pid, pages in sorted(train_raw.items()):
-        _, ch = chunk_v2_pages(pages)
+        _, ch = chunk_v2_pages(pages, tokenizer=(emb.tokenizer, verifier.tokenizer))
         if len(ch) >= 6:
             train_chunks[pid] = ch
     test_chunks = {}
     for pid, pages in sorted(test_raw.items()):
-        _, ch = chunk_v2_pages(pages)
+        _, ch = chunk_v2_pages(pages, tokenizer=(emb.tokenizer, verifier.tokenizer))
         if len(ch) >= 6:
             test_chunks[pid] = ch
 
     train_ids = sorted(train_chunks)
     test_ids = sorted(test_chunks)
+    if len(train_ids) < 80 or len(test_ids) < 60:
+        ap.error("Benchmark requires at least 80 usable train and 60 held-out test papers.")
     rng.shuffle(train_ids)
     rng.shuffle(test_ids)
     print(f"      Usable papers (>=6 chunks): train={len(train_ids)}, held-out test={len(test_ids)}")
@@ -163,7 +168,8 @@ def main():
                       "source_paper": None, "chunks": test_chunks[pid]})
 
     # Save reproducible test dataset manifest
-    manifest_path = Path(cfg["data_dir"]) / "memory_benchmark_dataset.jsonl"
+    manifest_path = Path(cfg["data_dir"]) / "memory_benchmark_v2_dataset.jsonl"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
     with manifest_path.open("w", encoding="utf-8") as f:
         for c in cases:
             f.write(json.dumps({
@@ -173,14 +179,14 @@ def main():
     print(f"[2/5] Built {len(cases)} test cases -> {manifest_path}")
 
     print(f"[3/5] Loading Embedder ({DEFAULT_MODEL} on {args.device}) & MemoryStore ...")
-    emb = Embedder(mem_cfg.get("model", DEFAULT_MODEL), device=args.device)
     store = MemoryStore(mem_dir, dim=emb.dim, backend="local",
-                        numpy_max_vectors=int(mem_cfg.get("numpy_max_vectors", 100_000)))
+                        numpy_max_vectors=int(mem_cfg.get("numpy_max_vectors", 100_000)),
+                        embedding_model=mem_cfg.get("model", DEFAULT_MODEL))
     stats_np = store.stats()
     print("      Store stats:", stats_np)
 
     # Warm up NumPy RAM cache once
-    _ = query_paper(_chunks_to_ir(cases[0]["chunks"]), store, emb)
+    _ = query_paper(_chunks_to_ir(cases[0]["chunks"]), store, emb, verifier=verifier)
 
     # Speed A/B comparison on 5 cases: NumPy RAM vs Qdrant batch
     print("[4/5] Benchmarking search speed: NumPy in-RAM vs Qdrant batch (5 papers) ...")
@@ -212,6 +218,9 @@ def main():
             min_similarity=float(mem_cfg.get("min_similarity", 0.50)),
             local_lexical_threshold=float(mem_cfg.get("local_lexical_threshold", 0.40)),
             sem_floor=float(mem_cfg.get("sem_floor", 0.65)),
+            verifier=verifier, semantic_threshold=float(mem_cfg.get("semantic_threshold", .8)),
+            retrieval_floor=float(mem_cfg.get("retrieval_floor", .65)),
+            max_pairs_per_chunk=int(mem_cfg.get("max_pairs_per_chunk", 8)),
         )
         pred, top_id, top_sim, max_lex = _predict_label(rep)
         src = c["source_paper"]
@@ -239,7 +248,8 @@ def main():
     # Aggregate binary detection metrics (flagged = MATCH or LOCAL_ALERT vs CLEAN)
     pos_cases = [r for r in results if r["expected"] != "CLEAN"]
     neg_cases = [r for r in results if r["expected"] == "CLEAN"]
-    tp = sum(1 for r in pos_cases if r["ok"])
+    source_top1 = sum(1 for r in pos_cases if r["ok"])
+    tp = sum(1 for r in pos_cases if r["predicted"] != "CLEAN")
     fn = len(pos_cases) - tp
     fp = sum(1 for r in neg_cases if r["predicted"] != "CLEAN")
     tn = len(neg_cases) - fp
@@ -255,6 +265,7 @@ def main():
         "device": args.device,
         "total_cases": len(results),
         "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+        "source_top1_recall": source_top1 / max(1, len(pos_cases)),
         "precision": round(prec, 4), "recall": round(rec_rate, 4), "f1": round(f1, 4),
         "false_positive_rate": round(fpr, 4),
         "avg_end_to_end_ms": round(avg_ms, 1),
@@ -277,17 +288,18 @@ def main():
         f"- **Ngày chạy:** {time.strftime('%Y-%m-%d %H:%M:%S')}",
         f"- **Kho Memory:** {stats_np['papers']} bài train (`AI01_K15`), {stats_np['chunks']:,} đoạn văn, model `{DEFAULT_MODEL}` ({args.device})",
         f"- **Chế độ tìm kiếm:** tự động chuyển đổi `numpy_ram` (≤ {stats_np['numpy_max_vectors']:,} vector) ↔ `qdrant` (khi kho vượt ngưỡng hoặc `backend: remote`)",
-        f"- **Ngưỡng:** toàn bài `≥ 50%` (Match) · cục bộ `lexical > 40%` (Local Alert) · `sem_floor = 0.65`",
+        f"- **Ngưỡng:** coverage >= {mem_cfg.get('min_similarity', .5)} · semantic >= {mem_cfg.get('semantic_threshold', .8)} · verifier `{verifier.model_name}`",
         "",
         "## 1. Tổng hợp chỉ số phát hiện (140 test cases, seed=42)",
         "",
         "| Chỉ số | Giá trị |",
         "|---|---|",
         f"| **Precision** | **{prec*100:.1f}%** ({tp}/{tp+fp}) |",
-        f"| **Recall (đúng bài gốc Top-1)** | **{rec_rate*100:.1f}%** ({tp}/{len(pos_cases)}) |",
+        f"| **Recall (phát hiện tương đồng)** | **{rec_rate*100:.1f}%** ({tp}/{len(pos_cases)}) |",
+        f"| **Top-1 đúng nguồn trên positive** | **{source_top1}/{len(pos_cases)}** |",
         f"| **F1-Score** | **{f1*100:.1f}%** |",
         f"| **False Positive Rate (trên 60 bài test thật)** | **{fpr*100:.1f}%** ({fp}/{len(neg_cases)}) |",
-        f"| **Thời gian quét trung bình (end-to-end, {args.device})** | **{avg_ms/1000:.2f} s / bài** |",
+        f"| **Thời gian quét trung bình (Memory only, warm models; excludes PDF pipeline, {args.device})** | **{avg_ms/1000:.2f} s / bài** |",
         f"| **Tốc độ tầng vector search (NumPy RAM vs Qdrant Local)** | **{statistics.mean(np_search_ms):.1f} ms** vs **{statistics.mean(qd_search_ms):.1f} ms** (**{statistics.mean(qd_search_ms)/max(statistics.mean(np_search_ms),0.1):.1f}× nhanh hơn**) |",
         "",
         "## 2. Kết quả chi tiết theo từng nhóm test",
@@ -325,11 +337,11 @@ def main():
         "python platform/backend/scripts/eval_memory.py",
         "```",
         "",
-        "- Tập manifest 140 test case: `platform/backend/data/memory_benchmark_dataset.jsonl`",
-        "- Kết quả chi tiết từng case: `platform/backend/data/memory_benchmark_results.json`",
+        "- Tập manifest 140 test case: `platform/backend/data/memory_benchmark_v2_dataset.jsonl`",
+        "- Kết quả chi tiết từng case: `platform/backend/data/memory_benchmark_v2_results.json`",
     ]
 
-    res_path = Path(cfg["data_dir"]) / "memory_benchmark_results.json"
+    res_path = Path(cfg["data_dir"]) / "memory_benchmark_v2_results.json"
     res_path.write_text(json.dumps({"summary": summary, "cases": results}, ensure_ascii=False, indent=2), encoding="utf-8")
     Path(args.report).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\nSaved report -> {args.report}")

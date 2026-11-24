@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 
 from ..deps import done_or_409, jobs, job_or_404
 
@@ -108,3 +109,23 @@ def save_memory(jid: str):
 def delete_memory(jid: str):
     done_or_409(jid)
     return {"removed": jobs().remove_from_memory(jid)}
+
+
+class MemoryExplanationRequest(BaseModel):
+    paper_id: str = Field(min_length=1, max_length=300)
+    evidence_id: str = Field(min_length=1, max_length=300)
+
+
+@router.post("/api/jobs/{jid}/memory/explain")
+def explain_memory(jid: str, request: MemoryExplanationRequest):
+    from ...memory.explainer import ExplanationServiceError
+    done_or_409(jid)
+    try:
+        return JSONResponse(jobs().explain_memory(jid, request.paper_id, request.evidence_id), headers=_NO_STORE)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except ExplanationServiceError as exc:
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        raise HTTPException(exc.status_code, str(exc), headers=headers)
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))

@@ -27,7 +27,7 @@ torch.backends.mha.set_fastpath_enabled(False)  # the fast path mishandles the f
 
 class LayoutEngine:
     def __init__(self, checkpoint: str, device: str = "auto", fp16: bool = True, batch_size: int = 8,
-                 fast_attention: bool = True):
+                 fast_attention: bool = True, cpu_threads: int = 4):
         from transformers import LayoutLMv3TokenizerFast
 
         from . import fast_attention as fa
@@ -56,7 +56,7 @@ class LayoutEngine:
             model = model.half()
         self.model = model.to(self.device)
         if self.device.type == "cpu":
-            torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
+            torch.set_num_threads(max(1, min(int(cpu_threads), os.cpu_count() or 1)))
         self.load_seconds = time.time() - t0
         self.checkpoint = str(checkpoint)
         self._warmup()

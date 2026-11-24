@@ -57,11 +57,11 @@ def row(n: int, job: dict, result: dict | None, refs: dict | None) -> list:
     mem = job.get("memory") or {}
     if mem.get("available"):
         if mem.get("matches", 0) > 0:
-            mem_cols = [f"Giống {mem.get('top_similarity', 0):.1f}%", mem.get("top_batch") or ""]
+            mem_cols = [f"Văn bản khớp {mem.get('top_similarity', 0):.1f}%", mem.get("top_batch") or ""]
         elif mem.get("local_alerts", 0) > 0:
-            mem_cols = [f"Trùng cục bộ ({mem.get('max_lexical', 0):.0f}%)", mem.get("top_batch") or ""]
+            mem_cols = [f"Tương đồng cục bộ (AI {mem.get('top_semantic', 0):.0f}/100)", mem.get("top_batch") or ""]
         else:
-            mem_cols = ["Không có dấu hiệu đạo văn", ""]
+            mem_cols = ["Chưa tìm thấy tương đồng vượt ngưỡng" if mem.get("corpus_papers") and mem.get("query_chunks") else "Chưa đủ dữ liệu đối chiếu", ""]
     else:
         mem_cols = ["", ""]
     return base + [state, sev.get("error", len(errors)), sev.get("warning", len(warnings)), tips, detail, cons_col] + ref_cols \

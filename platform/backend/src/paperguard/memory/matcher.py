@@ -1,4 +1,4 @@
-"""Hybrid Paper Memory retrieval: batched vector search + lexical n-gram overlap -> Top-K + local overlap alerts."""
+"""Semantic Paper Memory: dense retrieval, cross-encoder verification, grounded evidence."""
 from __future__ import annotations
 
 import re
@@ -7,9 +7,9 @@ from collections import defaultdict
 
 from .chunker import chunk_paper_ir
 
-SCHEMA = "pg-memory-1.0"
-SEM_FLOOR = 0.65            # same-field CV/AI papers sit around 0.55-0.68 cosine on BGE-small
-LOCAL_LEXICAL_THRESHOLD = 0.40  # > 40% lexical overlap on any single section triggers local overlap alert
+SCHEMA = "pg-memory-2.0"
+SEM_FLOOR = 0.65            # legacy helper default; v2 uses retrieval_floor
+LOCAL_LEXICAL_THRESHOLD = 0.40  # legacy helper default; never a v2 alert gate
 SHINGLE_K = 4
 _TOK_RE = re.compile(r"[a-z0-9]{2,}")
 _STOP = frozenset({
@@ -25,7 +25,7 @@ def _tokens(text: str) -> list[str]:
 
 
 def lexical_overlap(text_a: str, text_b: str) -> float:
-    """Blended 4-gram containment + content-word Jaccard in [0, 1]."""
+    """Display-only lexical signal: blended 4-gram containment + content-word Jaccard."""
     ta, tb = _tokens(text_a), _tokens(text_b)
     if not ta or not tb:
         return 0.0
@@ -67,153 +67,113 @@ def _snippet(text: str, limit: int = 240) -> str:
 
 
 def query_paper(paper: dict, store, embedder, *, sha256: str | None = None, paper_id: str | None = None,
-                top_k: int = 5, min_similarity: float = 0.50, local_lexical_threshold: float = LOCAL_LEXICAL_THRESHOLD,
-                related_floor: float = 0.15, per_chunk_hits: int = 25, sem_floor: float = SEM_FLOOR) -> dict:
-    """Compare one PaperIR against Paper Memory; returns top_k matches >= min_similarity, local alerts (lexical > 40%), and related."""
+                top_k: int = 5, min_similarity: float = 0.50, local_lexical_threshold: float = 0.40,
+                related_floor: float = 0.15, per_chunk_hits: int = 25, sem_floor: float = SEM_FLOOR,
+                verifier=None, semantic_threshold: float = 0.80, retrieval_floor: float = 0.65,
+                max_pairs_per_chunk: int = 8) -> dict:
+    """Retrieve, verify, then aggregate. Lexical overlap never bypasses semantic verification.
+
+    similarity is verified query-word coverage, not a probability or a plagiarism verdict.
+    Legacy scoring arguments remain accepted for callers migrating from schema 1.
+    """
+    import math
+    from .reranker import get_verifier
+
+    if not (0 < semantic_threshold <= 1 and 0 < min_similarity <= 1 and -1 <= retrieval_floor <= 1):
+        raise ValueError("Invalid Memory thresholds.")
+    if not (1 <= top_k <= 20 and 1 <= max_pairs_per_chunk <= 50 and 1 <= per_chunk_hits <= 100):
+        raise ValueError("Invalid Memory search limits.")
     t0 = time.perf_counter()
     stats = store.stats()
-    in_memory = bool(store.has_paper(paper_id=paper_id, sha256=sha256))
-    q_chunks = chunk_paper_ir(paper)
-    if not q_chunks:
-        return {
-            "schema": SCHEMA, "available": True, "in_memory": in_memory, "corpus": stats,
-            "query_chunks": 0, "threshold": min_similarity, "local_lexical_threshold": local_lexical_threshold,
-            "top_k": top_k, "matches": [], "local_alerts": [], "related": [],
-            "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
-        }
-
-    q_vecs = embedder.encode([c["text"] for c in q_chunks])
-    batch_hits = store.search_batch(q_vecs, limit=per_chunk_hits, exclude_sha256=sha256, exclude_paper_id=paper_id)
-
-    # Best dense hit per (candidate_paper_id, query_chunk_idx)
-    cand_hits: dict[str, dict[int, dict]] = defaultdict(dict)
-    for qi, hits in enumerate(batch_hits):
-        for h in hits:
-            pid = h.get("paper_id")
-            if not pid:
-                continue
-            prev = cand_hits[pid].get(qi)
-            if prev is None or h["score"] > prev["score"]:
-                cand_hits[pid][qi] = h
-
-    if not cand_hits:
-        return {
-            "schema": SCHEMA, "available": True, "in_memory": in_memory, "corpus": stats,
-            "query_chunks": len(q_chunks), "threshold": min_similarity,
-            "local_lexical_threshold": local_lexical_threshold, "top_k": top_k,
-            "matches": [], "local_alerts": [], "related": [],
-            "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
-        }
-
-    # Shortlist: top 25 by overall dense score PLUS any paper having a single very high-cosine chunk (catches 1-section copy!)
-    total_words = sum(c["n_words"] for c in q_chunks) or 1
-    by_overall = sorted(
-        cand_hits,
-        key=lambda pid: sum(q_chunks[qi]["n_words"] * calibrated_semantic(h["score"], sem_floor)
-                            for qi, h in cand_hits[pid].items()) / total_words,
-        reverse=True,
-    )[:25]
-    by_peak = sorted(
-        (pid for pid in cand_hits if max(h["score"] for h in cand_hits[pid].values()) >= 0.85),
-        key=lambda pid: max(h["score"] for h in cand_hits[pid].values()),
-        reverse=True,
-    )[:15]
-    ranked_pids = list(dict.fromkeys(by_overall + by_peak))
-
-    point_ids = [h["point_id"] for pid in ranked_pids for h in cand_hits[pid].values()]
-    chunk_map = store.get_chunks(point_ids)
-    paper_map = store.get_papers(ranked_pids)
-
-    scored = []
-    for pid in ranked_pids:
-        meta = paper_map.get(pid)
-        if not meta:
-            continue
-        w_score = w_sem = w_lex = 0.0
-        matched_chunks = 0
-        local_hits = 0
-        max_lex = 0.0
-        evidence = []
-        for qi, h in cand_hits[pid].items():
-            target = chunk_map.get(h["point_id"])
-            if not target:
-                continue
-            q = q_chunks[qi]
-            lex = lexical_overlap(q["text"], target["text"])
-            c_score, sem, kind = hybrid_chunk_score(h["score"], lex, sem_floor, local_lexical_threshold)
-            w = q["n_words"]
-            w_score += w * c_score
-            w_sem += w * sem
-            w_lex += w * lex
-            if lex > max_lex:
-                max_lex = lex
-            if lex > local_lexical_threshold:
-                local_hits += 1
-            if c_score >= 0.35:
-                matched_chunks += 1
-            if c_score >= 0.20 or lex > local_lexical_threshold:
-                evidence.append({
-                    "query_heading": q["heading"],
-                    "query_page": q["page"],
-                    "query_bbox": q["bbox"],
-                    "query_snippet": _snippet(q["text"]),
-                    "match_heading": target["heading"],
-                    "match_page": target["page"],
-                    "match_snippet": _snippet(target["text"]),
-                    "score": round(c_score, 4),
-                    "semantic": round(sem, 4),
-                    "raw_cosine": round(float(h["score"]), 4),
-                    "lexical": round(lex, 4),
-                    "kind": kind,
-                })
-        sim = round(w_score / total_words, 4)
-        is_local = local_hits > 0
-        if sim < related_floor and not is_local:
-            continue
-        evidence.sort(key=lambda e: (e["lexical"] > local_lexical_threshold, e["score"]), reverse=True)
-        scored.append({
-            "paper_id": pid,
-            "title": meta["title"],
-            "authors": meta.get("authors") or "",
-            "year": meta.get("year"),
-            "field": meta.get("field") or "",
-            "doi": meta.get("doi") or "",
-            "source_url": meta.get("source_url") or (f"https://doi.org/{meta['doi']}" if meta.get("doi") else ""),
-            "source": meta.get("source") or "train_corpus",
-            "batch": meta.get("batch") or "",
-            "job_id": meta.get("job_id"),
-            "similarity": sim,
-            "similarity_pct": round(sim * 100, 1),
-            "semantic_pct": round((w_sem / total_words) * 100, 1),
-            "lexical_pct": round((w_lex / total_words) * 100, 1),
-            "max_lexical_pct": round(max_lex * 100, 1),
-            "local_overlap": is_local,
-            "local_overlap_sections": local_hits,
-            "matched_sections": matched_chunks,
-            "total_sections": len(q_chunks),
-            "evidence": evidence[:5],
-        })
-
-    scored.sort(key=lambda x: x["similarity"], reverse=True)
-    matches = [x for x in scored if x["similarity"] >= min_similarity][:top_k]
-    local_alerts = sorted(
-        [x for x in scored if x["similarity"] < min_similarity and x["local_overlap"]],
-        key=lambda x: (x["max_lexical_pct"], x["similarity"]),
-        reverse=True,
-    )[:top_k]
-    local_ids = {x["paper_id"] for x in local_alerts}
-    related = [x for x in scored if x["similarity"] < min_similarity and x["paper_id"] not in local_ids][:top_k]
-    return {
-        "schema": SCHEMA,
-        "available": True,
-        "in_memory": in_memory,
-        "corpus": stats,
-        "query_chunks": len(q_chunks),
-        "threshold": min_similarity,
-        "local_lexical_threshold": local_lexical_threshold,
-        "top_k": top_k,
-        "matches": matches,
-        "local_alerts": local_alerts,
-        "related": related,
-        "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+    verifier = verifier or (get_verifier() if stats["chunks"] else None)
+    chunks = chunk_paper_ir(paper, tokenizer=(getattr(embedder, "tokenizer", None), getattr(verifier, "tokenizer", None)))
+    report = {
+        "schema": SCHEMA, "available": True,
+        # Ownership uses job identity. Identical content in ANOTHER job remains a valid candidate.
+        "in_memory": bool(store.has_paper(paper_id=paper_id)) if paper_id else False,
+        "corpus": stats, "query_chunks": len(chunks), "threshold": min_similarity,
+        "semantic_threshold": semantic_threshold, "top_k": top_k,
+        "matches": [], "local_alerts": [], "related": [],
+        "pipeline": {"embedding": getattr(embedder, "model_name", "test"),
+                     "verifier": getattr(verifier, "model_name", "cross-encoder/stsb-roberta-base"),
+                     "score_type": "verified_word_coverage", "verified_pairs": 0},
+        "warnings": [],
     }
+    if not chunks:
+        report["warnings"].append("Không đủ văn bản để đối chiếu (đoạn cần ít nhất 25 từ).")
+    if not stats["papers"]:
+        report["warnings"].append("Kho Memory đang trống; chưa có cơ sở để kết luận về tương đồng.")
+    if chunks and stats["chunks"]:
+        vecs = embedder.encode([c["text"] for c in chunks])
+        # SHA is deliberately not excluded: an identical file submitted as a different job must be detected.
+        hits = store.search_batch(vecs, limit=per_chunk_hits, exclude_paper_id=paper_id)
+        candidates = []
+        for qi, row in enumerate(hits):
+            if chunks[qi]["n_words"] < 25:
+                continue
+            # Preserve several source chunks per paper until AFTER cross-encoder verification.
+            eligible = []
+            by_source = defaultdict(int)
+            for h in sorted((h for h in row if h["score"] >= retrieval_floor), key=lambda h: (-h["score"], h["point_id"])):
+                if by_source[h["paper_id"]] >= 2:
+                    continue
+                eligible.append(h)
+                by_source[h["paper_id"]] += 1
+                if len(eligible) >= max_pairs_per_chunk:
+                    break
+            candidates.extend((qi, h) for h in eligible)
+        targets = store.get_chunks(list({h["point_id"] for _, h in candidates}))
+        candidates = [(qi, h) for qi, h in candidates if h["point_id"] in targets and targets[h["point_id"]]["n_words"] >= 25]
+        if candidates:
+            verifier = verifier or get_verifier()
+            report["pipeline"]["verifier"] = verifier.model_name
+            pairs = [(chunks[qi]["text"], targets[h["point_id"]]["text"]) for qi, h in candidates]
+            scores = verifier.predict(pairs)
+            if len(scores) != len(pairs) or any(not math.isfinite(float(v)) or not 0 <= v <= 1 for v in scores):
+                raise ValueError("Semantic verifier returned invalid scores.")
+            report["pipeline"]["verified_pairs"] = len(scores)
+            best = defaultdict(dict)
+            for (qi, h), sem in zip(candidates, scores):
+                if sem < semantic_threshold:
+                    continue
+                pid = h["paper_id"]
+                previous = best[pid].get(qi)
+                if previous is None or sem > previous["semantic"]:
+                    q, target = chunks[qi], targets[h["point_id"]]
+                    lex = lexical_overlap(q["text"], target["text"])
+                    best[pid][qi] = {
+                        "evidence_id": f"q{qi}:{h['point_id']}",
+                        "query_heading": q["heading"], "query_page": q["page"], "query_bbox": q["bbox"],
+                        "query_snippet": q["text"], "match_heading": target["heading"],
+                        "match_page": target["page"], "match_snippet": target["text"],
+                        "score": round(float(sem), 4), "semantic": round(float(sem), 4),
+                        "raw_cosine": round(float(h["score"]), 4), "lexical": lex,
+                        "kind": "exact" if q["text"].casefold() == target["text"].casefold()
+                                else "high_overlap" if lex >= 0.4 else "paraphrase",
+                    }
+            metas = store.get_papers(list(best))
+            total_words = sum(c["n_words"] for c in chunks) or 1
+            for pid, by_query in best.items():
+                if pid not in metas:
+                    continue
+                meta = metas[pid]
+                words = sum(chunks[qi]["n_words"] for qi in by_query)
+                coverage = words / total_words
+                mean_sem = sum(chunks[qi]["n_words"] * e["semantic"] for qi, e in by_query.items()) / words
+                mean_lex = sum(chunks[qi]["n_words"] * e["lexical"] for qi, e in by_query.items()) / words
+                evidence = sorted(by_query.values(), key=lambda e: (-e["semantic"], e["evidence_id"]))
+                item = {k: meta.get(k) or "" for k in ("paper_id", "title", "authors", "field", "doi", "source_url", "source", "batch")}
+                item.update(year=meta.get("year"), job_id=meta.get("job_id"), similarity=round(coverage, 4),
+                            similarity_pct=round(coverage * 100, 1), semantic_pct=round(mean_sem * 100, 1),
+                            lexical_pct=round(mean_lex * 100, 1), max_lexical_pct=round(max(e["lexical"] for e in evidence) * 100, 1),
+                            local_overlap=coverage < min_similarity, local_overlap_sections=len(by_query),
+                            matched_sections=len(by_query), total_sections=len(chunks),
+                            evidence=evidence[:10], evidence_count=len(evidence))
+                report["matches" if coverage >= min_similarity else "local_alerts"].append(item)
+            for key in ("matches", "local_alerts"):
+                report[key].sort(key=lambda m: (-m["similarity"], -m["semantic_pct"], m["paper_id"]))
+                report[key] = report[key][:top_k]
+    report["elapsed_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+    if store.stats().get("revision") != stats.get("revision"):
+        raise RuntimeError("Memory corpus changed during verification; retry the scan.")
+    return report
