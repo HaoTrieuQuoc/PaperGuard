@@ -242,9 +242,9 @@ def test_standard_mode_scores_core_rules_only(good_ir, standard_template):
     assert all(f["severity"] == "info" for f in rep["findings"] if f["tier"] == "advisory")
 
     ir = copy.deepcopy(good_ir)                       # an advisory failure leaves the score unchanged
-    ir["captions"][0]["label"] = "Figure"
+    ir["captions"][0]["separator"] = ":"
     rep2 = run_rules(ir, standard_template)
-    assert {r["rule_id"]: r["status"] for r in rep2["rules"]}["F-CAP-01"] == "fail"
+    assert {r["rule_id"]: r["status"] for r in rep2["rules"]}["F-CAP-02"] == "fail"
     assert rep2["score"] == rep["score"]
 
 
@@ -281,9 +281,16 @@ def test_rules_owned_by_another_module_never_run(good_ir, template):
 def test_numbering_names_the_neighbour_and_trusts_sub_sections(good_ir, template):
     """User report (BrushNet): headings 2 and 3 were merged into paragraphs, so "4 Method" was said to be "2"."""
     ir = copy.deepcopy(good_ir)
-    ir["sections"][1].update(number="4", text="4 Method")              # 1, 4, 3: a jump, then a step back
+    ir["sections"][1].update(number="4", text="4 Method")
+    ir["sections"][3].update(number="5", text="5 Conclusion")            # 1, 4, 5: true jump (2 known via 2.1, 3 missing)
     msgs = [f["message"] for f in run_rules(ir, template)["findings"] if f["rule_id"] == "F-SEC-03"]
-    assert msgs[0] == "Sau mục 1 là mục 4: thiếu mục 3."           # "2.1" exists, so section 2 does
+    assert msgs == ["Sau mục 1 là mục 4: thiếu mục 3."]                  # "2.1" exists, so section 2 does
+
+    ir_out = copy.deepcopy(good_ir)
+    ir_out["sections"][1].update(number="4", text="4 Method")            # 1, 4, 3: 4 is outlier, 3 stays valid (no cascade)
+    msgs_out = [f["message"] for f in run_rules(ir_out, template)["findings"] if f["rule_id"] == "F-SEC-03"]
+    assert len(msgs_out) == 1 and "4" in msgs_out[0]
+
     ir = copy.deepcopy(good_ir)
     del ir["sections"][1]                                                # heading "2" lost, "2.1" still there
     st, _ = statuses(ir, template)
@@ -347,3 +354,145 @@ def test_sets_and_intervals_are_not_decimal_commas(good_ir, template):
                                             "Each bit x is in {0,1} and the score lies in [0,1] or (0,1).")]
     st, _ = statuses(ir, template)
     assert st["N-WRITE-01"]["status"] == "pass", st["N-WRITE-01"]
+
+
+def test_sequence_outlier_does_not_cascade():
+    from paperguard.format_engine.rules._numbering import check_sequence
+
+    def make_items(nums):
+        return [{"number": n, "page": 3, "bbox": [134.8, 100 + i * 12, 480, 110 + i * 12], "block": f"b{i}"}
+                for i, n in enumerate(nums)]
+
+    # Outlier at start: [25, 2, 3, 4, 5] -> only [25] flagged (expected 1), no cascade on 2..5
+    f_start = check_sequence(make_items([25, 2, 3, 4, 5]), "Tài liệu")
+    assert len(f_start) == 1
+    assert f_start[0].actual == "25" and f_start[0].expected == "1"
+
+    # Outlier in middle: [1, 2, 25, 4, 5] -> only [25] flagged (expected 3), no cascade on 4..5
+    f_mid = check_sequence(make_items([1, 2, 25, 4, 5]), "Tài liệu")
+    assert len(f_mid) == 1
+    assert f_mid[0].actual == "25" and f_mid[0].expected == "3"
+
+    # Genuine missing number: [1, 2, 4, 5] -> 1 gap finding for 3
+    f_gap = check_sequence(make_items([1, 2, 4, 5]), "Tài liệu")
+    assert len(f_gap) == 1
+    assert f_gap[0].expected == "3" and f_gap[0].actual == "4"
+
+    # Duplicate: [1, 2, 2, 3] -> 1 duplicate finding, 3 valid
+    f_dup = check_sequence(make_items([1, 2, 2, 3]), "Tài liệu")
+    assert len(f_dup) == 1
+    assert "trùng" in f_dup[0].message
+
+
+def test_link_captions_prefers_lncs_side_for_consecutive_figures_and_tables():
+    from paperguard.ir.builder import _link_captions
+
+    # Consecutive figures: Fig 1 (y:100..220) -> gap 20 -> Cap 1 (y:240..260) -> gap 8 -> Fig 2 (y:268..388) -> gap 16 -> Cap 2 (y:404..424)
+    # Even though Cap 1 is closer to Fig 2 (8pt) than Fig 1 (20pt), figure captions prefer object ABOVE.
+    ir_fig = {
+        "blocks": [
+            blk("c1", 2, [134.8, 240, 480, 260], "caption", "Fig. 1. First figure."),
+            blk("c2", 2, [134.8, 404, 480, 424], "caption", "Fig. 2. Second figure."),
+        ],
+        "objects": [
+            {"id": "fig1", "page": 2, "bbox": [134.8, 100, 480, 220], "kind": "figure", "area_frac": 0.1, "caption": None},
+            {"id": "fig2", "page": 2, "bbox": [134.8, 268, 480, 388], "kind": "figure", "area_frac": 0.1, "caption": None},
+        ],
+        "captions": [
+            {"id": "c1", "block": "c1", "page": 2, "bbox": [134.8, 240, 480, 260], "kind": "figure"},
+            {"id": "c2", "block": "c2", "page": 2, "bbox": [134.8, 404, 480, 424], "kind": "figure"},
+        ],
+    }
+    _link_captions(ir_fig)
+    assert ir_fig["captions"][0]["object"] == "fig1" and ir_fig["captions"][0]["object_side"] == "above"
+    assert ir_fig["captions"][1]["object"] == "fig2" and ir_fig["captions"][1]["object_side"] == "above"
+
+    # Consecutive tables: Cap 1 -> Table 1 -> gap 8 -> Cap 2 -> gap 20 -> Table 2
+    # Even though Cap 2 is closer to Table 1 (8pt) than Table 2 (20pt), table captions prefer object BELOW.
+    ir_tab = {
+        "blocks": [
+            blk("t1", 2, [134.8, 100, 480, 120], "caption", "Table 1. First table."),
+            blk("t2", 2, [134.8, 248, 480, 268], "caption", "Table 2. Second table."),
+        ],
+        "objects": [
+            {"id": "tab1", "page": 2, "bbox": [134.8, 130, 480, 240], "kind": "table", "area_frac": 0.1, "caption": None},
+            {"id": "tab2", "page": 2, "bbox": [134.8, 288, 480, 398], "kind": "table", "area_frac": 0.1, "caption": None},
+        ],
+        "captions": [
+            {"id": "t1", "block": "t1", "page": 2, "bbox": [134.8, 100, 480, 120], "kind": "table"},
+            {"id": "t2", "block": "t2", "page": 2, "bbox": [134.8, 248, 480, 268], "kind": "table"},
+        ],
+    }
+    _link_captions(ir_tab)
+    assert ir_tab["captions"][0]["object"] == "tab1" and ir_tab["captions"][0]["object_side"] == "below"
+    assert ir_tab["captions"][1]["object"] == "tab2" and ir_tab["captions"][1]["object_side"] == "below"
+
+    # Genuinely misplaced figure caption ABOVE its figure -> falls back to "below" so F-CAP-06 flags it
+    ir_bad = {
+        "blocks": [blk("c1", 2, [134.8, 100, 480, 120], "caption", "Fig. 1. Misplaced above.")],
+        "objects": [{"id": "fig1", "page": 2, "bbox": [134.8, 132, 480, 250], "kind": "figure", "area_frac": 0.1, "caption": None}],
+        "captions": [{"id": "c1", "block": "c1", "page": 2, "bbox": [134.8, 100, 480, 120], "kind": "figure"}],
+    }
+    _link_captions(ir_bad)
+    assert ir_bad["captions"][0]["object"] == "fig1" and ir_bad["captions"][0]["object_side"] == "below"
+
+
+def test_blank_page_flagged_in_core_even_with_stray_page_number(good_ir, standard_template):
+    ir = copy.deepcopy(good_ir)
+    # Add page 4: completely blank (0 words) and page 5: only a stray page number ("5")
+    ir["n_pages"] = 5
+    ir["pages"].append({"page": 4, "width": 612.0, "height": 792.0, "rotation": 0, "n_words": 0, "regions": [], "label_counts": {}})
+    ir["pages"].append({"page": 5, "width": 612.0, "height": 792.0, "rotation": 0, "n_words": 1, "regions": [], "label_counts": {}})
+    ir["blocks"] = list(good_ir["blocks"]) + [blk("p5-h", 5, [290, 40, 310, 50], "ignore", "5")]
+    st, rep = statuses(ir, standard_template)
+    assert st["N-PAGE-10"]["status"] == "fail"
+    assert st["N-PAGE-10"]["severity"] == "warning"
+    assert len([f for f in rep["findings"] if f["rule_id"] == "N-PAGE-10"]) == 2
+
+
+def test_misspelled_abstract_keywords_and_caption_labels_detected(good_ir, standard_template):
+    from paperguard.ir.builder import _captions, _front_matter
+
+    # 1. Abstract & Keywords with special chars / typos
+    blocks = [
+        blk("a1", 1, [150, 120, 460, 200], "abstract_block", "Abtr@ct. " + "word " * 160, size=8.97),
+        blk("k1", 1, [150, 210, 460, 222], "keywords_block", "Keyw0rds: alpha · beta · gamma", size=8.97),
+    ]
+    fm = _front_matter(blocks)
+    assert fm["abstract"]["lead_in"] == "Abtr@ct." and fm["abstract"]["lead_typo"] is True
+    assert fm["keywords"]["lead_in"] == "Keyw0rds:" and fm["keywords"]["lead_typo"] is True
+
+    blocks_typo2 = [blk("a2", 1, [150, 120, 460, 200], "abstract_block", "abtracct. " + "word " * 160, size=8.97)]
+    fm2 = _front_matter(blocks_typo2)
+    assert fm2["abstract"]["lead_in"] == "abtracct." and fm2["abstract"]["lead_typo"] is True
+
+    # 2. Captions classified by LayoutNet as "caption" with misspelled/non-LNCS labels
+    cap_blocks = [
+        blk("c1", 2, [134.8, 240, 480, 260], "caption", "fix 1. Overview of our network.", size=8.97, bold=1.0),
+        blk("c2", 2, [134.8, 340, 480, 360], "caption", "Tbl 1. Quantitative results.", size=8.97, bold=1.0),
+        blk("c3", 2, [134.8, 440, 480, 460], "caption", "F1g. 2. Ablation study.", size=8.97, bold=1.0),
+        blk("c4", 2, [134.8, 500, 480, 520], "caption", "(a) Input image", size=8.97, bold=0.0),  # sub-caption without num -> skip
+    ]
+    caps = _captions(cap_blocks, {"font_size": 9.96})
+    assert [(c["label"], c["kind"], c["number"], c["label_typo"]) for c in caps] == [
+        ("fix", "figure", 1, True),
+        ("Tbl", "table", 1, True),
+        ("F1g.", "figure", 2, True),
+    ]
+
+    # Verify F-FRONT-05, F-FRONT-08, and F-CAP-01 all fail in standard mode (core)
+    ir = copy.deepcopy(good_ir)
+    ir["blocks"] = list(good_ir["blocks"])
+    ir["front"]["abstract"] = fm["abstract"]
+    ir["front"]["keywords"] = fm["keywords"]
+    ir["captions"] = [
+        {**caps[0], "object": "o1", "object_side": "above", "object_gap": 8.0, "other_side_gap": None},
+        {**caps[1], "object": "o2", "object_side": "below", "object_gap": 8.0, "other_side_gap": None},
+    ]
+    st, rep = statuses(ir, standard_template)
+    f_abs = [f for f in rep["findings"] if f["rule_id"] == "F-FRONT-05"]
+    f_kw = [f for f in rep["findings"] if f["rule_id"] == "F-FRONT-08"]
+    f_cap = [f for f in rep["findings"] if f["rule_id"] == "F-CAP-01"]
+    assert st["F-FRONT-05"]["status"] == "fail" and "Abtr@ct." in f_abs[0]["message"]
+    assert st["F-FRONT-08"]["status"] == "fail" and "Keyw0rds:" in f_kw[0]["message"]
+    assert st["F-CAP-01"]["status"] == "fail" and len(f_cap) == 2

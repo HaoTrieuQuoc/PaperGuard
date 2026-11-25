@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 
 import numpy as np
 
@@ -16,6 +17,40 @@ from ..layout.features import CLASS_NAMES, SANS_RE, THIN_RULES_FRAC, UNKNOWN_RE,
 
 CAPTION_RE = re.compile(r"^(?P<label>Fig(?:ure)?s?\.?|FIGURE|Tab(?:le)?\.?|TABLE|Algorithm|ALGORITHM|Listing)"
                         r"\s*(?P<num>[A-Z]?\d+(?:\.\d+)?)(?P<sep>[.:|])?", re.I)
+FUZZY_CAPTION_RE = re.compile(r"^(?P<label>[A-Za-z][A-Za-z0-9@!$_.]{1,14}?\.?)"
+                              r"\s+(?P<num>[A-Z]?\d+(?:\.\d+)?)(?P<sep>[.:|])?(?=\s|$)")
+_LEET_MAP = str.maketrans({"@": "a", "4": "a", "1": "i", "!": "i", "0": "o", "3": "e", "5": "s", "$": "s", "7": "t"})
+
+
+def _norm_leet(s: str) -> str:
+    return re.sub(r"[^a-z]", "", s.lower().translate(_LEET_MAP))
+
+
+def _fuzzy_lead_in(text: str, targets: tuple[str, ...], min_ratio: float = 0.65):
+    """Detect a misspelled / special-char lead-in word (e.g. 'Abtr@ct.', 'abtracct', 'Keyw0rds:') at start of block."""
+    m = re.match(r"^\s*([A-Za-z][A-Za-z0-9@!$_-]{2,16})([.:—–-])?\s*", text)
+    if not m:
+        return None
+    norm = _norm_leet(m.group(1))
+    if not norm:
+        return None
+    best = max(SequenceMatcher(None, norm, t).ratio() for t in targets)
+    return m if best >= min_ratio else None
+
+
+def _infer_fuzzy_caption_kind(label: str) -> str:
+    norm = _norm_leet(label)
+    if not norm:
+        return "unknown"
+    if norm in ("tbl", "tb") or norm.startswith("tab"):
+        return "table"
+    if norm in ("fix", "fgr", "pic", "img", "image") or norm.startswith("fig"):
+        return "figure"
+    fig_s = max(SequenceMatcher(None, norm, t).ratio() for t in ("fig", "figure"))
+    tab_s = max(SequenceMatcher(None, norm, t).ratio() for t in ("tab", "table", "tbl"))
+    if max(fig_s, tab_s) < 0.5:
+        return "unknown"
+    return "table" if tab_s > fig_s else "figure"
 HEADING_RE = re.compile(r"^(?P<num>(?:\d+|[A-Z])(?:\.\d+)*)(?P<dot>\.)?\s+(?P<title>\S.*)$")
 REF_NUM_RE = re.compile(r"^(?P<open>\[)?(?P<num>\d{1,3})(?(open)\]|\.)\s*")
 EQ_NUM_RE = re.compile(r"^\((\d{1,3})\)$")
@@ -279,21 +314,31 @@ def _front_matter(blocks):
     if abstract:
         text = " ".join(b.text for b in abstract)
         lead = re.match(r"^\s*(Abstract)\s*([.:—–-])?\s*", text, re.I)
+        lead_typo = False
+        if not lead:
+            lead = _fuzzy_lead_in(text, ("abstract",), min_ratio=0.65)
+            lead_typo = lead is not None
         words = text[lead.end():].split() if lead else text.split()
         out["abstract"] = {"text": text, "blocks": [b.id for b in abstract], "page": abstract[0].page,
                            "bbox": abstract[0].bbox, "lead_in": text[:lead.end()].strip() if lead else None,
+                           "lead_typo": lead_typo,
                            "lead_bold": abstract[0].lines[0]["bold_first"] if abstract[0].lines else False,
                            "style_known": not abstract[0].opaque,
                            "n_words": len(words), "font_size": round(float(np.median([b.size for b in abstract])), 2)}
     if keywords:
         text = " ".join(b.text for b in keywords)
         lead = re.match(r"^\s*(Key\s*words|Keywords|Index Terms)\s*([.:—–-])?\s*", text, re.I)
+        lead_typo = False
+        if not lead:
+            lead = _fuzzy_lead_in(text, ("keywords", "keyword"), min_ratio=0.70)
+            lead_typo = lead is not None
         body = text[lead.end():] if lead else text
         seps = Counter(s for s in re.findall(r"\s([·;,•])\s", " " + body + " "))
         sep = seps.most_common(1)[0][0] if seps else None
         items = [k.strip(" .") for k in re.split(r"\s*[·;,•]\s*", body) if k.strip(" .")]
         out["keywords"] = {"text": text, "blocks": [b.id for b in keywords], "page": keywords[0].page,
                            "bbox": keywords[0].bbox, "lead_in": text[:lead.end()].strip() if lead else None,
+                           "lead_typo": lead_typo,
                            "separator": sep, "separators": dict(seps), "items": items,
                            "font_size": round(float(np.median([b.size for b in keywords])), 2)}
     return out
@@ -446,18 +491,24 @@ def _captions(blocks, body):
     body_size = body.get("font_size") or 10.0
     for b in blocks:
         m = CAPTION_RE.match(b.text)
+        label_typo = False
         if not m:
-            continue
+            if b.label == "caption":
+                m = FUZZY_CAPTION_RE.match(b.text.strip())
+                label_typo = m is not None
+            if not m:
+                continue
         is_cap = b.label == "caption" or (b.label in ("body_text", "table", "figure") and b.size <= body_size - 0.5
                                           and b.lines and b.lines[0]["bold_first"])
         if not is_cap:
             continue
         label = m.group("label")
-        kind = _caption_kind(label)
+        kind = _infer_fuzzy_caption_kind(label) if label_typo else _caption_kind(label)
         num = m.group("num")
         nlab = len(label.split()) + 1
         caps.append({"id": b.id, "block": b.id, "page": b.page, "bbox": b.bbox, "kind": kind,
-                     "label": label, "number": int(num) if num.isdigit() else num, "separator": m.group("sep"),
+                     "label": label, "label_typo": label_typo,
+                     "number": int(num) if num.isdigit() else num, "separator": m.group("sep"),
                      "text": b.text, "font_size": round(b.size, 2),
                      "label_bold": all(b.lines[0]["bold"][:nlab]) if b.lines else False,
                      "inferred": b.label != "caption", "style_known": not b.opaque, "order": b.order})
@@ -545,25 +596,97 @@ def _objects(blocks, pages):
     return objs
 
 
-def _link_captions(ir, max_gap=40.0):
-    """Attach each caption to the nearest figure/table area directly above or below it on its page."""
+def _link_captions(ir, max_gap=40.0, preferred_max_gap=60.0):
+    """Attach each caption to its figure/table via 2-pass 1-to-1 matching:
+    Pass 1 prefers the LNCS-expected side (figure -> object above, table -> object below) without crossing text;
+    Pass 2 falls back to the opposite side only for captions still unmatched, using only unclaimed objects."""
+    preferred_side = {"figure": "above", "table": "below"}
+    blocks_by_page = defaultdict(list)
+    for b in ir["blocks"]:
+        if b.label in TEXT_LABELS:
+            blocks_by_page[b.page].append(b)
+
+    def _blocked(page, y_top, y_bot, cap_bbox, cap_block):
+        if y_bot <= y_top + 1:
+            return False
+        for b in blocks_by_page[page]:
+            if b.id == cap_block or _hoverlap(b.bbox, cap_bbox) < 0.3:
+                continue
+            cy = (b.bbox[1] + b.bbox[3]) / 2
+            if y_top + 1 < cy < y_bot - 1:
+                return True
+        return False
+
+    def _pick(cap, side, limit, claimed):
+        hits = []
+        cb = cap["bbox"]
+        for o in ir["objects"]:
+            if o["page"] != cap["page"] or o["id"] in claimed or _hoverlap(o["bbox"], cb) < 0.3:
+                continue
+            ob = o["bbox"]
+            if side == "above":
+                if ob[3] > cb[1] + 3:
+                    continue
+                gap, y_top, y_bot = cb[1] - ob[3], ob[3], cb[1]
+            else:
+                if ob[1] < cb[3] - 3:
+                    continue
+                gap, y_top, y_bot = ob[1] - cb[3], cb[3], ob[1]
+            if gap <= limit and not _blocked(cap["page"], y_top, y_bot, cb, cap["block"]):
+                hits.append((0 if o["kind"] == cap["kind"] else 1, gap, o))
+        if not hits:
+            return None
+        _, gap, obj = min(hits, key=lambda t: (t[0], t[1]))
+        return gap, obj
+
     for cap in ir["captions"]:
         cap["object"], cap["object_side"], cap["object_gap"], cap["other_side_gap"] = None, None, None, None
-        cands = [o for o in ir["objects"] if o["page"] == cap["page"] and _hoverlap(o["bbox"], cap["bbox"]) >= 0.3]
-        above = [(cap["bbox"][1] - o["bbox"][3], o) for o in cands if o["bbox"][3] <= cap["bbox"][1] + 3]
-        below = [(o["bbox"][1] - cap["bbox"][3], o) for o in cands if o["bbox"][1] >= cap["bbox"][3] - 3]
-        best_a = min(above, key=lambda t: t[0], default=(None, None))
-        best_b = min(below, key=lambda t: t[0], default=(None, None))
-        options = [(g, o, side) for (g, o), side in ((best_a, "above"), (best_b, "below"))
-                   if o is not None and g <= max_gap]
-        if not options:
+
+    ordered_caps = sorted(ir["captions"], key=lambda c: (c["page"], c["bbox"][1]))
+    claimed = set()
+
+    # Pass 1: match all captions that have a valid unclaimed object on their preferred side.
+    for cap in ordered_caps:
+        pref = preferred_side.get(cap["kind"])
+        if not pref:
             continue
-        g, o, side = min(options, key=lambda t: t[0])
-        other = [t for t in options if t[2] != side]
-        cap["object"], cap["object_side"], cap["object_gap"] = o["id"], side, round(max(g, 0), 1)
-        cap["other_side_gap"] = round(max(other[0][0], 0), 1) if other else None
-        if o["caption"] is None:
-            o["caption"] = cap["id"]
+        hit = _pick(cap, pref, preferred_max_gap, claimed)
+        if hit is not None:
+            gap, obj = hit
+            cap["object"], cap["object_side"], cap["object_gap"] = obj["id"], pref, round(max(gap, 0), 1)
+            obj["caption"] = cap["id"]
+            claimed.add(obj["id"])
+
+    # Pass 2: only unmatched captions look on the opposite side among unclaimed objects.
+    for cap in ordered_caps:
+        if cap["object"] is not None:
+            continue
+        pref = preferred_side.get(cap["kind"])
+        if pref:
+            opp = "below" if pref == "above" else "above"
+            hit = _pick(cap, opp, max_gap, claimed)
+            if hit is not None:
+                gap, obj = hit
+                cap["object"], cap["object_side"], cap["object_gap"] = obj["id"], opp, round(max(gap, 0), 1)
+                cap["other_side_gap"] = None
+                obj["caption"] = cap["id"]
+                claimed.add(obj["id"])
+        else:
+            opts = []
+            for side in ("above", "below"):
+                hit = _pick(cap, side, max_gap, claimed)
+                if hit is not None:
+                    opts.append((hit[0], hit[1], side))
+            if opts:
+                gap, obj, side = min(opts, key=lambda t: t[0])
+                other = [t for t in opts if t[2] != side]
+                cap["object"], cap["object_side"], cap["object_gap"] = obj["id"], side, round(max(gap, 0), 1)
+                cap["other_side_gap"] = round(max(other[0][0], 0), 1) if other else None
+                if cap["kind"] == "unknown" and obj["kind"] in ("figure", "table"):
+                    cap["kind"] = obj["kind"]
+                obj["caption"] = cap["id"]
+                claimed.add(obj["id"])
+
     _claim_parts(ir)
 
 

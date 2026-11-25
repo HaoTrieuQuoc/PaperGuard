@@ -228,13 +228,23 @@ def running_head(ctx):
 
 
 @rule("N-PAGE-10", "page", "Không có trang trống",
-      "Không có trang trắng (không chữ, không hình) giữa hoặc cuối bài.", "Springer LNCS Author Guidelines", "info")
+      "Không có trang trắng (không có nội dung chữ hay hình/bảng) giữa hoặc cuối bài.", "Springer LNCS Author Guidelines", "warning")
 def blank_pages(ctx):
-    blank = [pg for pg in ctx.ir["pages"] if pg["n_words"] < 5 and not pg["regions"] and pg.get("image_cover", 0) < 0.5]
+    content_pages = {b.page for b in ctx.ir["blocks"] if b.label in CONTENT_LABELS and b.text.strip()}
+    object_pages = {o["page"] for o in ctx.ir["objects"] if o.get("area_frac", 0) >= 0.01}
+    blank = []
+    for pg in ctx.ir["pages"]:
+        is_scanned = pg.get("image_cover", 0) >= 0.5 or any(r["kind"] == "raster" for r in pg["regions"])
+        if is_scanned:
+            continue                                       # scanned image pages are reported by F-PAGE-08
+        has_content = pg["page"] in content_pages or pg["page"] in object_pages
+        if not has_content or (pg["n_words"] < 5 and pg["page"] not in object_pages):
+            blank.append(pg)
     if not blank:
         return Outcome(measured="không có trang trống")
-    return Outcome([Finding(f"Trang {pg['page']} là trang trống.", [Evidence(pg["page"])], expected="có nội dung",
-                            actual=f"{pg['n_words']} từ, không hình") for pg in blank[:10]], f"{len(blank)} trang trống")
+    return Outcome([Finding(f"Trang {pg['page']} là trang trống (không có nội dung).", [Evidence(pg["page"])],
+                            expected="có nội dung", actual=f"{pg['n_words']} từ, không hình/bảng")
+                    for pg in blank[:10]], f"{len(blank)} trang trống")
 
 
 @rule("N-PAGE-11", "page", "Không còn dấu nháp, watermark",

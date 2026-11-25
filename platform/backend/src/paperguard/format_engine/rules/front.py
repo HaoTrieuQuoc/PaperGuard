@@ -95,6 +95,9 @@ def has_abstract(ctx):
     if not a["lead_in"]:
         out.append(Finding("Abstract không mở đầu bằng “Abstract.”.", [_first_ev(ctx, a)], severity="warning",
                            expected="Abstract.", actual=a["text"][:30]))
+    elif a.get("lead_typo"):
+        out.append(Finding(f"Nhãn mở đầu Abstract bị viết sai chính tả/ký tự đặc biệt: “{a['lead_in']}” (chuẩn LNCS: “Abstract.”).",
+                           [_first_ev(ctx, a)], severity="warning", expected="Abstract.", actual=a["lead_in"]))
     elif a["lead_in"] != "Abstract.":
         out.append(Finding(f"Abstract mở đầu bằng “{a['lead_in']}”, LNCS dùng “Abstract.” (chữ A hoa, dấu chấm).",
                            [_first_ev(ctx, a)], severity="info", expected="Abstract.", actual=a["lead_in"]))
@@ -141,6 +144,9 @@ def has_keywords(ctx):
     out = []
     if not k["lead_in"]:
         out.append(Finding("Danh sách từ khoá không mở đầu bằng “Keywords:”.", [_first_ev(ctx, k)]))
+    elif k.get("lead_typo"):
+        out.append(Finding(f"Nhãn mở đầu Keywords bị viết sai chính tả/ký tự đặc biệt: “{k['lead_in']}” (chuẩn LNCS: “Keywords:”).",
+                           [_first_ev(ctx, k)], severity="warning", expected="Keywords:", actual=k["lead_in"]))
     elif k["lead_in"] not in ("Keywords:",):
         out.append(Finding(f"Mở đầu “{k['lead_in']}”, LNCS dùng “Keywords:”.", [_first_ev(ctx, k)], severity="info",
                            expected="Keywords:", actual=k["lead_in"]))

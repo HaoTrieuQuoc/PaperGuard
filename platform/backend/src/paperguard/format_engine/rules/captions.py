@@ -22,9 +22,11 @@ def caption_label(ctx):
     bad = [c for c in caps if c["label"] != LNCS_LABEL[c["kind"]]]
     if not bad:
         return Outcome(measured=f"{len(caps)} caption đúng nhãn")
-    return Outcome([Finding(f"Caption “{c['text'][:50]}” dùng nhãn “{c['label']}”.", [ev(c)],
-                            expected=LNCS_LABEL[c["kind"]], actual=c["label"]) for c in bad[:12]],
-                   f"{len(bad)}/{len(caps)} caption sai nhãn")
+    return Outcome([Finding(
+        (f"Nhãn caption bị viết sai chính tả/ký tự đặc biệt: “{c['label']}” trong “{c['text'][:50]}”."
+         if c.get("label_typo") else f"Caption “{c['text'][:50]}” dùng nhãn “{c['label']}”."),
+        [ev(c)], expected=LNCS_LABEL[c["kind"]], actual=c["label"],
+    ) for c in bad[:12]], f"{len(bad)}/{len(caps)} caption sai nhãn")
 
 
 @rule("F-CAP-02", "captions", "Dấu sau số caption",
