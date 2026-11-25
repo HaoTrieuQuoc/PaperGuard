@@ -31,6 +31,8 @@ ENV = {
     "PAPERGUARD_MEMORY_LLM_API_KEY": ("memory", "llm_api_key"),
     "PAPERGUARD_MEMORY_LLM_MODEL": ("memory", "llm_model"),
     "PAPERGUARD_MEMORY_LLM_PROVIDER": ("memory", "llm_provider"),
+    "PAPERGUARD_MEMORY_LLM_FALLBACK_PROVIDER": ("memory", "llm_fallback_provider"),
+    "PAPERGUARD_MEMORY_LLM_FALLBACK_MODEL": ("memory", "llm_fallback_model"),
     "PAPERGUARD_GEMINI_API_KEY": ("memory", "gemini_api_key"),
     "PAPERGUARD_OPENROUTER_API_KEY": ("memory", "openrouter_api_key"),
     "PAPERGUARD_OPENROUTER_MAX_TOKENS": ("memory", "openrouter_max_tokens"),

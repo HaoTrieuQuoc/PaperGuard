@@ -67,15 +67,11 @@ def _snippet(text: str, limit: int = 240) -> str:
 
 
 def query_paper(paper: dict, store, embedder, *, sha256: str | None = None, paper_id: str | None = None,
-                top_k: int = 5, min_similarity: float = 0.50, local_lexical_threshold: float = 0.40,
+                top_k: int = 5, min_similarity: float = 0.25, local_lexical_threshold: float = 0.40,
                 related_floor: float = 0.15, per_chunk_hits: int = 25, sem_floor: float = SEM_FLOOR,
-                verifier=None, semantic_threshold: float = 0.80, retrieval_floor: float = 0.65,
+                verifier=None, semantic_threshold: float = 0.75, retrieval_floor: float = 0.65,
                 max_pairs_per_chunk: int = 8) -> dict:
-    """Retrieve, verify, then aggregate. Lexical overlap never bypasses semantic verification.
-
-    similarity is verified query-word coverage, not a probability or a plagiarism verdict.
-    Legacy scoring arguments remain accepted for callers migrating from schema 1.
-    """
+    """Retrieve, verify, then aggregate. A passage is flagged when semantic > 75% OR lexical > 40%."""
     import math
     from .reranker import get_verifier
 
@@ -92,7 +88,8 @@ def query_paper(paper: dict, store, embedder, *, sha256: str | None = None, pape
         # Ownership uses job identity. Identical content in ANOTHER job remains a valid candidate.
         "in_memory": bool(store.has_paper(paper_id=paper_id)) if paper_id else False,
         "corpus": stats, "query_chunks": len(chunks), "threshold": min_similarity,
-        "semantic_threshold": semantic_threshold, "top_k": top_k,
+        "semantic_threshold": semantic_threshold, "local_lexical_threshold": local_lexical_threshold,
+        "top_k": top_k,
         "matches": [], "local_alerts": [], "related": [],
         "pipeline": {"embedding": getattr(embedder, "model_name", "test"),
                      "verifier": getattr(verifier, "model_name", "cross-encoder/stsb-roberta-base"),
@@ -134,22 +131,23 @@ def query_paper(paper: dict, store, embedder, *, sha256: str | None = None, pape
             report["pipeline"]["verified_pairs"] = len(scores)
             best = defaultdict(dict)
             for (qi, h), sem in zip(candidates, scores):
-                if sem < semantic_threshold:
+                q, target = chunks[qi], targets[h["point_id"]]
+                lex = lexical_overlap(q["text"], target["text"])
+                if not (sem > semantic_threshold or lex > local_lexical_threshold):
                     continue
                 pid = h["paper_id"]
+                ev_score = round(float(max(sem, lex)), 4)
                 previous = best[pid].get(qi)
                 if previous is None or sem > previous["semantic"]:
-                    q, target = chunks[qi], targets[h["point_id"]]
-                    lex = lexical_overlap(q["text"], target["text"])
                     best[pid][qi] = {
                         "evidence_id": f"q{qi}:{h['point_id']}",
                         "query_heading": q["heading"], "query_page": q["page"], "query_bbox": q["bbox"],
                         "query_snippet": q["text"], "match_heading": target["heading"],
                         "match_page": target["page"], "match_snippet": target["text"],
-                        "score": round(float(sem), 4), "semantic": round(float(sem), 4),
+                        "score": ev_score, "semantic": round(float(sem), 4),
                         "raw_cosine": round(float(h["score"]), 4), "lexical": lex,
                         "kind": "exact" if q["text"].casefold() == target["text"].casefold()
-                                else "high_overlap" if lex >= 0.4 else "paraphrase",
+                                else "high_overlap" if lex > local_lexical_threshold else "paraphrase",
                     }
             metas = store.get_papers(list(best))
             total_words = sum(c["n_words"] for c in chunks) or 1
@@ -162,6 +160,9 @@ def query_paper(paper: dict, store, embedder, *, sha256: str | None = None, pape
                 mean_sem = sum(chunks[qi]["n_words"] * e["semantic"] for qi, e in by_query.items()) / words
                 mean_lex = sum(chunks[qi]["n_words"] * e["lexical"] for qi, e in by_query.items()) / words
                 evidence = sorted(by_query.values(), key=lambda e: (-e["semantic"], e["evidence_id"]))
+                has_lexical_copy = any(e["lexical"] > local_lexical_threshold for e in evidence)
+                if coverage < min_similarity and not has_lexical_copy and len(by_query) < 2 and coverage < 0.05:
+                    continue
                 item = {k: meta.get(k) or "" for k in ("paper_id", "title", "authors", "field", "doi", "source_url", "source", "batch")}
                 item.update(year=meta.get("year"), job_id=meta.get("job_id"), similarity=round(coverage, 4),
                             similarity_pct=round(coverage * 100, 1), semantic_pct=round(mean_sem * 100, 1),

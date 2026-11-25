@@ -62,7 +62,7 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
   })
 
   if (err) return <div className="card pad"><div className="alert bad">{err}</div></div>
-  if (!rep) return <div className="card pad muted">Đang chạy Model 2 và Model 3…</div>
+  if (!rep) return <ConsistencyLoadingState />
   if (rep.error) return <div className="card pad"><div className="alert bad">Module lỗi: {rep.error}</div></div>
 
   const counts = {
@@ -114,6 +114,24 @@ export default function ConsistencyTab({ id, result }: { id: string; result: Job
           />
         </div>
       </aside>
+    </div>
+  )
+}
+
+function ConsistencyLoadingState() {
+  const [sec, setSec] = useState(0)
+  useEffect(() => {
+    const t0 = Date.now()
+    const timer = window.setInterval(() => setSec((Date.now() - t0) / 1000), 250)
+    return () => window.clearInterval(timer)
+  }, [])
+  return (
+    <div className="card mem-loading" role="status" aria-live="polite">
+      <div className="mem-loading-head">
+        <span className="mem-spinner" aria-hidden="true" />
+        <span className="mem-loading-title">Đang chạy Model 2 (FieldTagger) và Model 3 (FieldCompat)…</span>
+        <span className="mem-loading-timer">{sec.toFixed(1)}s</span>
+      </div>
     </div>
   )
 }

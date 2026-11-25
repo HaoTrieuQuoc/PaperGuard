@@ -44,15 +44,18 @@ memory:                              # Module 4: BGE retrieval + STS verificatio
   model: BAAI/bge-small-en-v1.5
   device: auto                       # auto (cuda if available, else cpu) | cuda | cpu
   top_k: 5
-  min_similarity: 0.50               # verified word coverage >= 50%: document-level group
+  min_similarity: 0.25               # verified word coverage >= 25%: document-level high-similarity group
   numpy_max_vectors: 100000          # <= 100k vectors (~4k papers): fast NumPy RAM matmul; above: Qdrant
   reranker_model: cross-encoder/stsb-roberta-base
-  semantic_threshold: 0.50           # STS score gate, NOT a probability; tune on held-out scientific pairs
+  semantic_threshold: 0.75           # > 75% semantic similarity flags a passage
+  local_lexical_threshold: 0.40      # > 40% lexical overlap flags a passage
   retrieval_floor: 0.65
   per_chunk_hits: 25
   max_pairs_per_chunk: 8             # bounded cross-encoder work per query chunk
-  llm_provider: gemini               # gemini | openai | openrouter; no automatic provider fallback
+  llm_provider: gemini               # gemini | openai | openrouter
   llm_model: gemini-3.1-flash-lite   # free tier subject to project quota; keep project on Free tier
+  llm_fallback_provider: null        # optional fallback provider (e.g. openrouter) when primary is unavailable
+  llm_fallback_model: null           # optional fallback model (e.g. @preset/capstone or openai/gpt-4.1-mini)
   gemini_api_key: null               # PAPERGUARD_GEMINI_API_KEY in backend/.env
   openrouter_max_tokens: 8192
   openrouter_reasoning_effort: preset # preserve preset by default; low for compatible reasoning models

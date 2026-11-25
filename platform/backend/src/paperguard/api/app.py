@@ -92,9 +92,13 @@ async def lifespan(app: FastAPI):
     if cfg.get("memory", {}).get("enabled", True):
         def _warm_memory():
             from ..memory import DEFAULT_MODEL, get_embedder, get_store
+            from ..memory.reranker import DEFAULT_RERANKER, get_verifier
             mcfg = cfg.get("memory") or {}
-            get_store(mcfg, cfg["data_dir"])
-            get_embedder(mcfg.get("model", DEFAULT_MODEL), mcfg.get("device", "cpu"))
+            dev = mcfg.get("device", "cpu")
+            store = get_store(mcfg, cfg["data_dir"])
+            store.warm_cache()
+            get_embedder(mcfg.get("model", DEFAULT_MODEL), dev)
+            get_verifier(mcfg.get("reranker_model", DEFAULT_RERANKER), dev)
         threading.Thread(target=_warm_memory, daemon=True, name="paperguard-memory").start()
     tok = Path(cfg["layout"].get("checkpoint") or "") / "tokenizer.json"
     ligatures.load_vocabulary(str(tok) if tok.exists() else None)   # repairs "tra c ow" in reference titles

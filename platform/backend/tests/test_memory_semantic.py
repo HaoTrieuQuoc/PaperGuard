@@ -40,11 +40,15 @@ def store(tmp_path):
     s.close()
 
 
-def test_lexical_and_dense_scores_cannot_bypass_semantic_gate(store):
-    # Even exact text + cosine=1 must pass the verifier; no silent lexical fallback.
-    rep = query_paper(paper(), store, Embedder(), verifier=Verifier(.79))
+def test_strict_thresholds_require_semantic_over_75_or_lexical_over_40(store):
+    # Semantic <= 0.75 and lexical <= 0.40 -> NOT flagged
+    other_words = " ".join(f"alternative{i}" for i in range(80))
+    rep = query_paper(paper(other_words), store, Embedder(), verifier=Verifier(.75))
     assert rep["matches"] == rep["local_alerts"] == rep["related"] == []
     assert rep["pipeline"]["verified_pairs"] == 1
+    # Lexical > 0.40 (exact copy) IS flagged even when semantic <= 0.75
+    rep_lex = query_paper(paper(), store, Embedder(), verifier=Verifier(.30))
+    assert len(rep_lex["matches"]) == 1 and rep_lex["matches"][0]["evidence"][0]["kind"] == "exact"
 
 
 def test_paraphrase_can_pass_without_lexical_overlap(store):

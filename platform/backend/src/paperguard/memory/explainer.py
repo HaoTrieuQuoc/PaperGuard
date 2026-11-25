@@ -79,12 +79,12 @@ def validate_explanation(data: dict, evidence: list[dict]) -> dict:
     return data
 
 
-def provider_config(cfg: dict) -> tuple[str, str, str]:
-    provider = str(cfg.get("llm_provider", "gemini")).strip().lower()
+def _resolve_provider(provider_raw, model_raw, cfg: dict) -> tuple[str, str, str]:
+    provider = str(provider_raw).strip().lower()
     if provider not in ("gemini", "openai", "openrouter"):
         raise ValueError("PAPERGUARD_MEMORY_LLM_PROVIDER phải là gemini, openai hoặc openrouter.")
     default_model = {"gemini": DEFAULT_GEMINI_MODEL, "openai": "gpt-4.1-mini", "openrouter": "openai/gpt-4.1-mini"}[provider]
-    model = str(cfg.get("llm_model") or default_model).strip()
+    model = str(model_raw or default_model).strip()
     pattern = (r"(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}/[a-zA-Z0-9][a-zA-Z0-9._:-]{0,149}|@preset/[a-zA-Z0-9][a-zA-Z0-9._-]{0,149})"
                if provider == "openrouter" else r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,149}")
     if not re.fullmatch(pattern, model):
@@ -95,17 +95,36 @@ def provider_config(cfg: dict) -> tuple[str, str, str]:
     return provider, model, key
 
 
+def provider_config(cfg: dict) -> tuple[str, str, str]:
+    return _resolve_provider(cfg.get("llm_provider", "gemini"), cfg.get("llm_model"), cfg)
+
+
+def fallback_provider_config(cfg: dict) -> tuple[str, str, str] | None:
+    raw = str(cfg.get("llm_fallback_provider") or "").strip()
+    if not raw:
+        return None
+    return _resolve_provider(raw, cfg.get("llm_fallback_model"), cfg)
+
+
 def attach_rag_settings(report: dict, cfg: dict) -> dict:
     provider, model, key = provider_config(cfg)
-    report["rag"] = {"provider": provider, "model": model, "enabled": bool(key)}
+    fb = fallback_provider_config(cfg)
+    if fb and fb[0] == provider:
+        fb = None
+    active = [(provider, model)] + ([(fb[0], fb[1])] if fb else [])
+    rag = {"provider": provider, "model": model, "enabled": bool(key or (fb and fb[2]))}
+    if fb:
+        rag["fallback_provider"] = fb[0]
+        rag["fallback_model"] = fb[1]
+    report["rag"] = rag
     for match in report.get("matches", []) + report.get("local_alerts", []):
         for evidence in match.get("evidence", []):
             cached = evidence.get("explanation")
             single = {"paper_id": match["paper_id"], "evidence": [evidence]}
-            if cached and cached.get("cache_key") != explanation_key(single, model, provider):
+            if cached and cached.get("cache_key") not in {explanation_key(single, m, p) for p, m in active}:
                 evidence.pop("explanation", None)
         explanation = match.get("explanation")
-        if explanation and explanation.get("cache_key") != explanation_key(match, model, provider):
+        if explanation and explanation.get("cache_key") not in {explanation_key(match, m, p) for p, m in active}:
             match.pop("explanation", None)
     return report
 
@@ -203,17 +222,7 @@ def _request_with_retry(request, model, key, evidence, client):
             time.sleep(delay)
 
 
-def explain_match(match: dict, cfg: dict, *, client=None) -> dict:
-    provider, model, key = provider_config(cfg)
-    if not key:
-        variable = {"gemini": "PAPERGUARD_GEMINI_API_KEY", "openai": "PAPERGUARD_MEMORY_LLM_API_KEY", "openrouter": "PAPERGUARD_OPENROUTER_API_KEY"}[provider]
-        raise ValueError(f"Chưa cấu hình {variable} trong backend/.env.")
-    evidence = [{k: e[k] for k in ("evidence_id", "query_snippet", "match_snippet")}
-                for e in match["evidence"]]
-    if len(evidence) != 1:
-        raise ValueError("Chọn đúng một cặp đoạn để AI giải thích.")
-    if not evidence:
-        raise ValueError("Chưa có bằng chứng để giải thích.")
+def _call_provider(match: dict, evidence: list[dict], provider: str, model: str, key: str, cfg: dict, client) -> dict:
     router_options = {}
     if provider == "openrouter":
         try:
@@ -225,7 +234,6 @@ def explain_match(match: dict, cfg: dict, *, client=None) -> dict:
             raise ValueError("OpenRouter token budget phải từ 512 đến 16384; reasoning effort: preset/none/minimal/low/medium/high.")
         router_options = {"max_tokens": budget, "reasoning_effort": effort}
     try:
-        # Retry only the selected provider; never switch provider automatically.
         request = {"gemini": _gemini_request, "openai": _openai_request, "openrouter": partial(_openrouter_request, **router_options)}[provider]
         data = validate_explanation(_request_with_retry(request, model, key, evidence, client or httpx), evidence)
     except httpx.HTTPStatusError as exc:
@@ -256,6 +264,33 @@ def explain_match(match: dict, cfg: dict, *, client=None) -> dict:
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
         raise RuntimeError("AI chưa tạo được giải thích có trích dẫn hợp lệ. Có thể thử lại; kết quả đối chiếu vẫn giữ nguyên.") from exc
     return {**data, "mode": "llm", "provider": provider, "model": model, "cache_key": explanation_key(match, model, provider)}
+
+
+def explain_match(match: dict, cfg: dict, *, client=None) -> dict:
+    provider, model, key = provider_config(cfg)
+    fb = fallback_provider_config(cfg)
+    if fb and fb[0] == provider:
+        fb = None
+    if not key and not (fb and fb[2]):
+        variable = {"gemini": "PAPERGUARD_GEMINI_API_KEY", "openai": "PAPERGUARD_MEMORY_LLM_API_KEY", "openrouter": "PAPERGUARD_OPENROUTER_API_KEY"}[provider]
+        raise ValueError(f"Chưa cấu hình {variable} trong backend/.env.")
+    evidence = [{k: e[k] for k in ("evidence_id", "query_snippet", "match_snippet")}
+                for e in match["evidence"]]
+    if len(evidence) != 1:
+        raise ValueError("Chọn đúng một cặp đoạn để AI giải thích.")
+    if not evidence:
+        raise ValueError("Chưa có bằng chứng để giải thích.")
+    if key:
+        try:
+            return _call_provider(match, evidence, provider, model, key, cfg, client)
+        except (ExplanationServiceError, RuntimeError) as exc:
+            if not (fb and fb[2]):
+                raise
+            logging.getLogger(__name__).warning(
+                "Primary memory LLM %s/%s failed (%s); switching to fallback %s/%s",
+                provider, model, type(exc).__name__, fb[0], fb[1],
+            )
+    return _call_provider(match, evidence, fb[0], fb[1], fb[2], cfg, client)
 
 
 

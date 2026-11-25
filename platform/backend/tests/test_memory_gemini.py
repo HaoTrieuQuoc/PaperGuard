@@ -135,3 +135,41 @@ def test_explanation_route_preserves_busy_status_and_retry_after(monkeypatch):
     assert response.status_code == 503
     assert response.headers["retry-after"] == "30"
     assert response.json()["detail"] == "Gemini đang quá tải"
+
+
+def test_gemini_primary_falls_back_to_openrouter_when_unavailable():
+    class DualClient:
+        def __init__(self, gemini_status=429):
+            self.gemini_status = gemini_status
+            self.calls = []
+
+        def post(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            if "generativelanguage.googleapis.com" in url:
+                return httpx.Response(self.gemini_status, request=httpx.Request("POST", url), json={"error": {"message": "quota"}})
+            return httpx.Response(200, request=httpx.Request("POST", url),
+                                  json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(VALID)}}]})
+
+    cfg = {
+        "llm_provider": "gemini",
+        "llm_model": DEFAULT_GEMINI_MODEL,
+        "gemini_api_key": "google-secret",
+        "llm_fallback_provider": "openrouter",
+        "llm_fallback_model": "@preset/capstone",
+        "openrouter_api_key": "router-secret",
+    }
+    client = DualClient(gemini_status=429)
+    res = explain_match(MATCH, cfg, client=client)
+    assert res["provider"] == "openrouter" and res["model"] == "@preset/capstone"
+    assert len(client.calls) == 2
+    assert client.calls[0][1]["headers"] == {"x-goog-api-key": "google-secret"}
+    assert client.calls[1][1]["headers"] == {"Authorization": "Bearer router-secret"}
+
+    # Missing Gemini key with configured OpenRouter fallback uses OpenRouter directly
+    client2 = DualClient()
+    cfg_no_gem = {**cfg, "gemini_api_key": ""}
+    report = {"matches": [dict(MATCH)], "local_alerts": []}
+    attach_rag_settings(report, cfg_no_gem)
+    assert report["rag"]["enabled"] is True and report["rag"]["fallback_provider"] == "openrouter"
+    res2 = explain_match(MATCH, cfg_no_gem, client=client2)
+    assert res2["provider"] == "openrouter" and len(client2.calls) == 1

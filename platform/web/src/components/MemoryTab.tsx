@@ -145,10 +145,11 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
   }
 
   if (err) return <div className="card pad"><div className="alert bad">{err}</div></div>
-  if (!rep) return <div className="card pad muted">Đang đối chiếu với kho Paper Memory…</div>
+  if (!rep) return <MemoryLoadingState />
   if (rep.error) return <div className="card pad"><div className="alert bad">Module lỗi: {rep.error}</div></div>
 
-  const thresholdPct = Math.round((rep.threshold ?? 0.5) * 100)
+  const thresholdPct = Math.round((rep.threshold ?? 0.25) * 100)
+  const semPct = Math.round((rep.semantic_threshold ?? 0.75) * 100)
   const localLexPct = Math.round((rep.local_lexical_threshold ?? 0.4) * 100)
   const nMatches = rep.matches.length
   const localAlerts = rep.local_alerts ?? []
@@ -175,13 +176,13 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
             <div className="side-score-text">
               <b>
                 {topMatch
-                  ? `Giống ${topMatch.similarity_pct.toFixed(1)}% · Lớp ${topMatch.batch || 'Chưa gắn lớp'}`
+                  ? `Phủ ${topMatch.similarity_pct.toFixed(1)}% cả bài · Lớp ${topMatch.batch || 'Chưa gắn lớp'}`
                   : topLocal
-                  ? `Cảnh báo trùng cục bộ (${(topLocal.max_lexical_pct ?? 0).toFixed(0)}%) · Lớp ${topLocal.batch || 'Chưa gắn lớp'}`
+                  ? `Trùng cục bộ (${topLocal.similarity_pct.toFixed(1)}% cả bài) · Lớp ${topLocal.batch || 'Chưa gắn lớp'}`
                   : 'Không có dấu hiệu đạo văn'}
               </b>
               <span>
-                {nMatches > 0 ? `${nMatches} bài ≥ ${thresholdPct}% · ` : nLocal > 0 ? `${nLocal} bài trùng cục bộ (> ${localLexPct}% lexical) · ` : ''}
+                {nMatches > 0 ? `${nMatches} bài ≥ ${thresholdPct}% cả bài · ` : nLocal > 0 ? `${nLocal} bài trùng cục bộ (< ${thresholdPct}% cả bài) · ` : ''}
                 Kho {corpusPapers} bài ({rep.corpus?.chunks ?? 0} đoạn)
                 {rep.elapsed_ms != null ? ` · ${(rep.elapsed_ms / 1000).toFixed(2)} s` : ''}
               </span>
@@ -207,7 +208,7 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
         <div className="side-body mem-body">
           <section>
             <div className="mem-sec-head">
-              <b className="mem-sec-title">Bài tương đồng cao (≥ {thresholdPct}%)</b>
+              <b className="mem-sec-title">Tương đồng cao (≥ {thresholdPct}% cả bài)</b>
               {nMatches > 0 && <span className="mem-sec-hint">Bấm vào bài để xem đoạn trùng</span>}
             </div>
 
@@ -215,7 +216,7 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
               <div className="empty-state mem-empty">
                 <span className="big">✓</span>
                 <b>Không có dấu hiệu đạo văn</b>
-                <span className="muted small">Không có bài nào đạt ≥ {thresholdPct}% hay trùng cục bộ &gt; {localLexPct}% trong {corpusPapers} bài.</span>
+                <span className="muted small">Không có bài nào đạt ngưỡng (đoạn khớp: Ngữ nghĩa &gt; {semPct}% hoặc Câu chữ &gt; {localLexPct}%) trong {corpusPapers} bài.</span>
               </div>
             ) : nMatches > 0 ? (
               <div className="mem-list">
@@ -237,7 +238,7 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
                 ))}
               </div>
             ) : (
-              <p className="muted small mem-note">Không có bài nào đạt tổng ≥ {thresholdPct}%.</p>
+              <p className="muted small mem-note">Không có bài nào phủ ≥ {thresholdPct}% cả bài.</p>
             )}
           </section>
 
@@ -245,8 +246,9 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
             <section className="mem-sec-divider">
               <div className="mem-sec-head">
                 <b className="mem-sec-title warn">
-                  Cảnh báo trùng cục bộ (có mục trùng từ &gt; {localLexPct}%)
+                  Trùng cục bộ (&lt; {thresholdPct}% cả bài)
                 </b>
+                <span className="mem-sec-hint">Ngữ nghĩa &gt; {semPct}% hoặc Câu chữ &gt; {localLexPct}%</span>
               </div>
               <div className="mem-list">
                 {localAlerts.map((m, idx) => (
@@ -320,7 +322,7 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
         <span className="icard-main mem-card-main">
           <span className="icard-kicker mem-card-kicker">
             <span className={`count ${pillCls} mem-pct-pill`}>
-              {localAlert ? `Trùng mục ${(m.max_lexical_pct ?? 0).toFixed(0)}%` : `Giống ${m.similarity_pct.toFixed(1)}%`}
+              Phủ {m.similarity_pct.toFixed(1)}% cả bài ({m.matched_sections}/{m.total_sections} đoạn)
             </span>
             <span className={`chip ${pillCls} mem-class-chip`}>
               {highAlert || localAlert ? `Lớp ${m.batch || 'Chưa gắn lớp'}` : `Lớp ${m.batch || '—'}`}
@@ -378,7 +380,9 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
                       </span>
                       <span className="mem-ev-score-group">
                         <span className={`chip ${tag.cls} mem-ev-tag`}>{tag.label}</span>
-                        <b className="tabular mem-ev-pct">{Math.round(ev.score * 100)}%</b>
+                        <span className="tabular mem-ev-pct">
+                          Ngữ nghĩa <b>{Math.round(ev.semantic * 100)}%</b> · Câu chữ <b>{Math.round(ev.lexical * 100)}%</b>
+                        </span>
                       </span>
                     </div>
                     <div className="mem-ev-snippet">
@@ -487,5 +491,43 @@ function MatchAccordion({ rank, match: m, isOpen, selEv, onToggle, onPickEv, hig
         </div>
       )}
     </article>
+  )
+}
+
+const MEM_STEPS = [
+  'Kiểm tra cache & kết nối kho Paper Memory (NumPy RAM / Qdrant)',
+  'Mã hoá đoạn văn (BGE-small) & xác minh ngữ nghĩa (Cross-Encoder)',
+  'Tổng hợp độ phủ từ & dẫn chứng theo trang PDF',
+]
+
+function MemoryLoadingState() {
+  const [sec, setSec] = useState(0)
+  useEffect(() => {
+    const t0 = Date.now()
+    const timer = window.setInterval(() => setSec((Date.now() - t0) / 1000), 250)
+    return () => window.clearInterval(timer)
+  }, [])
+  const stepIdx = sec < 1.5 ? 0 : sec < 6 ? 1 : 2
+  return (
+    <div className="card mem-loading" role="status" aria-live="polite">
+      <div className="mem-loading-head">
+        <span className="mem-spinner" aria-hidden="true" />
+        <span className="mem-loading-title">Đang đối chiếu với kho Paper Memory…</span>
+        <span className="mem-loading-timer">{sec.toFixed(1)}s</span>
+      </div>
+      <ul className="mem-loading-steps">
+        {MEM_STEPS.map((label, i) => (
+          <li key={label} className={i < stepIdx ? 'done' : i === stepIdx ? 'active' : ''}>
+            <span className="mem-step-dot" aria-hidden="true" />
+            <span>{label}</span>
+          </li>
+        ))}
+      </ul>
+      {sec >= 8 && (
+        <span className="muted small">
+          Đang xử lý lần đầu hoặc chạy Cross-Encoder trên nhiều đoạn văn — hệ thống vẫn đang chạy bình thường.
+        </span>
+      )}
+    </div>
   )
 }

@@ -31,9 +31,17 @@ _STORE_KEY: tuple | None = None
 def config_fingerprint(cfg: dict) -> str:
     from .chunker import CHUNK_VERSION
     # No credentials in reports. Include only options that change retrieval decisions.
-    keys = ("model", "reranker_model", "semantic_threshold", "retrieval_floor", "min_similarity",
-            "max_pairs_per_chunk", "per_chunk_hits", "top_k")
-    return hashlib.sha256(json.dumps([SCHEMA, CHUNK_VERSION, {k: cfg.get(k) for k in keys}],
+    def _norm(k, v):
+        if v is None:
+            return None
+        if k in ("semantic_threshold", "local_lexical_threshold", "retrieval_floor", "min_similarity"):
+            return float(v)
+        if k in ("max_pairs_per_chunk", "per_chunk_hits", "top_k"):
+            return int(v)
+        return str(v)
+    keys = ("model", "reranker_model", "semantic_threshold", "local_lexical_threshold", "retrieval_floor",
+            "min_similarity", "max_pairs_per_chunk", "per_chunk_hits", "top_k")
+    return hashlib.sha256(json.dumps([SCHEMA, CHUNK_VERSION, {k: _norm(k, cfg.get(k)) for k in keys}],
                                     sort_keys=True).encode()).hexdigest()
 
 
@@ -70,11 +78,11 @@ def check_paper_memory(paper: dict, cfg: dict, data_dir: str | Path, *,
             sha256=sha256,
             paper_id=paper_id,
             top_k=int(cfg.get("top_k", 5)),
-            min_similarity=float(cfg.get("min_similarity", 0.50)),
+            min_similarity=float(cfg.get("min_similarity", 0.25)),
             local_lexical_threshold=float(cfg.get("local_lexical_threshold", 0.40)),
             sem_floor=float(cfg.get("sem_floor", 0.65)),
             verifier=verifier,
-            semantic_threshold=float(cfg.get("semantic_threshold", 0.80)),
+            semantic_threshold=float(cfg.get("semantic_threshold", 0.75)),
             retrieval_floor=float(cfg.get("retrieval_floor", 0.65)),
             max_pairs_per_chunk=int(cfg.get("max_pairs_per_chunk", 8)),
             per_chunk_hits=int(cfg.get("per_chunk_hits", 25)),

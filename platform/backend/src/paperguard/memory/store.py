@@ -168,6 +168,11 @@ class MemoryStore:
     def _use_numpy(self) -> bool:
         return self.backend == "local" and self._chunk_count() <= self.numpy_max_vectors
 
+    def warm_cache(self):
+        with self._lock:
+            if self._use_numpy():
+                self._ensure_numpy_cache()
+
     def _ensure_numpy_cache(self):
         if not self._np_dirty and self._np_mat is not None:
             return
