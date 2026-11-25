@@ -1,11 +1,11 @@
 ---
 diagram: "paperguard-aws"
 document: "sources"
-updated: "2026-11-24"
-stamped: "2026-11-24"
+updated: "2026-11-25"
+stamped: "2026-11-25"
 ---
 
-# PaperGuard on AWS - Best Practice Architecture (CloudFront, No Elastic IP) - Sources
+# PaperGuard on AWS - Live Production Architecture (CloudFront, No Elastic IP) - Sources
 
 Where each drawn fact comes from. Edit Route, Nodes, Source and Anchor by hand; `records.py stamp` writes the Fingerprint, Updated, Watermark, Files and render columns.
 
@@ -20,6 +20,7 @@ Where each drawn fact comes from. Edit Route, Nodes, Source and Anchor by hand; 
 | Area | Owning source | Entry point | Diagram nodes |
 |---|---|---|---|
 | AWS compute, S3, CloudFront, EventBridge, Lambda, Budgets | repo:infra/terraform/main.tf | Terraform root module | cloudfront, ec2, ebs, s3-endpoint, s3-web, s3-models, eventbridge, lambda, budgets, iam |
+| Dynamic CloudFront origin sync Lambda | repo:infra/terraform/templates/origin_sync.py | Lambda handler | lambda, cloudfront |
 | Instance sizing, region, CloudFront toggle, auto-stop schedule | repo:infra/terraform/variables.tf | Terraform variables | ec2, cloudfront, eventbridge, budgets |
 | CI/CD deploy workflow | repo:.github/workflows/deploy.yml | GitHub Actions workflow | github, ssm, s3-web, ec2 |
 | AI modules, Memory v2 device, OpenRouter and Reference APIs | repo:platform/backend/configs/platform.yaml | Backend config | ai-modules, ext-apis, users |
@@ -35,11 +36,11 @@ Where each drawn fact comes from. Edit Route, Nodes, Source and Anchor by hand; 
 | R4 | cloudfront | repo:infra/terraform/main.tf | code:resource "aws_cloudfront_distribution" "web" | 2599978904e8 |
 | R5 | ec2 | repo:infra/terraform/main.tf | code:resource "aws_instance" "backend" | 359c6901f349 |
 | R6 | ebs | repo:infra/terraform/main.tf | code:volume_type\s+=\s+"gp3" | 665e088656fd |
-| R7 | s3-endpoint | repo:infra/terraform/main.tf | code:data "aws_vpc" "default" | 904f69228326 |
+| R7 | s3-endpoint | repo:infra/terraform/main.tf | code:resource "aws_iam_role_policy" "ec2_s3_models" | 80ed1d5a5211 |
 | R8 | ssm | repo:.github/workflows/deploy.yml | code:sudo systemctl restart paperguard | 084d64d659ce |
 | R9 | s3-web | repo:infra/terraform/main.tf | code:resource "aws_s3_bucket" "web" | e5db50fbcd15 |
-| R10 | eventbridge | repo:infra/terraform/main.tf | code:resource "aws_cloudwatch_event_rule" "auto_stop_nightly" | 0e3db25414d7 |
-| R11 | lambda | repo:infra/terraform/main.tf | code:resource "aws_lambda_function" "auto_stop" | 25595d814e08 |
+| R10 | eventbridge | repo:infra/terraform/main.tf | code:resource "aws_cloudwatch_event_rule" "ec2_running_sync" | 6c52282b49e9 |
+| R11 | lambda | repo:infra/terraform/templates/origin_sync.py | code:def handler\(event, context\): | a43454f783b3 |
 | R12 | s3-models | repo:infra/terraform/main.tf | code:resource "aws_s3_bucket" "models" | faf212a53947 |
 | R13 | budgets | repo:infra/terraform/main.tf | code:resource "aws_budgets_budget" "monthly" | 6a8d783e26fa |
 | R14 | iam | repo:infra/terraform/main.tf | code:resource "aws_iam_role" "ec2_role" | 42558175fba4 |
@@ -50,6 +51,7 @@ Where each drawn fact comes from. Edit Route, Nodes, Source and Anchor by hand; 
 | Source | Owner | Updated | Watermark |
 |---|---|---|---|
 | repo:infra/terraform/main.tf | Infra | - | - |
+| repo:infra/terraform/templates/origin_sync.py | Infra | - | - |
 | repo:infra/terraform/variables.tf | Infra | - | - |
 | repo:.github/workflows/deploy.yml | CI/CD | - | - |
 | repo:platform/backend/configs/platform.yaml | Backend | - | - |
@@ -64,6 +66,6 @@ Where each drawn fact comes from. Edit Route, Nodes, Source and Anchor by hand; 
 
 | Check | Result | Date |
 |---|---|---|
-| render --check | 0 errors, 0 warnings | 2026-11-24 |
-| screenshot at 1280 | pass - 1360x1150 Edge headless screenshot reviewed; zero overlaps, zero icon crossings, zero label collisions | 2026-11-24 |
-| chips, walk and card | pass - 5 flows ordered matching first ordered section; all 15 clickable nodes/pools carry 3-part details | 2026-11-24 |
+| render --check | 0 errors, 0 warnings | 2026-11-25 |
+| screenshot at 1280 | pass - 1360x1150 Edge headless screenshot verified; 0 warnings, zero overlaps, zero icon crossings | 2026-11-25 |
+| chips, walk and card | pass - 5 flows ordered matching first ordered section; all 15 clickable nodes/pools carry 3-part details | 2026-11-25 |
