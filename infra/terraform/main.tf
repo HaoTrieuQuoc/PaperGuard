@@ -190,6 +190,29 @@ data "aws_cloudfront_origin_request_policy" "all_viewer" {
   name = "Managed-AllViewer"
 }
 
+resource "aws_cloudfront_cache_policy" "media_images" {
+  count       = var.enable_cloudfront ? 1 : 0
+  name        = "${var.project_name}-media-images-cache"
+  comment     = "Cache immutable PDF page PNGs and crop PNGs keyed by all query strings (scale, bbox)"
+  default_ttl = 86400
+  max_ttl     = 604800
+  min_ttl     = 3600
+
+  parameters_in_cache_key_and_forwarded_to_origin {
+    cookies_config {
+      cookie_behavior = "none"
+    }
+    headers_config {
+      header_behavior = "none"
+    }
+    query_strings_config {
+      query_string_behavior = "all"
+    }
+    enable_accept_encoding_brotli = false
+    enable_accept_encoding_gzip   = false
+  }
+}
+
 resource "aws_cloudfront_distribution" "web" {
   count               = var.enable_cloudfront ? 1 : 0
   enabled             = true
@@ -225,6 +248,27 @@ resource "aws_cloudfront_distribution" "web" {
     cached_methods         = ["GET", "HEAD"]
     cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
     compress               = true
+  }
+
+  # Cache immutable rendered PDF pages and evidence crops at CloudFront edge (keyed by query strings)
+  ordered_cache_behavior {
+    path_pattern           = "/api/jobs/*/pages/*"
+    target_origin_id       = "ec2-backend"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = aws_cloudfront_cache_policy.media_images[0].id
+    compress               = false
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/api/jobs/*/crop.png"
+    target_origin_id       = "ec2-backend"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = aws_cloudfront_cache_policy.media_images[0].id
+    compress               = false
   }
 
   ordered_cache_behavior {

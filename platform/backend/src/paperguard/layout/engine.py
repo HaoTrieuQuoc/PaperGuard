@@ -25,6 +25,14 @@ from .features import (CLASS_NAMES, MAX_BLOCKS, MAX_LEN, chunk_page, docpos_id, 
 torch.backends.mha.set_fastpath_enabled(False)  # the fast path mishandles the float attention bias (NaN)
 
 
+def _cpu_supports_bf16() -> bool:
+    """Use BF16 autocast on CPU when Intel AMX / AVX512-BF16 is available (e.g. AWS c7i Sapphire Rapids)."""
+    try:
+        return bool(torch.backends.mkldnn.is_available() and getattr(torch.cpu, "_is_avx512_bf16_supported", lambda: False)())
+    except Exception:
+        return False
+
+
 class LayoutEngine:
     def __init__(self, checkpoint: str, device: str = "auto", fp16: bool = True, batch_size: int = 8,
                  fast_attention: bool = True):
@@ -41,6 +49,7 @@ class LayoutEngine:
             device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = torch.device(device)
         self.fp16 = fp16 and self.device.type == "cuda"
+        self.bf16_cpu = self.device.type == "cpu" and _cpu_supports_bf16()
         self.batch_size = batch_size
         t0 = time.time()
         self.tok = LayoutLMv3TokenizerFast.from_pretrained(checkpoint)
@@ -56,7 +65,7 @@ class LayoutEngine:
             model = model.half()
         self.model = model.to(self.device)
         if self.device.type == "cpu":
-            torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
+            torch.set_num_threads(max(1, os.cpu_count() or 2))
         self.load_seconds = time.time() - t0
         self.checkpoint = str(checkpoint)
         self._warmup()
@@ -187,8 +196,9 @@ class LayoutEngine:
             idx = torch.from_numpy(order[s:s + self.batch_size]).to(dev)
             L = int(min(MAX_LEN, -(-int(lengths[order[s]]) // 8) * 8))
             self._fa.reset()
-            logits, block_logits = self.model(ids[idx, :L], bbox[idx, :L], att[idx, :L], img_t[page_of_chunk[idx]],
-                                              style_t[idx, :L], bi_t[idx, :L], bb_t[idx], dp_t[idx])
+            with torch.amp.autocast("cpu", dtype=torch.bfloat16, enabled=self.bf16_cpu):
+                logits, block_logits = self.model(ids[idx, :L], bbox[idx, :L], att[idx, :L], img_t[page_of_chunk[idx]],
+                                                  style_t[idx, :L], bi_t[idx, :L], bb_t[idx], dp_t[idx])
             probs[idx, :L] = torch.softmax(logits.float(), -1)
             bprobs[idx] = torch.softmax(block_logits.float(), -1)
         probs = probs.cpu().numpy()

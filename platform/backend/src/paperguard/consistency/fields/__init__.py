@@ -115,15 +115,22 @@ class FieldTagger:
         self.hybrid = json.loads(h.read_text(encoding="utf-8"))["config"] if h.exists() else {}
 
     def __call__(self, texts: list[str], bs: int = 32, whole_word: bool = True) -> list[list[dict]]:
-        out = []
-        for i in range(0, len(texts), bs):
-            chunk = texts[i:i + bs]
+        if not texts:
+            return []
+        order = sorted(range(len(texts)), key=lambda idx: len(texts[idx]), reverse=True)
+        out: list[list[dict]] = [[] for _ in range(len(texts))]
+        use_bf16 = self.device == "cpu" and bool(
+            getattr(self.torch.cpu, "_is_avx512_bf16_supported", lambda: False)()
+        )
+        for i in range(0, len(order), bs):
+            batch_idx = order[i:i + bs]
+            chunk = [texts[j] for j in batch_idx]
             enc = self.tok(chunk, truncation=True, max_length=self.max_len, padding=True,
                            return_offsets_mapping=True, return_tensors="pt")
             offs = enc.pop("offset_mapping").tolist()
-            with self.torch.no_grad():
-                pred = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits.argmax(-1).cpu().tolist()
-            for text, o, p in zip(chunk, offs, pred):
+            with self.torch.inference_mode(), self.torch.amp.autocast("cpu", dtype=self.torch.bfloat16, enabled=use_bf16):
+                pred = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits.float().argmax(-1).cpu().tolist()
+            for orig_j, text, o, p in zip(batch_idx, chunk, offs, pred):
                 if whole_word:
                     spans = _decode_whole_words(text, o, p, self.labels)
                 else:
@@ -142,7 +149,7 @@ class FieldTagger:
                 if self.hybrid:
                     rule = [{"s": s, "e": e, "label": l} for s, e, l in R.find(text) if l in self.hybrid]
                     spans = _combine(spans, rule, self.hybrid)
-                out.append(spans)
+                out[orig_j] = spans
         return out
 
 
@@ -365,14 +372,19 @@ class CompatChecker:
         return text[s:max(j + 200, s + n)]
 
     def _classify(self, pairs: list[dict], bs: int = 32) -> list[str]:
+        if not pairs:
+            return []
+        use_bf16 = self.device == "cpu" and bool(
+            getattr(self.torch.cpu, "_is_avx512_bf16_supported", lambda: False)()
+        )
         res = []
         for i in range(0, len(pairs), bs):
             chunk = pairs[i:i + bs]
             enc = self.tok([p["type"] + " : " + p["a"] + " | " + p["b"] for p in chunk],
                            [self._window(p["marked"]) for p in chunk], truncation="only_second",
                            max_length=self.max_len, padding=True, return_tensors="pt")
-            with self.torch.no_grad():
-                logits = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits
+            with self.torch.inference_mode(), self.torch.amp.autocast("cpu", dtype=self.torch.bfloat16, enabled=use_bf16):
+                logits = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits.float()
             res += [self.labels[q] for q in logits.argmax(-1).cpu().tolist()]
         return res
 

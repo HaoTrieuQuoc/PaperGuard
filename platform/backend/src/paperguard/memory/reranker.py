@@ -24,17 +24,29 @@ class SemanticVerifier:
         self._lock = threading.Lock()
 
     def predict(self, pairs: list[tuple[str, str]], batch_size: int = 16) -> list[float]:
-        scores = []
+        if not pairs:
+            return []
+        order = sorted(range(len(pairs)), key=lambda i: len(pairs[i][0]) + len(pairs[i][1]), reverse=True)
+        out = [0.0] * len(pairs)
+        use_bf16 = self.device == "cpu" and bool(
+            getattr(self._torch.cpu, "_is_avx512_bf16_supported", lambda: False)()
+        )
+        use_fp16 = self.device == "cuda"
+        amp_dev = "cuda" if use_fp16 else "cpu"
+        amp_dtype = self._torch.float16 if use_fp16 else self._torch.bfloat16
         with self._lock, self._torch.inference_mode():
-            for start in range(0, len(pairs), batch_size):
-                batch = pairs[start:start + batch_size]
+            for start in range(0, len(order), batch_size):
+                bidx = order[start:start + batch_size]
+                batch = [pairs[i] for i in bidx]
                 enc = self.tokenizer([p[0] for p in batch], [p[1] for p in batch],
                                      padding=True, truncation=False, return_tensors="pt")
                 if enc["input_ids"].shape[1] > 512:
                     raise ValueError("Passage exceeds verifier context. Rebuild the corpus with the v2 chunker.")
-                logits = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits
-                scores.extend(self._torch.sigmoid(logits.flatten()).cpu().tolist())
-        return scores
+                with self._torch.amp.autocast(amp_dev, dtype=amp_dtype, enabled=use_fp16 or use_bf16):
+                    logits = self.model(**{k: v.to(self.device) for k, v in enc.items()}).logits.float()
+                for i, sc in zip(bidx, self._torch.sigmoid(logits.flatten()).cpu().tolist()):
+                    out[i] = sc
+        return out
 
 
 _LOAD_LOCK = threading.Lock()

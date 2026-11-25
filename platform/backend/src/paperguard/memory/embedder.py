@@ -30,6 +30,12 @@ class Embedder:
         if not texts:
             return np.zeros((0, self.dim), dtype=np.float32)
         vecs = []
+        use_bf16 = self.device == "cpu" and bool(
+            getattr(torch.cpu, "_is_avx512_bf16_supported", lambda: False)()
+        )
+        use_fp16 = self.device == "cuda"
+        amp_dev = "cuda" if use_fp16 else "cpu"
+        amp_dtype = torch.float16 if use_fp16 else torch.bfloat16
         with self._inference_lock, torch.inference_mode():
             for i in range(0, len(texts), batch_size):
                 batch = texts[i:i + batch_size]
@@ -37,8 +43,9 @@ class Embedder:
                 if enc["input_ids"].shape[1] > max_length:
                     raise ValueError("Passage exceeds embedding context; rebuild with token-aware chunks.")
                 enc = {k: v.to(self.device) for k, v in enc.items()}
-                out = self.model(**enc)
-                cls = F.normalize(out.last_hidden_state[:, 0], p=2, dim=-1)
+                with torch.amp.autocast(amp_dev, dtype=amp_dtype, enabled=use_fp16 or use_bf16):
+                    out = self.model(**enc)
+                cls = F.normalize(out.last_hidden_state[:, 0].float(), p=2, dim=-1)
                 vecs.append(cls.cpu().numpy().astype(np.float32))
         return np.vstack(vecs)
 
