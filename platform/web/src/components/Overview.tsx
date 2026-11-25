@@ -131,8 +131,8 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   const formatRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
     ? { status: 'err', val: 'Sai mẫu', sub: rejected.message }
     : todo.length > 0
-    ? { status: 'err', val: `${todo.length} cần sửa`, sub: `${passed}/${totalCore} đạt${tips ? ` · ${tips} gợi ý` : ''}` }
-    : { status: 'ok', val: 'Đạt chuẩn', sub: `${passed}/${totalCore} đạt${tips ? ` · ${tips} gợi ý` : ''}` }
+    ? { status: 'err', val: `${todo.length} Cần sửa`, sub: `${passed}/${totalCore} Đạt${tips ? ` · ${tips} gợi ý` : ''}` }
+    : { status: 'ok', val: 'Đạt chuẩn', sub: `${passed}/${totalCore} Đạt${tips ? ` · ${tips} gợi ý` : ''}` }
 
   const refRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
     ? { status: 'err', val: 'Bỏ qua', sub: 'Bài sai cấu trúc mẫu LNCS' }
@@ -145,12 +145,12 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
     : (refCounts?.problem ?? 0) > 0
     ? {
         status: 'err',
-        val: `${refCounts?.ok ?? 0}/${refTotal} đạt`,
+        val: `${refCounts?.ok ?? 0}/${refTotal} Đạt`,
         sub: `${refCounts?.problem ?? 0} nghi vấn${refCounts?.web ? ` · ${refCounts.web} nguồn web` : ''}`,
       }
     : {
         status: 'ok',
-        val: `${refCounts?.ok ?? 0}/${refTotal} đạt`,
+        val: `${refCounts?.ok ?? 0}/${refTotal} Đạt`,
         sub: refCounts?.web ? `${refCounts.web} nguồn web` : 'Tất cả đã xác minh',
       }
 
@@ -199,8 +199,9 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   const formatMs = t.total_ms || (t.parse_ms + t.layout_ms + t.structure_ms + t.format_ms)
   const consMs = consReport?.elapsed_ms ?? 0
   const memMs = memReport?.elapsed_ms ?? 0
-  const refEstMs = refReport ? Math.max(400, refTotal * 35) : 0
-  const totalPipelineMs = Math.max(formatMs + refEstMs + consMs + memMs, 1)
+  const refActualMs = refReport?.online.elapsed_ms ?? null
+  const refMs = refActualMs != null ? refActualMs : refReport ? Math.max(400, refTotal * 35) : 0
+  const totalPipelineMs = Math.max(formatMs + refMs + consMs + memMs, 1)
 
   const pipelines: {
     id: PipeId
@@ -234,13 +235,13 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
       no: '02',
       name: 'Reference',
       engine: 'Crossref · OpenAlex · arXiv',
-      elapsed: refRunning ? 'Đang chạy…' : refReport ? `${refTotal} mục` : '—',
-      ms: refEstMs,
+      elapsed: refRunning ? 'Đang chạy…' : refMs > 0 ? sec(refMs) : '—',
+      ms: refMs,
       color: 'var(--chart-3)',
       output: refReport ? `${refCounts?.ok ?? 0}/${refTotal} xác minh` : 'Chờ kết quả',
       steps: [
         { name: 'Tách danh mục TLTK & ánh xạ trích dẫn trong bài', time: `${refTotal} mục` },
-        { name: 'Tra cứu song song Crossref / OpenAlex / arXiv', time: refReport?.online.status === 'done' ? 'Hoàn tất' : refReport?.online.status ?? '—' },
+        { name: 'Tra cứu song song Crossref / OpenAlex / arXiv', time: refActualMs != null ? sec(refActualMs) : (refReport?.online.status === 'done' ? 'Hoàn tất' : refReport?.online.status ?? '—') },
         { name: 'So khớp tác giả, năm, tiêu đề & mục chưa trích dẫn', time: refCounts ? `${refCounts.problem} nghi vấn` : '—' },
       ],
     },
@@ -489,7 +490,6 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
                   <strong>{activePipeline.name}</strong>
                   <span className="ov-tl-eng">{activePipeline.engine}</span>
                 </div>
-                <span className="ov-tl-out">{activePipeline.output}</span>
               </div>
               <ol className="ov-tl-steps">
                 {activePipeline.steps.map((s, idx) => (

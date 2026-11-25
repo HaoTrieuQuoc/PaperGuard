@@ -31,7 +31,7 @@ export interface RefReport {
   quality: { n_entries: number; duplicates: number[][]; paper_year: number; recent_share: number | null; recent_window: number
              self_citations: number[]; own_authors: string[] }
   online: { status: 'pending' | 'running' | 'done' | 'offline' | 'skipped'; done: number; total: number
-            error: string | null; notes?: string[]; calls?: Record<string, number> | null }
+            error: string | null; notes?: string[]; calls?: Record<string, number> | null; elapsed_ms?: number | null }
   summary: { by_status: Record<RefStatus, number>; flags: Record<string, number>; attention?: number
              counts?: RefCounts }
 }

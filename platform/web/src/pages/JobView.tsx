@@ -14,7 +14,23 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
   const [job, setJob] = useState<Job | null>(null)
   const [result, setResult] = useState<JobResult | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [retrying, setRetrying] = useState(false)
+  const [retryNonce, setRetryNonce] = useState(0)
   const { state: grading, setGraded, setModuleDone } = useJobGrading(id)
+
+  async function handleRetry() {
+    setRetrying(true)
+    try {
+      const updated = await api.retry(id)
+      setJob(updated)
+      setResult(null)
+      setRetryNonce(n => n + 1)
+    } catch (e) {
+      alert((e as Error).message)
+    } finally {
+      setRetrying(false)
+    }
+  }
 
   useEffect(() => {
     let stop = false
@@ -42,7 +58,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
     return () => {
       stop = true
     }
-  }, [id])
+  }, [id, retryNonce])
 
   if (err) {
     return (
@@ -232,7 +248,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
                       </span>
                     )}
 
-                    {!t.ready && <span className="soon-tag">sắp có</span>}
+                    {!t.ready && <span className="soon-tag">Sắp có</span>}
                   </button>
                 )
               })}
@@ -274,7 +290,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
 
       {/* Main Content Area */}
       {job.status !== 'done' ? (
-        <Progress job={job} />
+        <Progress job={job} onRetry={handleRetry} retrying={retrying} />
       ) : !result ? (
         <div className="card pad muted" style={{ textAlign: 'center', padding: '36px 20px' }}>
           Đang hoàn tất tải kết quả kiểm tra…
@@ -326,14 +342,31 @@ function cleanAuthors(summaryAuthors?: string[], rawBlock?: string | null): stri
   return null
 }
 
-function Progress({ job }: { job: Job }) {
+function Progress({ job, onRetry, retrying }: { job: Job; onRetry: () => void; retrying: boolean }) {
   const idx = job.stage ? job.stages.indexOf(job.stage) : -1
 
   return (
     <div className="card pad progress-card" style={{ maxWidth: 640, margin: '20px auto' }}>
       {job.status === 'failed' ? (
-        <div className="alert bad">
-          <b>Xử lý bài nộp thất bại.</b> {job.error}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="alert bad">
+            <b>Xử lý bài nộp thất bại.</b> {job.error}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="btn primary small"
+              disabled={retrying}
+              onClick={onRetry}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+              <span>{retrying ? 'Đang đưa vào hàng đợi…' : 'Chấm lại bài này'}</span>
+            </button>
+            <a href="#/" className="btn ghost small">← Quay lại danh sách</a>
+          </div>
         </div>
       ) : (
         <>

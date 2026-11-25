@@ -110,6 +110,19 @@ def get_job(jid: str):
     return public(job_or_404(jid))
 
 
+@router.post("/api/jobs/{jid}/retry")
+def retry_job(jid: str):
+    job = job_or_404(jid)
+    if job["status"] in ("queued", "running"):
+        raise HTTPException(409, "Bài này đang trong hàng đợi hoặc đang được xử lý.")
+    if not jobs().pdf_path(jid).is_file():
+        raise HTTPException(404, "Không tìm thấy file PDF gốc để chấm lại.")
+    updated = jobs().retry(jid)
+    if not updated:
+        raise HTTPException(409, "Không thể chấm lại lúc này: bài đang chạy hoặc đang tra cứu tài liệu tham khảo.")
+    return public(updated)
+
+
 @router.delete("/api/jobs/{jid}")
 def delete_job(jid: str):
     job_or_404(jid)

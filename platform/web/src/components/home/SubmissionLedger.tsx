@@ -30,7 +30,20 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [sort, setSort] = useState<Sort>('new')
+  const [retryingId, setRetryingId] = useState<string | null>(null)
   const gradingMap = useGradingMap()
+
+  async function retry(id: string) {
+    setRetryingId(id)
+    try {
+      await api.retry(id)
+      refresh()
+    } catch (e) {
+      alert((e as Error).message)
+    } finally {
+      setRetryingId(null)
+    }
+  }
 
   async function remove(id: string) {
     if (!confirm('Xoá bài này và toàn bộ kết quả kiểm tra? Thao tác không thể hoàn tác.')) return
@@ -434,20 +447,37 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
 
                     {/* 9. ACTIONS */}
                     <td className="td-actions">
-                      <div className="row-actions">
-                        <button
-                          className="row-action-btn btn-open"
-                          title="Xem chi tiết kết quả"
-                          onClick={e => {
-                            e.stopPropagation()
-                            window.location.hash = `#/jobs/${j.id}/overview`
-                          }}
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M7 7h10v10" />
-                            <path d="M7 17 17 7" />
-                          </svg>
-                        </button>
+                      <div className={`row-actions${j.status === 'failed' ? ' always-visible' : ''}`}>
+                        {j.status === 'failed' ? (
+                          <button
+                            className="row-action-btn btn-retry"
+                            title="Chấm lại bài này"
+                            disabled={retryingId === j.id}
+                            onClick={e => {
+                              e.stopPropagation()
+                              retry(j.id)
+                            }}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                              <path d="M21 3v5h-5" />
+                            </svg>
+                          </button>
+                        ) : (
+                          <button
+                            className="row-action-btn btn-open"
+                            title="Xem chi tiết kết quả"
+                            onClick={e => {
+                              e.stopPropagation()
+                              window.location.hash = `#/jobs/${j.id}/overview`
+                            }}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M7 7h10v10" />
+                              <path d="M7 17 17 7" />
+                            </svg>
+                          </button>
+                        )}
                         <button
                           className="row-action-btn btn-del"
                           title="Xoá bài này"
@@ -503,7 +533,7 @@ function FormatCell({ job }: { job: Job }) {
         title={`${needFix} quy chuẩn cần sửa (${errors} bắt buộc, ${warnings} nên sửa)`}
       >
         <span className={cls}>{needFix}</span>
-        <span className="n-sub">cần sửa</span>
+        <span className="n-sub">Cần sửa</span>
       </div>
     )
   }
@@ -559,7 +589,7 @@ function RefCell({ r, rejected, status }: { r: Job['references']; rejected: bool
   const badPct = Math.max(0, 100 - okPct)
   const isAllValid = total > 0 && invalidCount === 0 && okCount >= total
 
-  const tip = `Tổng ${total} tài liệu: ${okCount} đạt${invalidCount > 0 ? `, ${invalidCount} chưa hợp lệ` : ''}`
+  const tip = `Tổng ${total} tài liệu: ${okCount} Đạt${invalidCount > 0 ? `, ${invalidCount} chưa hợp lệ` : ''}`
 
   return (
     <div className="ref-seg" title={tip}>
@@ -572,7 +602,7 @@ function RefCell({ r, rejected, status }: { r: Job['references']; rejected: bool
         <span className="ref-seg-main">
           {okCount}
           <span className="ref-seg-denom">/{total}</span>
-          <span className="ref-seg-unit"> đạt</span>
+          <span className="ref-seg-unit"> Đạt</span>
         </span>
       </div>
       {total > 0 && (
@@ -620,7 +650,7 @@ function MemCell({ m, status, onOpen }: { m: Job['memory']; status: Job['status'
         title={`Cảnh báo trùng cục bộ (có mục trùng từ ${maxLex}% > 40%)${clsInfo}${m.top_title ? ` — ${m.top_title}` : ''}`}
       >
         <span className="n-warn">{maxLex}%</span>
-        <span className="n-sub">cục bộ</span>
+        <span className="n-sub">Cục bộ</span>
       </div>
     )
   }

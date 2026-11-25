@@ -166,7 +166,7 @@ class JobManager(MemoryJobsMixin):
             self._save(job)
             return False
         if force:
-            rep["online"].update(status="pending", done=0, error=None)
+            rep["online"].update(status="pending", done=0, error=None, elapsed_ms=None)
             for e in rep["entries"]:
                 e["parsed"] = reparse(e["text"])          # pick up parser fixes made since the upload
                 e.update(status="PENDING", match=None, diffs=[], confidence=None)
@@ -215,10 +215,12 @@ class JobManager(MemoryJobsMixin):
             if now - last[0] > 0.3 or r["online"]["status"] != "running" or r["online"]["done"] == r["online"]["total"]:
                 last[0] = now
                 self._save_refs(jid, r, attempts=3)      # a skipped progress write is fine; the final one retries
+        t0 = time.perf_counter()
         try:
             verify_online(rep, client, int(cfg.get("workers", 6)), progress)
         except Exception as e:                        # never let one paper stop the worker
             rep["online"].update(status="offline", error=f"{type(e).__name__}: {e}")
+        rep["online"]["elapsed_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         self._save_refs(jid, rep)
         job = self.jobs.get(jid)
         if job:
@@ -269,6 +271,25 @@ class JobManager(MemoryJobsMixin):
 
     def _verifying(self, jid: str) -> bool:
         return (self.references(jid) or {}).get("online", {}).get("status") == "running"
+
+    def retry(self, jid: str) -> dict | None:
+        """Re-queue a failed (or finished) job using its already-uploaded input.pdf."""
+        with self.lock:
+            job = self.jobs.get(jid)
+            if not job or job["status"] in ("queued", "running") or self._verifying(jid):
+                return None
+            if not self.pdf_path(jid).is_file():
+                return None
+            for fname in ("result.json", "references.json", "references.json.tmp",
+                          "consistency.json", "fields.json", "memory.json"):
+                (self.root / jid / fname).unlink(missing_ok=True)
+            job.update(status="queued", stage=None, started_at=None, finished_at=None,
+                       error=None, trace=None, timings=None, summary=None)
+            for k in ("references", "consistency", "memory"):
+                job.pop(k, None)
+            self._save(job)
+        self.q.put(jid)
+        return job
 
     def delete(self, jid: str) -> bool:
         job = self.jobs.get(jid)

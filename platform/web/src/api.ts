@@ -16,6 +16,7 @@ export const api = {
   templates: () => fetch('/api/templates').then(json<{ id: string; name: string; description: string; page_limit: number | null }[]>),
   jobs: () => fetch('/api/jobs').then(json<Job[]>),
   job: (id: string) => fetch(`/api/jobs/${id}`).then(json<Job>),
+  retry: (id: string) => fetch(`/api/jobs/${id}/retry`, { method: 'POST' }).then(json<Job>),
   result: (id: string) => fetch(`/api/jobs/${id}/result`).then(json<JobResult>),
   remove: (id: string) => fetch(`/api/jobs/${id}`, { method: 'DELETE' }).then(json<{ deleted: string }>),
   removeAll: () => fetch('/api/jobs', { method: 'DELETE' }).then(json<{ deleted: number; kept: string[] }>),

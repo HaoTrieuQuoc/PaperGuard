@@ -149,12 +149,6 @@ export default function FieldsPanel({
                       </>}
                     </div>
                   )}
-                  {!p.why && (
-                    <div className="pair-meta-row">
-                      <span>Nguồn nhãn: <b>{BY_VI[p.by]}</b></span>
-                      {p.section && <span>Mục: <b>{p.section}</b></span>}
-                    </div>
-                  )}
                   <p className="muted small">
                     <span className="guide-subhead">Câu trong bài</span>
                     {marked(p.sentence, p.a, p.b)}
