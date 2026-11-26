@@ -33,7 +33,7 @@ Trong các học phần và đồ án nghiên cứu khoa học theo mẫu **Spri
 - **Module 2 - Reference Checker**: Tách từng mục tài liệu, đối chiếu trích dẫn trong bài và xác minh trực tuyến song song qua **OpenAlex** + **Crossref** (kèm cache 30 ngày).
 - **Module 3 - Consistency v2**: Kết hợp **Model 1 (`FieldTagger` + Hybrid Rules)** trích xuất 8 loại trường thực nghiệm và **Model 2 (`CompatChecker` SciBERT + Knowledge Rules)** phát hiện cặp giá trị bất thường/không tương thích.
 - **Module 4 - Paper Memory v2**: Truy xuất 2 tầng (**BGE embeddings** trên kho 640 bài / 35.960 đoạn + **Cross-Encoder `stsb-roberta-base`** xác minh ngữ nghĩa) và nút **AI giải thích đoạn này** theo yêu cầu qua **OpenRouter (`@preset/memory-paperguard`)**.
-- **Hạ tầng AWS CloudFront (không Elastic IP)**: Dùng **CloudFront Always Free (1 TB/tháng, HTTPS)** + **S3 Web (OAC)** + **EC2 `c7i.xlarge` IPv4 động** + **Lambda `auto_stop` (22:00 ICT) & `origin_sync`** giúp loại bỏ phí Elastic IP 24/7 và đảm bảo HTTPS toàn trình.
+- **Hạ tầng AWS CloudFront (không Elastic IP)**: Dùng **CloudFront Always Free (1 TB/tháng, HTTPS)** + **S3 Web (OAC)** + **EC2 `c7i.xlarge` IPv4 động** + **Lambda `auto_stop` (bật 10:00–13:00 & 15:00–22:00 ICT) & `origin_sync`** giúp loại bỏ phí Elastic IP 24/7 và đảm bảo HTTPS toàn trình.
 
 ---
 
@@ -90,7 +90,7 @@ flowchart TB
     EC2 -->|"IAM Instance Profile"| S3M["S3 Models (Weights)"]
     EC2 -.->|"Outbound HTTPS"| EXT["OpenRouter + Crossref + OpenAlex"]
 
-    EB["EventBridge"] -->|"22:00 ICT nightly"| L1["Lambda auto_stop"]
+    EB["EventBridge"] -->|"start 10:00, 15:00 · stop 13:00, 22:00 ICT"| L1["Lambda auto_stop"]
     L1 -->|"Stop instance"| EC2
     EB -->|"EC2 state = running"| L2["Lambda origin_sync"]
     L2 -->|"Update /api/* origin DNS"| CF
@@ -122,7 +122,7 @@ flowchart TB
 | **Amazon EC2 + Nginx** | `i-07b7676302a955c5e` (`c7i.xlarge`) | Máy chủ chạy Nginx (`:80`) và FastAPI (`:8000`, `systemd`); dùng IPv4 động thay Elastic IP để không tốn phí IP khi máy tắt. |
 | **Amazon EBS (`gp3`)** | 50 GB root volume | Lưu bền vững bài nộp (`jobs/`), cache tài liệu (`refcache/`) và kho vector 640 bài (`memory_v2/`). |
 | **Amazon S3 (Models)** | `paperguard-models-80239807` | Kho private chứa trọng số `PGLayoutNet`, `field_tagger`, `field_compat`; EC2 đọc bằng IAM Instance Profile (không dùng key tĩnh). |
-| **EventBridge + Lambda** | `paperguard-auto-stop-ec2` & `paperguard-origin-sync-cf` | Tự tắt EC2 lúc 22:00 ICT hàng đêm và tự cập nhật lại `/api/*` origin DNS của CloudFront mỗi khi EC2 khởi động lại. |
+| **EventBridge + Lambda** | `paperguard-auto-stop-ec2` & `paperguard-origin-sync-cf` | Tự bật EC2 lúc 10:00 & 15:00, tự tắt lúc 13:00 & 22:00 ICT mỗi ngày, và tự cập nhật lại `/api/*` origin DNS của CloudFront mỗi khi EC2 khởi động lại. |
 | **IAM & AWS Budgets** | `paperguard-ec2-role`, Lambda roles, Monthly Budget | Cấp quyền tối thiểu (least-privilege) không dùng access key cứng; gửi cảnh báo chi phí ở ngưỡng 50% và 80%. |
 
 ---
