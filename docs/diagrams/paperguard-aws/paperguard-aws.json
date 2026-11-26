@@ -1,42 +1,42 @@
 {
-  "title": "PaperGuard on AWS - Live Production Architecture (CloudFront, No Elastic IP)",
-  "intro": "Live AWS deployment in ap-southeast-1 (Singapore): Amazon CloudFront (HTTPS + 1 TB/mo Always Free Tier) fronting private S3 Web (OAC) and an ephemeral-IP EC2 c7i.xlarge AI backend, with Lambda nightly auto-stop and automatic CloudFront origin sync on EC2 start.",
-  "canvas": {"w": 1480, "h": 800},
-  "hint": "Click a flow chip to highlight its path and step through arrow by arrow, or click any component to inspect its role in PaperGuard.",
+  "title": "PaperGuard on AWS - Live Architecture",
+  "intro": "One EC2 c7i.xlarge in the default VPC of ap-southeast-1 runs all four AI modules behind Amazon CloudFront. CloudFront serves the React app from a private S3 bucket and forwards /api/* to EC2, which has no Elastic IP: Lambda keeps the CloudFront origin pointed at the current public DNS. EC2 runs 10:00-13:00 and 15:00-22:00 Vietnam time.",
+  "canvas": {"w": 1626, "h": 660},
+  "hint": "Press a flow chip to highlight its path and step through it arrow by arrow, or click a component to see its role in PaperGuard.",
   "flows": [
-    {"id": "web", "label": "HTTPS Web & API", "color": "#2563EB"},
-    {"id": "deploy", "label": "CI/CD Deploy", "color": "#E07A00"},
-    {"id": "models", "label": "S3 Models & Memory", "color": "#0E8F7E"},
-    {"id": "ext", "label": "External AI & Refs", "color": "#7C3AED"},
-    {"id": "ops", "label": "Auto-Stop & CF Sync", "color": "#64748B"}
+    {"id": "web", "label": "HTTPS web and API", "color": "#2563EB"},
+    {"id": "deploy", "label": "Deploy", "color": "#E07A00"},
+    {"id": "models", "label": "Model weights", "color": "#0E8F7E"},
+    {"id": "ext", "label": "External AI and refs", "color": "#7C3AED"},
+    {"id": "ops", "label": "Schedule and origin sync", "color": "#64748B"}
   ],
   "groups": [
-    {"type": "aws-cloud", "x": 240, "y": 38, "w": 1224, "h": 746, "label": "AWS Cloud", "sub": "PaperGuard Account"},
-    {"type": "region", "x": 462, "y": 86, "w": 988, "h": 684, "label": "Region", "sub": "ap-southeast-1 (Singapore)"},
-    {"type": "vpc", "x": 476, "y": 116, "w": 594, "h": 640, "label": "VPC", "sub": "Default VPC (No NAT Gateway)"},
-    {"type": "public-subnet", "x": 490, "y": 146, "w": 392, "h": 596, "label": "Public Subnet", "sub": "Ephemeral IPv4 - No Elastic IP"},
-    {"type": "services", "x": 1094, "y": 116, "w": 342, "h": 640, "label": "Regional Services", "sub": "Storage, Automation & IAM"}
+    {"type": "aws-cloud", "x": 200, "y": 16, "w": 1236, "h": 624, "label": "AWS Cloud", "sub": "PaperGuard account"},
+    {"type": "region", "x": 420, "y": 96, "w": 1002, "h": 530, "label": "Region", "sub": "ap-southeast-1 (Singapore)"},
+    {"type": "vpc", "x": 434, "y": 126, "w": 600, "h": 486, "label": "Default VPC", "sub": "no NAT gateway"},
+    {"type": "public-subnet", "x": 448, "y": 156, "w": 572, "h": 442, "label": "Public Subnet", "sub": "ephemeral public IPv4, no Elastic IP"},
+    {"type": "services", "x": 1060, "y": 126, "w": 348, "h": 486, "label": "Services"}
   ],
   "pools": [
     {
       "id": "ai-modules",
-      "x": 506,
-      "y": 334,
-      "w": 360,
-      "h": 116,
+      "x": 474,
+      "y": 330,
+      "w": 520,
+      "h": 128,
       "color": "#2563EB",
       "title": "AI Pipeline",
-      "note": "FastAPI - 4 modules (systemd)",
+      "note": "FastAPI 127.0.0.1:8000, systemd service paperguard",
       "lines": [
-        "1. PGLayoutNet + Format Engine (Springer LNCS)",
-        "2. Reference Checker (OpenAlex + Crossref)",
-        "3. Consistency v2 (FieldTagger + CompatChecker)",
-        "4. Paper Memory v2 (BGE + Cross-Encoder + RAG)"
+        "1. Format Engine: PGLayoutNet + Springer LNCS rules",
+        "2. Reference Checker: Crossref + OpenAlex, 30-day cache",
+        "3. Consistency v2: FieldTagger + CompatChecker",
+        "4. Paper Memory v2: BGE + cross-encoder, OpenRouter explain"
       ],
       "detail": [
-        "PaperGuard AI Pipeline",
+        "PaperGuard AI pipeline",
         "FastAPI on Amazon EC2",
-        "Runs all four grading modules in one systemd service behind Nginx. Memory v2 uses device=auto (CPU on c7i.xlarge, CUDA on GPU hosts) and caches verified reports on EBS."
+        "One systemd service runs all four modules behind Nginx. Jobs, the Memory v2 index and the reference cache live on the EBS volume, so they survive every scheduled stop."
       ]
     }
   ],
@@ -44,273 +44,171 @@
     {
       "id": "users",
       "icon": "res-users",
-      "x": 16,
-      "y": 192,
-      "w": 150,
-      "size": 48,
+      "x": 16, "y": 180, "w": 150, "size": 48,
       "label": "Lecturers",
-      "sub": ["Browser HTTPS"],
-      "detail": [
-        "Lecturers & Reviewers",
-        "Web Browser",
-        "Upload Springer LNCS PDFs over HTTPS, review Format, Reference, Consistency, and Paper Memory reports, and request on-demand AI explanations."
-      ]
+      "sub": ["browser, HTTPS"],
+      "detail": ["Lecturers and reviewers", "Web browser", "Upload Springer LNCS PDFs, read the Format, Reference, Consistency and Paper Memory reports, and ask for an AI explanation of a matched passage."]
     },
     {
       "id": "github",
       "icon": "res-source-code",
-      "x": 16,
-      "y": 406,
-      "w": 150,
-      "size": 44,
+      "x": 16, "y": 334, "w": 150, "size": 44,
       "label": "GitHub Actions",
-      "sub": ["Deploy on push main"],
-      "detail": [
-        "GitHub Actions CI/CD",
-        "GitHub (Stand-in Icon)",
-        "Triggers on push to main (.github/workflows/deploy.yml) to update EC2 backend, install requirements, restart systemd, and sync the built React SPA to S3 Web with CloudFront invalidation."
-      ]
+      "sub": ["on push to main"],
+      "detail": ["Backend deploy", "GitHub Actions (stand-in icon)", "deploy.yml opens SSH to EC2 with a repository secret key, resets the checkout to origin/main, installs requirements, builds the web bundle and restarts the paperguard service, then waits for /api/jobs to answer."]
     },
     {
       "id": "ext-apis",
       "icon": "res-internet",
-      "x": 16,
-      "y": 608,
-      "w": 150,
-      "size": 44,
+      "x": 16, "y": 494, "w": 150, "size": 44,
       "label": "External APIs",
-      "sub": ["OpenRouter & Crossref"],
-      "detail": [
-        "External AI & Citation APIs",
-        "Public HTTPS (Stand-in Icon)",
-        "OpenRouter serves @preset/memory-paperguard for grounded Paper Memory explanations; Crossref and OpenAlex verify bibliography entries."
-      ]
+      "sub": ["OpenRouter, Crossref"],
+      "detail": ["External AI and citation APIs", "Public HTTPS (stand-in icon)", "OpenRouter runs the @preset/memory-paperguard model for on-demand Paper Memory explanations; Crossref and OpenAlex verify each bibliography entry."]
+    },
+    {
+      "id": "operator",
+      "icon": "res-client",
+      "x": 1460, "y": 182, "w": 150, "size": 44,
+      "label": "Operator Laptop",
+      "sub": ["deploy-web, sync-models"],
+      "detail": ["Manual operations", "infra/cloud.ps1 (stand-in icon)", "deploy-web builds the React app, syncs dist to S3 Web and invalidates CloudFront; sync-models uploads the PGLayoutNet, Consistency and Paper Memory files to S3 Models. Both use the operator's AWS profile."]
     },
     {
       "id": "cloudfront",
       "icon": "amazon-cloudfront",
-      "x": 262,
-      "y": 186,
-      "w": 176,
-      "size": 60,
+      "x": 222, "y": 174, "w": 166, "size": 60,
       "label": "Amazon CloudFront",
-      "sub": ["HTTPS + Free 1TB/mo", "OAC + /api/* Proxy"],
-      "detail": [
-        "Global Edge & Reverse Proxy",
-        "Amazon CloudFront",
-        "Terminates TLS and serves /* from private S3 Web via OAC (SigV4) while forwarding /api/* (CachingDisabled, AllViewer, 60s timeout) to EC2. Replaces the 24/7 Elastic IP and eliminates egress charges under the 1 TB Always Free Tier."
-      ]
+      "sub": ["HTTPS, default cert", "/* S3, /api/* EC2"],
+      "detail": ["Edge, TLS and routing", "Amazon CloudFront", "Serves /* from S3 Web through Origin Access Control and forwards /api/* to EC2 port 80 with caching off and a 60 s timeout. Rendered page images and evidence crops are cached at the edge. PriceClass_200, default cloudfront.net certificate."]
     },
     {
       "id": "ec2",
       "icon": "res-amazon-ec2-instance",
-      "x": 596,
-      "y": 192,
-      "w": 180,
-      "size": 48,
+      "x": 644, "y": 190, "w": 180, "size": 48,
       "label": "EC2 Backend",
-      "sub": ["c7i.xlarge (4 vCPU, 8 GB)", "Nginx + FastAPI"],
-      "detail": [
-        "Application & AI Host",
-        "Amazon EC2",
-        "Ubuntu 22.04 c7i.xlarge (Intel Xeon AVX-512) running Nginx on port 80 in front of FastAPI on 127.0.0.1:8000. Uses an ephemeral public IPv4 (Elastic IP removed, $0 when stopped)."
-      ]
+      "sub": ["c7i.xlarge, Ubuntu 22.04", "Nginx :80 -> FastAPI"],
+      "detail": ["Application and AI host", "Amazon EC2", "c7i.xlarge (4 vCPU, 8 GB, 4 GB swap) with Nginx on port 80 in front of FastAPI. It gets a new public IPv4 and DNS name on every start; its security group allows ports 22 and 80 from anywhere."]
     },
     {
       "id": "ebs",
       "icon": "res-amazon-elastic-block-store-volume-gp3",
-      "x": 596,
-      "y": 530,
-      "w": 180,
-      "size": 44,
+      "x": 644, "y": 500, "w": 180, "size": 44,
       "label": "EBS gp3 50 GB",
-      "sub": ["jobs/ + memory_v2/"],
-      "detail": [
-        "Persistent Runtime Volume",
-        "Amazon EBS (gp3)",
-        "Stores uploaded PDFs, rendered page PNGs, refcache, and the 640-paper Memory v2 SQLite + Qdrant local index (35,960 chunks) across EC2 stop/start cycles."
-      ]
-    },
-    {
-      "id": "s3-endpoint",
-      "icon": "res-amazon-vpc-endpoints",
-      "x": 904,
-      "y": 530,
-      "w": 152,
-      "size": 44,
-      "label": "S3 Route (IAM)",
-      "sub": ["No Static Keys"],
-      "detail": [
-        "Authenticated S3 Access",
-        "Amazon VPC & IAM Profile",
-        "EC2 pulls model weights and backups from S3 using temporary IAM Instance Profile credentials (planned upgrade: attach $0 S3 VPC Gateway Endpoint for private routing)."
-      ]
-    },
-    {
-      "id": "ssm",
-      "icon": "aws-systems-manager",
-      "x": 1108,
-      "y": 194,
-      "w": 152,
-      "size": 44,
-      "label": "Deploy & Secrets",
-      "sub": ["SSH -> Planned SSM"],
-      "detail": [
-        "Deployment & Secrets Channel",
-        "AWS Systems Manager (Planned)",
-        "Currently deploys via GitHub Actions SSH and backend/.env on EC2; target hardening migrates shell access to SSM Session Manager and secrets to free SSM Parameter Store."
-      ]
-    },
-    {
-      "id": "s3-web",
-      "icon": "res-amazon-simple-storage-service-bucket",
-      "x": 1272,
-      "y": 194,
-      "w": 152,
-      "size": 44,
-      "label": "S3 Web SPA",
-      "sub": ["Private + OAC"],
-      "detail": [
-        "Frontend Static Bucket",
-        "Amazon S3",
-        "Hosts the built React + Vite bundle (platform/web/dist) with all public access blocked; readable only by CloudFront through Origin Access Control (SigV4)."
-      ]
-    },
-    {
-      "id": "eventbridge",
-      "icon": "amazon-eventbridge",
-      "x": 1108,
-      "y": 360,
-      "w": 152,
-      "size": 44,
-      "label": "EventBridge",
-      "sub": ["22:00 Stop + Start"],
-      "detail": [
-        "Schedule & State Rules",
-        "Amazon EventBridge",
-        "Triggers nightly EC2 stop at 22:00 ICT (15:00 UTC) to protect credits, and fires on EC2 running state-change to sync the fresh ephemeral public DNS to CloudFront."
-      ]
+      "sub": ["jobs, memory_v2, refcache"],
+      "detail": ["Root volume", "Amazon EBS (gp3)", "Holds the code checkout, uploaded PDFs, rendered pages, the 640-paper Memory v2 index and the reference cache across every stop and start."]
     },
     {
       "id": "lambda",
       "icon": "aws-lambda",
-      "x": 1272,
-      "y": 360,
-      "w": 152,
-      "size": 44,
-      "label": "Lambda Ops",
-      "sub": ["Auto-Stop & CF Sync"],
-      "detail": [
-        "Serverless Ops Functions",
-        "AWS Lambda",
-        "Two Python 3.12 functions live in Terraform: auto_stop stops EC2 every night at 22:00 ICT, and origin_sync updates the CloudFront /api/* origin domain whenever EC2 starts."
-      ]
+      "x": 1086, "y": 182, "w": 150, "size": 44,
+      "label": "Lambda",
+      "sub": ["auto_stop, origin_sync"],
+      "detail": ["Scheduler and origin sync", "AWS Lambda (Python 3.12)", "auto_stop starts or stops EC2 on the action its schedule passes. origin_sync reads the new public DNS when EC2 reaches running and writes it into the CloudFront ec2-backend origin."]
+    },
+    {
+      "id": "s3-web",
+      "icon": "res-amazon-simple-storage-service-bucket",
+      "x": 1246, "y": 182, "w": 150, "size": 44,
+      "label": "S3 Web",
+      "sub": ["private, OAC only"],
+      "detail": ["React app bucket", "Amazon S3", "Holds the built Vite bundle with all public access blocked; the bucket policy lets only this CloudFront distribution read it."]
     },
     {
       "id": "s3-models",
       "icon": "res-amazon-simple-storage-service-bucket",
-      "x": 1108,
-      "y": 530,
-      "w": 152,
-      "size": 44,
+      "x": 1086, "y": 330, "w": 150, "size": 44,
       "label": "S3 Models",
-      "sub": ["Weights & Backups"],
-      "detail": [
-        "Private Models & Backups",
-        "Amazon S3",
-        "Stores PGLayoutNet and Consistency FieldTagger/CompatChecker weights with public access fully blocked."
-      ]
+      "sub": ["weights + memory"],
+      "detail": ["Models bucket", "Amazon S3", "Private bucket for PGLayoutNet, FieldTagger, CompatChecker and Paper Memory files. EC2 lists, reads and writes it through its instance role, with no stored keys."]
+    },
+    {
+      "id": "eventbridge",
+      "icon": "amazon-eventbridge",
+      "x": 1246, "y": 330, "w": 150, "size": 44,
+      "label": "EventBridge",
+      "sub": ["4 schedules + 1 rule"],
+      "detail": ["Schedules and state rule", "Amazon EventBridge", "Four cron rules start EC2 at 10:00 and 15:00 and stop it at 13:00 and 22:00 Vietnam time. A fifth rule fires when EC2 enters running and invokes origin_sync."]
     },
     {
       "id": "budgets",
       "icon": "aws-budgets",
-      "x": 1272,
-      "y": 530,
-      "w": 152,
-      "size": 44,
+      "x": 1086, "y": 480, "w": 150, "size": 44,
       "label": "AWS Budgets",
-      "sub": ["50% & 80% Alerts"],
-      "detail": [
-        "Monthly Cost Guardrail",
-        "AWS Budgets",
-        "Tracks monthly spend against the $80 limit and sends email alerts at 50% and 80% actual usage when budget_alert_email is set."
-      ]
+      "sub": ["80 USD, 50% and 80%"],
+      "detail": ["Cost guardrail", "AWS Budgets", "Monthly cost budget of 80 USD that emails at 50% and 80% of actual spend when an alert address is set."]
     },
     {
       "id": "iam",
       "icon": "aws-identity-and-access-management",
-      "x": 1190,
-      "y": 652,
-      "w": 152,
-      "size": 44,
+      "x": 1246, "y": 480, "w": 150, "size": 44,
       "label": "IAM Roles",
-      "sub": ["EC2 & Lambda Roles"],
-      "detail": [
-        "Least-Privilege Identity",
-        "AWS IAM",
-        "EC2 Instance Profile grants S3 models access without static keys; dedicated Lambda roles restrict auto_stop to EC2 stop and origin_sync to CloudFront distribution updates."
-      ]
+      "sub": ["EC2 + two Lambda roles"],
+      "detail": ["Least-privilege roles", "AWS IAM", "The EC2 instance profile reaches only the models bucket; auto_stop may only describe, start and stop EC2, and origin_sync may only read EC2 and update this CloudFront distribution."]
     }
   ],
   "edges": [
-    {"flow": "web", "from": "users", "to": "cloudfront", "points": [[166, 220], [262, 220]]},
-    {"flow": "web", "from": "cloudfront", "to": "s3-web", "points": [[350, 186], [350, 70], [1338, 70], [1338, 194]]},
-    {"flow": "web", "from": "cloudfront", "to": "ec2", "points": [[438, 220], [596, 220]]},
-    {"flow": "web", "from": "ec2", "to": "ai-modules", "points": [[686, 293], [686, 334]]},
-    {"flow": "web", "from": "ai-modules", "to": "ebs", "points": [[686, 450], [686, 530]]},
+    {"flow": "web", "from": "users", "to": "cloudfront", "points": [[166, 208], [222, 208]]},
+    {"flow": "web", "from": "cloudfront", "to": "s3-web", "points": [[295, 174], [295, 52], [1321, 52], [1321, 182]]},
+    {"flow": "web", "from": "cloudfront", "to": "ec2", "points": [[388, 208], [644, 208]]},
+    {"flow": "web", "from": "ec2", "to": "ai-modules", "points": [[734, 291], [734, 330]]},
+    {"flow": "web", "from": "ai-modules", "to": "ebs", "points": [[734, 458], [734, 500]]},
 
-    {"flow": "deploy", "from": "github", "to": "s3-web", "points": [[91, 406], [91, 18], [1358, 18], [1358, 194]]},
-    {"flow": "deploy", "from": "github", "to": "ssm", "points": [[166, 432], [204, 432], [204, 472], [1082, 472], [1082, 236], [1108, 236]]},
-    {"flow": "deploy", "from": "ssm", "to": "ec2", "points": [[1108, 210], [776, 210]]},
+    {"flow": "deploy", "from": "github", "to": "ec2", "points": [[166, 360], [404, 360], [404, 228], [644, 228]]},
+    {"flow": "deploy", "from": "operator", "to": "s3-web", "points": [[1460, 208], [1396, 208]]},
+    {"flow": "deploy", "from": "operator", "to": "s3-models", "points": [[1535, 266], [1535, 446], [1161, 446], [1161, 414]]},
 
-    {"flow": "models", "from": "ec2", "to": "s3-endpoint", "points": [[776, 240], [980, 240], [980, 530]]},
-    {"flow": "models", "from": "s3-endpoint", "to": "s3-models", "points": [[1056, 556], [1108, 556]]},
+    {"flow": "models", "from": "ec2", "to": "s3-models", "start": true, "points": [[824, 228], [1047, 228], [1047, 356], [1086, 356]]},
 
-    {"flow": "ext", "from": "ai-modules", "to": "ext-apis", "dashed": true, "points": [[506, 392], [446, 392], [446, 634], [166, 634]]},
+    {"flow": "ext", "from": "ai-modules", "to": "ext-apis", "dashed": true, "points": [[474, 394], [404, 394], [404, 520], [166, 520]]},
 
-    {"flow": "ops", "from": "eventbridge", "to": "lambda", "points": [[1260, 386], [1272, 386]]},
-    {"flow": "ops", "from": "lambda", "to": "ec2", "points": [[1348, 360], [1348, 306], [736, 306], [736, 293]]},
-    {"flow": "ops", "from": "lambda", "to": "cloudfront", "dashed": true, "points": [[1348, 444], [1348, 496], [350, 496], [350, 299]]}
+    {"flow": "ops", "from": "eventbridge", "to": "lambda", "points": [[1321, 330], [1321, 298], [1161, 298], [1161, 266]]},
+    {"flow": "ops", "from": "lambda", "to": "ec2", "points": [[1086, 208], [824, 208]]},
+    {"flow": "ops", "from": "lambda", "to": "cloudfront", "points": [[1161, 182], [1161, 70], [315, 70], [315, 174]]}
   ],
   "labels": [
-    {"flow": "web", "x": 203, "y": 212, "text": "HTTPS", "anchor": "middle"},
-    {"flow": "web", "x": 760, "y": 64, "text": "/* Static SPA (OAC SigV4)", "anchor": "middle"},
-    {"flow": "web", "x": 544, "y": 212, "text": "/api/* HTTP", "anchor": "middle"},
-    {"flow": "deploy", "x": 760, "y": 13, "text": "s3 sync + CF invalidate", "anchor": "middle"},
-    {"flow": "deploy", "x": 980, "y": 202, "text": "Deploy + restart", "anchor": "middle"},
-    {"flow": "models", "x": 930, "y": 324, "text": "IAM Role S3", "anchor": "middle"},
-    {"flow": "ext", "x": 344, "y": 626, "text": "OpenRouter + Crossref", "anchor": "middle"},
-    {"flow": "ops", "x": 584, "y": 490, "text": "Sync CF origin", "anchor": "middle"}
+    {"flow": "web", "x": 516, "y": 202, "text": "/api/*", "anchor": "middle"},
+    {"flow": "web", "x": 760, "y": 46, "text": "/* from S3 through OAC", "anchor": "middle"},
+    {"flow": "deploy", "x": 300, "y": 354, "text": "SSH: pull, build, restart", "anchor": "middle"},
+    {"flow": "deploy", "x": 1350, "y": 440, "text": "sync-models", "anchor": "middle"},
+    {"flow": "models", "x": 936, "y": 246, "text": "get / put, IAM role", "anchor": "middle"},
+    {"flow": "ext", "x": 285, "y": 514, "text": "OpenRouter + Crossref", "anchor": "middle"},
+    {"flow": "ops", "x": 955, "y": 202, "text": "start / stop", "anchor": "middle"},
+    {"flow": "ops", "x": 760, "y": 86, "text": "set /api/* origin DNS", "anchor": "middle"}
   ],
   "badges": [
-    {"flow": "web", "x": 182, "y": 220},
-    {"flow": "deploy", "x": 91, "y": 360},
-    {"flow": "models", "x": 980, "y": 286},
-    {"flow": "ext", "x": 446, "y": 556},
-    {"flow": "ops", "x": 1266, "y": 386}
+    {"flow": "web", "x": 194, "y": 208},
+    {"flow": "deploy", "x": 190, "y": 360},
+    {"flow": "models", "x": 1047, "y": 300},
+    {"flow": "ext", "x": 404, "y": 470},
+    {"flow": "ops", "x": 1241, "y": 298}
   ],
   "sections": [
     {
-      "title": "Traffic & Operations Flows",
+      "title": "Flows",
       "open": true,
       "ordered": true,
       "items": [
-        {"lead": "HTTPS Web & API", "text": "Users hit CloudFront over HTTPS. Static SPA routes (/*) serve from private S3 Web via OAC; /api/* requests forward to EC2 Nginx and the 4 FastAPI AI modules backed by EBS gp3."},
-        {"lead": "CI/CD Deploy", "text": "GitHub Actions updates EC2 backend on push to main and restarts the systemd service, while platform/web/dist syncs to private S3 Web with CloudFront cache invalidation."},
-        {"lead": "S3 Models & Memory", "text": "EC2 pulls PGLayoutNet and Consistency weights from private S3 Models using its IAM Instance Profile with zero static AWS keys."},
-        {"lead": "External AI & Refs", "text": "Paper Memory sends selected evidence passages to OpenRouter (@preset/memory-paperguard) on demand; Reference Checker verifies citations against Crossref and OpenAlex over outbound HTTPS."},
-        {"lead": "Auto-Stop & CF Sync", "text": "EventBridge triggers Lambda at 22:00 ICT to stop EC2 (saving idle compute and IPv4 cost), and invokes origin_sync whenever EC2 enters running state to update the CloudFront /api/* origin DNS."}
+        {"lead": "HTTPS web and API.", "text": "Lecturers reach CloudFront over HTTPS. /* comes from the private S3 Web bucket through Origin Access Control; /api/* goes to Nginx on EC2 and on to FastAPI, whose four modules keep their data on the EBS volume."},
+        {"lead": "Deploy.", "text": "A push to main runs GitHub Actions, which deploys the backend to EC2 over SSH and restarts the service. The operator publishes the web app with cloud.ps1 deploy-web (S3 sync and CloudFront invalidation) and uploads model files with cloud.ps1 sync-models."},
+        {"lead": "Model weights.", "text": "EC2 reads model files from and writes backups to S3 Models through its instance role, with no stored AWS keys."},
+        {"lead": "External AI and refs.", "text": "Paper Memory sends selected passages to OpenRouter on demand; the Reference Checker verifies citations against Crossref and OpenAlex. Both leave EC2 over its public IPv4."},
+        {"lead": "Schedule and origin sync.", "text": "EventBridge invokes auto_stop to start EC2 at 10:00 and 15:00 and stop it at 13:00 and 22:00 Vietnam time. When EC2 reaches running, origin_sync writes its new public DNS into the CloudFront /api/* origin."}
       ]
     },
     {
-      "title": "Cost Optimization Summary (ap-southeast-1)",
-      "open": false,
-      "ordered": false,
+      "title": "Security today",
       "items": [
-        {"lead": "Elastic IP removed (-$3.65/mo fixed)", "text": "Ephemeral public IPv4 costs $0 while EC2 is stopped overnight (~$0.90/mo at 6h/day instead of $3.65/mo 24/7)."},
-        {"lead": "CloudFront Always Free Tier ($0/mo)", "text": "1 TB Data Transfer Out and 10M requests/month free forever, plus free HTTPS certificate and AWS Shield Standard."},
-        {"lead": "No NAT Gateway (-$32/mo avoided)", "text": "EC2 stays in Public Subnet for outbound OpenRouter/Crossref calls without paying $32/mo for a NAT Gateway."},
-        {"lead": "Auto-Stop Guardrail", "text": "EventBridge + Lambda stops c7i.xlarge nightly at 22:00 ICT; AWS Budgets alerts at 50% and 80% of the monthly cap."}
+        {"lead": "Open ports.", "text": "The EC2 security group allows SSH (22) and HTTP (80) from any address; CloudFront reaches EC2 over plain HTTP on port 80."},
+        {"lead": "Secrets.", "text": "Backend secrets sit in a .env file on EC2, and the deploy key is a GitHub repository secret."},
+        {"lead": "Planned.", "text": "Limit port 80 to the CloudFront origin-facing prefix list with an origin header check, move SSH to Session Manager and secrets to Parameter Store, and add a free S3 gateway endpoint."}
+      ]
+    },
+    {
+      "title": "Cost notes",
+      "items": [
+        {"lead": "No Elastic IP.", "text": "The public IPv4 is billed only while EC2 runs, about 10 hours a day on the current schedule."},
+        {"lead": "CloudFront free tier.", "text": "1 TB of transfer and 10 million requests a month at no charge, with HTTPS on the default certificate."},
+        {"lead": "No NAT gateway.", "text": "EC2 stays in a public subnet, so outbound calls to OpenRouter, Crossref and OpenAlex need no NAT gateway."}
       ]
     }
   ]

@@ -2,10 +2,10 @@
 diagram: "paperguard-aws"
 document: "decisions"
 prefix: "PG"
-updated: "2026-11-25"
+updated: "2026-11-26"
 ---
 
-# PaperGuard on AWS - Live Production Architecture (CloudFront, No Elastic IP) - Decisions
+# PaperGuard on AWS - Live Architecture - Decisions
 
 ## Next
 
@@ -35,7 +35,7 @@ Rejected: Application Load Balancer + Auto Scaling Group - rejected until multi-
 
 ### PG-D3: Stand-in icons for non-AWS external systems
 
-Decision: Use `res-source-code` for GitHub Actions and `res-internet` for External AI and Citation APIs (OpenRouter, Crossref, OpenAlex).
+Decision: Use `res-source-code` for GitHub Actions, `res-internet` for External AI and Citation APIs (OpenRouter, Crossref, OpenAlex), and `res-client` for the operator laptop that runs `infra/cloud.ps1`.
 
 Why: Neither GitHub Actions nor OpenRouter/Crossref is an AWS service, so official generic AWS resource icons avoid implying a managed AWS service.
 
@@ -52,6 +52,16 @@ Why: Keeps the diagram and records honest to live Terraform state while preservi
 Breaks if ignored: Operators could assume port 22 is already closed before those Terraform rules are applied.
 
 Rejected: Drawing unapplied security controls as if they were already enforced in `main.tf`.
+
+### PG-D5: Draw only what code shows, with the operator as a second external actor
+
+Decision: Redrawn on 2026-11-26 from Terraform, deploy.yml and cloud.ps1. The deploy flow is GitHub Actions to EC2 over SSH plus the operator laptop running cloud.ps1 deploy-web (S3 Web sync and CloudFront invalidation) and sync-models (S3 Models). The SSM node and the S3 VPC endpoint node are removed, the schedule shows the four ec2_schedules rules (start 10:00 and 15:00, stop 13:00 and 22:00 ICT), and the open security group is listed in a Security today section. The operator sits in an external column on the right so its arrows into the S3 buckets need no lane across the drawing. instance_type c7i.xlarge comes from the gitignored terraform.tfvars, so it has no route.
+
+Why: The previous page drew planned SSM and endpoint nodes and a GitHub-to-S3 sync that no code performs, and routed several flows across the VPC and through labels.
+
+Breaks if ignored: Readers would assume SSM deploys, private S3 routing and a CI web deploy that do not exist, and would miss the manual deploy-web step.
+
+Rejected: Keeping the operator in the left column - its arrows to the S3 buckets would have to cross every other flow. Drawing planned SSM and the S3 gateway endpoint as nodes - they are not in Terraform yet (PG-D4).
 
 ## Open
 
