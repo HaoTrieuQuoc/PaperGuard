@@ -95,6 +95,63 @@ def prepare(args, emb, verifier):
     print(f'DATASET_READY corpus_chunks={len(corpus)} queries={len(queries)}',flush=True)
     return corpus,queries
 
+# Harder deterministic variants derived from each verbatim query (v3). No LLM text.
+EXTRA_VARIANTS=('short_span','heavy_deletion','sentence_reorder','partial_reuse')
+
+def add_variants(queries):
+    base=sorted([q for q in queries if q['variant']=='verbatim'],key=lambda q:q['query_id'])
+    absent=collections.defaultdict(list)
+    for q in base:
+        if not q['relevant_paper_ids']:absent[q['split']].append(q)
+    out=[]
+    for n,q in enumerate(base):
+        words=q['text'].split();mid=len(words)//2
+        sents=[s for s in re.split(r'(?<=[.!?])\s+',q['text'].strip()) if s]
+        fillers=[a for a in absent[q['split']] if a['source_paper_id']!=q['source_paper_id']] or \
+                [a for qs in absent.values() for a in qs if a['source_paper_id']!=q['source_paper_id']]
+        if not fillers:raise ValueError('partial_reuse needs at least two held-out papers')
+        filler=fillers[n%len(fillers)]['text'].split()
+        texts={
+            # 25 consecutive words from the middle: short local reuse.
+            'short_span':' '.join(words[max(0,mid-12):mid+13]),
+            # Keep every other word (50% deletion).
+            'heavy_deletion':' '.join(w for i,w in enumerate(words) if i%2==0),
+            # Reverse sentence order; fall back to swapping halves.
+            'sentence_reorder':' '.join(reversed(sents)) if len(sents)>=2 else ' '.join(words[mid:]+words[:mid]),
+            # 40 source words + 40 words from a held-out paper (never in corpus).
+            'partial_reuse':' '.join(words[:40]+filler[40:80]),
+        }
+        for variant,text in texts.items():
+            out.append({**q,'query_id':q['query_id'].rsplit(':',1)[0]+':'+variant,'text':text,'variant':variant,
+                        'filler_paper_id':fillers[n%len(fillers)]['source_paper_id'] if variant=='partial_reuse' else None})
+    return queries+out
+
+LEX_GATE=0.40
+
+def accepted_at(row,threshold,app=False):
+    if app:
+        return [p for p,prs in row.get('pairs',{}).items() if any(sm>threshold or lx>LEX_GATE for sm,lx in prs)]
+    return [p for p,s in row.get('scores',{}).items() if s>=threshold]
+
+def rate(rows,kind,threshold=None):
+    pos=[r for r in rows if r['relevant_paper_ids']];neg=[r for r in rows if not r['relevant_paper_ids']]
+    if kind=='hit1':return sum(r['ranking'][:1]==r['relevant_paper_ids'][:1] for r in pos)/len(pos) if pos else None
+    if kind=='mrr':return sum(next((1/(i+1) for i,p in enumerate(r['ranking'][:10]) if p in r['relevant_paper_ids']),0) for r in pos)/len(pos) if pos else None
+    app=kind.endswith('_app');kind=kind.replace('_app','')
+    if kind=='correct':return sum(any(p in accepted_at(r,threshold,app) for p in r['relevant_paper_ids']) for r in pos)/len(pos) if pos else None
+    if kind=='absent':return sum(bool(accepted_at(r,threshold,app)) for r in neg)/len(neg) if neg else None
+
+def paper_ci(rows,kind,threshold=None,resamples=1000):
+    """95% bootstrap CI resampling source papers (queries of one paper are correlated)."""
+    groups=collections.defaultdict(list)
+    for r in rows:groups[r['source_paper_id']].append(r)
+    keys=sorted(groups);rng=random.Random(42);vals=[]
+    for _ in range(resamples):
+        v=rate([r for k in (rng.choice(keys) for _ in keys) for r in groups[k]],kind,threshold)
+        if v is not None:vals.append(v)
+    if not vals:return None
+    vals.sort();return [vals[int(.025*len(vals))],vals[min(len(vals)-1,int(.975*len(vals)))]]
+
 def bm25_index(chunks):
     postings=collections.defaultdict(list);lengths=[]
     for i,c in enumerate(chunks):
@@ -110,6 +167,8 @@ def bm25_search(text,index,np):
             scores[i]+=idf*tf*2.5/(tf+1.5*(.25+.75*lengths[i]/avg))
     return np.argsort(-scores,kind='stable'),scores
 
+REPORT_THRESHOLDS=(0.5,0.6,0.7,0.75,0.8)
+
 def metrics(rows):
     positive=[r for r in rows if r['relevant_paper_ids']];negative=[r for r in rows if not r['relevant_paper_ids']]
     out={'queries':len(rows),'positive_queries':len(positive),'source_absent_queries':len(negative)}
@@ -117,11 +176,17 @@ def metrics(rows):
         out[f'hit_at_{k}']=sum(any(p in r['ranking'][:k] for p in r['relevant_paper_ids']) for r in positive)/len(positive) if positive else None
     out['mrr_at_10']=sum(next((1/(i+1) for i,p in enumerate(r['ranking'][:10]) if p in r['relevant_paper_ids']),0) for r in positive)/len(positive) if positive else None
     times=sorted(r['elapsed_ms'] for r in rows)
+    out['source_papers']=len({r['source_paper_id'] for r in rows})
+    out['hit_at_1_ci95']=paper_ci(rows,'hit1');out['mrr_at_10_ci95']=paper_ci(rows,'mrr')
     out['latency_p50_ms']=times[len(times)//2] if times else None
     out['latency_p95_ms']=times[min(len(times)-1,int(len(times)*.95))] if times else None
     if rows and rows[0]['method']=='dense_reranker':
         out['accepted_correct_source_rate']=sum(any(p in r['accepted'] for p in r['relevant_paper_ids']) for r in positive)/len(positive) if positive else None
         out['source_absent_acceptance_rate']=sum(bool(r['accepted']) for r in negative)/len(negative) if negative else None
+        out['acceptance_by_threshold']={str(t):{'correct_source':rate(rows,'correct',t),'correct_source_ci95':paper_ci(rows,'correct',t),
+            'source_absent':rate(rows,'absent',t),'source_absent_ci95':paper_ci(rows,'absent',t),
+            'app_correct_source':rate(rows,'correct_app',t),'app_correct_source_ci95':paper_ci(rows,'correct_app',t),
+            'app_source_absent':rate(rows,'absent_app',t),'app_source_absent_ci95':paper_ci(rows,'absent_app',t)} for t in REPORT_THRESHOLDS}
     return out
 
 def export_diagnostics(predictions, queries, output):
@@ -147,10 +212,22 @@ def export_diagnostics(predictions, queries, output):
     with (output/'threshold_sweep_validation.csv').open('w',encoding='utf-8',newline='') as stream:
         fields=['threshold','positive_queries','source_absent_queries','accepted_correct_source_rate','source_absent_acceptance_rate']
         writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader()
-        for threshold in [.5,.6,.7,.8,.85,.9,.95]:
+        for threshold in [.5,.55,.6,.65,.7,.75,.8,.85,.9]:
             rows=[{**r,'accepted':[pid for pid,score in r['scores'].items() if score>=threshold]} for r in validation]
-            values=metrics(rows)
+            values={'positive_queries':sum(1 for r in rows if r['relevant_paper_ids']),'source_absent_queries':sum(1 for r in rows if not r['relevant_paper_ids']),
+                'accepted_correct_source_rate':rate(rows,'correct',threshold),'source_absent_acceptance_rate':rate(rows,'absent',threshold)}
             writer.writerow({'threshold':threshold,**{k:values.get(k) for k in fields if k!='threshold'}})
+
+def package_versions():
+    import importlib.metadata as md
+    out={}
+    for name in ('torch','transformers','sentence-transformers','numpy','tokenizers'):
+        try:out[name]=md.version(name)
+        except md.PackageNotFoundError:out[name]=None
+    return out
+
+def ci(v):
+    return '' if not v else f' [{v[0]:.3f}–{v[1]:.3f}]'
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -160,12 +237,19 @@ def main():
     parser.add_argument('--threshold',type=float,default=.5)
     parser.add_argument('--threads',type=int,default=4)
     parser.add_argument('--resume',action='store_true',help='Continue completed queries from an interrupted run with identical inputs/settings')
+    parser.add_argument('--hits',type=int,default=25,help='Candidate passages per query (application: 15)')
+    parser.add_argument('--pairs',type=int,default=8,help='Max verified pairs per query (application: 4)')
+    parser.add_argument('--lexical-threshold',type=float,default=0.40,help='Application lexical gate (pair accepted if lexical > this)')
+    parser.add_argument('--deployed',action='store_true',help='Use the application budget: --hits 15 --pairs 4')
+    parser.add_argument('--base-only',action='store_true',help='Only verbatim/word_deletion (reproduces the v2 run of 24/11)')
     parser.add_argument('--manual-reviewed',type=Path,help='Optional completed review CSV; only approved=true rows with a named reviewer are included')
     args=parser.parse_args()
+    if args.deployed:args.hits,args.pairs=15,4
     import numpy as np
     import torch
     from paperguard.memory.embedder import get_embedder
     from paperguard.memory.reranker import get_verifier
+    from paperguard.memory.matcher import lexical_overlap
     torch.set_num_threads(args.threads)
     emb=get_embedder();verifier=get_verifier()
     if args.prepare:
@@ -173,6 +257,10 @@ def main():
         chunks,queries=prepare(args,emb,verifier)
     else:
         chunks=load_jsonl(args.output/'corpus.jsonl');queries=load_jsonl(args.output/'queries.jsonl')
+    if not args.base_only:
+        queries=add_variants(queries)
+        jsonl(args.output/'queries_extended.jsonl',queries)
+        print(f'VARIANTS {len(queries)} queries ({", ".join(EXTRA_VARIANTS)} added)',flush=True)
     if args.manual_reviewed:
         lookup={q['query_id']:q for q in queries if q['variant']=='verbatim'}
         with args.manual_reviewed.open(encoding='utf-8-sig',newline='') as f:
@@ -201,7 +289,7 @@ def main():
     index=bm25_index(chunks);predictions=[]
     prediction_path=args.output/'predictions.jsonl'
     fingerprint=hashlib.sha256(json.dumps({'corpus':signature,'queries':queries,'threshold':args.threshold,
-        'verifier':verifier.model_name,'threads':args.threads,'protocol':'source-retrieval-v1'},sort_keys=True).encode()).hexdigest()
+        'verifier':verifier.model_name,'threads':args.threads,'hits':args.hits,'pairs':args.pairs,'lex':args.lexical_threshold,'protocol':'source-retrieval-v1' if args.base_only else 'source-retrieval-v3'},sort_keys=True).encode()).hexdigest()
     run_path=args.output/'run_config.json'
     if args.resume:
         if not run_path.exists() or json.loads(run_path.read_text(encoding='utf-8'))['fingerprint']!=fingerprint:
@@ -232,19 +320,22 @@ def main():
             rows.append({**q,'method':'dense','ranking':unique_papers(order,chunks)[:10],'elapsed_ms':dense_ms})
             # Production candidate budget: top25 chunks, cosine>=.65, max2/paper, max8 pairs.
             selected=[];counts=collections.Counter()
-            for i in order[:25]:
+            for i in order[:args.hits]:
                 pid=chunks[int(i)]['paper_id']
                 if scores[i]<.65 or counts[pid]>=2:continue
                 selected.append(int(i));counts[pid]+=1
-                if len(selected)==8:break
+                if len(selected)==args.pairs:break
             start=time.perf_counter()
             sem=verifier.predict([(q['text'],chunks[i]['text']) for i in selected],batch_size=8)
-            by_paper={}
+            by_paper={};pairs_by_paper=collections.defaultdict(list)
             for i,score in zip(selected,sem):
-                pid=chunks[i]['paper_id'];by_paper[pid]=max(by_paper.get(pid,0),score)
+                pid=chunks[i]['paper_id'];by_paper[pid]=max(by_paper.get(pid,0.0),float(score))
+                pairs_by_paper[pid].append([round(float(score),5),float(lexical_overlap(q['text'],chunks[i]['text']))])
             ranking=sorted(by_paper,key=lambda p:(-by_paper[p],p))
             rows.append({**q,'method':'dense_reranker','ranking':ranking,
                 'accepted':[p for p in ranking if by_paper[p]>=args.threshold], 'scores':by_paper,
+                'pairs':dict(pairs_by_paper),
+                'accepted_app':[p for p in ranking if any(sm>args.threshold or lx>args.lexical_threshold for sm,lx in pairs_by_paper[p])],
                 'verified_pairs':len(selected),'elapsed_ms':dense_ms+(time.perf_counter()-start)*1000})
             for row in rows:
                 # Keep prediction exports readable; query text/provenance is in queries.jsonl.
@@ -259,22 +350,31 @@ def main():
                 subset=[r for r in predictions if r['method']==method and r['split']==split and r['variant']==variant]
                 if subset:results[f'{method}/{split}/{variant}']=metrics(subset)
     write_json(args.output/'metrics.json',{'dataset':cfg,'threshold':args.threshold,'retrieval_floor':.65,
-        'max_candidates':8,'index_load_or_build_seconds':index_seconds,'python':sys.version,'torch':torch.__version__,
+        'candidate_hits':args.hits,'max_candidates':args.pairs,'lexical_threshold':args.lexical_threshold,'index_load_or_build_seconds':index_seconds,'python':sys.version,'torch':torch.__version__,'packages':package_versions(),
         'device':'cpu','threads':args.threads,'embedding':emb.model_name,'verifier':verifier.model_name,'results':results})
     export_diagnostics(predictions,queries,args.output)
     lines=['# Memory retrieval benchmark results','',
         'Controlled passage-to-paper retrieval on existing group papers. No Gemini/API calls.',
-        'Word deletion is a deterministic lexical perturbation, not human-validated paraphrasing.',
+        'All variants are deterministic perturbations, not human-validated paraphrasing.',
         'Source-absent acceptance is a diagnostic proxy, not a human-labeled semantic false-positive rate.',
         'One query has one provenance source; other genuinely relevant papers may be unlabeled.',
+        '95% CIs: bootstrap over source papers (1000 resamples, seed 42).',
         'Latency includes query embedding/search/reranking as applicable; excludes model loading, corpus embedding, PDF parsing and generation.','',
-        '| Method / split / variant | N+ | N absent | Hit@1 | Hit@5 | MRR@10 | p50 ms | p95 ms |',
-        '|---|---:|---:|---:|---:|---:|---:|---:|']
+        f'Operating threshold (locked before test): {args.threshold}','',
+        '| Method / split / variant | N+ | N absent | Papers | Hit@1 [CI95] | Hit@5 | MRR@10 [CI95] | p50 ms | p95 ms |',
+        '|---|---:|---:|---:|---|---:|---|---:|---:|']
     for name,r in results.items():
-        lines.append(f'| {name} | {r["positive_queries"]} | {r["source_absent_queries"]} | {number(r["hit_at_1"])} | {number(r["hit_at_5"])} | {number(r["mrr_at_10"])} | {number(r["latency_p50_ms"],1)} | {number(r["latency_p95_ms"],1)} |')
-    lines+=['','## Acceptance at semantic threshold '+str(args.threshold),'']
+        lines.append(f'| {name} | {r["positive_queries"]} | {r["source_absent_queries"]} | {r["source_papers"]} | {number(r["hit_at_1"])}{ci(r["hit_at_1_ci95"])} | {number(r["hit_at_5"])} | {number(r["mrr_at_10"])}{ci(r["mrr_at_10_ci95"])} | {number(r["latency_p50_ms"],1)} | {number(r["latency_p95_ms"],1)} |')
+    lines+=['','## Reranker acceptance by threshold','',
+        'Only the operating threshold is the reported result; other columns are sensitivity analysis.','',
+        'STS columns: pair accepted if STS >= t. App columns: as deployed, STS > t OR lexical > '+str(args.lexical_threshold)+'.','',
+        '| Split / variant | Threshold | Correct source, STS [CI95] | Source absent, STS [CI95] | Correct source, app [CI95] | Source absent, app [CI95] |',
+        '|---|---:|---|---|---|---|']
     for name,r in results.items():
-        if 'accepted_correct_source_rate' in r:lines.append(f'- {name}: correct source accepted = {number(r["accepted_correct_source_rate"])}; source-absent acceptance = {number(r["source_absent_acceptance_rate"])}.')
+        if 'acceptance_by_threshold' not in r:continue
+        for t,a in r['acceptance_by_threshold'].items():
+            mark=' (operating)' if abs(float(t)-args.threshold)<1e-9 else ''
+            lines.append(f'| {name.split("/",1)[1]} | {t}{mark} | {number(a["correct_source"])}{ci(a["correct_source_ci95"])} | {number(a["source_absent"])}{ci(a["source_absent_ci95"])} | {number(a["app_correct_source"])}{ci(a["app_correct_source_ci95"])} | {number(a["app_source_absent"])}{ci(a["app_source_absent_ci95"])} |')
     (args.output/'RESULTS.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
     print('COMPLETE '+str(args.output/'RESULTS.md'),flush=True)
 
