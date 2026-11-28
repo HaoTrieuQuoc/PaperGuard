@@ -4,7 +4,7 @@ clean controls.
     python platform/backend/scripts/make_testset_v2.py      # -> research/datasets/Test_Dataset/<base>_TCxxx.pdf
                                                           #    + research/datasets/Test_Dataset/ground_truth_v2.json
 
-Base papers: the LayoutNet test split (never trained on) minus every paper of Dataset_200_Latex (Model 1 / Model 2
+Base papers: the LayoutNet test split (never trained on) minus every paper of Dataset_200_Latex (Model 2 / Model 3
 data), so none of the three models has seen them. Errors are found by plain regexes over the PDF text, never by a
 PaperGuard model, and written into the PDF by replacing the characters in place (Times New Roman, same size; a longer
 replacement is set slightly smaller so it never overlaps the next word).

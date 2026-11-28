@@ -1,4 +1,4 @@
-"""Module 2 Consistency (v2): end-to-end paper check with Model 1 (FieldTagger) + Model 2 (FieldCompat)."""
+"""Module 2 Consistency (v2): end-to-end paper check with Model 2 (FieldTagger) + Model 3 (FieldCompat)."""
 import os
 import tempfile
 

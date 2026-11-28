@@ -64,7 +64,7 @@ def get_consistency(jid: str):
 
 @router.get("/api/jobs/{jid}/fields")
 def get_fields(jid: str):
-    """Same report as /consistency (kept for older clients): field card + Model 2 findings."""
+    """Same report as /consistency (kept for older clients): field card + Model 3 findings."""
     return get_consistency(jid)
 
 

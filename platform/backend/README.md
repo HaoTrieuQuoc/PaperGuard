@@ -2,11 +2,11 @@
 
 Nền tảng chạy local để giảng viên kiểm tra bài báo LNCS của sinh viên. Ba module dùng chung một PaperIR:
 **Format** (78 rule theo template YAML), **References** (kiểm offline + tra Crossref/OpenAlex ở luồng nền) và
-**Consistency** (Model 1 Field Tagger + Model 2 Field Compatibility Checker). Memory mới có chỗ trên giao diện.
+**Consistency** (Model 2 Field Tagger + Model 3 Field Compatibility Checker). Memory mới có chỗ trên giao diện.
 
 ```
 PDF ─► parsing (PyMuPDF, 4 tiến trình) ─► layout: LayoutNet v2 (GPU fp16) ─► ir: PaperIR ─┬─► format_engine (78 rule)
-                                                                                         ├─► consistency/fields (Model 1 + 2)
+                                                                                         ├─► consistency/fields (Model 2 + 3)
                                                                                          └─► references (offline, rồi online ở nền)
 ```
 
@@ -47,9 +47,9 @@ Test: `python -m pytest tests -q` (209 test; test cần checkpoint hay PDF mẫu
 | `src/paperguard/layout/` | AI module 1: LayoutNet v2 (`LayoutEngine` nạp một lần, hoặc `RemoteLayoutEngine` gọi máy khác) |
 | `src/paperguard/ir/builder.py` | PaperIR: block, front matter, đề mục, caption, hình/bảng, công thức, tham chiếu, tài liệu |
 | `src/paperguard/format_engine/` | Module 1: rule engine + 78 rule theo 7 nhóm |
-| `src/paperguard/consistency/` | Module 2: `check_paper()` → câu + vị trí từ → `fields/` (AI module 2: `get_engine()` giữ Model 1 + 2 trong process, có khoá). Các file khác (`tables.py`, `claim_frames.py`, `anchor.py`…) là thư viện cho `research/` và test, app không gọi |
+| `src/paperguard/consistency/` | Module 2: `check_paper()` → câu + vị trí từ → `fields/` (AI module 2: `get_engine()` giữ Model 2 + 3 trong process, có khoá). Các file khác (`tables.py`, `claim_frames.py`, `anchor.py`…) là thư viện cho `research/` và test, app không gọi |
 | `src/paperguard/references/` | Module 3: tách mục, trích dẫn, kiểm offline, client Crossref/OpenAlex/Semantic Scholar có cache |
-| `models/` | weight Model 1, Model 2 (không lên git) |
+| `models/` | weight Model 2, Model 3 (không lên git) |
 | `data/` | job đã tải lên, cache References (không lên git) |
 | `tests/`, `scripts/` | test pytest; script đánh giá, dựng trang rubric |
 
@@ -71,7 +71,7 @@ Thứ tự ưu tiên: biến môi trường thật > `platform/backend/.env` > `
 | `PAPERGUARD_DATA_DIR`, `PAPERGUARD_CONFIG` | thư mục dữ liệu, file cấu hình khác |
 | `PAPERGUARD_CHECKPOINT`, `PAPERGUARD_DEVICE` | checkpoint LayoutNet, `auto`/`cuda`/`cpu` |
 | `PAPERGUARD_LAYOUT_BACKEND`, `PAPERGUARD_LAYOUT_URL` | `local` hoặc `remote` + URL máy GPU |
-| `PAPERGUARD_FIELD_TAGGER_DIR`, `PAPERGUARD_FIELD_COMPAT_DIR` | thư mục Model 1, Model 2 |
+| `PAPERGUARD_FIELD_TAGGER_DIR`, `PAPERGUARD_FIELD_COMPAT_DIR` | thư mục Model 2, Model 3 |
 
 `GET /api/health` cho biết thiết bị, template và trạng thái model Consistency (`consistency_models`).
 

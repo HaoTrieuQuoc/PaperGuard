@@ -1,5 +1,5 @@
 # Ported from research/consistency_v2/model2/knowledge.py.
-# Field knowledge for Model 2 (Field Compatibility Checker): what a metric / hyperparameter / optimizer allows.
+# Field knowledge for Model 3 (Field Compatibility Checker): what a metric / hyperparameter / optimizer allows.
 # Used to (a) label real pairs, (b) build controlled corruptions for training, (c) the rule baseline.
 # Hand-written from general ML knowledge; nothing here comes from the test papers.
 import math, re

@@ -3,7 +3,7 @@
     python platform/backend/scripts/run_testset_v2.py      # -> docs/platform/testset_v2_report.md
 
 Each PDF runs through the same pipeline as the app (parse -> PGLayoutNet -> PaperIR -> Format standard mode ->
-Consistency Model 1 + Model 2 -> References offline). Ground truth: research/datasets/Test_Dataset/ground_truth_v2.json
+Consistency Model 2 + Model 3 -> References offline). Ground truth: research/datasets/Test_Dataset/ground_truth_v2.json
 (written by make_testset_v2.py).
 
 Format: an expected rule counts when it fails in the expected area (Cần sửa = scored, Gợi ý thêm = suggestion) and,

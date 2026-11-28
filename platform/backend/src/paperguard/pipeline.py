@@ -61,7 +61,7 @@ def run_pipeline(pdf_path: str | Path, engine, template: dict, pool=None, on_sta
 
 
 def run_consistency(paper: dict, pdf_path, pages=None, work_dir=None, cfg: dict | None = None) -> dict:
-    """Module ② on one paper: Model 1 field tagger + Model 2 compatibility checker (cached in <job>/fields.json).
+    """Module ② on one paper: Model 2 field tagger + Model 3 compatibility checker (cached in <job>/fields.json).
     Never raises."""
     import traceback
 

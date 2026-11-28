@@ -1,10 +1,10 @@
-"""Consistency v2: AI Field Tagger (Model 1) + Field Compatibility Checker (Model 2).
+"""Consistency v2: AI Field Tagger (Model 2) + Field Compatibility Checker (Model 3).
 
 Ported from research/consistency_v2 (pipeline.py, model1/hybrid.py, model2/build_pairs.py).
 
-  sentences --Model 1--> field spans (DATASET, MODEL, METRIC, STAGE, OPTIMIZER, HPARAM_NAME, HPARAM_VALUE, VALUE)
+  sentences --Model 2--> field spans (DATASET, MODEL, METRIC, STAGE, OPTIMIZER, HPARAM_NAME, HPARAM_VALUE, VALUE)
             --linking--> field pairs inside one sentence (METRIC-VALUE, HPARAM, OPTIMIZER-HPARAM, DATASET-METRIC)
-            --Model 2--> COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN per pair
+            --Model 3--> COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN per pair
   -> a field card per paper (absent field = NOT_MENTIONED) and findings (UNUSUAL / INCOMPATIBLE) with PDF evidence.
 
 Models (git-ignored): backend/models/field_tagger and backend/models/field_compat, or the env variables
@@ -256,6 +256,8 @@ def _runs(items: list[dict], text: str, sep=LIST_SEP) -> list[list[dict]]:
 
 
 def links(text: str, spans: list[dict]) -> list[tuple[str, dict, dict]]:
+    """PA1 pair linking inside one sentence. METRIC-VALUE and HPARAM follow position and list order;
+    DATASET-METRIC pairs every dataset with every metric; OPTIMIZER-HPARAM keeps only pairs a rule applies to."""
     sp = sorted(clean_spans(text, spans), key=lambda x: x["s"])
     by = defaultdict(list)
     for x in sp:
@@ -344,7 +346,7 @@ def mark(text: str, a: tuple, b: tuple) -> str:
             + text[e2:])
 
 
-# ------------------------------------------------------------------ Model 2
+# ------------------------------------------------------------------ Model 3
 class CompatChecker:
     """Rules (knowledge.py) for HPARAM / OPTIMIZER-HPARAM; the SciBERT pair classifier for METRIC-VALUE;
     DATASET-METRIC from the dataset's task: dev knowledge (seen_datasets.json) plus the metrics the same paper
@@ -465,7 +467,7 @@ def engine_status() -> str:
 
 
 def check_fields(sents: list, engine=None) -> dict:
-    """Run Model 1 + Model 2 on the paper's sentences (consistency.document.Sentence). Never raises."""
+    """Run Model 2 + Model 3 on the paper's sentences (consistency.document.Sentence). Never raises."""
     t0 = time.perf_counter()
     eng = engine or get_engine()
     if eng is None:

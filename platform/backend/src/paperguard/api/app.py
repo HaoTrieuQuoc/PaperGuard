@@ -17,7 +17,7 @@ Endpoints (all JSON unless noted), by route module:
                      GET  /api/jobs/{id}/report            the same as a download, with verified references, no score
                      GET  /api/jobs/{id}/references        Check References (fills in while online verification runs)
                      POST /api/jobs/{id}/references/verify run the online verification again
-                     GET  /api/jobs/{id}/consistency       Model 1 field card + Model 2 findings (/fields: same)
+                     GET  /api/jobs/{id}/consistency       Model 2 field card + Model 3 findings (/fields: same)
                      POST /api/jobs/{id}/consistency/rerun
   routes/media.py    GET  /api/jobs/{id}/pdf               original PDF
                      GET  /api/jobs/{id}/pages/{n}.png     rendered page (query: scale)
@@ -68,7 +68,7 @@ def _warm(_):
 
 
 def _load_consistency_models():
-    """AI module 2: Model 1 + Model 2, loaded once in the background so the first job does not wait for them."""
+    """AI module 2: Model 2 + Model 3, loaded once in the background so the first job does not wait for them."""
     from ..consistency import fields
 
     fields.get_engine()

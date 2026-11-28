@@ -1,11 +1,11 @@
-"""Module ② Consistency: Model 1 field tagger + Model 2 field compatibility checker.
+"""Module ② Consistency: Model 2 field tagger + Model 3 field compatibility checker.
 
     report = check_paper(paper_json, pdf_path=..., pages=doc.pages)
 
-The paper's sentences (LayoutNet blocks -> `document.sentences`) go through `fields.check_fields`: Model 1 tags
+The paper's sentences (LayoutNet blocks -> `document.sentences`) go through `fields.check_fields`: Model 2 tags
 DATASET / MODEL / METRIC / STAGE / OPTIMIZER / HPARAM_NAME / HPARAM_VALUE / VALUE, field pairs in one sentence are
-linked, Model 2 labels each pair COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN. Output: consistency.json with the
-field card, all linked pairs, and findings (UNUSUAL / INCOMPATIBLE) with page and PDF boxes, schema `pg-consistency-2.2`.
+linked, Model 3 labels each pair COMPATIBLE / UNUSUAL / INCOMPATIBLE / UNKNOWN. Output: consistency.json with the
+field card, all linked pairs, and findings (UNUSUAL / INCOMPATIBLE) with page and PDF boxes, schema `pg-consistency-2.3`.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def check_paper(paper: dict, pdf_path: str | Path | None = None, pages: list | N
 
 
 def _fields(sents, cache) -> dict:
-    """Consistency v2 (fields/): Model 1 field tagger + Model 2 compatibility checker. The result depends only on
+    """Consistency v2 (fields/): Model 2 field tagger + Model 3 compatibility checker. The result depends only on
     the sentences, so it is cached in the job folder."""
     from . import fields
     c = Path(cache) if cache else None
