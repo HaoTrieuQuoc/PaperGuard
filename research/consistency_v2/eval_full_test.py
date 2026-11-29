@@ -2,7 +2,7 @@
 on the 40-paper clean test split (hand_test.jsonl: 8,595 sentences) and pairs_test.jsonl (1,606 pairs).
 
 Uses the exact deployed models in platform/backend/models/{field_tagger,field_compat}.
-Output saved to research/consistency_v2/runs/benchmark_full_test_v2.json.
+Output saved to research/consistency_v2/runs/benchmark_full_test_20261128.json.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ PAIR_TYPES = ("METRIC-VALUE", "HPARAM", "OPTIMIZER-HPARAM", "DATASET-METRIC")
 LABELS = ("COMPATIBLE", "UNUSUAL", "INCOMPATIBLE", "UNKNOWN")
 TEST_PATH = ROOT / "research" / "consistency_v2" / "model1" / "data" / "hand_test.jsonl"
 PAIRS_TEST_PATH = ROOT / "research" / "consistency_v2" / "model2" / "data" / "pairs_test.jsonl"
-OUT_PATH = ROOT / "research" / "consistency_v2" / "runs" / "benchmark_full_test_v2.json"
+OUT_PATH = ROOT / "research" / "consistency_v2" / "runs" / "benchmark_full_test_20261128.json"
 
 
 def prf(tp: int, fp: int, fn: int) -> dict:
@@ -48,12 +48,20 @@ def eval_model3_pairs(checker):
             "sid": r["k"], "pid": r["pid"], "type": r["type"],
             "a": r["a"], "b": r["b"], "text": plain,
             "b_span": (max(0, b_pos), max(0, b_pos) + len(r["b"])),
-            "marked": raw_marked, "gold": r["label"], "idx": idx,
+            "marked": raw_marked, "gold": r["label"], "idx": idx, "src": r.get("src", "real"),
         }
         by_paper[r["pid"]].append(pobj)
         items.append(pobj)
+    # DATASET-METRIC uses the paper's other sentences as evidence. A generated pair must not serve as evidence
+    # for another one, so each generated DATASET-METRIC pair is judged with only the real pairs of its paper.
     for plist in by_paper.values():
-        checker(plist)
+        real_dm = [x for x in plist if x["type"] == "DATASET-METRIC" and x["src"] == "real"]
+        gen_dm = [x for x in plist if x["type"] == "DATASET-METRIC" and x["src"] != "real"]
+        checker([x for x in plist if x not in gen_dm])
+        for x in gen_dm:
+            ctx = [{k: v for k, v in q.items() if k not in ("label", "by", "groups")} for q in real_dm]
+            out = checker(ctx + [x])[-1]
+            x["label"], x["by"] = out["label"], out["by"]
 
     acc = sum(x["label"] == x["gold"] for x in items) / len(items)
     per_label = {}
