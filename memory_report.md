@@ -8,8 +8,8 @@
 ## 1. Tổng quan & Mục tiêu
 
 **Paper Memory** (Module ④ của PaperGuard) thực hiện nhiệm vụ **đối chiếu nội dung bài báo mới nộp với kho bài đã lưu** (gồm kho bài LNCS chuẩn và các bài sinh viên/giảng viên đã lưu vào bộ nhớ) để phát hiện:
-- **Tương đồng mức toàn bài (`matches`, độ phủ từ đã xác minh `≥ 50%`):** sao chép toàn bài, ghép đoạn lớn hoặc diễn đạt lại diện rộng;
-- **Cảnh báo tương đồng cục bộ (`local_alerts`, độ phủ `< 50%` nhưng có đoạn vượt ngưỡng xác minh ngữ nghĩa):** chép cục bộ 1–2 mục (ví dụ Abstract/Method) ghép vào bài mới;
+- **Tương đồng mức toàn bài (`matches`, độ phủ từ đã xác minh `≥ 25%`):** sao chép toàn bài, ghép đoạn lớn hoặc diễn đạt lại diện rộng;
+- **Cảnh báo tương đồng cục bộ (`local_alerts`, độ phủ `< 25%` nhưng có đoạn vượt ngưỡng xác minh ngữ nghĩa):** chép cục bộ 1–2 mục (ví dụ Abstract/Method) ghép vào bài mới;
 - **Giải thích chi tiết có dẫn chứng nguyên văn (tuỳ chọn theo yêu cầu):** giúp giảng viên nhanh chóng đối chiếu điểm giống và điểm khác giữa từng cặp đoạn văn.
 
 ### Nguyên tắc thiết kế cốt lõi (Paper Memory v2)
@@ -39,7 +39,7 @@ flowchart LR
         EMB2 --> VEC["Auto-Switch Search\nNumPy RAM (<=100k vec)\n<-> Qdrant (>100k/remote)"]
         VEC --> CAND["Lọc retrieval_floor>=0.65\n<=2 đoạn/bài nguồn\n<=8 cặp/đoạn truy vấn"]
         CAND --> XENC["Cross-Encoder Verifier\nstsb-roberta-base\n(gate semantic_threshold)"]
-        XENC --> AGG["Tính verified_word_coverage\nmatches (>=50%)\nlocal_alerts (<50%)"]
+        XENC --> AGG["Tính verified_word_coverage\nmatches (>=25%)\nlocal_alerts (<25%)"]
         AGG --> REP["memory.json (pg-memory-2.0)\n+ config_fingerprint + revision"]
         REP --> UI["Web UI v3 (MemoryTab)\n+ PageViewer + Lưu/Xoá kho"]
         UI -. "Bấm 'Hỏi AI giải thích'\n(on-demand)" .-> LLM["explainer.py\nGemini / OpenAI / OpenRouter\n+ validate_explanation()"]
@@ -126,7 +126,7 @@ Nâng cấp lớn từ bản v1 (cửa sổ trượt 300 từ gối 50 từ) san
 ### 5.2. Tầng 2 — Cross-Encoder Semantic Verification (`reranker.py` + `matcher.py`)
 - **Mô hình:** **`cross-encoder/stsb-roberta-base`** (`SemanticVerifier`, `device: auto`, `batch_size = 16`, `num_labels = 1`, đầu ra qua `sigmoid` ∈ `[0, 1]`).
 - Kiểm tra nghiêm ngặt độ dài ngữ cảnh (`≤ 512` token) và tính hữu hạn của điểm số (`0 ≤ score ≤ 1`).
-- Chỉ giữ lại các cặp đạt `semantic ≥ semantic_threshold` (cấu hình trong `platform.yaml`: `0,50`, có thể hiệu chuẩn theo tập held-out bằng `eval_memory_semantic.py`).
+- Chỉ giữ lại các cặp đạt `semantic ≥ semantic_threshold` (cấu hình trong `platform.yaml`: `0,75`; hoặc độ trùng từ vựng `> 0,40`; tối đa 15 ứng viên và 4 cặp mỗi đoạn; có thể hiệu chuẩn theo tập held-out bằng `eval_memory_semantic.py`).
 - Với mỗi bài ứng viên `pid` và mỗi đoạn truy vấn `q_i`, giữ cặp có điểm `semantic` cao nhất; tính thêm `lexical_overlap` (0,65 × 4-gram shingle containment + 0,35 × content-word Jaccard) để gắn nhãn hiển thị:
 
 | Mã `kind` | Nhãn trên UI | Điều kiện (sau khi đã qua cổng `semantic_threshold`) |
@@ -137,8 +137,8 @@ Nâng cấp lớn từ bản v1 (cửa sổ trượt 300 từ gối 50 từ) san
 
 - **Gom điểm cấp bài báo (`verified_word_coverage`):**
   $$\text{coverage} = \frac{\sum_{i \in \text{verified}} w_i}{\sum_{\text{all } j} w_j}$$
-  - **`matches`** (`coverage ≥ min_similarity = 0,50`, top `5`): nhóm tương đồng mức toàn bài.
-  - **`local_alerts`** (`coverage < 0,50` và có ≥ 1 đoạn được xác minh, top `5`): nhóm cảnh báo **tương đồng cục bộ**.
+  - **`matches`** (`coverage ≥ min_similarity = 0,25`, top `5`): nhóm tương đồng mức toàn bài.
+  - **`local_alerts`** (`coverage < 0,25` và có ≥ 1 đoạn được xác minh, top `5`): nhóm cảnh báo **tương đồng cục bộ**.
   - Mỗi bài trả tối đa **10 dẫn chứng (`evidence`)** kèm `evidence_id`, `query_page`, `query_bbox`, `query_snippet`, `match_heading`, `match_page`, `match_snippet`, `semantic`, `raw_cosine`, `lexical`.
   - Trước khi trả báo cáo, kiểm tra lại `store.stats()["revision"]` — nếu kho bị thay đổi giữa lúc đang quét, báo lỗi để quét lại, tránh kết quả không nhất quán.
 
@@ -178,7 +178,7 @@ Chạy trên kho **639 bài LNCS train** (`eval_memory.py`, `seed = 42`, `BAAI/b
 | 4. Paraphrase / Rewrite (thay từ đồng nghĩa + đảo câu) | 20 | **20/20 (100%)** | 81,5% | 74,2% | 0,48 s |
 | 5. Hard Negative (60 bài test LNCS chưa từng thấy) | 60 | **60/60 (100%)** | 30,3% | 6,2% | 0,57 s |
 
-*Trên 60 bài Hard Negative: điểm tương đồng lớn nhất đạt `49,8%` (< ngưỡng `50,0%`), trung bình `30,3%`, max lexical lớn nhất `29,8%` (< ngưỡng `40,0%`).*
+*Trên 60 bài Hard Negative: điểm tương đồng lớn nhất đạt `49,8%` (< ngưỡng `50,0%`), trung bình `30,3%`, max lexical lớn nhất `29,8%` (< ngưỡng `40,0%`). Đây là ngưỡng lúc chạy benchmark này; config hiện tại dùng `min_similarity = 0,25` và `semantic_threshold = 0,75`.*
 
 ### 6.2. Công cụ đánh giá ngưỡng Cross-Encoder (`eval_memory_semantic.py`)
 Cho phép chạy đánh giá trên tập cặp đoạn văn học thuật gán nhãn tay (`{"id", "category", "text_a", "text_b", "similar"}`), xuất bảng quét ngưỡng (`threshold_sweep` từ `0,65` đến `0,95` bước `0,05`) và phân tích Precision / Recall / F1 / FPR theo từng nhóm lỗi (`same_topic_negative`, paraphrase, copy…) để cố định ngưỡng trên tập validation trước khi đo test.
@@ -210,7 +210,7 @@ Cho phép chạy đánh giá trên tập cặp đoạn văn học thuật gán n
 - **Hạn chế hiện tại:**
   - Chủ đích bỏ qua nội dung bên trong bảng, hình vẽ và công thức toán học để giảm nhiễu; chưa phát hiện trường hợp chép lại hình/bảng dạng ảnh.
   - Mô hình `BAAI/bge-small-en-v1.5` và `cross-encoder/stsb-roberta-base` tối ưu cho bài báo tiếng Anh; với tài liệu tiếng Việt cần chuyển sang bộ embedding/cross-encoder đa ngôn ngữ.
-  - Ngưỡng `semantic_threshold` (`0,50` mặc định trong `platform.yaml`) cần tiếp tục hiệu chuẩn trên tập cặp văn bản khoa học do người gán nhãn thật (giảng viên/nhà nghiên cứu).
+  - Ngưỡng `semantic_threshold` (`0,75` trong `platform.yaml`; thí nghiệm truy xuất dùng `0,70`) cần tiếp tục hiệu chuẩn trên tập cặp văn bản khoa học do người gán nhãn thật (giảng viên/nhà nghiên cứu).
 - **Hướng phát triển:**
   - Xây dựng tập validation cặp đoạn văn học thuật gán nhãn tay (paraphrase thật vs cùng chủ đề khác phương pháp) để chốt ngưỡng `semantic_threshold` tối ưu bằng `eval_memory_semantic.py`.
   - Hỗ trợ tự động nạp bài nộp đạt chuẩn theo từng lớp/học kỳ vào kho và triển khai chế độ `Qdrant remote` khi mở rộng quy mô toàn khoa/trường.

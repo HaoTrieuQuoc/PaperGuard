@@ -71,7 +71,7 @@ flowchart LR
 4. **`dev_lexicon`:** từ điển các tên `MODEL / DATASET / METRIC` xuất hiện trong bảng của **≥ 2 bài thuộc tập `dev`** (tuyệt đối không lấy tên từ `val` hay `test`).
 5. **`value`:** các con số kết quả (`sentence_values`) nằm cạnh span `METRIC`.
 
-### 3.3. Quy ước gán nhãn tay (`LABEL_GUIDE.md`) & Rà soát
+### 3.3. Quy ước gán nhãn (`LABEL_GUIDE.md`) và rà soát nhãn silver
 Sau khi sinh `silver_{dev,val,test}.jsonl`, từng câu được rà soát lại bằng công cụ `review.py` theo cú pháp `[đoạn chữ|NHÃN]` và 4 quy tắc cứng:
 1. Gán đúng chữ trong câu, không suy diễn từ câu khác (`"our method"` không gán `MODEL`).
 2. Chọn span ngắn nhất mà đủ nghĩa: bỏ `"the"`, `"dataset"`, `"benchmark"` đi kèm (`"the [COCO|DATASET] dataset"`), giữ phiên bản thuộc tên (`"[ResNet-50|MODEL]"`, `"[ViT-L/14|MODEL]"`).
@@ -309,7 +309,7 @@ Nguồn: [benchmark_full_test_v2.json](file:///C:/Capstone_PaperGuard/PaperGuard
 
 ### 9.3. Kết quả Model 3 & End-to-End PDF thật (Benchmark v2)
 - **Model 1 (`PGLayoutNet` P2, 80 bài test / 1.404 trang):** Block macro-F1 **0,980** · Word macro-F1 **0,974**.
-- **Model 3 (`FieldCompat`, `pairs_test` 1.606 cặp):** Macro-F1 Hybrid **0,945** · chỉ SciBERT **0,879** (theo loại cặp Hybrid: `HPARAM` 1,000 · `OPTIMIZER-HPARAM` 1,000 · `DATASET-METRIC` 0,872 · `METRIC-VALUE` 0,843).
+- **Model 3 (`FieldCompat`, `pairs_test` 1.606 cặp):** Macro-F1 bản hybrid đang dùng **0,870** (accuracy 0,879; theo loại cặp: `HPARAM` 1,000 · `OPTIMIZER-HPARAM` 1,000 · `METRIC-VALUE` 0,819 · `DATASET-METRIC` 0,412) · hybrid cũ 0,945 · chỉ SciBERT 0,879. Trên 536 cặp validation, bản đang dùng đạt macro-F1 0,848.
 - **End-to-End PDF thật (Benchmark v2 — 47 PDF `TC081–TC127`):** Recall **19/22 (86%)** · Precision **18/19 (95%)** *(trước sửa links: 58%)* · Báo sai trên 10 bài sạch: **0/10 (0,00/bài)**.
 
 ### 9.4. Nguyên nhân gốc của sai số còn lại (Forensic Analysis)

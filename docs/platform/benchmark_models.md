@@ -2,7 +2,7 @@
 
 Đây là các model mà app đang dùng: PGLayoutNet (Format), Model 1 FieldTagger và Model 2 FieldCompat (Consistency).
 
-Tập test chỉ dùng để đo, không dùng để train, chọn model hay chỉnh ngưỡng. Lần đo này dùng lại đúng các model đã đóng băng, nên kết quả trùng với lần đo một lần sau khi train.
+Tập test không dùng để train. Riêng PGLayoutNet P2 được thiết kế có tham khảo phân tích lỗi trên cả validation và test, nên điểm test của P2 là điểm trên tập đã xem trong quá trình phát triển. Lần đo này dùng lại đúng các model đã đóng băng, nên kết quả trùng với lần đo một lần sau khi train.
 
 ## 1. PGLayoutNet: phân loại khối trên trang
 
@@ -30,7 +30,7 @@ P2 yếu hơn P1 ở lớp abstract (0.954 so với 1.000) và author (0.977 so 
 
 ## 2. Model 1 FieldTagger: gắn nhãn 8 loại trường trong câu
 
-- **Tập test:** `model1/data/hand_test.jsonl`, gồm 40 bài, gán nhãn tay.
+- **Tập test:** `model1/data/hand_test.jsonl`, gồm 40 bài; nhãn silver sinh bằng luật, được rà soát theo `LABEL_GUIDE.md` (bản nháp và file sửa trong `review_test/`).
 - **Thước đo:** F1 khớp đúng span.
 
 | Hệ | Exact F1 | Precision | Recall | Overlap F1 |
@@ -63,7 +63,8 @@ Bản hybrid lấy HPARAM_VALUE từ rule, theo cấu hình đã chọn trên t�
 |---|---|---|---|---|---|---|
 | Rule (baseline) | 0.950 | 0.948 | 0.668 | 1.000 | 0.973 | 1.000 |
 | SciBERT FieldCompat | 0.879 | 0.900 | 0.766 | 0.957 | 0.843 | 0.745 |
-| **Hybrid (backend dùng)** | **0.945** | **0.949** | **0.872** | 1.000 | 0.843 | 1.000 |
+| Hybrid cũ | 0.945 | 0.949 | 0.872 | 1.000 | 0.843 | 1.000 |
+| **Hybrid đang dùng (678362b)** | **0.870** | **0.879** | 0.412 | 1.000 | 0.819 | 1.000 |
 
 Bốn cột cuối là độ chính xác theo từng loại cặp.
 
@@ -194,7 +195,7 @@ Lưu làm mốc so sánh trước khi áp dụng PA1 (siết luật ghép mệnh
 | Ghép cặp `OPTIMIZER-HPARAM` — F1 (P / R) | 0,7500 (0,7895 / 0,7143) | **0,8312** (0,9143 / 0,7619) |
 | Ghép cặp `DATASET-METRIC` — F1 (P / R) | 0,4678 (0,3941 / 0,5755) | **0,4738** (0,4140 / 0,5540) |
 | **Ghép cặp Tổng (micro)** — F1 (P / R) | 0,6147 (0,6379 / 0,5931) | **0,6355** (0,6812 / 0,5956) |
-| Model 3 (`FieldCompat` v2) — Macro-F1 (Hybrid / SciBERT) | 0,945 / 0,879 | 0,945 / 0,879 |
+| Model 3 (`FieldCompat` v2) — Macro-F1 (Hybrid cũ / SciBERT; bản đang dùng: 0,870) | 0,945 / 0,879 | 0,945 / 0,879 |
 | Cặp `UNKNOWN` trên 40 bài test sạch (754 → 709 cặp) | 248 | **213** |
 
 **Phân bố dữ liệu train Model 2 (`hand_dev.jsonl`, 139 bài, 19.389 span):**

@@ -21,7 +21,7 @@ Tài liệu mô tả kiến trúc triển khai **PaperGuard trên AWS (`ap-south
 | **Backend & AI Host** | Amazon EC2 (`i-07b7676302a955c5e`) | `c7i.xlarge` (4 vCPU AVX-512, 8 GB RAM), Ubuntu 22.04, **IPv4 động (không Elastic IP)** | Chạy Nginx (`:80`) → FastAPI (`127.0.0.1:8000`, `systemd`) xử lý cả 4 module AI |
 | **Persistent Disk** | Amazon EBS (`gp3`) | 50 GB | Lưu `data/jobs/`, `data/refcache/`, và kho `data/memory_v2/` (640 bài, 35.960 đoạn) qua các lần tắt/bật EC2 |
 | **Model Storage** | Amazon S3 (`paperguard-models-80239807`) | Private 100%, truy cập qua EC2 IAM Instance Profile | Lưu trọng số `PGLayoutNet`, `field_tagger`, `field_compat` và backup `memory_v2` |
-| **Nightly Auto-Stop** | EventBridge + Lambda (`paperguard-auto-stop-ec2`) | `cron(0 15 * * ? *)` = 22:00 giờ VN hàng ngày | Tự tắt EC2 mỗi tối để tiết kiệm credit |
+| **Lịch bật/tắt EC2** | EventBridge + Lambda (`paperguard-auto-stop-ec2`) | Bật 10:00 & 15:00, tắt 13:00 & 22:00 giờ VN mỗi ngày (`cron(0 3/8/6/15 * * ? *)` UTC, biến `ec2_schedules`) | Chỉ chạy EC2 trong giờ làm việc để tiết kiệm credit |
 | **Dynamic Origin Sync** | EventBridge + Lambda (`paperguard-origin-sync-cf`) | Trigger theo `EC2 Instance State-change -> running` | Tự động cập nhật `/api/*` origin DNS của CloudFront khi EC2 bật lại với IP động mới |
 | **Identity & Cost** | IAM Roles + AWS Budgets | `paperguard-ec2-role`, Lambda roles riêng biệt, cảnh báo 50% / 80% | Không dùng AWS key tĩnh trên EC2; kiểm soát hạn mức chi tiêu hàng tháng |
 
@@ -33,7 +33,7 @@ Tài liệu mô tả kiến trúc triển khai **PaperGuard trên AWS (`ap-south
 2. **CI/CD Deploy (Cam)**: Push lên `main` kích hoạt `.github/workflows/deploy.yml` để cập nhật code backend trên EC2 và restart `systemd`; frontend build `platform/web/dist` được sync lên `S3 Web` và xóa cache CloudFront (`/*`).
 3. **S3 Models & Memory (Xanh ngọc)**: EC2 tải trọng số model AI từ `S3 Models` bằng quyền tạm của IAM Instance Profile.
 4. **External AI & Refs (Tím, nét đứt)**: Paper Memory gọi **OpenRouter** (`@preset/memory-paperguard`) theo yêu cầu; Reference Checker gọi **Crossref** và **OpenAlex** qua outbound HTTPS.
-5. **Auto-Stop & CF Sync (Xám)**: EventBridge + Lambda tắt EC2 lúc 22:00 ICT và tự đồng bộ lại CloudFront origin mỗi khi EC2 khởi động lại.
+5. **Auto-Stop & CF Sync (Xám)**: EventBridge + Lambda bật EC2 lúc 10:00 & 15:00, tắt lúc 13:00 & 22:00 ICT, và tự đồng bộ lại CloudFront origin mỗi khi EC2 khởi động lại.
 
 ---
 

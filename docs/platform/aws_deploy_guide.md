@@ -29,7 +29,7 @@ Tài liệu ghi chú vị trí lưu trữ toàn bộ key/cấu hình bí mật (
   - `/api/*` → EC2 Backend (Nginx port `80` → FastAPI `127.0.0.1:8000`).
 - **EC2 Backend:** Mặc định `t3.large` (2 vCPU, 8 GB RAM CPU, ~\$0.094/giờ) + EBS `gp3` 50 GB + 4 GB swap + Elastic IP + IAM Role đọc S3 Models.
 - **S3 Bucket Models:** Lưu trữ private 3 bộ trọng số AI (`PGLayoutNet`, `FieldTagger v2`, `FieldCompat`) và `data/memory/`.
-- **Auto-Stop (EventBridge + Lambda):** Tự động tắt EC2 lúc **22:00 giờ VN** (`cron(0 15 * * ? *)`) mỗi tối nếu quên tắt.
+- **Lịch bật/tắt (EventBridge + Lambda):** EC2 tự bật lúc **10:00** và **15:00**, tự tắt lúc **13:00** và **22:00** giờ VN mỗi ngày (biến `ec2_schedules` trong Terraform). Ngoài các khung này, bật tay bằng `aws ec2 start-instances`.
 
 ---
 
