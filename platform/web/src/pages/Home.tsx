@@ -26,7 +26,6 @@ return (
   <div className="home-dashboard">
     <header className="home-page-head">
       <h1 className="home-page-title">Kho bài nộp</h1>
-      <p className="home-page-sub">Chuẩn Springer LNCS · Kiểm tra định dạng, tài liệu tham khảo, nhất quán số liệu và Paper Memory</p>
     </header>
 
     <section className="kpi-strip" aria-label="Chỉ số tổng quan kho bài nộp">

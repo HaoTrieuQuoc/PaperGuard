@@ -1,0 +1,163 @@
+/* "Kinh suong" surface layer: sky background, frosted frame, one colour wash ("hai tang may")
+   from the top of the main frame down, with sections drawn without their own boxes.
+   Colours come from tokens.css. Selectors start with .app-shell so they win over the page
+   stylesheets that are mounted inline after this file. */
+
+:root {
+  --sky-a: #BBDDFF;
+  --sky-b: #C5EFEA;
+  --sky-c: #D3E3FF;
+  --sky-dots: rgba(31, 111, 235, 0.14);
+  --frame-glass: rgba(255, 255, 255, 0.5);
+  --frame-edge: rgba(255, 255, 255, 0.9);
+  --frame-shadow: 0 1px 0 #fff inset, 0 30px 70px -30px rgba(31, 111, 235, 0.32);
+  --wash:
+    radial-gradient(55% 28% at 22% 0%, #C6DEFF 0%, transparent 70%),
+    radial-gradient(55% 28% at 80% 4%, #CDEFF0 0%, transparent 70%),
+    radial-gradient(90% 40% at 50% 30%, rgba(216, 232, 255, 0.7) 0%, transparent 70%),
+    #F5F8FD;
+  --wash-line: rgba(31, 111, 235, 0.14);
+  --wash-row-line: rgba(31, 111, 235, 0.09);
+  --card-glass: rgba(255, 255, 255, 0.55);
+  --card-hl: #FFFFFF;
+  --card-hover: #8DB8F5;
+  --accent-glow: rgba(31, 111, 235, 0.55);
+  --config-frame: rgba(31, 111, 235, 0.18);
+  --config-fill: rgba(255, 255, 255, 0.32);
+}
+
+:root[data-theme="dark"] {
+  --sky-a: rgba(40, 90, 180, 0.45);
+  --sky-b: rgba(30, 140, 130, 0.3);
+  --sky-c: rgba(30, 60, 120, 0.3);
+  --sky-dots: rgba(140, 190, 255, 0.12);
+  --frame-glass: rgba(14, 30, 54, 0.55);
+  --frame-edge: rgba(150, 190, 255, 0.16);
+  --frame-shadow: 0 30px 80px -30px rgba(91, 155, 255, 0.3);
+  --wash:
+    radial-gradient(55% 28% at 22% 0%, rgba(50, 100, 200, 0.45) 0%, transparent 70%),
+    radial-gradient(55% 28% at 80% 4%, rgba(30, 140, 140, 0.3) 0%, transparent 70%),
+    radial-gradient(90% 40% at 50% 30%, rgba(40, 80, 160, 0.25) 0%, transparent 70%),
+    #08142A;
+  --wash-line: rgba(150, 190, 255, 0.14);
+  --wash-row-line: rgba(150, 190, 255, 0.08);
+  --card-glass: rgba(150, 190, 255, 0.05);
+  --card-hl: rgba(190, 215, 255, 0.12);
+  --card-hover: rgba(91, 155, 255, 0.5);
+  --accent-glow: rgba(91, 155, 255, 0.7);
+  --config-frame: rgba(150, 190, 255, 0.2);
+  --config-fill: rgba(150, 190, 255, 0.04);
+}
+
+/* ---------- page background: sky blobs and a dot grid that fades out */
+html { background: var(--bg); }
+body, .app-shell { background: transparent !important; }
+body::before,
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+body::before {
+  background:
+    radial-gradient(40% 45% at 8% 6%, var(--sky-a) 0%, transparent 70%),
+    radial-gradient(35% 40% at 94% 10%, var(--sky-b) 0%, transparent 70%),
+    radial-gradient(45% 50% at 70% 100%, var(--sky-c) 0%, transparent 70%),
+    var(--bg);
+}
+body::after {
+  background-image: radial-gradient(var(--sky-dots) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 55%);
+  mask-image: linear-gradient(180deg, #000, transparent 55%);
+}
+
+/* ---------- frosted frame with the wash, sidebar glass */
+.app-shell .main-wrapper {
+  background: var(--wash);
+  border-color: var(--frame-edge);
+  box-shadow: var(--frame-shadow);
+}
+.app-shell .sidebar {
+  background: var(--frame-glass);
+  border-color: var(--frame-edge);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+/* ---------- KPI cards: light glass, lift on hover */
+.app-shell .kpi-card {
+  background: var(--card-glass);
+  border-color: var(--wash-line);
+  box-shadow: inset 0 1px 0 var(--card-hl), var(--shadow);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.app-shell .kpi-card:hover {
+  border-color: var(--card-hover);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 var(--card-hl), var(--shadow-md);
+}
+
+/* ---------- upload area: no box of its own; dropzone dashed, settings in a light frame */
+.app-shell .setup-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+.app-shell .compact-dropzone {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.app-shell .compact-dropzone:hover,
+.app-shell .compact-dropzone.drag-over {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: var(--accent);
+}
+.app-shell .drop-icon-box {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 20px -6px var(--accent-glow);
+}
+.app-shell .main-content .compact-config {
+  background: var(--config-fill);
+  border: 1px solid var(--config-frame);
+  border-radius: 12px;
+}
+.app-shell .btn-scan-main {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), 0 6px 24px -6px var(--accent-glow);
+}
+.app-shell .btn-scan-main:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--accent), 0 8px 32px -4px var(--accent-glow);
+}
+
+/* ---------- ledger: part of the page, not a card; only hairlines separate it */
+.app-shell .main-content .ledger-card {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.app-shell .ledger-head {
+  padding-left: 2px;
+  padding-right: 2px;
+  border-bottom: 0;
+}
+.app-shell .ledger-toolbar {
+  background: transparent;
+  padding-left: 2px;
+  padding-right: 2px;
+  border-top: 0;
+  border-bottom: 1px solid var(--wash-line);
+}
+.app-shell .ledger-table-wrap,
+.app-shell .ledger-table thead th {
+  background: transparent;
+}
+.app-shell .ledger-table thead th { border-bottom-color: var(--wash-line); }
+.app-shell .ledger-row { border-bottom-color: var(--wash-row-line); }
+.app-shell .ledger-row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .kpi-card { transition: none; }
+}

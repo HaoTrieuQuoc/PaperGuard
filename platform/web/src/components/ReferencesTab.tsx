@@ -418,7 +418,7 @@ export default function ReferencesTab({ id }: { id: string }) {
             </span>
             <button
               type="button"
-              className="mod-link"
+              className="btn ghost small"
               onClick={e => { e.stopPropagation(); setShowMap(s => !s) }}
               aria-expanded={showMap}
             >
