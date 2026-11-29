@@ -163,6 +163,12 @@ resource "aws_instance" "backend" {
   tags = {
     Name = "${var.project_name}-backend"
   }
+
+  # A stopped instance reports associate_public_ip_address = false (no IPv4 until it starts again);
+  # without this, the scheduled stop makes Terraform plan to destroy and recreate the instance.
+  lifecycle {
+    ignore_changes = [associate_public_ip_address]
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -228,7 +234,8 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   origin {
-    domain_name = aws_instance.backend.public_dns
+    # public_dns is empty while EC2 is stopped; origins are ignored below, so the fallback is never written
+    domain_name = coalesce(aws_instance.backend.public_dns, "ec2-stopped.invalid")
     origin_id   = "ec2-backend"
 
     custom_origin_config {
@@ -305,6 +312,12 @@ resource "aws_cloudfront_distribution" "web" {
   viewer_certificate {
     cloudfront_default_certificate = true
   }
+
+  # The EC2 public DNS changes on every start and is empty while stopped; Lambda origin_sync keeps the
+  # ec2-backend origin current, so Terraform must not write a stale or empty DNS back.
+  lifecycle {
+    ignore_changes = [origin]
+  }
 }
 
 resource "aws_s3_bucket_policy" "web_cloudfront" {
@@ -329,7 +342,8 @@ resource "aws_s3_bucket_policy" "web_cloudfront" {
 }
 
 # ---------------------------------------------------------------------------
-# Auto-Stop Safety Net: Lambda + EventBridge stops EC2 at 22:00 ICT nightly
+# Working-hours schedule: Lambda + EventBridge start/stop EC2 (var.ec2_schedules, UTC cron)
+# Default: on 10:00-13:00 and 15:00-22:00 Vietnam time (UTC+7), every day
 # ---------------------------------------------------------------------------
 data "archive_file" "auto_stop_zip" {
   count       = var.auto_stop_enabled ? 1 : 0
@@ -362,7 +376,7 @@ resource "aws_iam_role_policy" "auto_stop_ec2" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["ec2:DescribeInstances", "ec2:StopInstances"]
+        Action   = ["ec2:DescribeInstances", "ec2:StartInstances", "ec2:StopInstances"]
         Resource = "*"
       },
       {
@@ -391,27 +405,28 @@ resource "aws_lambda_function" "auto_stop" {
   }
 }
 
-resource "aws_cloudwatch_event_rule" "auto_stop_nightly" {
-  count               = var.auto_stop_enabled ? 1 : 0
-  name                = "${var.project_name}-auto-stop-nightly"
-  description         = "Stop PaperGuard EC2 nightly at 22:00 ICT to save AWS credits"
-  schedule_expression = var.auto_stop_schedule
+resource "aws_cloudwatch_event_rule" "ec2_schedule" {
+  for_each            = var.auto_stop_enabled ? var.ec2_schedules : {}
+  name                = "${var.project_name}-ec2-${each.key}"
+  description         = "${title(each.value.action)} PaperGuard EC2 (${each.key} ICT)"
+  schedule_expression = each.value.cron
 }
 
-resource "aws_cloudwatch_event_target" "auto_stop_target" {
-  count     = var.auto_stop_enabled ? 1 : 0
-  rule      = aws_cloudwatch_event_rule.auto_stop_nightly[0].name
-  target_id = "AutoStopPaperGuardEC2"
+resource "aws_cloudwatch_event_target" "ec2_schedule" {
+  for_each  = aws_cloudwatch_event_rule.ec2_schedule
+  rule      = each.value.name
+  target_id = "PaperGuardEC2-${each.key}"
   arn       = aws_lambda_function.auto_stop[0].arn
+  input     = jsonencode({ action = var.ec2_schedules[each.key].action })
 }
 
-resource "aws_lambda_permission" "allow_eventbridge" {
-  count         = var.auto_stop_enabled ? 1 : 0
-  statement_id  = "AllowExecutionFromEventBridge"
+resource "aws_lambda_permission" "ec2_schedule" {
+  for_each      = aws_cloudwatch_event_rule.ec2_schedule
+  statement_id  = "AllowEventBridge-${each.key}"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.auto_stop[0].function_name
   principal     = "events.amazonaws.com"
-  source_arn    = aws_cloudwatch_event_rule.auto_stop_nightly[0].arn
+  source_arn    = each.value.arn
 }
 
 # ---------------------------------------------------------------------------

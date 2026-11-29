@@ -47,7 +47,7 @@ variable "git_branch" {
 }
 
 variable "auto_stop_enabled" {
-  description = "Automatically stop EC2 every night at 22:00 Vietnam time (15:00 UTC) to protect AWS credits"
+  description = "Start/stop EC2 automatically on var.ec2_schedules to protect AWS credits"
   type        = bool
   default     = true
 }
@@ -58,10 +58,22 @@ variable "enable_cloudfront" {
   default     = false
 }
 
-variable "auto_stop_schedule" {
-  description = "EventBridge cron expression in UTC (15:00 UTC = 22:00 ICT)"
-  type        = string
-  default     = "cron(0 15 * * ? *)"
+variable "ec2_schedules" {
+  description = "EC2 start/stop times. Keys name the Vietnam time (ICT = UTC+7); cron is EventBridge UTC."
+  type = map(object({
+    action = string # "start" or "stop"
+    cron   = string
+  }))
+  default = {
+    "start-1000" = { action = "start", cron = "cron(0 3 * * ? *)" } # 10:00 ICT
+    "stop-1300"  = { action = "stop", cron = "cron(0 6 * * ? *)" }  # 13:00 ICT
+    "start-1500" = { action = "start", cron = "cron(0 8 * * ? *)" } # 15:00 ICT
+    "stop-2200"  = { action = "stop", cron = "cron(0 15 * * ? *)" } # 22:00 ICT
+  }
+  validation {
+    condition     = alltrue([for s in values(var.ec2_schedules) : contains(["start", "stop"], s.action)])
+    error_message = "Each ec2_schedules action must be \"start\" or \"stop\"."
+  }
 }
 
 variable "monthly_budget_limit_usd" {
