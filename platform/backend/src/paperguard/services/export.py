@@ -37,7 +37,8 @@ def row(n: int, job: dict, result: dict | None, refs: dict | None) -> list:
     errors, warnings = _issues(fmt, "error"), _issues(fmt, "warning")
     detail = "; ".join(errors + warnings)
     if rejected:
-        state, detail = "Sai mẫu (bị từ chối)", rejected["message"]
+        label = rejected.get("label") or "Sai mẫu"
+        state, detail = f"{label} (bị từ chối)", rejected["message"]
     else:
         state = "Đúng mẫu" if not errors and not warnings else "Có lỗi"
     tips = sum(1 for r in fmt.get("rules", []) if r["status"] == "fail" and r.get("tier") == "advisory")
@@ -55,7 +56,9 @@ def row(n: int, job: dict, result: dict | None, refs: dict | None) -> list:
     else:
         ref_cols = ["Không kiểm tra" if rejected else "", "", "", "", ""]
     mem = job.get("memory") or {}
-    if mem.get("available"):
+    if rejected:
+        mem_cols = ["Không kiểm tra", ""]
+    elif mem.get("available"):
         if mem.get("matches", 0) > 0:
             mem_cols = [f"Văn bản khớp {mem.get('top_similarity', 0):.1f}%", mem.get("top_batch") or ""]
         elif mem.get("local_alerts", 0) > 0:

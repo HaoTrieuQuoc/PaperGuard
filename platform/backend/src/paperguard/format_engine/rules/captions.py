@@ -6,6 +6,7 @@ from ._numbering import check_sequence, unreadable_pages
 
 KIND_VI = {"figure": "Hình", "table": "Bảng"}
 LNCS_LABEL = {"figure": "Fig.", "table": "Table"}
+ODD_SEPARATORS = ("?", ";", "!")
 
 
 def _caps(ctx, kind=None):
@@ -41,10 +42,18 @@ def caption_separator(ctx):
     seps = sorted({c["separator"] or "không có" for c in caps})
     if not bad:
         return Outcome(measured="dấu: " + ", ".join(seps))
-    return Outcome([Finding(f"{len(bad)} caption dùng dấu “{bad[0]['separator'] or 'không có'}” sau số "
-                            f"(ví dụ “{bad[0]['text'][:40]}”).", [ev(c) for c in bad[:5]],
-                            expected=" hoặc ".join(f"“{a}”" for a in allowed), actual=bad[0]["separator"] or "không có")],
-                   "dấu: " + ", ".join(seps))
+    expected = " hoặc ".join(f"“{a}”" for a in allowed)
+    # "?", ";" or "!" after the number is no template's style: a slip, reported caption by caption. A colon or no
+    # separator is another template's style, usually used throughout the paper: one grouped finding.
+    odd = [c for c in bad if c["separator"] in ODD_SEPARATORS]
+    style = [c for c in bad if c["separator"] not in ODD_SEPARATORS]
+    out = [Finding(f"Caption “{c['text'][:40]}” dùng dấu “{c['separator']}” sau số.", [ev(c)],
+                   expected=expected, actual=c["separator"]) for c in odd[:10]]
+    if style:
+        out.append(Finding(f"{len(style)} caption dùng dấu “{style[0]['separator'] or 'không có'}” sau số "
+                           f"(ví dụ “{style[0]['text'][:40]}”).", [ev(c) for c in style[:5]],
+                           expected=expected, actual=style[0]["separator"] or "không có"))
+    return Outcome(out, "dấu: " + ", ".join(seps))
 
 
 def _numbering(ctx, kind):
@@ -230,12 +239,30 @@ BOXED_RE = re.compile(r"^\W*(?:Algorithm|Procedure|Listing|Problem|Definition|Th
                       r"\bAlgorithm\s+\d", re.I)
 
 
-def _text_inside(ctx, o):
-    """Text of the blocks whose centre lies inside the object's box, top to bottom."""
+# pseudocode read from the box itself: assignment arrows, or several control-flow keywords of an algorithm body
+PSEUDO_ARROW_RE = re.compile(r"←|<-|:=")
+PSEUDO_KW_RE = re.compile(r"\b(?:for(?:each)?\b[^.;]{0,80}?\bdo|while\b[^.;]{0,80}?\bdo|if\b[^.;]{0,80}?\bthen|"
+                          r"end\s+(?:for|if|while)|Require:|Ensure:)(?=\W|$)")
+
+
+def _text_inside(ctx, o, above=14):
+    """Text of the blocks whose centre lies inside the object's box (or up to `above` pt over it), top to bottom."""
     x0, y0, x1, y1 = o["bbox"]
     inside = [b for b in ctx.ir["blocks"] if b.page == o["page"] and x0 - 2 <= (b.bbox[0] + b.bbox[2]) / 2 <= x1 + 2
-              and y0 - 14 <= (b.bbox[1] + b.bbox[3]) / 2 <= y1 + 2]
+              and y0 - above <= (b.bbox[1] + b.bbox[3]) / 2 <= y1 + 2]
     return " ".join(b.text for b in sorted(inside, key=lambda b: (b.bbox[1], b.bbox[0])))
+
+
+def _is_boxed_text(ctx, o):
+    """A framed algorithm, definition or problem statement. The detected box often holds only the body of an
+    algorithm, with its "Algorithm 1" title and Input/Output lines just above it."""
+    if BOXED_RE.search(_text_inside(ctx, o)):
+        return True
+    text = _text_inside(ctx, o, above=60)
+    if re.search(r"\bAlgorithm\s+\d|(?:^|\s)(?:Input|Require):", text):
+        return True
+    kw = len(PSEUDO_KW_RE.findall(text))
+    return kw >= 2 or kw >= 1 and bool(PSEUDO_ARROW_RE.search(text))
 
 
 @rule("F-CAP-12", "captions", "Hình/bảng phải có caption",
@@ -261,7 +288,7 @@ def uncaptioned(ctx):
         if page_caps or (o["kind"] == "table" and any(
                 c["kind"] == "table" for c in caption_pages.get(o["page"] - 1, []))):
             continue
-        if BOXED_RE.search(_text_inside(ctx, o)):
+        if _is_boxed_text(ctx, o):
             continue                         # a framed algorithm, definition or problem statement is not a figure
         bad.append(o)
     if not bad:

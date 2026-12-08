@@ -77,7 +77,14 @@ export interface RuleResult {
   owner?: string            // checked by another module (e.g. "References"), so not by Format
 }
 
-export interface Rejected { rule_id: string; title: string; message: string }
+export interface Rejected {
+  code?: string
+  stage?: string
+  label?: string
+  rule_id: string
+  title: string
+  message: string
+}
 
 export interface FormatReport {
   template: { template_id: string; name: string; version: string; description: string }
@@ -141,7 +148,7 @@ export interface Job {
     & Partial<Record<RefStatus, number>>
   consistency?: { available: boolean; findings: number; incompatible: number; unusual: number; error?: string | null }
   memory?: {
-    available: boolean; matches: number; local_alerts?: number; top_similarity: number; max_lexical?: number
+    available: boolean; skipped?: boolean; matches: number; local_alerts?: number; top_similarity: number; max_lexical?: number
     top_semantic?: number; corpus_papers?: number; query_chunks?: number; schema?: string
     top_title?: string | null; top_batch?: string | null
     in_memory: boolean; error?: string | null
@@ -226,7 +233,7 @@ export interface MemoryMatch {
   source_pdf_available?: boolean
 }
 export interface MemoryReport {
-  schema: string; available: boolean; error?: string | null; in_memory: boolean
+  schema: string; available: boolean; skipped?: boolean; error?: string | null; in_memory: boolean
   corpus?: { backend: string; search_mode?: string; papers: number; by_source: Record<string, number>; chunks: number }
   query_chunks?: number; threshold?: number; local_lexical_threshold?: number; top_k?: number
   matches: MemoryMatch[]; local_alerts?: MemoryMatch[]; related: MemoryMatch[]; elapsed_ms?: number

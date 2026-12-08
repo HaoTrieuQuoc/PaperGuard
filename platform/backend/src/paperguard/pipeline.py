@@ -11,6 +11,7 @@ from pathlib import Path
 from .format_engine.core import run_rules
 from .ir.builder import build_paper_ir, paper_ir_to_json
 from .parsing.document import parse_document
+from .preflight import build_preflight_rejection, check_preflight
 from .references import offline_check
 
 STAGES = ["parse", "layout", "structure", "format", "consistency"]
@@ -29,6 +30,21 @@ def run_pipeline(pdf_path: str | Path, engine, template: dict, pool=None, on_sta
     t = stage("parse")
     doc = parse_document(str(pdf_path), pool)
     timings["parse_ms"] = round((time.perf_counter() - t) * 1000, 1)
+
+    rej = check_preflight(doc)
+    if rej is not None:
+        paper_json, report = build_preflight_rejection(doc, Path(pdf_path).name, template, rej)
+        timings.update(
+            layout_ms=0.0,
+            structure_ms=0.0,
+            format_ms=0.0,
+            consistency_ms=0.0,
+            references_ms=0.0,
+            total_ms=round((time.perf_counter() - t_all) * 1000, 1),
+            pages=doc.n_pages,
+        )
+        timings["ms_per_page"] = round(timings["total_ms"] / max(doc.n_pages, 1), 1)
+        return {"paper": paper_json, "format": report, "references": None, "consistency": None, "timings": timings}
 
     t = stage("layout")
     layout = engine.predict(doc.pages, n_pages=doc.n_pages)

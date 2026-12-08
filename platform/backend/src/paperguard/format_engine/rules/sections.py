@@ -305,12 +305,26 @@ def empty_heading(ctx):
     return Outcome(out[:10], f"{len(out)} đề mục rỗng")
 
 
+def _run_in(ctx, s):
+    """Text continues on the heading's line, right of it (in a block of its own, or in the paragraph block that
+    swallowed the heading line): the heading runs into its paragraph."""
+    x0, y0, x1, y1 = s["bbox"]
+    mid = (y0 + y1) / 2
+    return any(b.page == s["page"] and b.id != s["block"] and b.bbox[1] - 1 <= mid <= b.bbox[3] + 1
+               and b.bbox[2] > x1 + 5 for b in ctx.ir["blocks"])
+
+
 @rule("N-SEC-17", "sections", "Đề mục không kết thúc bằng dấu chấm",
       "Đề mục cấp 1 và 2 của LNCS không có dấu chấm cuối (chỉ đề mục chạy cấp 3, 4 mới kết thúc bằng dấu chấm).",
       "llncs.cls \section, \subsection", "info")
 def heading_period(ctx):
     bad = [s for s in ctx.ir["sections"] if s["numbered"] and s["level"] in (1, 2)
            and s["title"].endswith(".") and not re.search(r"\b(?:al|etc|vs|e\.g|i\.e)\.$", s["title"])]
+    # an unnumbered section-level heading on a line of its own ("Acknowledgements." above its paragraph); a run-in
+    # heading with its text on the same line ("Acknowledgments. This work was…", llncs credits) keeps its period
+    bad += [s for s in ctx.ir["sections"] if not s["numbered"] and s["level"] == 1 and s["text"].endswith(".")
+            and not _run_in(ctx, s)]
+    bad.sort(key=lambda s: s["order"])
     if not bad:
         return Outcome(measured="không đề mục nào có dấu chấm cuối")
     return Outcome([Finding(f"Đề mục “{s['text'][:60]}” kết thúc bằng dấu chấm.", [ev(s)], expected=s["text"].rstrip("."),

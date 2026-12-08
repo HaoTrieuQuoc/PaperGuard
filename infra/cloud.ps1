@@ -29,13 +29,17 @@ function Get-TfOutput([string]$Name) {
 
 $InstanceId = Get-TfOutput "ec2_instance_id"
 $WebUrl = Get-TfOutput "web_url"
-$PublicIp = Get-TfOutput "ec2_public_ip"
+
+# The public IP changes on every start (Terraform output goes stale or empty), so ask AWS.
+function Get-PublicIp {
+    & aws ec2 describe-instances --profile $Profile --region $Region --instance-ids $InstanceId --query "Reservations[0].Instances[0].PublicIpAddress" --output text
+}
 
 switch ($Action) {
     "status" {
         $state = & aws ec2 describe-instances --profile $Profile --region $Region --instance-ids $InstanceId --query "Reservations[0].Instances[0].State.Name" --output text
         Write-Host "EC2 Instance : $InstanceId ($state)"
-        Write-Host "EC2 Public IP: $PublicIp"
+        Write-Host "EC2 Public IP: $(Get-PublicIp)"
         Write-Host "Web URL      : $WebUrl"
     }
 
@@ -45,6 +49,7 @@ switch ($Action) {
         Write-Host "Waiting for EC2 to reach running state..."
         & aws ec2 wait instance-running --profile $Profile --region $Region --instance-ids $InstanceId
         Write-Host "EC2 is running! Waiting for backend HTTP (port 80)..."
+        $PublicIp = Get-PublicIp
         for ($i = 0; $i -lt 30; $i++) {
             try {
                 $r = Invoke-WebRequest -Uri "http://$PublicIp/api/jobs" -TimeoutSec 3 -UseBasicParsing
@@ -75,7 +80,7 @@ switch ($Action) {
         & aws s3 sync (Join-Path $PSScriptRoot "..\platform\web\dist") "s3://$WebBucket" --delete --profile $Profile --region $Region
         Write-Host "Invalidating CloudFront cache ($DistId)..."
         & aws cloudfront create-invalidation --distribution-id $DistId --paths "/*" --profile $Profile | Out-Null
-        Write-Host "Frontend deployed: $CloudFrontUrl" -ForegroundColor Green
+        Write-Host "Frontend deployed: $WebUrl" -ForegroundColor Green
     }
 
     "sync-models" {

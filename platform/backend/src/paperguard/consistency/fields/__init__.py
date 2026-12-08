@@ -167,7 +167,8 @@ PREV_VAL_IN_LIST = re.compile(
     r"(?<![A-Za-z0-9_.\-/])([-−+]?\d+(?:,\d{3})*(?:\s*\.\s*\d+)?\s*%?)\s*(?:,\s*and|,|and|or|to|/|–|-)\s*$", re.I
 )
 LR_NOT_BASE = re.compile(r"(?i)^\s*(multipliers?|decay|schedul\w*|warm-?up|scal(e|ing))\b")  # "learning rate multiplier of 0"
-METRIC_AFTER = re.compile(r"^\s*(?:in\s+)?$")         # "+13.5 mIoU", "a drop of 3.7 in mIoU": the metric follows
+# "+13.5 mIoU", "a drop of 3.7 in mIoU", "a 5% promotion of accuracy": the metric follows
+METRIC_AFTER = re.compile(r"^\s*(?:in\s+|(?:[A-Za-z]+\s+){1,2}(?:of|in)\s+(?:the\s+)?)?$")
 CLAUSE_BREAK = re.compile(r"(?i);|\b(?:while|whereas|although|though|however)\b")
 NON_METRIC_VAL_AFTER = re.compile(
     r"(?i)^\s*(?:of\s+(?:the\s+)?(?:data|dataset|training|test|val\w*|samples?|images?|tokens?|parameters?|weights?|pixels?|frames?)"
@@ -176,13 +177,95 @@ NON_METRIC_VAL_AFTER = re.compile(
 DATASET_SPLIT_TAIL = re.compile(r"(?i)\s+(?:val|validation|test|dev|train|training|benchmark|dataset|split)$")
 
 
+# a hyperparameter value with its sign: "batch size of -1", "momentum −0.5", "steps= -3". Not "10 − 4" (an exponent
+# or a range: a number before the sign) and not "ResNet-50" (a letter right before the sign)
+SIGN_BEFORE = re.compile(r"(?:^|[\s=(:])([-−])\s?$")
+NUM_BEFORE_SIGN = re.compile(r"\d\s*$")
+SIGN_ONLY_TAIL = re.compile(r"^\s?\d+(?:,\d{3})*(?:\.\d+)?")
+# "-1 epochs", "99999 training epochs", "-2 K iterations", "0 steps": a count written before its name
+COUNT_BEFORE = re.compile(r"(?<![\w.,\-−])([-−]?\d+(?:,\d{3})*(?:\.\d+)?(?:\s?[kKM](?![\w]))?)\s*"
+                          r"((?:training\s+|warm-?up\s+)?(?:epochs?|iterations?|iters|steps?))\b(?!\s*sizes?\b)", re.I)
+# the value after a tagged hyperparameter name: "momentum -0.5", "learning rate of 0.001", "batch size is set to 32"
+VALUE_AFTER_NAME = re.compile(r"^(?:\s+\w+){0,2}?\s*(?:of|is|was|=|to|as|:)?\s*(?:set\s+to\s+|fixed\s+to\s+)?"
+                              r"((?<![\d.])[-−]?\s?" + R.NUM + r")")
+
+
+# a negative cost the tagger missed: "-5 FPS", "about -3 seconds to upscale a frame", "-2M parameters"
+NEG_COST = re.compile(r"(?<![\w.\-−])([-−]\s?\d+(?:,\d{3})*(?:\.\d+)?(?:\s?[KMGB](?![a-z]))?)\s*"
+                      r"(FPS|fps|frames per second|parameters|params|seconds?|secs?|ms|milliseconds|hours?|G?FLOPs)\b")
+
+
+def _backfill_cost(text: str, spans: list[dict]) -> list[dict]:
+    spans = list(spans)
+    for m in NEG_COST.finditer(text):
+        (vs, ve), (us, ue) = m.span(1), m.span(2)
+        if any(x["s"] < ue and us < x["e"] and x["label"] != "METRIC" for x in spans):
+            continue
+        val = next((x for x in spans if x["label"] == "VALUE" and x["s"] < ve and vs < x["e"]), None)
+        if val is not None:
+            val["s"] = min(val["s"], vs)                 # the tagger kept "5" of "-5 FPS"
+        elif any(x["s"] < ve and vs < x["e"] for x in spans):
+            continue
+        else:
+            spans.append({"s": vs, "e": ve, "label": "VALUE"})
+        if not any(x["label"] == "METRIC" and x["s"] < ue and us < x["e"] for x in spans):
+            spans.append({"s": us, "e": ue, "label": "METRIC"})
+    return spans
+
+
+def _signed_hvalue(text: str, x: dict) -> None:
+    """Pull a minus sign the tagger left out into the value, or the number into a value tagged as the sign alone."""
+    raw = text[x["s"]:x["e"]].strip()
+    if raw in ("-", "−"):
+        m = SIGN_ONLY_TAIL.match(text[x["e"]:])
+        if m:
+            x["e"] += m.end()
+        return
+    if not raw[:1].isdigit():
+        return
+    w = text[max(0, x["s"] - 3):x["s"]]
+    m = SIGN_BEFORE.search(w)
+    if m and not NUM_BEFORE_SIGN.search(text[:x["s"] - (len(w) - m.start(1))]):
+        x["s"] -= len(w) - m.start(1)
+
+
+def _backfill_hparams(text: str, spans: list[dict]) -> list[dict]:
+    """Hyperparameter settings the tagger missed: a count before its name ("-1 epochs", "99999 epochs"), and the
+    value after a tagged name that has none ("momentum -0.5")."""
+    spans = list(spans)
+    taken = lambda s, e: any(x["s"] < e and s < x["e"] for x in spans)
+    for m in COUNT_BEFORE.finditer(text):
+        (vs, ve), (ns, ne) = m.span(1), m.span(2)
+        if taken(ns, ne) and not any(x["label"] == "HPARAM_NAME" and x["s"] < ne and ns < x["e"] for x in spans):
+            continue                                     # the word is tagged as something else
+        if CITE_OPEN.search(text[:vs]) and CITE_CLOSE.match(text[ve:]):
+            continue
+        if not taken(ns, ne):
+            spans.append({"s": ns, "e": ne, "label": "HPARAM_NAME"})
+        if not taken(vs, ve):
+            spans.append({"s": vs, "e": ve, "label": "HPARAM_VALUE"})
+    for n in [x for x in spans if x["label"] == "HPARAM_NAME"]:
+        if K.hparam_family(text[n["s"]:n["e"]])[0] in (None, "epochs", "steps"):
+            continue                                     # a count is written before its name: "for 300 epochs using 1%"
+        m = VALUE_AFTER_NAME.match(text[n["e"]:n["e"] + 40])
+        if not m:
+            continue
+        vs, ve = n["e"] + m.start(1), n["e"] + m.start(1) + len(m.group(1).rstrip())
+        if not taken(n["e"], ve):                        # nothing tagged between the name and the number
+            spans.append({"s": vs, "e": ve, "label": "HPARAM_VALUE"})
+    return spans
+
+
 def clean_spans(text: str, spans: list[dict]) -> list[dict]:
     """Fix the tagger's spans before linking: citation numbers are no values, "10 −6" is one value (10^-6),
     truncated decimals ("0" before ".9" or "0 . 9") and split "%" are joined, missed numbers in a value list
-    ("45% and 50% mAP") are backfilled, and letterless METRIC spans are dropped."""
+    ("45% and 50% mAP") are backfilled, and letterless METRIC spans are dropped. A hyperparameter value keeps its
+    minus sign, and settings the tagger missed ("-1 epochs", "momentum -0.5") are added."""
     out = []
-    for x in sorted(spans, key=lambda s: (s["s"], s["e"])):
+    for x in sorted(_backfill_cost(text, _backfill_hparams(text, [dict(s) for s in spans])), key=lambda s: (s["s"], s["e"])):
         x = dict(x)
+        if x["label"] == "HPARAM_VALUE":
+            _signed_hvalue(text, x)
         if x["label"] in ("VALUE", "HPARAM_VALUE"):
             if CITE_OPEN.search(text[:x["s"]]) and CITE_CLOSE.match(text[x["e"]:]):
                 continue
@@ -436,6 +519,11 @@ class CompatChecker:
                 rule = K.judge_metric_value(p["a"], p["b"], p["text"], p["b_span"][0])
                 if rule not in FLAG:
                     lab = "COMPATIBLE" if rule == "COMPATIBLE" else "UNKNOWN"
+            elif p["type"] == "METRIC-VALUE" and "text" in p and \
+                    K.metric_value_impossible(p["a"], p["b"], p["text"], p["b_span"][0]):
+                # and the other way round: "mIoU 141", "NaN % accuracy", "-5 FPS" are wrong whatever the model reads
+                p["label"], p["by"] = "INCOMPATIBLE", "rule"
+                continue
             p["label"], p["by"] = lab, "model"
         return pairs
 

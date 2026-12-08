@@ -187,7 +187,14 @@ def run_rules(ir: dict, template: dict) -> dict:
                 findings.append(d)
                 res["finding_ids"].append(fid)
             if rid in reject_on:
-                rejected = {"rule_id": rid, "title": spec.title, "message": out.findings[0].message}
+                rejected = {
+                    "code": "WRONG_TEMPLATE",
+                    "rule_id": rid,
+                    "stage": "format",
+                    "label": "Sai mẫu",
+                    "title": spec.title,
+                    "message": out.findings[0].message,
+                }
         results.append(res)
     results.sort(key=lambda r: list(RULES).index(r["rule_id"]))      # report order stays the registry order
     applicable = [r for r in results if r["status"] in ("pass", "fail") and r["tier"] == "core"]

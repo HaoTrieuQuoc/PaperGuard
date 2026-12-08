@@ -16,9 +16,9 @@ from ..references.ligatures import repair
 from ..layout.features import CLASS_NAMES, SANS_RE, THIN_RULES_FRAC, UNKNOWN_RE, font_group, style_flags
 
 CAPTION_RE = re.compile(r"^(?P<label>Fig(?:ure)?s?\.?|FIGURE|Tab(?:le)?\.?|TABLE|Algorithm|ALGORITHM|Listing)"
-                        r"\s*(?P<num>[A-Z]?\d+(?:\.\d+)?)(?P<sep>[.:|])?", re.I)
+                        r"\s*(?P<num>[A-Z]?\d+(?:\.\d+)?)(?:\s?(?P<sep>[.:|?;!]))?", re.I)
 FUZZY_CAPTION_RE = re.compile(r"^(?P<label>[A-Za-z][A-Za-z0-9@!$_.]{1,14}?\.?)"
-                              r"\s+(?P<num>[A-Z]?\d+(?:\.\d+)?)(?P<sep>[.:|])?(?=\s|$)")
+                              r"\s+(?P<num>[A-Z]?\d+(?:\.\d+)?)(?:\s?(?P<sep>[.:|?;!]))?(?=\s|$)")
 _LEET_MAP = str.maketrans({"@": "a", "4": "a", "1": "i", "!": "i", "0": "o", "3": "e", "5": "s", "$": "s", "7": "t"})
 
 
@@ -217,9 +217,16 @@ def _body_stats(blocks, sizes, fonts, pages):
             per_page[b.page].append(b)
         bounds = {pg: [float(np.median([b.bbox[0] for b in bs])), float(np.median([b.bbox[2] for b in bs]))]
                   for pg, bs in per_page.items()}
+        # a page whose wide blocks are mostly an indented list has a median left edge inside the text area: the
+        # area of a page is never narrower than that of the pages with the same parity
+        parity_fb = {}
         for parity in (0, 1):
             same = [v for pg, v in bounds.items() if pg % 2 == parity] or list(bounds.values())
-            fb = [float(np.median([v[0] for v in same])), float(np.median([v[1] for v in same]))]
+            parity_fb[parity] = [float(np.median([v[0] for v in same])), float(np.median([v[1] for v in same]))]
+        for pg, v in bounds.items():
+            fb = parity_fb[pg % 2]
+            bounds[pg] = [min(v[0], fb[0]), max(v[1], fb[1])]
+        for parity, fb in parity_fb.items():
             for pg in pages:
                 if pg["page"] % 2 == parity and pg["page"] not in bounds:
                     bounds[pg["page"]] = fb

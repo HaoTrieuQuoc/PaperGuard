@@ -51,11 +51,12 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
   useEffect(() => {
     alive.current = true
     let stop = false
+    if (result.format.rejected) return () => { stop = true; alive.current = false }
     api.memory(id).then(r => {
       if (!stop) setRep(r)
     }).catch(e => { if (!stop) setErr(String(e.message ?? e)) })
     return () => { stop = true; alive.current = false }
-  }, [id])
+  }, [id, result.format.rejected])
 
   const allItems = useMemo(
     () => [...(rep?.matches ?? []), ...(rep?.local_alerts ?? []), ...(rep?.related ?? [])],
@@ -145,7 +146,25 @@ function MemoryWorkspace({ id, result }: { id: string; result: JobResult }) {
   }
 
   if (err) return <div className="card pad"><div className="alert bad">{err}</div></div>
+  if (result.format.rejected) {
+    return (
+      <div className="card pad">
+        <div className="alert warn">
+          <b>Paper Memory đã được bỏ qua:</b> {result.format.rejected.message}
+        </div>
+      </div>
+    )
+  }
   if (!rep) return <MemoryLoadingState />
+  if (rep.skipped) {
+    return (
+      <div className="card pad">
+        <div className="alert warn">
+          <b>Paper Memory đã được bỏ qua</b> do bài bị từ chối ở bước kiểm tra trước đó.
+        </div>
+      </div>
+    )
+  }
   if (rep.error) return <div className="card pad"><div className="alert bad">Module lỗi: {rep.error}</div></div>
 
   const thresholdPct = Math.round((rep.threshold ?? 0.25) * 100)

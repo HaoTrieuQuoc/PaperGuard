@@ -30,7 +30,8 @@ METRICS = {
               r"Chamfer distance|CD(L\d)?|WER|CER|ATE|RPE|angular error|acceleration error|L2 error|1PE)$", "nonneg", 0, 1e4),
     "text": (M + r"^(BLEU(-\d)?|ROUGE(-\w)?|METEOR|CIDEr(-\w)?|SPICE)$", "nonneg", 0, 200),
     "cost": (M + r"^(G?FLOPs|FLOPS|G?MACs|params|#params?|(# of )?(trainable )?parameters|parameter count|latency|FPS|"
-             r"throughput|(peak )?memory( footprint)?|training times?|rendering time|inference time|power (consumption|usage))$",
+             r"throughput|(peak )?memory( footprint)?|training times?|rendering time|inference time|power (consumption|usage)|"
+             r"frames per second|seconds?|secs?|ms|milliseconds|minutes|hours?)$",
              "nonneg", 0, 1e12),
 }
 
@@ -70,12 +71,39 @@ def parse_value(v):
     return x, (m.group(2) or "")
 
 
+# "NaN %", "Inf %", "∞": no metric or hyperparameter takes a value that is not a finite number
+NONFINITE = re.compile(r"(?i)^\s*[-−+]?\s*(?:(?:nan|inf(?:inity)?)\b|∞)")
+
+
+def is_nonfinite(value):
+    return bool(NONFINITE.match(value))
+
+
+def metric_value_impossible(metric, value, text=None, s=None):
+    """A value no reading of the sentence can make right, so the rule outranks the classifier: not a finite number,
+    a bounded metric (accuracy, mAP, IoU, …) above 100, or a negative cost (FPS, parameters, seconds) that is no
+    change."""
+    fam, spec = metric_family(metric)
+    if fam is None:
+        return False
+    if is_nonfinite(value):
+        return True
+    x, unit = parse_value(value)
+    if x is None or text is not None and is_delta(text, s, value):
+        return False
+    if spec[1] == "bounded":
+        return x > 100
+    return fam == "cost" and x < 0
+
+
 def is_delta(text, s, value):
     return bool(DELTA_CUE.search(text[max(0, s - 30):s])) or value.strip().endswith("%p") or value.strip()[:1] in "+±"
 
 
 def judge_metric_value(metric, value, text=None, s=None):
     fam, spec = metric_family(metric)
+    if fam is not None and is_nonfinite(value):
+        return "INCOMPATIBLE"
     x, unit = parse_value(value)
     if fam is None or x is None:
         return "UNKNOWN"
@@ -109,7 +137,7 @@ HPARAMS = {
     "lr": (H + r"\b((initial|base|peak|max(imum)?|min(imum)?)\s+)?(learning rates?|lr)\b", "lr", 1e-7, 1.0),
     "batch": (H + r"\b(mini-?)?batch[- ]?sizes?\b", "count", 1, 65536),
     "epochs": (H + r"\b(training\s+|warm-?up\s+)?epochs?\b", "count", 1, 10000),
-    "steps": (H + r"\b(training\s+|warm-?up\s+|sampling\s+|denoising\s+)?(steps?|iterations?|iters?)\b", "count", 1, 1e7),
+    "steps": (H + r"\b(training\s+|warm-?up\s+|sampling\s+|denoising\s+)?(steps?(?!\s*sizes?\b)|iterations?|iters?)\b", "count", 1, 1e7),
     "dims": (H + r"\b(hidden (dimension|size|dim)|embedding (dimension|size)|LoRA rank|rank|patch size|beam size|"
              r"number of (heads|layers|blocks|tokens|queries))\b", "count", 1, 1e5),
     "wd": (H + r"\bweight[- ]decay\b", "nonneg", 0, 0.5),
@@ -155,6 +183,8 @@ def judge_hparam(name, value):
     x, frac = parse_hvalue(value)
     if fam == "lr" and SCHEDULE.search(value):
         return "COMPATIBLE"
+    if fam is not None and is_nonfinite(value):
+        return "INCOMPATIBLE"
     if x is None and not re.search(r"\d", value):
         return None                      # a non-numeric value that is no schedule: not a setting pair
     if fam is None or x is None:

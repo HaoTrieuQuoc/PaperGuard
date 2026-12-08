@@ -103,11 +103,6 @@ class JobManager(MemoryJobsMixin):
                batch: str = "") -> dict:
         sha = hashlib.sha256(pdf_bytes).hexdigest()
         key = json.dumps(overrides or {}, sort_keys=True)
-        with self.lock:
-            for job in self.jobs.values():          # same file + template + options + batch: reuse the finished result
-                if job["sha256"] == sha and job["template"] == template_id and job.get("overrides_key") == key \
-                        and job.get("batch", "") == batch and job["status"] == "done" and "references" in job:
-                    return job
         jid = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
         d = self.root / jid
         d.mkdir(parents=True)
@@ -355,7 +350,9 @@ class JobManager(MemoryJobsMixin):
                     "core": fmt["summary"].get("core")})
                 refs = res.get("references") or {}
                 job["references"] = self._ref_summary(refs) if refs else {"status": "skipped"}
-                if self.mem_cfg.get("enabled", True):
+                if fmt.get("rejected"):
+                    job["memory"] = {"available": False, "skipped": True}
+                elif self.mem_cfg.get("enabled", True):
                     try:
                         self.memory(jid, rerun=True)
                     except Exception:

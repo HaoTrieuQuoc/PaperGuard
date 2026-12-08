@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { ConsReport, JobResult, MemoryReport, RefCounts, RefReport } from '../types'
-import { STAGE_VI } from '../labels'
+import { STAGE_VI, rejectionLabel, rejectionTitle } from '../labels'
 import { buildIssues } from '../issues'
 import overviewCss from '../styles/overview.css?inline'   // mounted with the component only
 
@@ -81,9 +81,10 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
     let stop = false
     setMemReport(null)
     setMemFailed(false)
+    if (format.rejected) return
     api.memory(id).then(r => { if (!stop) setMemReport(r) }).catch(() => { if (!stop) setMemFailed(true) })
     return () => { stop = true }
-  }, [id])
+  }, [id, format.rejected])
 
   const navigate = (tab: string, rule?: string) => {
     if (onGo) onGo(tab, rule)
@@ -94,6 +95,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
   useEffect(() => {
     let stop = false
     let timer: number | undefined
+    if (format.rejected) return
     const loadRefs = () => {
       api.references(id).then(r => {
         if (stop) return
@@ -105,7 +107,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
     }
     loadRefs()
     return () => { stop = true; window.clearTimeout(timer) }
-  }, [id])
+  }, [id, format.rejected])
 
   const passed = format.rules.filter(r => r.status === 'pass' && r.tier !== 'advisory').length
   const totalCore = core?.applicable ?? (passed + todo.length)
@@ -129,13 +131,13 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
 
   // Build 4-module Ribbon data (strict 3 colors: err=red, ok=green, run=blue)
   const formatRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
-    ? { status: 'err', val: 'Sai mẫu', sub: rejected.message }
+    ? { status: 'err', val: rejectionLabel(rejected), sub: rejected.message }
     : todo.length > 0
     ? { status: 'err', val: `${todo.length} Cần sửa`, sub: `${passed}/${totalCore} Đạt${tips ? ` · ${tips} gợi ý` : ''}` }
     : { status: 'ok', val: 'Đạt chuẩn', sub: `${passed}/${totalCore} Đạt${tips ? ` · ${tips} gợi ý` : ''}` }
 
   const refRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
-    ? { status: 'err', val: 'Bỏ qua', sub: 'Bài sai cấu trúc mẫu LNCS' }
+    ? { status: 'err', val: 'Bỏ qua', sub: rejectionTitle(rejected) }
     : !refReport
     ? { status: 'run', val: 'Đang tải…', sub: 'Kết nối Crossref / OpenAlex' }
     : refRunning
@@ -155,7 +157,7 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
       }
 
   const consRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
-    ? { status: 'err', val: 'Bỏ qua', sub: 'Bài sai cấu trúc mẫu LNCS' }
+    ? { status: 'err', val: 'Bỏ qua', sub: rejectionTitle(rejected) }
     : consFailed || consReport?.error || (consReport && !consReport.available)
     ? { status: 'err', val: 'Chưa chạy', sub: consReport?.error || consReport?.reason || 'Model chưa sẵn sàng' }
     : !consReport
@@ -172,8 +174,9 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
         sub: `${consReport.n_pairs ?? 0} cặp kiểm tra · ${consNamed}/3 field`,
       }
 
-  const memRibbon: { status: RibbonStatus; val: string; sub: string } =
-    memFailed || memReport?.error || (memReport && !memReport.available)
+  const memRibbon: { status: RibbonStatus; val: string; sub: string } = rejected
+    ? { status: 'err', val: 'Bỏ qua', sub: rejectionTitle(rejected) }
+    : memFailed || memReport?.error || (memReport && !memReport.available)
       ? { status: 'err', val: 'Chưa chạy', sub: memReport?.error || 'Paper Memory chưa sẵn sàng' }
       : !memReport
       ? { status: 'run', val: 'Đang quét…', sub: 'Đối chiếu ngữ nghĩa & từ vựng' }
@@ -348,14 +351,14 @@ export default function Overview({ id, result, onGo, onSelectTab, onSelectIssue 
 
           <div
             className={`ov-r-cell ${memRibbon.status}`}
-            onClick={() => memReport?.available && navigate('memory')}
+            onClick={() => !rejected && memReport?.available && navigate('memory')}
             role="button"
             tabIndex={0}
-            onKeyDown={e => e.key === 'Enter' && memReport?.available && navigate('memory')}
+            onKeyDown={e => e.key === 'Enter' && !rejected && memReport?.available && navigate('memory')}
           >
             <div className="ov-r-head">
               <span>Paper Memory</span>
-              {memReport?.available && <span className="ov-r-link">Chi tiết →</span>}
+              {!rejected && memReport?.available && <span className="ov-r-link">Chi tiết →</span>}
             </div>
             <div className={`ov-r-val ${memRibbon.status}`}>
               {renderRibbonIcon(memRibbon.status, true)}

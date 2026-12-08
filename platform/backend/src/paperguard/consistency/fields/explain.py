@@ -74,6 +74,10 @@ def _metric_value(f):
     fam, spec = K.metric_family(a)
     x, unit = K.parse_value(b)
     model = f.get("by") == "model"
+    if fam is not None and K.is_nonfinite(b):
+        return {"why": f"{a} là {METRIC_VI[fam]}; “{b}” không phải một số hữu hạn nên không thể là kết quả đo.",
+                "fix": f"Thay “{b}” bằng số đo thật của {a}, hoặc kiểm tra lỗi khi xuất số liệu (NaN/Inf thường do "
+                       f"chia cho 0 hoặc lỗi định dạng)."}
     if fam is None or x is None:
         return {"why": f"Bảng kiến thức chưa có khoảng giá trị cho “{a}”, nên đây là đánh giá riêng của Model 3 (SciBERT) "
                        f"dựa trên ngữ cảnh câu. Thường gặp khi Model 2 nhận nhầm một cụm từ là metric hoặc ghép nhầm số.",

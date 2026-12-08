@@ -2,6 +2,7 @@
 import re
 from collections import Counter
 
+from ...preflight import VI_ONLY, VI_WORD_RE
 from ..core import Finding, Outcome, ev, rule
 from .typography import SMALL_OK_RE
 
@@ -13,6 +14,12 @@ DEC_ZERO_RE = re.compile(r"(?<![\w\[({,.\-])0,\d{1,4}(?![\d,}\])])")
 DEC_UNIT_RE = re.compile(r"(?<![\w\[({,.\-])[1-9]\d{0,2},\d{1,2}(?=\s?(?:%|dB|ms|GB|MB|pt|cm|mm)\b|\s?%)")
 
 
+def _in_brackets(text, m):
+    """"{ 0,1 }": spans of a formula in different fonts are joined with spaces, so the brace is not next to the digit."""
+    before, after = text[:m.start()].rstrip(), text[m.end():].lstrip()
+    return before[-1:] in ("{", "[", "(") or after[:1] in ("}", "]", ")")
+
+
 @rule("N-WRITE-01", "writing", "Dấu thập phân là dấu chấm",
       "Bài tiếng Anh viết số thập phân bằng dấu chấm (0.85), không dùng dấu phẩy kiểu tiếng Việt (0,85).",
       "Springer LNCS Author Guidelines (English) · SI/ISO 80000 trong văn bản tiếng Anh", "warning")
@@ -20,7 +27,7 @@ def decimal_separator(ctx):
     hits = []
     for b in ctx.blocks("body_text", "abstract_block", "caption", "table"):
         for rx in (DEC_ZERO_RE, DEC_UNIT_RE):
-            hits += [(b, m.group(0)) for m in rx.finditer(b.text)]
+            hits += [(b, m.group(0)) for m in rx.finditer(b.text) if not _in_brackets(b.text, m)]
     if not hits:
         return Outcome(measured="không thấy số thập phân viết bằng dấu phẩy")
     by_block = {}
@@ -30,11 +37,6 @@ def decimal_separator(ctx):
                             expected=ts[0].replace(",", "."), actual=ts[0],
                             suggestion="Đổi dấu phẩy thập phân thành dấu chấm trong bảng, hình và thân bài.")
                     for b, ts in list(by_block.values())[:10]], f"{len(hits)} số dùng dấu phẩy thập phân")
-
-
-# letters that only Vietnamese uses (â, ê, ô, ã… also appear in French or Portuguese names)
-VI_ONLY = set("ăắằẳẵặđơớờởỡợưứừửữựạảẹẻẽịỉọỏụủỵỷỹỳấầẩẫậếềểễệốồổỗộ")
-VI_WORD_RE = re.compile(r"[^\W\d_]+")
 
 
 def _vi_words(text):

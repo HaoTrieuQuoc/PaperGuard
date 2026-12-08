@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { Job, JobResult } from '../types'
-import { JOB_TABS as TABS, STAGE_VI, fmtMs } from '../labels'
+import { JOB_TABS as TABS, STAGE_VI, fmtMs, rejectionTitle } from '../labels'
 import { useJobGrading, type ModuleKey } from '../hooks/useGrading'
 import Overview from '../components/Overview'
 import FormatTab from '../components/FormatTab'
@@ -187,7 +187,7 @@ export default function JobView({ id, tab, focus }: { id: string; tab: string; f
           <div className="rejection-banner">
             <span className="rej-icon"><AlertIcon /></span>
             <div>
-              <b>Chẩn đoán sai mẫu: Bài không đúng mẫu chuẩn Springer LNCS</b>
+              <b>{rejectionTitle(rejected)}</b>
               <p>
                 {rejected.message || 'Phát hiện bài trình bày theo mẫu hai cột (chuẩn IEEE/ACM) hoặc cấu trúc không tương thích. Toàn bộ đối soát chi tiết được tạm dừng để tránh báo lỗi giả định dây chuyền.'}
               </p>

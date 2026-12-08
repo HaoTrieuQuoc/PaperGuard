@@ -731,6 +731,19 @@ const COMPARISON_FIELDS: FieldDef[] = [
   { key: 'Loại ấn phẩm', label: 'Loại tài liệu', yours: () => null, found: e => e.match?.type },
 ]
 
+function cleanRefText(text: string): string {
+  return text.replace(/^\s*(?:\[\d+\]|\d+\.)\s*/, '').trim()
+}
+
+function scholarQuery(e: RefEntry): string {
+  const title = (e.parsed.title ?? '').trim()
+  const words = title.split(/\s+/).filter(Boolean)
+  if (title.length >= 12 && words.length >= 2 && !/^\d{4}[a-z]?$/i.test(title)) {
+    return title
+  }
+  return cleanRefText(e.text).slice(0, 240)
+}
+
 function DetailPanel({ id, e }: { id: string; e: RefEntry }) {
   const [citeIdx, setCiteIdx] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
@@ -743,11 +756,11 @@ function DetailPanel({ id, e }: { id: string; e: RefEntry }) {
 
   const diffSet = useMemo(() => new Set(e.diffs.map(d => d.field.toLowerCase())), [e.diffs])
   const activeCite = citeIdx != null && e.cited_at[citeIdx] ? e.cited_at[citeIdx] : null
-  const queryParam = encodeURIComponent(e.parsed.title || e.text.slice(0, 160))
+  const queryParam = encodeURIComponent(scholarQuery(e))
   const cleanDOI = (e.parsed.doi || e.match?.doi || '').replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
 
   const handleCopyText = () => {
-    navigator.clipboard.writeText(e.text)
+    navigator.clipboard.writeText(cleanRefText(e.text))
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }

@@ -110,11 +110,19 @@ def parse_entry(raw: str) -> dict:
     # IEEE titles end with ',"' or '."'; prefer that closing so inner quotes ('"Japan Live Dashboard" for ...') survive
     q = re.search(r"[“\"](.+?)[,.][”\"]", text) or QUOTED_RE.search(text)
     apa = re.match(r"^(.+?)\s*\((1[6-9]\d\d|20[0-4]\d)[a-z]?(?:,[^)]{0,30})?\)\.?\s*(.+)$", text)
+    dot_year = re.match(r"^(.+?)\.\s+(1[6-9]\d\d|20[0-4]\d)[a-z]?\.\s+(.+)$", text)
     colon = re.match(r"^([^:]{2,400}?[A-Z]\.(?:-?[A-Z]\.)*|[^:]{2,400}?et al\.?):\s*(.+)$", text)
     # "Surname, I., Surname, I., & Surname, I. Title. Venue, year" (author list then title, no colon/parens)
     plain = re.match(r"^((?:(?:&\s*|and\s+)?[A-Z][\w'\-]+(?:\s[\w'\-]+){0,3},\s*(?:[A-Z]\.\s?-?)+,?\s*)+(?:et al\.,?)?)\s*(?=[A-Z0-9])(.+)$", text)
     if colon and q and colon.end(1) < q.start():
         q = None                                                          # quotes inside an LNCS title
+    if apa and (len(apa.group(3).strip(" .")) <= 8 or len(apa.group(1)) >= 400):
+        apa = None                                                        # trailing "(2020)." is not an APA header
+    if dot_year and (len(dot_year.group(1)) >= 400 or len(dot_year.group(3).strip(" .")) <= 8
+                     or VENUE_HINT_RE.match(dot_year.group(3).strip())):
+        dot_year = None
+    if apa and dot_year and dot_year.start(2) < apa.start(2):
+        apa = None
     if apa and colon and apa.start(2) < colon.end(1):
         colon = None                                                      # "Author, A. (2020). Title: subtitle"
     if q and q.start() < 300:                                             # IEEE: title in quotes
@@ -131,7 +139,7 @@ def parse_entry(raw: str) -> dict:
         out["title"] = rest[:k].strip(" .")
         out["venue"] = re.sub(r"^In:?\s*", "", rest[k:].strip(" .")) or None
         conf = 0.9 if out["title"] and len(out["title"]) > 8 else 0.5
-    elif apa and len(apa.group(1)) < 400:                                 # APA: "Authors (year). Title. Venue"
+    elif apa:                                                             # APA: "Authors (year). Title. Venue"
         out["style"] = "apa"
         out["authors"] = _split_authors_lncs(apa.group(1).rstrip(" ,."))
         rest = apa.group(3)
@@ -139,6 +147,14 @@ def parse_entry(raw: str) -> dict:
         out["title"] = rest[:k].strip(" .")
         out["venue"] = re.sub(r"^In:?\s*", "", rest[k:].strip(" .")) or None
         conf = 0.8
+    elif dot_year:                                                        # "Authors. 2019. Title. Venue"
+        out["style"] = "author-year"
+        out["authors"] = _split_authors_ieee(dot_year.group(1).rstrip(" ,."))
+        rest = dot_year.group(3)
+        k = _title_end(rest)
+        out["title"] = rest[:k].strip(" .")
+        out["venue"] = re.sub(r"^In:?\s*", "", rest[k:].strip(" .")) or None
+        conf = 0.85 if out["title"] and len(out["title"]) > 8 else 0.5
     elif plain and plain.group(1).count(",") >= 1:
         out["style"] = "plain"
         out["authors"] = _split_authors_lncs(plain.group(1).rstrip(" ,"))
@@ -149,7 +165,11 @@ def parse_entry(raw: str) -> dict:
         conf = 0.8
     else:                                                                 # unknown: authors. title. venue
         parts = [p.strip() for p in re.split(r"\.\s+", text) if p.strip()]
-        if len(parts) >= 2:
+        if len(parts) >= 3 and YEAR_RE.fullmatch(parts[1]):
+            out["authors"] = _split_authors_ieee(parts[0])
+            out["title"] = parts[2]
+            out["venue"] = ". ".join(parts[3:]) or None
+        elif len(parts) >= 2:
             out["authors"] = _split_authors_ieee(parts[0])
             out["title"] = parts[1]
             out["venue"] = ". ".join(parts[2:]) or None

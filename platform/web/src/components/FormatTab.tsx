@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { JobResult, RuleResult, Severity } from '../types'
+import { rejectionTitle } from '../labels'
 import { buildIssues, useReview, type Issue } from '../issues'
 import PageViewer, { type Pin } from './PageViewer'
 import IssueBody from './IssueDetail'
@@ -274,8 +275,7 @@ export default function FormatTab({ id, result, focus }: { id: string; result: J
         <div className="side-body">
           {format.rejected && (
             <div className="side-note rejected">
-              <b>Bài không đúng mẫu Springer LNCS:</b> Cả bài được tính là sai định dạng, các mục khác
-              không được kiểm tra tiếp để tránh kết quả dây chuyền.
+              <b>{rejectionTitle(format.rejected)}:</b> {format.rejected.message}
             </div>
           )}
           {format.warnings?.map(w => (

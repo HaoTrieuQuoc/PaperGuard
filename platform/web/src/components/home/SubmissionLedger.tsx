@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../../api'
 import type { Job } from '../../types'
 import { countDoneModules, useGradingMap } from '../../hooks/useGrading'
+import { rejectionLabel } from '../../labels'
 
 type Sort = 'new' | 'errors' | 'cons_issues' | 'memory_sim' | 'title' | 'ref_issues'
 type StatusFilter = 'all' | 'errors' | 'cons_issues' | 'memory_match' | 'running' | 'clean' | 'ref_issues' | 'graded' | 'ungraded'
@@ -406,6 +407,7 @@ export default function SubmissionLedger({ jobs, batches, show, setShow, refresh
                     <td className="td-num">
                       <MemCell
                         m={j.memory}
+                        rejected={Boolean(s?.rejected)}
                         status={j.status}
                         onOpen={e => {
                           e.stopPropagation()
@@ -516,7 +518,7 @@ function FormatCell({ job }: { job: Job }) {
     return <span className="n-err" title={job.error || 'Lỗi xử lý'}>Lỗi</span>
   }
   if (s?.rejected) {
-    return <span className="n-err" title={s.rejected.message}>Sai mẫu</span>
+    return <span className="n-err" title={s.rejected.message}>{rejectionLabel(s.rejected)}</span>
   }
   if (!s) return <span className="cell-muted">—</span>
 
@@ -615,8 +617,8 @@ function RefCell({ r, rejected, status }: { r: Job['references']; rejected: bool
   )
 }
 
-function MemCell({ m, status, onOpen }: { m: Job['memory']; status: Job['status']; onOpen: (e: React.MouseEvent) => void }) {
-  if (status !== 'done') return <span className="cell-muted">—</span>
+function MemCell({ m, rejected, status, onOpen }: { m: Job['memory']; rejected?: boolean; status: Job['status']; onOpen: (e: React.MouseEvent) => void }) {
+  if (rejected || status !== 'done') return <span className="cell-muted">—</span>
   if (!m) {
     return (
       <button

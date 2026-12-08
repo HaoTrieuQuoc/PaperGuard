@@ -1,3 +1,5 @@
+import type { Rejected } from './types'
+
 export const LABEL_COLORS: Record<string, string> = {
   abstract_block: '#7c3aed', author_block: '#db2777', body_text: '#64748b', caption: '#059669',
   equation: '#d97706', figure: '#2563eb', ignore: '#a3a3a3', keywords_block: '#0891b2',
@@ -44,3 +46,11 @@ export const JOB_TABS = [
   { id: 'consistency', label: 'Consistency', ready: true },
   { id: 'memory', label: 'Memory', ready: true },
 ]
+
+export function rejectionLabel(r: Rejected): string {
+  return r.label || 'Sai mẫu'
+}
+
+export function rejectionTitle(r: Rejected): string {
+  return r.stage === 'preflight' ? r.title : 'Bài không đúng mẫu chuẩn Springer LNCS'
+}

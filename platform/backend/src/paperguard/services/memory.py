@@ -50,6 +50,10 @@ class MemoryJobsMixin:
         with self.lock:
             guard = self.memory_locks.setdefault(jid, threading.RLock())
         with guard:
+            res = self.result(jid)
+            if res and (res.get("format") or {}).get("rejected"):
+                return {"schema": "pg-memory-2.0", "available": False, "skipped": True, "error": None,
+                        "in_memory": False, "matches": [], "local_alerts": [], "related": []}
             from ..memory import SCHEMA, check_paper_memory, get_store, config_fingerprint
 
             if not self.mem_cfg.get("enabled", True):
@@ -71,7 +75,6 @@ class MemoryJobsMixin:
                             return self._memory_sources(attach_rag_settings(rep, self.mem_cfg))
                     except Exception:
                         pass
-            res = self.result(jid)
             if not res:
                 return None
             rep = check_paper_memory(res["paper"], self.mem_cfg, self.root.parent, paper_id=f"job:{jid}")
@@ -86,12 +89,14 @@ class MemoryJobsMixin:
         with self.lock:
             guard = self.memory_locks.setdefault(jid, threading.RLock())
         with guard:
-            from ..memory import get_store, save_job_to_memory
-
             job = self.jobs.get(jid)
             res = self.result(jid) if job else None
             if not job or not res:
                 raise ValueError("Chưa có kết quả bài nộp để lưu vào Paper Memory.")
+            if (res.get("format") or {}).get("rejected"):
+                raise ValueError("Không thể lưu bài bị từ chối vào Paper Memory.")
+            from ..memory import get_store, save_job_to_memory
+
             saved = save_job_to_memory(res["paper"], job, self.mem_cfg, self.root.parent)
             f = self.root / jid / "memory.json"
             if f.exists():

@@ -121,9 +121,12 @@ def document_fonts(doc) -> list[dict]:
 def parse_document(path: str, pool: ProcessPoolExecutor | None = None, min_pages_parallel: int = 6) -> ParsedDocument:
     with fitz.open(path) as doc:
         n = doc.page_count
+        security = document_security(doc)
+        if security.get("needs_pass"):
+            return ParsedDocument(path, n, {}, [], [], security, [])
         meta = {k: v for k, v in (doc.metadata or {}).items() if v}
         fonts = document_fonts(doc)
-        security, links = document_security(doc), document_links(doc)
+        links = document_links(doc)
         if pool is None or n < min_pages_parallel:
             pages = [page_record(doc[i]) for i in range(n)]
             return ParsedDocument(path, n, meta, fonts, pages, security, links)
