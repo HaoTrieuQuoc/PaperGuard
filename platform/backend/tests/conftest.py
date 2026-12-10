@@ -12,6 +12,17 @@ SAMPLE_PDF = REPO / "research/datasets/LNCS_Springer/978-3-031-04083-2_11.pdf"  
 SAMPLE_PDF_2 = REPO / "research/datasets/LNCS_Springer/978-3-031-26387-3_14.pdf"    # 17-page conference paper, has tables
 
 
+@pytest.fixture(autouse=True)
+def _reset_llm_slot_health():
+    """LLM key cooldowns are process-wide; keep tests independent of each other."""
+    yield
+    try:
+        from paperguard.memory.explainer import reset_slot_health
+    except ImportError:
+        return
+    reset_slot_health()
+
+
 @pytest.fixture(scope="session")
 def engine():
     if not CHECKPOINT.exists():

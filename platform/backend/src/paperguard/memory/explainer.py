@@ -7,7 +7,9 @@ import re
 import time
 import random
 import logging
+import threading
 import unicodedata
+from dataclasses import dataclass
 from functools import partial
 import httpx
 
@@ -96,26 +98,156 @@ def _resolve_provider(provider_raw, model_raw, cfg: dict) -> tuple[str, str, str
 
 
 def provider_config(cfg: dict) -> tuple[str, str, str]:
-    return _resolve_provider(cfg.get("llm_provider", "gemini"), cfg.get("llm_model"), cfg)
+    """Head of the provider chain with its first key (kept for callers that need one provider)."""
+    provider, model = chain_models(cfg)[0]
+    keys = provider_keys(provider, cfg)
+    return provider, model, keys[0] if keys else ""
 
 
-def fallback_provider_config(cfg: dict) -> tuple[str, str, str] | None:
-    raw = str(cfg.get("llm_fallback_provider") or "").strip()
-    if not raw:
+# ---------------------------------------------------------------- provider chain + key rotation
+# A slot is one (provider, model, key). Slots are tried in chain order; keys of the same model
+# are rotated round-robin. A slot that hits a quota/outage is put on cooldown so later requests
+# skip it instead of waiting for the same error again. State is per process and in memory only.
+
+_KEY_FIELDS = {"gemini": ("gemini_api_key", "gemini_api_keys"), "openai": ("llm_api_key", "llm_api_keys"),
+               "openrouter": ("openrouter_api_key", "openrouter_api_keys")}
+_KEY_VARS = {"gemini": "PAPERGUARD_GEMINI_API_KEY", "openai": "PAPERGUARD_MEMORY_LLM_API_KEY",
+             "openrouter": "PAPERGUARD_OPENROUTER_API_KEY"}
+_DEFAULT_TIMEOUT = {"gemini": 60, "openai": 45, "openrouter": 150}
+
+
+@dataclass
+class _Health:
+    cooldown_until: float = 0.0
+    failures: int = 0
+    disabled: bool = False
+
+
+_HEALTH: dict[str, _Health] = {}
+_ROTATION: dict[tuple[str, str], int] = {}
+_LOCK = threading.Lock()
+
+
+def _split(raw) -> list[str]:
+    if raw is None:
+        return []
+    items = raw if isinstance(raw, (list, tuple)) else str(raw).split(",")
+    return [str(x).strip() for x in items if str(x).strip()]
+
+
+def provider_keys(provider: str, cfg: dict) -> list[str]:
+    """Keys of one provider: the single-key field first, then the comma-separated list, no duplicates."""
+    keys: list[str] = []
+    for field in _KEY_FIELDS[provider]:
+        for key in _split(cfg.get(field)):
+            if key not in keys:
+                keys.append(key)
+    return keys
+
+
+def chain_models(cfg: dict) -> list[tuple[str, str]]:
+    """Ordered (provider, model) pairs: llm_chain if set, else primary + optional fallback."""
+    entries = []
+    for item in _split(cfg.get("llm_chain")):
+        provider, _, model = item.partition(":")
+        entries.append((provider, model or None))
+    if not entries:
+        entries.append((cfg.get("llm_provider", "gemini"), cfg.get("llm_model")))
+        if str(cfg.get("llm_fallback_provider") or "").strip():
+            entries.append((cfg["llm_fallback_provider"], cfg.get("llm_fallback_model")))
+    chain: list[tuple[str, str]] = []
+    for provider_raw, model_raw in entries:
+        provider, model, _ = _resolve_provider(provider_raw, model_raw, cfg)
+        if (provider, model) not in chain:
+            chain.append((provider, model))
+    return chain
+
+
+def _slot_id(provider: str, model: str, key: str) -> str:
+    return hashlib.sha256(f"{provider}\0{model}\0{key}".encode()).hexdigest()[:12]
+
+
+def reset_slot_health() -> None:
+    with _LOCK:
+        _HEALTH.clear()
+        _ROTATION.clear()
+
+
+def _slots(cfg: dict) -> list[tuple[str, str, str, _Health]]:
+    out = []
+    with _LOCK:
+        for provider, model in chain_models(cfg):
+            keys = provider_keys(provider, cfg)
+            if not keys:
+                continue
+            start = _ROTATION.get((provider, model), 0) % len(keys)
+            _ROTATION[(provider, model)] = start + 1
+            for key in keys[start:] + keys[:start]:
+                out.append((provider, model, key, _HEALTH.setdefault(_slot_id(provider, model, key), _Health())))
+    return out
+
+
+def _is_ready(health: _Health | None, now: float) -> bool:
+    return health is None or (not health.disabled and health.cooldown_until <= now)
+
+
+def _retry_after_seconds(response) -> float | None:
+    try:
+        value = float(response.headers.get("Retry-After", ""))
+    except (TypeError, ValueError):
         return None
-    return _resolve_provider(raw, cfg.get("llm_fallback_model"), cfg)
+    return min(max(value, 1.0), 86400.0)
+
+
+def _penalize(health: _Health, exc: Exception) -> float | str | None:
+    """Cooldown seconds put on the slot, 'disabled', or None when the failure says nothing about the key."""
+    cause = exc.__cause__
+    response = cause.response if isinstance(cause, httpx.HTTPStatusError) else None
+    status = response.status_code if response is not None else None
+    with _LOCK:
+        if status in (401, 403):
+            health.disabled = True
+            return "disabled"
+        if status in (400, 402, 404):
+            wait = 3600.0
+        elif status == 429:
+            wait = _retry_after_seconds(response) or min(3600.0, 60.0 * 2 ** health.failures)
+        elif (status is not None and status >= 500) or isinstance(cause, httpx.TransportError):
+            wait = min(600.0, 30.0 * 2 ** health.failures)
+        else:
+            return None  # invalid / ungrounded output: model behaviour, not key health
+        health.failures += 1
+        health.cooldown_until = max(health.cooldown_until, time.monotonic() + wait)
+        return wait
+
+
+def _reward(health: _Health) -> None:
+    with _LOCK:
+        health.failures = 0
+        health.cooldown_until = 0.0
+
+
+def _budget_seconds(cfg: dict) -> float:
+    try:
+        value = float(cfg.get("llm_budget_seconds") or 180)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("PAPERGUARD_MEMORY_LLM_BUDGET_SECONDS phải là số giây.") from exc
+    return min(max(value, 10.0), 600.0)
 
 
 def attach_rag_settings(report: dict, cfg: dict) -> dict:
-    provider, model, key = provider_config(cfg)
-    fb = fallback_provider_config(cfg)
-    if fb and fb[0] == provider:
-        fb = None
-    active = [(provider, model)] + ([(fb[0], fb[1])] if fb else [])
-    rag = {"provider": provider, "model": model, "enabled": bool(key or (fb and fb[2]))}
-    if fb:
-        rag["fallback_provider"] = fb[0]
-        rag["fallback_model"] = fb[1]
+    active = chain_models(cfg)
+    now = time.monotonic()
+    chain = []
+    for provider, model in active:
+        keys = provider_keys(provider, cfg)
+        with _LOCK:
+            ready = sum(_is_ready(_HEALTH.get(_slot_id(provider, model, k)), now) for k in keys)
+        chain.append({"provider": provider, "model": model, "keys": len(keys), "ready": ready})
+    provider, model = active[0]
+    rag = {"provider": provider, "model": model, "enabled": any(e["keys"] for e in chain), "chain": chain}
+    if len(active) > 1:
+        rag["fallback_provider"], rag["fallback_model"] = active[1]
     report["rag"] = rag
     for match in report.get("matches", []) + report.get("local_alerts", []):
         for evidence in match.get("evidence", []):
@@ -138,7 +270,7 @@ def _schema() -> dict:
             "required": ["summary", "claims", "limitations"]}
 
 
-def _gemini_request(model: str, key: str, evidence: list[dict], client) -> dict:
+def _gemini_request(model: str, key: str, evidence: list[dict], client, *, timeout=60) -> dict:
     payload = {
         "systemInstruction": {"parts": [{"text": SYSTEM}]},
         "contents": [{"role": "user", "parts": [{"text": "EVIDENCE:\n" + json.dumps(evidence, ensure_ascii=False)}]}],
@@ -148,7 +280,7 @@ def _gemini_request(model: str, key: str, evidence: list[dict], client) -> dict:
     if model.startswith("gemini-3") or model.startswith("gemini-4"):
         payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "LOW"}
     response = client.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                           headers={"x-goog-api-key": key}, json=payload, timeout=60)
+                           headers={"x-goog-api-key": key}, json=payload, timeout=timeout)
     response.raise_for_status()
     candidate = response.json()["candidates"][0]
     if candidate.get("finishReason") != "STOP":
@@ -158,14 +290,14 @@ def _gemini_request(model: str, key: str, evidence: list[dict], client) -> dict:
     return json.loads(text)
 
 
-def _openai_request(model: str, key: str, evidence: list[dict], client) -> dict:
+def _openai_request(model: str, key: str, evidence: list[dict], client, *, timeout=45) -> dict:
     payload = {"model": model, "store": False, "max_completion_tokens": 1800,
                "messages": [{"role": "system", "content": SYSTEM},
                             {"role": "user", "content": "EVIDENCE:\n" + json.dumps(evidence, ensure_ascii=False)}],
                "response_format": {"type": "json_schema", "json_schema": {
                    "name": "memory_explanation", "strict": True, "schema": _schema()}}}
     response = client.post("https://api.openai.com/v1/chat/completions",
-                           headers={"Authorization": f"Bearer {key}"}, json=payload, timeout=45)
+                           headers={"Authorization": f"Bearer {key}"}, json=payload, timeout=timeout)
     response.raise_for_status()
     choice = response.json()["choices"][0]
     if choice.get("finish_reason") != "stop" or choice["message"].get("refusal"):
@@ -173,7 +305,7 @@ def _openai_request(model: str, key: str, evidence: list[dict], client) -> dict:
     return json.loads(choice["message"]["content"])
 
 
-def _openrouter_request(model: str, key: str, evidence: list[dict], client, *, max_tokens=4096, reasoning_effort="preset") -> dict:
+def _openrouter_request(model: str, key: str, evidence: list[dict], client, *, max_tokens=4096, reasoning_effort="preset", timeout=150) -> dict:
     payload = {"model": model, "max_tokens": max_tokens,
                "messages": [{"role": "system", "content": SYSTEM},
                             {"role": "user", "content": "EVIDENCE:\n" + json.dumps(evidence, ensure_ascii=False)}],
@@ -187,7 +319,7 @@ def _openrouter_request(model: str, key: str, evidence: list[dict], client, *, m
         # Set require_parameters=true in the preset; JSON schema is still sent explicitly.
         payload.pop("provider")
     response = client.post("https://openrouter.ai/api/v1/chat/completions",
-                           headers={"Authorization": f"Bearer {key}"}, json=payload, timeout=150)
+                           headers={"Authorization": f"Bearer {key}"}, json=payload, timeout=timeout)
     response.raise_for_status()
     body = response.json()
     choice = body["choices"][0]
@@ -198,15 +330,15 @@ def _openrouter_request(model: str, key: str, evidence: list[dict], client, *, m
     return json.loads(choice["message"]["content"])
 
 
-def _request_with_retry(request, model, key, evidence, client):
+def _request_with_retry(request, model, key, evidence, client, attempts=3):
     # One evidence pair per call; at most two retries for transient upstream errors.
     # Authentication, quota, malformed output and grounding failures are not retried.
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
             return request(model, key, evidence, client)
         except (httpx.HTTPStatusError, httpx.TransportError) as exc:
             retryable = isinstance(exc, httpx.TransportError) or exc.response.status_code in (502, 503, 504)
-            if not retryable or attempt == 2:
+            if not retryable or attempt == attempts - 1:
                 raise
             delay = 2 ** attempt + random.uniform(0, 0.5)
             if isinstance(exc, httpx.HTTPStatusError):
@@ -222,8 +354,9 @@ def _request_with_retry(request, model, key, evidence, client):
             time.sleep(delay)
 
 
-def _call_provider(match: dict, evidence: list[dict], provider: str, model: str, key: str, cfg: dict, client) -> dict:
-    router_options = {}
+def _call_provider(match: dict, evidence: list[dict], provider: str, model: str, key: str, cfg: dict, client,
+                   *, timeout: float | None = None, attempts: int = 3) -> dict:
+    router_options = {"timeout": _DEFAULT_TIMEOUT[provider] if timeout is None else timeout}
     if provider == "openrouter":
         try:
             budget = int(cfg.get("openrouter_max_tokens", 8192))
@@ -232,10 +365,11 @@ def _call_provider(match: dict, evidence: list[dict], provider: str, model: str,
         effort = str(cfg.get("openrouter_reasoning_effort", "preset")).strip().lower()
         if not 512 <= budget <= 16384 or effort not in {"preset", "none", "minimal", "low", "medium", "high"}:
             raise ValueError("OpenRouter token budget phải từ 512 đến 16384; reasoning effort: preset/none/minimal/low/medium/high.")
-        router_options = {"max_tokens": budget, "reasoning_effort": effort}
+        router_options.update(max_tokens=budget, reasoning_effort=effort)
     try:
-        request = {"gemini": _gemini_request, "openai": _openai_request, "openrouter": partial(_openrouter_request, **router_options)}[provider]
-        data = validate_explanation(_request_with_retry(request, model, key, evidence, client or httpx), evidence)
+        request = partial({"gemini": _gemini_request, "openai": _openai_request, "openrouter": _openrouter_request}[provider],
+                          **router_options)
+        data = validate_explanation(_request_with_retry(request, model, key, evidence, client or httpx, attempts), evidence)
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         provider_name = {"gemini": "Google Gemini", "openai": "OpenAI", "openrouter": "OpenRouter"}[provider]
@@ -267,30 +401,49 @@ def _call_provider(match: dict, evidence: list[dict], provider: str, model: str,
 
 
 def explain_match(match: dict, cfg: dict, *, client=None) -> dict:
-    provider, model, key = provider_config(cfg)
-    fb = fallback_provider_config(cfg)
-    if fb and fb[0] == provider:
-        fb = None
-    if not key and not (fb and fb[2]):
-        variable = {"gemini": "PAPERGUARD_GEMINI_API_KEY", "openai": "PAPERGUARD_MEMORY_LLM_API_KEY", "openrouter": "PAPERGUARD_OPENROUTER_API_KEY"}[provider]
-        raise ValueError(f"Chưa cấu hình {variable} trong backend/.env.")
+    chain = chain_models(cfg)
+    if not any(provider_keys(p, cfg) for p, _ in chain):
+        raise ValueError(f"Chưa cấu hình {_KEY_VARS[chain[0][0]]} trong backend/.env.")
     evidence = [{k: e[k] for k in ("evidence_id", "query_snippet", "match_snippet")}
                 for e in match["evidence"]]
     if len(evidence) != 1:
         raise ValueError("Chọn đúng một cặp đoạn để AI giải thích.")
-    if not evidence:
-        raise ValueError("Chưa có bằng chứng để giải thích.")
-    if key:
+    deadline = time.monotonic() + _budget_seconds(cfg)
+    slots = _slots(cfg)
+    now = time.monotonic()
+    ready = [s for s in slots if _is_ready(s[3], now)]
+    if not ready:
+        waiting = [s[3].cooldown_until for s in slots if not s[3].disabled]
+        if not waiting:
+            raise RuntimeError("Mọi API key AI đều bị nhà cung cấp từ chối (401/403). Kiểm tra key trong backend/.env "
+                               "rồi khởi động lại. Kết quả đối chiếu semantic vẫn giữ nguyên.")
+        wait = max(1, int(min(waiting) - now + 0.999))
+        raise ExplanationServiceError(f"Mọi API key AI đang tạm nghỉ do hết hạn mức hoặc lỗi nhà cung cấp; thử lại sau khoảng "
+                                      f"{wait} giây. Kết quả đối chiếu semantic vẫn giữ nguyên.", status_code=429, retry_after=wait)
+    log = logging.getLogger(__name__)
+    last: Exception | None = None
+    for i, (provider, model, key, health) in enumerate(ready):
+        remaining = deadline - time.monotonic()
+        if remaining < 5:
+            break
+        is_last = i == len(ready) - 1
         try:
-            return _call_provider(match, evidence, provider, model, key, cfg, client)
-        except (ExplanationServiceError, RuntimeError) as exc:
-            if not (fb and fb[2]):
-                raise
-            logging.getLogger(__name__).warning(
-                "Primary memory LLM %s/%s failed (%s); switching to fallback %s/%s",
-                provider, model, type(exc).__name__, fb[0], fb[1],
-            )
-    return _call_provider(match, evidence, fb[0], fb[1], fb[2], cfg, client)
+            # Retry transient errors only on the last slot; otherwise moving on is faster.
+            result = _call_provider(match, evidence, provider, model, key, cfg, client,
+                                    timeout=min(_DEFAULT_TIMEOUT[provider], remaining), attempts=3 if is_last else 1)
+        except RuntimeError as exc:  # includes ExplanationServiceError
+            penalty = _penalize(health, exc)
+            log.warning("Memory LLM slot %s/%s#%s failed (%s); cooldown=%s%s", provider, model,
+                        _slot_id(provider, model, key)[:6], type(exc.__cause__ or exc).__name__, penalty,
+                        "" if is_last else "; trying next slot")
+            last = exc
+            continue
+        _reward(health)
+        return result
+    if last is None:
+        raise ExplanationServiceError("Hết thời gian chờ dịch vụ AI. Thử lại sau; kết quả đối chiếu semantic vẫn giữ nguyên.",
+                                      status_code=504, retry_after=30)
+    raise last
 
 
 

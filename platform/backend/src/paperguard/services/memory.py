@@ -134,7 +134,7 @@ class MemoryJobsMixin:
             return removed
 
     def explain_memory(self, jid: str, paper_id: str, evidence_id: str) -> dict:
-        from ..memory.explainer import explain_match, explanation_key, provider_config, evidence_fallback
+        from ..memory.explainer import explain_match, explanation_key, chain_models, evidence_fallback
         with self.lock:
             guard = self.memory_locks.setdefault(jid, threading.RLock())
         with guard:
@@ -148,10 +148,11 @@ class MemoryJobsMixin:
             if evidence is None:
                 raise ValueError("Bằng chứng không thuộc bài nguồn này.")
             single = {"paper_id": paper_id, "evidence": [evidence]}
-            provider, model, _ = provider_config(self.mem_cfg)
-            key = explanation_key(single, model, provider)
+            active = chain_models(self.mem_cfg)
+            provider, model = active[0]  # chain head, for logs only
             cached = evidence.get("explanation")
-            if cached and cached.get("cache_key") == key:
+            # Any provider in the chain may have produced the cached answer (fallback included).
+            if cached and cached.get("cache_key") in {explanation_key(single, m, p) for p, m in active}:
                 return cached
             try:
                 result = explain_match(single, self.mem_cfg)

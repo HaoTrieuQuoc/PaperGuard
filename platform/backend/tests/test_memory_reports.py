@@ -87,6 +87,23 @@ def test_rag_cache_avoids_repeat_api_calls(manager, monkeypatch):
         m.explain_memory("j", "p", "not-owned-by-this-match")
 
 
+def test_explanation_from_fallback_provider_is_served_from_cache(manager, monkeypatch):
+    from paperguard.memory import explainer
+    m, store, calls = manager
+    m.mem_cfg.update(gemini_api_key="g", llm_fallback_provider="openrouter",
+                     llm_fallback_model="@preset/capstone", openrouter_api_key="r")
+    rep = m.memory("j")
+    rep["matches"] = [{"paper_id": "p", "evidence": [{"evidence_id": "e", "query_snippet": "Source query text", "match_snippet": "Matching text"}]}]
+    m._save_memory("j", rep)
+    generated = []
+    def explain(match, cfg):
+        generated.append(1)
+        return {"cache_key": explainer.explanation_key(match, "@preset/capstone", "openrouter"), "summary": "From fallback"}
+    monkeypatch.setattr(explainer, "explain_match", explain)
+    assert m.explain_memory("j", "p", "e")["summary"] == "From fallback"
+    assert m.explain_memory("j", "p", "e")["summary"] == "From fallback"
+    assert len(generated) == 1
+
 def test_explanations_are_cached_independently_per_evidence(manager, monkeypatch):
     from paperguard.memory import explainer
     m, _, _ = manager
