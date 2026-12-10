@@ -5,13 +5,48 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  id-token: write   # OIDC token for the read-only AWS deploy role
+  contents: read
+
+concurrency:
+  group: deploy-ec2
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-southeast-1
+  EC2_INSTANCE_ID: i-07b7676302a955c5e
+  # Terraform output github_deploy_role_arn (infra/terraform/github_deploy.tf); only ec2:DescribeInstances.
+  AWS_DEPLOY_ROLE: arn:aws:iam::350373483426:role/paperguard-github-deploy
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # The public IP changes on every start (no Elastic IP), so ask AWS instead of a stored secret.
+      - name: Find EC2 public IP
+        id: ec2
+        run: |
+          read -r STATE IP < <(aws ec2 describe-instances --instance-ids "$EC2_INSTANCE_ID" \
+            --query "Reservations[0].Instances[0].[State.Name,PublicIpAddress]" --output text)
+          echo "EC2 state: $STATE"
+          if [ "$STATE" != "running" ] || [ -z "$IP" ] || [ "$IP" = "None" ]; then
+            echo "::notice::EC2 is $STATE (outside working hours?). Skipping deploy; run this workflow again after '.\infra\cloud.ps1 up'."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "host=$IP" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy to EC2 via SSH
+        if: steps.ec2.outputs.skip != 'true'
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_HOST: ${{ steps.ec2.outputs.host }}
           EC2_USER: ${{ secrets.EC2_USER }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
@@ -19,9 +54,9 @@ jobs:
           # Strip any Windows CRLF and ensure trailing newline
           printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -T 15 -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
-          ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" <<'EOF'
+          ssh -i ~/.ssh/deploy_key "${EC2_USER:-ubuntu}@$EC2_HOST" <<'EOF'
             set -euo pipefail
             cd /home/ubuntu/PaperGuard
 
@@ -45,6 +80,6 @@ jobs:
               sleep 2
             done
             echo "Health check failed after 60s"
-            sudo journalctl -u paperguard -n 20 --no-pager 2>/dev/null || true
+            sudo systemctl status paperguard --no-pager -n 20 || true
             exit 1
           EOF
