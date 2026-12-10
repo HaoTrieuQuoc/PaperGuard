@@ -2,9 +2,10 @@
 # using short-lived OIDC credentials instead of a stored IP or AWS access keys.
 
 variable "github_repository" {
-  description = "owner/repo allowed to assume the deploy role (main branch only)"
+  description = "Repository in GitHub's OIDC sub claim (owner@owner_id/repo@repo_id), allowed on main only"
   type        = string
-  default     = "HaoTrieuQuoc/PaperGuard"
+  # GitHub puts immutable IDs in the sub claim, so a renamed or re-registered name cannot match.
+  default = "HaoTrieuQuoc@216803116/PaperGuard@1363798095"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
