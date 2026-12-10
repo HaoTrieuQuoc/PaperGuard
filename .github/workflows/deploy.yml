@@ -56,7 +56,9 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -T 15 -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
-          ssh -i ~/.ssh/deploy_key "${EC2_USER:-ubuntu}@$EC2_HOST" <<'EOF'
+          # Run a plain non-login bash: a login shell would source ~/.bash_logout on exit, and
+          # Ubuntu's clear_console there turns a successful deploy into exit code 1.
+          ssh -i ~/.ssh/deploy_key "${EC2_USER:-ubuntu}@$EC2_HOST" 'bash -s' <<'EOF'
             set -euo pipefail
             cd /home/ubuntu/PaperGuard
 
